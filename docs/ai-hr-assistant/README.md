@@ -4,6 +4,20 @@ An AI assistant inside the Medoro HRMS that notices attendance exceptions (late,
 overtime requests, talks to the employee in Hinglish, Hindi or English (text, or turn-based voice with Kokoro-82M's female Hindi
 voice from a self-hosted AI service), records a validated outcome, and hands decisions and escalations to HR.
 
+Naina also:
+
+- **asks why someone is late**: after the arrival time, if no reason was given, she asks once and records the reason
+  (a known category, or the employee's own words);
+- **calls people who are offline**: checked in, shift running, but no HRMS page open for `rules.offline.afterMin`
+  minutes (30 by default; a break taken in the HRMS doesn't count). Once a day per person;
+- **takes work updates**: once a day at `workUpdate.at` (16:00 by default) for everyone checked in, or on request from
+  HR (one person or everyone checked in) or the reporting manager (AI HR Assistant → Overview → Ask for a work update).
+  She asks what they worked on and whether anything is blocking them; the update goes to their manager (and whoever
+  asked), a blocker becomes an open follow-up;
+- **emails a missed call**: when a ring goes unanswered, the employee gets one email per call ("Naina from HR called
+  you. Please call her back") linking to Chats → Naina. Opening Naina the same day restarts the missed conversation, if
+  it's still needed. Switch off with `missedCallEmail` in Settings; needs email set up on the server.
+
 | Document | What it covers |
 |---|---|
 | [MASTER-ARCHITECTURE.md](MASTER-ARCHITECTURE.md) | **Start here.** Components, voice pipeline (Kokoro-82M), API contracts, HR brain, resource plan |

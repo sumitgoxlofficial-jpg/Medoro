@@ -21,6 +21,8 @@ export const P = {
   purpose_absent: { hinglish: ["Aaj ki attendance ke baare mein bas check karna tha ki sab theek hai."], hi: ["आज की हाज़िरी के बारे में बस यह पूछना था कि सब ठीक है।"], en: ["I just wanted to check in about today's attendance and make sure everything is okay."] },
   purpose_missing_checkout: { hinglish: ["Aaj ke checkout ke baare mein ek chhota sa sawaal tha."], hi: ["आज के चेकआउट के बारे में एक छोटा सा सवाल था।"], en: ["I had a quick question about today's check-out."] },
   purpose_overtime: { hinglish: ["Aapke manager ki ek overtime request ke baare mein baat karni thi."], hi: ["आपके मैनेजर के एक ओवरटाइम अनुरोध के बारे में बात करनी थी।"], en: ["I'm calling about an overtime request from your manager."] },
+  purpose_offline: { hinglish: ["Bas check karna tha ki sab theek hai, aap kuch der se HRMS mein online nahi dikh rahe."], hi: ["बस यह पूछना था कि सब ठीक है, आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे।"], en: ["I just wanted to check everything's okay, as you haven't been online in the HRMS for a while."] },
+  purpose_work_update: { hinglish: ["Aaj ke kaam ka ek chhota sa update lena tha."], hi: ["आज के काम का एक छोटा सा अपडेट लेना था।"], en: ["I'm calling for a quick update on today's work."] },
   purpose_manual: { hinglish: ["HR team ne aapse ek follow-up ke liye baat karne ko kaha tha."], hi: ["HR टीम ने आपसे एक फॉलो-अप के लिए बात करने को कहा था।"], en: ["The HR team asked me to follow up with you."] },
 
   q_late: {
@@ -43,6 +45,16 @@ export const P = {
     hi: ["आपके मैनेजर ने {date} को {hours} घंटे ओवरटाइम का अनुरोध किया है{from}{why}। क्या आप उपलब्ध हैं?"],
     en: ["Your manager has requested {hours} hours of overtime on {date}{from}{why}. Would you be available?"],
   },
+  q_offline: {
+    hinglish: ["Aap kuch der se HRMS mein online nahi dikh rahe. Sab theek hai na, abhi aap kis kaam par hain?", "System mein aap kaafi der se offline dikh rahe hain. Abhi kya kaam chal raha hai?"],
+    hi: ["आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे। सब ठीक है न, अभी आप किस काम पर हैं?"],
+    en: ["You haven't been online in the HRMS for a while. Is everything okay, and what are you working on right now?"],
+  },
+  q_work_update: {
+    hinglish: ["Aaj aapne ab tak kya kaam kiya, aur abhi kis kaam par hain?", "Bataiye, aaj kaam kaisa chal raha hai, kis cheez par kaam kar rahe hain?"],
+    hi: ["आज आपने अब तक क्या काम किया, और अभी किस काम पर हैं?"],
+    en: ["What have you worked on today so far, and what are you on right now?"],
+  },
   q_manual: { hinglish: ["Bataiye, main aapki kis tarah madad kar sakti hoon?"], hi: ["बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?"], en: ["How can I help you today?"] },
 
   ask_eta: {
@@ -50,6 +62,17 @@ export const P = {
     hi: ["आप लगभग कितने बजे तक पहुँच पाएँगे?", "अंदाज़न कितने बजे तक ऑफिस पहुँचेंगे?"],
     en: ["Roughly what time do you expect to reach?", "About what time should we expect you?"],
   },
+  ask_late_reason: {
+    hinglish: ["Aaj late hone ki koi khaas wajah thi?", "Aaj der kis wajah se hui, bata denge?"],
+    hi: ["आज देर होने की कोई खास वजह थी?"],
+    en: ["Is there a particular reason you're late today?"],
+  },
+  ask_blocker: {
+    hinglish: ["Kya kisi kaam mein koi dikkat ya rukawat hai, jismein madad chahiye?", "Koi problem ya blocker hai jo manager ko pata hona chahiye?"],
+    hi: ["क्या किसी काम में कोई दिक्कत या रुकावट है, जिसमें मदद चाहिए?"],
+    en: ["Is anything blocking you, or anything you need help with?"],
+  },
+  ask_blocker_detail: { hinglish: ["Achha, kya dikkat hai, thoda bata dijiye?"], hi: ["अच्छा, क्या दिक्कत है, थोड़ा बता दीजिए?"], en: ["Okay, what's the problem?"] },
   ask_eta_hint: { hinglish: ["Koi baat nahi, bas ek andaaza bata dijiye, jaise aadha ghanta ya ek ghanta?"], hi: ["कोई बात नहीं, बस एक अंदाज़ा बता दीजिए, जैसे आधा घंटा या एक घंटा?"], en: ["No problem, just a rough idea, like half an hour or an hour?"] },
   ask_finish: {
     hinglish: ["Theek hai. Aap lagbhag kitne baje tak kaam khatam karenge?", "Achha. Andaazan kitne baje tak nikalna hoga?"],
@@ -101,6 +124,21 @@ export const P = {
   simple_missing_checkout: { hinglish: ["Aap abhi office mein kaam kar rahe hain, ya ghar nikal chuke hain?"], hi: ["आप अभी ऑफिस में काम कर रहे हैं, या घर निकल चुके हैं?"], en: ["Are you still at work, or have you already left?"] },
   simple_overtime: { hinglish: ["{date} ko {hours} ghante extra ruk paayenge? Haan ya nahi?"], hi: ["{date} को {hours} घंटे ज़्यादा रुक पाएँगे? हाँ या नहीं?"], en: ["Can you stay {hours} extra hours on {date}? Yes or no?"] },
 
+  ack_update: {
+    hinglish: ["Theek hai, aapka update note kar liya.", "Achha, samajh gayi, note kar liya."],
+    hi: ["ठीक है, आपका अपडेट नोट कर लिया।"],
+    en: ["Thanks, I've noted your update."],
+  },
+  note_update: {
+    hinglish: ["Badhiya! Aapka update HR aur manager tak pahunch jaayega.", "Theek hai, sab note ho gaya. Aapka update manager ko dikh jaayega."],
+    hi: ["बढ़िया! आपका अपडेट HR और मैनेजर तक पहुँच जाएगा।"],
+    en: ["Great, your update will reach HR and your manager."],
+  },
+  note_blocker: {
+    hinglish: ["Samajh gayi. Main yeh dikkat aapke manager aur HR ko bata deti hoon taaki madad mil sake.", "Theek hai, yeh blocker manager aur HR ko note kar diya hai."],
+    hi: ["समझ गई। मैं यह दिक्कत आपके मैनेजर और HR को बता देती हूँ ताकि मदद मिल सके।"],
+    en: ["Understood. I'll pass this on to your manager and HR so you can get help."],
+  },
   note_eta: {
     hinglish: ["Theek hai, main aapka expected arrival {eta} note kar rahi hoon. Safe travel kijiye!", "Done, {eta} tak aane ki baat note kar li hai. Aaram se aaiye."],
     hi: ["ठीक है, मैं आपके पहुँचने का समय {eta} नोट कर रही हूँ। सुरक्षित आइए!"],

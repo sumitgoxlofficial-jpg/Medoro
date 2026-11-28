@@ -338,6 +338,7 @@ export const managementCsv = async () => hrRun((me) => mgmt.managementCsv(me));
 // ── AI HR Assistant
 export const aiHrSaveConfig = async (input: unknown) => done(await hrRun((me) => aiHr.saveConfig(me, input), "AI HR Assistant settings saved."));
 export const aiHrRequestOvertime = async (input: Parameters<typeof aiHr.requestOvertime>[1]) => done(await hrRun((me) => aiHr.requestOvertime(me, input), "Overtime request sent. The employee is asked in the HRMS; you'll see their answer here."));
+export const aiHrWorkUpdate = async (staffId: string) => done(await hrRun(async (me) => { const n = await aiHr.requestWorkUpdate(me, staffId); return n; }, "Naina is calling for a work update. Answers appear under Calls & responses."));
 export const aiHrManualCall = async (staffId: string, topic: string) => done(await hrRun((me) => aiHr.startManualCall(me, staffId, topic), "Follow-up conversation scheduled."));
 export const aiHrCallDetail = async (id: string) => hrRun((me) => aiHr.callDetail(me, id));
 export const aiHrDecide = async (id: string, approve: boolean, note = "", leaveType = "") => done(await hrRun((me) => aiHr.decideAction(me, id, approve, note, leaveType), approve ? "Approved. The employee was told." : "Rejected. The employee was told."));

@@ -198,7 +198,7 @@ export const loaders = {
   allyusage: async (me: Me) => usage(me),
   aihr: async (me: Me, q: Q = {}) => {
     const tab = ["overview", "calls", "escalations", "knowledge", "scenarios", "playground", "status", "settings"].includes(q.tab ?? "") ? q.tab! : "overview";
-    const reason = (["late", "absent", "missing_checkout", "overtime", "manual"] as const).find((r) => r === q.reason) ?? "";
+    const reason = (["late", "absent", "missing_checkout", "overtime", "manual", "offline", "work_update"] as const).find((r) => r === q.reason) ?? "";
     const staff = tab === "overview" || tab === "calls" ? await db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null }, select: { id: true, name: true, empNo: true }, orderBy: { name: "asc" } }) : [];
     return {
       tab, reason, admin: me.role === "admin", hr: can(me, "employees"), people: staff,

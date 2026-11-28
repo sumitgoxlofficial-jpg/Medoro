@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Data } from "@/staff/hrms/screens";
-import { aiHrAddWord, aiHrRemoveWord, aiHrAddScenario, aiHrApproveKnowledge, aiHrCallDetail, aiHrDecide, aiHrDeleteTranscript, aiHrDismissUnclear, aiHrManualCall, aiHrTeachUnclear, aiHrPlayground, aiHrRequestOvertime, aiHrRollbackKnowledge, aiHrRunEvaluation, aiHrSaveConfig, aiHrSaveKnowledge, aiHrTestRetrieval, aiHrToggleScenario } from "../actions";
+import { aiHrAddWord, aiHrRemoveWord, aiHrAddScenario, aiHrApproveKnowledge, aiHrCallDetail, aiHrDecide, aiHrDeleteTranscript, aiHrDismissUnclear, aiHrManualCall, aiHrTeachUnclear, aiHrPlayground, aiHrRequestOvertime, aiHrRollbackKnowledge, aiHrRunEvaluation, aiHrSaveConfig, aiHrSaveKnowledge, aiHrTestRetrieval, aiHrToggleScenario, aiHrWorkUpdate } from "../actions";
 import { Card, Empty, Field, Grid, Modal, Pill, Stat, Table, Tabs, ago, btnCls, dangerCls, dayLabel, inputCls, primaryCls, statusTone, tdCls, timeLabel, useRun } from "./kit";
 
 type D = Data<"aihr">;
 type TabId = D["tab"];
-const REASON: Record<string, string> = { late: "Late arrival", absent: "Absence", missing_checkout: "Missing check-out", overtime: "Overtime", manual: "HR follow-up" };
+const REASON: Record<string, string> = { late: "Late arrival", absent: "Absence", missing_checkout: "Missing check-out", overtime: "Overtime", manual: "HR follow-up", offline: "Offline in HRMS", work_update: "Work update" };
+type Reason = "late" | "absent" | "missing_checkout" | "overtime" | "manual" | "offline" | "work_update";
 const TABS: [TabId, string][] = [["overview", "Overview"], ["calls", "Calls & responses"], ["escalations", "Escalations & review"], ["knowledge", "Knowledge base"], ["scenarios", "Scenarios & evaluation"], ["playground", "Playground"], ["status", "Model status"], ["settings", "Settings"]];
 
 /** HR (Attendance & leave): the AI HR Assistant module. Every number here is counted from database rows. */
@@ -55,7 +56,14 @@ function RaiseForms({ people, enabled }: { people: D["people"]; enabled: boolean
   const { run, busy } = useRun();
   const [ot, setOt] = useState({ staffId: "", date: "", hours: "2", from: "18:30", reason: "" });
   const [fu, setFu] = useState({ staffId: "", topic: "" });
-  return <Grid n={2}>
+  const [wu, setWu] = useState("all");
+  return <><Card title="Ask for a work update" sub="Naina calls and asks what they've worked on today and whether anything is blocking them. Unanswered calls get a missed-call email.">
+      <form className="flex flex-wrap gap-2.5 items-end px-5 pb-4" onSubmit={(e) => { e.preventDefault(); run(() => aiHrWorkUpdate(wu)); }}>
+        <Field label="Who"><select className={inputCls} value={wu} onChange={(e) => setWu(e.target.value)}><option value="all">Everyone checked in now</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.empNo})</option>)}</select></Field>
+        <div><button className={primaryCls} disabled={busy || !enabled}>Call for update</button></div>
+      </form>
+    </Card>
+  <Grid n={2}>
     <Card title="Ask about overtime" sub="The employee is asked in the HRMS. Only an explicit yes counts; you still decide.">
       <form className="flex flex-col gap-2.5 px-5 pb-4" onSubmit={(e) => { e.preventDefault(); run(() => aiHrRequestOvertime({ ...ot, hours: Number(ot.hours) })); }}>
         <Field label="Employee"><select className={inputCls} value={ot.staffId} onChange={(e) => setOt({ ...ot, staffId: e.target.value })} required><option value="">Choose…</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.empNo})</option>)}</select></Field>
@@ -71,7 +79,7 @@ function RaiseForms({ people, enabled }: { people: D["people"]; enabled: boolean
         <div><button className={btnCls} disabled={busy || !enabled}>Schedule follow-up</button></div>
       </form>
     </Card>
-  </Grid>;
+  </Grid></>;
 }
 
 function CallModal({ id, onClose, admin }: { id: string; onClose: () => void; admin: boolean }) {
@@ -105,7 +113,7 @@ function Calls({ d }: { d: D }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
   const rows = d.calls!;
-  return <Card title="Conversations" sub="Late arrival, absence, overtime and missing check-out, with each employee's structured response." right={<div className="flex gap-1.5 flex-wrap">{["", "late", "absent", "overtime", "missing_checkout", "manual"].map((r) => <button key={r} className={d.reason === r ? primaryCls : btnCls} onClick={() => router.push(`/staff/hrms/aihr?tab=calls${r ? "&reason=" + r : ""}`)}>{r ? REASON[r] : "All"}</button>)}</div>}>
+  return <Card title="Conversations" sub="Late arrival, absence, offline, work updates, overtime and missing check-out, with each employee's structured response." right={<div className="flex gap-1.5 flex-wrap">{["", "late", "absent", "offline", "work_update", "overtime", "missing_checkout", "manual"].map((r) => <button key={r} className={d.reason === r ? primaryCls : btnCls} onClick={() => router.push(`/staff/hrms/aihr?tab=calls${r ? "&reason=" + r : ""}`)}>{r ? REASON[r] : "All"}</button>)}</div>}>
     <Table head={["Person", "About", "Day", "Status", "Response", "Summary", ""]} empty="No conversations in the last 30 days.">
       {rows.map((c) => <tr key={c.id}><td className={tdCls}>{c.name} <span className="text-[12px] text-[#94A3B8]">{c.empNo}</span></td><td className={tdCls}>{REASON[c.reason]}</td><td className={tdCls}>{dayLabel(c.day)}</td><td className={tdCls}><Pill tone={statusTone(c.status)}>{c.status.replace("_", " ")}</Pill>{c.suppressReason ? <div className="text-[11px] text-[#94A3B8]">{c.suppressReason}</div> : null}</td>
         <td className={tdCls}>{c.response ? <>{c.response.employeeResponse.replace(/_/g, " ")}{c.response.eta ? ` · ${c.response.eta}` : ""}{c.response.escalate ? <> <Pill tone="red">HR</Pill></> : null}{c.response.stop ? <> <Pill tone="gray">stop</Pill></> : null}</> : "—"}</td>
@@ -225,7 +233,7 @@ function Vocabulary({ words }: { words: { phrase: string; intent?: string; reaso
 type S = NonNullable<D["scenarios"]>;
 function Scenarios({ s }: { s: S }) {
   const { run, busy } = useRun();
-  const [add, setAdd] = useState({ category: "", utterance: "", callReason: "late" as "late" | "absent" | "missing_checkout" | "overtime" | "manual", expect: "" });
+  const [add, setAdd] = useState({ category: "", utterance: "", callReason: "late" as Reason, expect: "" });
   const last = s.runs[0];
   const raw = (last?.metrics ?? {}) as Record<string, unknown>;
   const m = Object.fromEntries(Object.entries(raw).filter(([k]) => k !== "bySplit")) as Record<string, { checked: number; ok: number; rate: number }>;
@@ -255,7 +263,7 @@ function Scenarios({ s }: { s: S }) {
 
 function Playground() {
   const { run, busy } = useRun();
-  const [reason, setReason] = useState<"late" | "absent" | "missing_checkout" | "overtime" | "manual">("late");
+  const [reason, setReason] = useState<Reason>("late");
   const [lines, setLines] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [res, setRes] = useState<Awaited<ReturnType<typeof aiHrPlayground>> extends infer R ? (R extends { ok: true; data: infer T } ? T : never) | null : never>(null);
@@ -292,7 +300,7 @@ function Settings({ s, admin }: { s: St; admin: boolean }) {
   const { run, busy } = useRun();
   const [c, setC] = useState(s.config);
   const num = (v: string) => Math.max(0, Number(v) || 0);
-  const ruleRow = (k: "late" | "absent" | "missing_checkout", label: string, hint: string) => <tr><td className={tdCls}><label className="flex gap-2 items-center"><input type="checkbox" checked={c.rules[k].enabled} disabled={!admin} onChange={(e) => setC({ ...c, rules: { ...c.rules, [k]: { ...c.rules[k], enabled: e.target.checked } } })} />{label}</label></td><td className={tdCls}><input className={inputCls + " !w-[90px]"} inputMode="numeric" disabled={!admin} value={c.rules[k].afterMin} onChange={(e) => setC({ ...c, rules: { ...c.rules, [k]: { ...c.rules[k], afterMin: num(e.target.value) } } })} /> min</td><td className={tdCls + " text-[12px] text-[#64748B]"}>{hint}</td></tr>;
+  const ruleRow = (k: "late" | "absent" | "missing_checkout" | "offline", label: string, hint: string) => <tr><td className={tdCls}><label className="flex gap-2 items-center"><input type="checkbox" checked={c.rules[k].enabled} disabled={!admin} onChange={(e) => setC({ ...c, rules: { ...c.rules, [k]: { ...c.rules[k], enabled: e.target.checked } } })} />{label}</label></td><td className={tdCls}><input className={inputCls + " !w-[90px]"} inputMode="numeric" disabled={!admin} value={c.rules[k].afterMin} onChange={(e) => setC({ ...c, rules: { ...c.rules, [k]: { ...c.rules[k], afterMin: num(e.target.value) } } })} /> min</td><td className={tdCls + " text-[12px] text-[#64748B]"}>{hint}</td></tr>;
   return <>
     <Card title="Automation rules" sub={admin ? "Only the super admin changes these. Tell your team before switching on." : "Only the super admin can change these."}>
       <div className="px-5 pb-2"><label className="flex gap-2 items-center text-[13.5px] font-semibold"><input type="checkbox" checked={c.enabled} disabled={!admin} onChange={(e) => setC({ ...c, enabled: e.target.checked })} />Automatic AI conversations on</label></div>
@@ -300,6 +308,8 @@ function Settings({ s, admin }: { s: St; admin: boolean }) {
         {ruleRow("late", "Late arrival", "minutes after the shift start with no check-in")}
         {ruleRow("absent", "Absence", "minutes after the shift start with no check-in, no approved leave, not a holiday or weekly off")}
         {ruleRow("missing_checkout", "Missing check-out", "minutes after the shift end with no check-out")}
+        {ruleRow("offline", "Offline in the HRMS", "minutes checked in during the shift with no HRMS open (a break taken in the HRMS doesn't count); Naina asks what they're working on, once a day")}
+        <tr><td className={tdCls}><label className="flex gap-2 items-center"><input type="checkbox" checked={c.workUpdate.enabled} disabled={!admin} onChange={(e) => setC({ ...c, workUpdate: { ...c.workUpdate, enabled: e.target.checked } })} />Daily work update</label></td><td className={tdCls}><input type="time" className={inputCls + " !w-[120px]"} disabled={!admin} value={c.workUpdate.at} onChange={(e) => setC({ ...c, workUpdate: { ...c.workUpdate, at: e.target.value } })} /></td><td className={tdCls + " text-[12px] text-[#64748B]"}>Naina asks everyone checked in what they worked on and whether anything is blocking them</td></tr>
         <tr><td className={tdCls}><label className="flex gap-2 items-center"><input type="checkbox" checked={c.rules.overtime.enabled} disabled={!admin} onChange={(e) => setC({ ...c, rules: { ...c.rules, overtime: { enabled: e.target.checked } } })} />Overtime</label></td><td className={tdCls}>—</td><td className={tdCls + " text-[12px] text-[#64748B]"}>only when a manager or HR raises a request</td></tr>
       </Table>
       <div className="px-5 py-3"><Grid n={4}>
@@ -310,6 +320,7 @@ function Settings({ s, admin }: { s: St; admin: boolean }) {
         <Field label="Keep transcripts (days)"><input className={inputCls} inputMode="numeric" disabled={!admin} value={c.retentionDays} onChange={(e) => setC({ ...c, retentionDays: num(e.target.value) })} /></Field>
         <Field label="Close idle conversations after (min)" hint="An open conversation with no answer for this long ends; HR gets it as incomplete."><input className={inputCls} inputMode="numeric" disabled={!admin} value={c.idleTimeoutMin} onChange={(e) => setC({ ...c, idleTimeoutMin: Math.min(240, Math.max(5, num(e.target.value))) })} /></Field>
       </Grid></div>
+      <div className="px-5 pb-2"><label className="flex gap-2 items-center text-[13px]"><input type="checkbox" checked={c.missedCallEmail} disabled={!admin} onChange={(e) => setC({ ...c, missedCallEmail: e.target.checked })} />Missed-call email: when Naina&apos;s call isn&apos;t answered, the employee gets an email (&ldquo;Naina called you, call her back&rdquo;) with a link to call her back{s.mail ? "" : ". Email isn’t set up on this server yet, so nothing is sent"}</label></div>
       <div className="px-5 pb-4"><label className="flex gap-2 items-center text-[13px]"><input type="checkbox" checked={c.weeklyDigest} disabled={!admin} onChange={(e) => setC({ ...c, weeklyDigest: e.target.checked })} />Weekly summary email to everyone with Attendance &amp; leave (Mondays; counts only, no names or conversation text){s.mail ? "" : ". Email isn’t set up on this server yet, so nothing is sent"}</label></div>
     </Card>
     <Card title="Voice, language and personality" sub="Female, professional Indian HR assistant; Hinglish by default, follows Hindi or English when the employee uses it; says it is an AI; one question at a time.">

@@ -9,9 +9,9 @@ import { P, fill, type PhraseKey } from "./phrases";
 // The engine never decides an HR outcome. It records what the person said and proposes follow-ups (a leave draft, a
 // note for HR, an escalation) that an authorised person approves.
 
-export const CALL_REASONS = ["late", "absent", "missing_checkout", "overtime", "manual"] as const;
+export const CALL_REASONS = ["late", "absent", "missing_checkout", "overtime", "manual", "offline", "work_update"] as const;
 export type CallReason = (typeof CALL_REASONS)[number];
-export type Goal = "permission" | "status" | "eta" | "leave" | "finish" | "left_at" | "ot_answer" | "ot_confirm" | "callback" | "free" | "done";
+export type Goal = "permission" | "status" | "eta" | "leave" | "finish" | "left_at" | "ot_answer" | "ot_confirm" | "callback" | "free" | "late_reason" | "update" | "blocker" | "done";
 export type Status = "coming" | "absent" | "leave_applied" | "wfh" | "half_day" | "at_office" | "system_issue" | "not_scheduled" | "still_working" | "forgot_checkout";
 export type EndReason = "resolved" | "callback" | "stopped" | "human_requested" | "escalated" | "declined" | "no_answer" | "unclear" | "incomplete";
 
@@ -38,7 +38,7 @@ export type State = {
   silences: number;
   unclear: number;
   angry: number;
-  slots: { status?: Status; eta?: string; reason?: ReasonCategory; callback?: string; leftAt?: string; leaveDraft?: boolean; overtime?: "accepted" | "rejected" | "clarification" | "none" };
+  slots: { status?: Status; eta?: string; reason?: ReasonCategory; callback?: string; leftAt?: string; leaveDraft?: boolean; overtime?: "accepted" | "rejected" | "clarification" | "none"; /** Work update in the employee's words (work_update / offline calls). */ update?: string; /** Anything blocking their work, in their words. */ blocker?: string; /** Why they are late, in their words, when the reason has no category. */ lateNote?: string };
   flags: { escalate: boolean; urgent: boolean; stop: boolean; callback: boolean; followup: string[] };
   said: string[];
   intents: Intent[];
@@ -87,6 +87,8 @@ const WHY: Record<CallReason, Record<Lang, string>> = {
   missing_checkout: { hinglish: "shift khatam hone ke baad bhi checkout record nahi hua.", hi: "शिफ्ट खत्म होने के बाद भी चेकआउट दर्ज नहीं हुआ।", en: "no check-out was recorded after your shift ended." },
   overtime: { hinglish: "aapke manager ne overtime ki request ki hai.", hi: "आपके मैनेजर ने ओवरटाइम का अनुरोध किया है।", en: "your manager has requested overtime." },
   manual: { hinglish: "HR team ne follow-up ke liye kaha tha.", hi: "HR टीम ने फॉलो-अप के लिए कहा था।", en: "the HR team asked me to follow up." },
+  offline: { hinglish: "aapka check-in hua hai, lekin kuch der se aap HRMS mein online nahi dikh rahe.", hi: "आपका चेक-इन हुआ है, लेकिन कुछ देर से आप HRMS में ऑनलाइन नहीं दिख रहे।", en: "you're checked in, but you haven't been online in the HRMS for a while." },
+  work_update: { hinglish: "HR aur aapke manager ko aaj ke kaam ka chhota sa update chahiye tha.", hi: "HR और आपके मैनेजर को आज के काम का छोटा सा अपडेट चाहिए था।", en: "HR and your manager would like a short update on today's work." },
 };
 /** The spoken version of what was just said: each picked message in the voice's language (Devanagari unless English). */
 export function speechFor(parts: { key: PhraseKey; i: number; extra: Record<string, string> }[], st: State, ctx: Ctx, purpose?: CallReason): string {
@@ -120,8 +122,9 @@ function vars(st: State, ctx: Ctx): Record<string, string | number | undefined> 
   };
 }
 
-const MAIN_Q: Record<CallReason, PhraseKey> = { late: "q_late", absent: "q_absent", missing_checkout: "q_missing_checkout", overtime: "q_overtime", manual: "q_manual" };
-const MAIN_GOAL: Record<CallReason, Goal> = { late: "status", absent: "status", missing_checkout: "status", overtime: "ot_answer", manual: "free" };
+const MAIN_Q: Record<CallReason, PhraseKey> = { late: "q_late", absent: "q_absent", missing_checkout: "q_missing_checkout", overtime: "q_overtime", manual: "q_manual", offline: "q_offline", work_update: "q_work_update" };
+const MAIN_GOAL: Record<CallReason, Goal> = { late: "status", absent: "status", missing_checkout: "status", overtime: "ot_answer", manual: "free", offline: "update", work_update: "update" };
+const WORK = (r: CallReason) => r === "offline" || r === "work_update";
 const SIMPLE: Partial<Record<CallReason, PhraseKey>> = { late: "simple_late", absent: "simple_late", missing_checkout: "simple_missing_checkout", overtime: "simple_overtime" };
 const SENSITIVE: ReasonCategory[] = ["illness", "medical", "family", "emergency"];
 
@@ -258,7 +261,8 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
   if (has("unrelated") && !domainSignal(n, st.reason, true)) { say("unrelated"); reask(); ret.reply = out.join(" "); return ret; }
 
   // ── Busy / call back
-  const wantsLater = (has("busy") || has("callback")) && !domainSignal(n, st.reason, true);
+  // Answering "why late?" or "any blocker?", "I was busy" is the answer, not a request to talk later.
+  const wantsLater = (has("busy") || has("callback")) && !domainSignal(n, st.reason, true) && st.goal !== "late_reason" && st.goal !== "blocker";
   if (st.goal === "callback" && !wantsLater && (has("yes") || has("greeting")) && !n.slots.callback && !parseTime(text, ctx.nowMin)) {
     say("ack"); ask(MAIN_Q[st.reason], MAIN_GOAL[st.reason]); ret.reply = out.join(" "); return ret;
   }
@@ -272,7 +276,7 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
 
   // ── Permission to talk
   const wordsIn = text.split(/\s+/).filter(Boolean).length;
-  if (st.goal === "permission" && st.reason === "manual" && wordsIn >= 3 && !has("no")) st.goal = "free";
+  if (st.goal === "permission" && (st.reason === "manual" || WORK(st.reason)) && wordsIn >= 3 && !has("no")) st.goal = MAIN_GOAL[st.reason];
   if (has("attendance_dispute") && (st.reason === "late" || st.reason === "absent" || st.reason === "manual") && !has("already_checked_in") && !has("not_scheduled")) {
     followup("attendance_dispute"); say("note_dispute"); return finish(end("resolved"));
   }
@@ -290,7 +294,8 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
   const t = r === "late" ? attendance(st, n, say, ask, end, followup)
     : r === "missing_checkout" ? checkout(st, n, say, ask, end, followup)
       : r === "overtime" ? overtime(st, n, say, ask, end, followup)
-        : manual(st, n, say, end, followup, ctx, text);
+        : WORK(r) ? work(st, n, say, ask, end, followup, text)
+          : manual(st, n, say, end, followup, ctx, text);
   if (t) return finish(t);
   if (t === null) { ret.reply = out.join(" "); return ret; }
 
@@ -323,11 +328,25 @@ function domainSignal(n: Nlu, reason: CallReason, strict = false): boolean {
   if (reason === "overtime") return i.has("overtime_accept") || i.has("overtime_reject") || i.has("overtime_clarify");
   if (reason === "missing_checkout") return i.has("still_working") || i.has("forgot_checkout") || i.has("left_early") || !!n.slots.leftAt;
   if (reason === "manual") return false;
+  if (WORK(reason)) {
+    // A work update is free text: any real sentence answers it, unless it is a question about the call or a complaint.
+    const words = n.text.trim().split(/\s+/).length;
+    // "Meeting mein busy hoon" inside a longer update is the update; a short "abhi busy hoon" is a request to talk later.
+    const control: Intent[] = strict ? ["why_call", "ai_identity", "recording", "privacy", "hold", "callback", "stop_calls", "human", ...(words < 7 ? ["busy" as Intent] : [])] : ["complaint", "policy_question", "payroll_question", "stop_calls", "human"];
+    return words >= 3 && !control.some((c) => i.has(c));
+  }
   return i.has("not_scheduled") || i.has("coming") || i.has("absent") || i.has("leave_applied") || i.has("want_leave") || i.has("wfh") || i.has("half_day") || i.has("already_checked_in") || i.has("attendance_issue") || !!n.slots.eta || (!strict && !!n.slots.reason && n.slots.reason !== "other");
 }
 
 function attendance(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follow): Handled {
   const has = (i: Intent) => n.intents.includes(i);
+  // Answering "why are you late today?": whatever they say is the reason (a known category, else their words).
+  if (st.goal === "late_reason") {
+    if (n.slots.reason) st.slots.reason = n.slots.reason;
+    else if (!has("no") && !has("dont_know") && n.text.trim()) { st.slots.reason = "other"; st.slots.lateNote = n.text.trim().slice(0, 300); }
+    if (st.slots.reason && SENSITIVE.includes(st.slots.reason)) say("empathy");
+    say("note_eta"); return end("resolved");
+  }
   if (n.slots.eta) st.slots.eta = n.slots.eta;
   if (has("not_scheduled")) { st.slots.status = "not_scheduled"; follow("roster_check"); say("note_not_scheduled"); return end("resolved"); }
   if (has("wfh")) { st.slots.status = "wfh"; follow("wfh_request"); say("note_wfh"); return end("resolved"); }
@@ -348,7 +367,11 @@ function attendance(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Fol
   if (reasonOnly && SENSITIVE.includes(n.slots.reason!) && !(n.slots.reason === "medical" && ROUTINE_MEDICAL.test(normalise(n.text)))) { st.slots.status = "absent"; say("empathy"); ask("ask_leave", "leave"); return null; }
   if (coming || reasonOnly) {
     st.slots.status = "coming";
-    if (st.slots.eta) { say("note_eta"); return end("resolved"); }
+    if (st.slots.eta) {
+      // Coming in with a time but no reason yet: Naina asks why they are late, once.
+      if (!st.slots.reason && !st.asked.includes("ask_late_reason")) { say("ack"); ask("ask_late_reason", "late_reason"); return null; }
+      say("note_eta"); return end("resolved");
+    }
     if (st.slots.reason && SENSITIVE.includes(st.slots.reason)) say("empathy"); else say("ack");
     ask("ask_eta", "eta"); return null;
   }
@@ -387,6 +410,27 @@ function overtime(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follo
   if (has("overtime_clarify")) { st.slots.overtime = "clarification"; follow("overtime_question"); say("note_ot_clarify"); return end("resolved"); }
   if (has("overtime_accept") || has("yes")) { ask("ask_ot_confirm", "ot_confirm"); return null; }
   return undefined;
+}
+
+const NONE_WORDS = new Set(["nahi", "nahin", "nhi", "na", "no", "nope", "koi", "kuch", "bhi", "dikkat", "problem", "problems", "issue", "issues", "blocker", "blockers", "sab", "theek", "thik", "hai", "hain", "all", "good", "fine", "none", "nothing", "ji", "abhi", "toh", "to", "not", "any", "there", "is", "are", "everything", "ok", "okay", "nahi hai", "नहीं", "नही", "कोई", "कुछ", "भी", "दिक्कत", "समस्या", "सब", "ठीक", "है", "जी", "अभी", "तो"]);
+/** "Nahi, sab theek hai" / "no blockers": nothing but words that say there is nothing. */
+const saysNothing = (text: string) => { const w = normalise(text).replace(/[^\p{L}\p{M}\s]/gu, " ").split(/\s+/).filter(Boolean); return w.length > 0 && w.length <= 8 && w.every((x) => NONE_WORDS.has(x)); };
+
+/** Work update (asked by HR or on schedule) and "you've been offline" calls: record what they're working on, then any blocker. */
+function work(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follow, text: string): Handled {
+  const has = (i: Intent) => n.intents.includes(i);
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  if (st.goal === "blocker") {
+    if (saysNothing(text) || (has("no") && words <= 2)) { say("note_update"); return end("resolved"); }
+    if (has("yes") && words <= 2) { if (!st.asked.includes("ask_blocker_detail")) { ask("ask_blocker_detail", "blocker"); return null; } return undefined; }
+    st.slots.blocker = text.trim().slice(0, 300); follow("work_blocker"); say("note_blocker"); return end("resolved");
+  }
+  // "Internet chala gaya tha", "server down hai": the explanation and the blocker at once, for the manager and HR.
+  if (has("attendance_issue") && words >= 2) { st.slots.update = st.slots.blocker = text.trim().slice(0, 300); follow("work_blocker"); say("note_blocker"); return end("resolved"); }
+  if (st.reason === "offline" && (has("forgot_checkout") || has("left_early"))) { st.slots.status = "forgot_checkout"; follow("checkout_correction"); say("note_forgot"); return end("resolved"); }
+  if (saysNothing(text) || n.primary === "greeting" || (words < 3 && (n.primary === "unknown" || n.primary === "yes" || has("no")))) return undefined;
+  st.slots.update = text.trim().slice(0, 300);
+  say("ack_update"); ask("ask_blocker", "blocker"); return null;
 }
 
 function manual(st: State, n: Nlu, say: Say, end: End, follow: Follow, ctx: Ctx, text: string): Handled {
