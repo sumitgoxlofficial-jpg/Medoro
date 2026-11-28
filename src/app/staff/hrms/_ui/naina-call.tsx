@@ -257,7 +257,7 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
   return (
     <CallScreen label="Call with Naina" role="dialog">
       <div className="flex flex-col items-center pt-[max(20px,env(safe-area-inset-top))] px-5 gap-1 text-center">
-        <div className="flex items-center gap-1.5 text-[12px] text-white/60"><Icon.Lock /> Medoro HR · in-app voice call</div>
+        <div className="flex items-center gap-1.5 text-[12px] text-white/60"><Icon.Lock /> Medoro · in-app voice call</div>
         <div className="mt-3 text-[26px] font-semibold leading-tight tracking-[-.01em]">Naina</div>
         <div className="text-[15px] text-white/80 tabular-nums" role="status" aria-live="polite">{status}</div>
       </div>

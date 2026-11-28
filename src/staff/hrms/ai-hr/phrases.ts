@@ -7,20 +7,24 @@ import type { Lang } from "./nlu";
 type Variants = Record<Lang, string[]>;
 export const P = {
   intro: {
-    hinglish: ["Hello {name} ji, namaste! Main Naina hoon, Medoro HR ki AI assistant. {purpose} Kya abhi ek minute baat kar sakte hain?", "Namaste {name} ji! Main Naina, Medoro HR ki taraf se AI assistant bol rahi hoon. {purpose} Kya abhi baat karna theek rahega?"],
-    hi: ["नमस्ते {name} जी! मैं नैना हूँ, मेडोरो HR की AI असिस्टेंट। {purpose} क्या अभी एक मिनट बात कर सकते हैं?", "नमस्ते {name} जी, मैं नैना, मेडोरो HR की ओर से AI असिस्टेंट बोल रही हूँ। {purpose} क्या अभी बात करना ठीक रहेगा?"],
-    en: ["Hello {name}, this is Naina, Medoro HR's AI assistant. {purpose} Is this a good time to talk for a minute?", "Hi {name}! I'm Naina, the AI assistant from Medoro HR. {purpose} Do you have a minute right now?"],
+    hinglish: ["Hello {name} ji, namaste! Main Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead, sab ek mein. {purpose} Kya abhi ek minute baat kar sakte hain?", "Namaste {name} ji! Main Naina, Medoro ki AI assistant bol rahi hoon, HR, manager aur team lead ki taraf se. {purpose} Kya abhi baat karna theek rahega?"],
+    hi: ["नमस्ते {name} जी! मैं नैना हूँ, मेडोरो की AI असिस्टेंट: आपकी HR, मैनेजर और टीम लीड, सब एक में। {purpose} क्या अभी एक मिनट बात कर सकते हैं?", "नमस्ते {name} जी, मैं नैना, मेडोरो की AI असिस्टेंट, HR, मैनेजर और टीम लीड की ओर से बोल रही हूँ। {purpose} क्या अभी बात करना ठीक रहेगा?"],
+    en: ["Hello {name}, this is Naina, Medoro's AI assistant: your HR, manager and team lead in one. {purpose} Is this a good time to talk for a minute?", "Hi {name}! I'm Naina, Medoro's AI assistant for HR, your manager and team lead. {purpose} Do you have a minute right now?"],
   },
   /** When the employee starts the chat themselves (Chats → Naina): no permission question, just an offer to help. */
   intro_self: {
-    hinglish: ["Namaste {name} ji! Main Naina hoon, Medoro HR ki AI assistant. Bataiye, main aapki kis tarah madad kar sakti hoon?", "Hello {name} ji! Main Naina, Medoro HR ki AI assistant. Leave, attendance, payslip ya HRMS ke baare mein kuch bhi poochiye."],
-    hi: ["नमस्ते {name} जी! मैं नैना हूँ, मेडोरो HR की AI असिस्टेंट। बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?", "नमस्ते {name} जी! मैं नैना, मेडोरो HR की AI असिस्टेंट। छुट्टी, हाज़िरी, पे-स्लिप या HRMS के बारे में कुछ भी पूछिए।"],
-    en: ["Hello {name}! I'm Naina, Medoro HR's AI assistant. How can I help you today?", "Hi {name}! I'm Naina, the AI assistant from Medoro HR. Ask me anything about leave, attendance, payslips or the HRMS."],
+    hinglish: ["Namaste {name} ji! Main Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead, sab ek mein. Bataiye, main aapki kis tarah madad kar sakti hoon?", "Hello {name} ji! Main Naina, Medoro ki AI assistant. Leave, attendance, payslip, aapke tasks ya HRMS ke baare mein kuch bhi poochiye."],
+    hi: ["नमस्ते {name} जी! मैं नैना हूँ, मेडोरो की AI असिस्टेंट: आपकी HR, मैनेजर और टीम लीड, सब एक में। बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?", "नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। छुट्टी, हाज़िरी, पे-स्लिप, आपके काम या HRMS के बारे में कुछ भी पूछिए।"],
+    en: ["Hello {name}! I'm Naina, Medoro's AI assistant: your HR, manager and team lead in one. How can I help you today?", "Hi {name}! I'm Naina, Medoro's AI assistant. Ask me anything about leave, attendance, payslips, your tasks or the HRMS."],
   },
   purpose_late: { hinglish: ["Aapki aaj ki attendance ke baare mein ek chhoti si baat karni thi."], hi: ["आपकी आज की हाज़िरी के बारे में एक छोटी सी बात करनी थी।"], en: ["I wanted to quickly check about your attendance today."] },
   purpose_absent: { hinglish: ["Aaj ki attendance ke baare mein bas check karna tha ki sab theek hai."], hi: ["आज की हाज़िरी के बारे में बस यह पूछना था कि सब ठीक है।"], en: ["I just wanted to check in about today's attendance and make sure everything is okay."] },
   purpose_missing_checkout: { hinglish: ["Aaj ke checkout ke baare mein ek chhota sa sawaal tha."], hi: ["आज के चेकआउट के बारे में एक छोटा सा सवाल था।"], en: ["I had a quick question about today's check-out."] },
   purpose_overtime: { hinglish: ["Aapke manager ki ek overtime request ke baare mein baat karni thi."], hi: ["आपके मैनेजर के एक ओवरटाइम अनुरोध के बारे में बात करनी थी।"], en: ["I'm calling about an overtime request from your manager."] },
+  purpose_offline: { hinglish: ["Bas check karna tha ki sab theek hai, aap kuch der se HRMS mein online nahi dikh rahe."], hi: ["बस यह पूछना था कि सब ठीक है, आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे।"], en: ["I just wanted to check everything's okay, as you haven't been online in the HRMS for a while."] },
+  purpose_work_update: { hinglish: ["Aaj ke kaam ka ek chhota sa update lena tha."], hi: ["आज के काम का एक छोटा सा अपडेट लेना था।"], en: ["I'm calling for a quick update on today's work."] },
+  purpose_standup: { hinglish: ["Aaj ke plan ke liye chhota sa morning check-in tha."], hi: ["आज के प्लान के लिए छोटा सा सुबह का चेक-इन था।"], en: ["This is a quick morning check-in about today's plan."] },
+  purpose_task_followup: { hinglish: ["Aapke ek task \"{task}\" ke baare mein follow-up karna tha."], hi: ["आपके एक काम \"{task}\" के बारे में फॉलो-अप करना था।"], en: ["I'm following up on your task \"{task}\"."] },
   purpose_manual: { hinglish: ["HR team ne aapse ek follow-up ke liye baat karne ko kaha tha."], hi: ["HR टीम ने आपसे एक फॉलो-अप के लिए बात करने को कहा था।"], en: ["The HR team asked me to follow up with you."] },
 
   q_late: {
@@ -43,6 +47,26 @@ export const P = {
     hi: ["आपके मैनेजर ने {date} को {hours} घंटे ओवरटाइम का अनुरोध किया है{from}{why}। क्या आप उपलब्ध हैं?"],
     en: ["Your manager has requested {hours} hours of overtime on {date}{from}{why}. Would you be available?"],
   },
+  q_offline: {
+    hinglish: ["Aap kuch der se HRMS mein online nahi dikh rahe. Sab theek hai na, abhi aap kis kaam par hain?", "System mein aap kaafi der se offline dikh rahe hain. Abhi kya kaam chal raha hai?"],
+    hi: ["आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे। सब ठीक है न, अभी आप किस काम पर हैं?"],
+    en: ["You haven't been online in the HRMS for a while. Is everything okay, and what are you working on right now?"],
+  },
+  q_work_update: {
+    hinglish: ["Aaj aapne ab tak kya kaam kiya, aur abhi kis kaam par hain?", "Bataiye, aaj kaam kaisa chal raha hai, kis cheez par kaam kar rahe hain?"],
+    hi: ["आज आपने अब तक क्या काम किया, और अभी किस काम पर हैं?"],
+    en: ["What have you worked on today so far, and what are you on right now?"],
+  },
+  q_standup: {
+    hinglish: ["Aaj aapka plan kya hai, kaunse kaam poore karne hain?", "Bataiye, aaj kin kaamon par focus rahega?"],
+    hi: ["आज आपका प्लान क्या है, कौन से काम पूरे करने हैं?"],
+    en: ["What's your plan for today, which tasks will you finish?"],
+  },
+  q_task: {
+    hinglish: ["Task \"{task}\" ki due date {taskDue} thi. Iska status kya hai, ho gaya ya abhi chal raha hai?"],
+    hi: ["काम \"{task}\" की तय तारीख़ {taskDue} थी। इसकी स्थिति क्या है, हो गया या अभी चल रहा है?"],
+    en: ["The task \"{task}\" was due on {taskDue}. Where is it now, done or still in progress?"],
+  },
   q_manual: { hinglish: ["Bataiye, main aapki kis tarah madad kar sakti hoon?"], hi: ["बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?"], en: ["How can I help you today?"] },
 
   ask_eta: {
@@ -50,6 +74,23 @@ export const P = {
     hi: ["आप लगभग कितने बजे तक पहुँच पाएँगे?", "अंदाज़न कितने बजे तक ऑफिस पहुँचेंगे?"],
     en: ["Roughly what time do you expect to reach?", "About what time should we expect you?"],
   },
+  ask_late_reason: {
+    hinglish: ["Aaj late hone ki koi khaas wajah thi?", "Aaj der kis wajah se hui, bata denge?"],
+    hi: ["आज देर होने की कोई खास वजह थी?"],
+    en: ["Is there a particular reason you're late today?"],
+  },
+  ask_blocker: {
+    hinglish: ["Kya kisi kaam mein koi dikkat ya rukawat hai, jismein madad chahiye?", "Koi problem ya blocker hai jo manager ko pata hona chahiye?"],
+    hi: ["क्या किसी काम में कोई दिक्कत या रुकावट है, जिसमें मदद चाहिए?"],
+    en: ["Is anything blocking you, or anything you need help with?"],
+  },
+  ask_task_done_confirm: { hinglish: ["Badhiya! Toh main \"{task}\" ko HRMS mein done mark kar doon?"], hi: ["बढ़िया! तो मैं \"{task}\" को HRMS में पूरा मार्क कर दूँ?"], en: ["Great! Shall I mark \"{task}\" as done in the HRMS?"] },
+  ask_task_eta: {
+    hinglish: ["Yeh kab tak poora ho jaayega, koi din ya time bata dijiye?", "Andaazan kab tak complete ho paayega?"],
+    hi: ["यह कब तक पूरा हो जाएगा, कोई दिन या समय बता दीजिए?"],
+    en: ["When do you expect to finish it, a day or a time?"],
+  },
+  ask_blocker_detail: { hinglish: ["Achha, kya dikkat hai, thoda bata dijiye?"], hi: ["अच्छा, क्या दिक्कत है, थोड़ा बता दीजिए?"], en: ["Okay, what's the problem?"] },
   ask_eta_hint: { hinglish: ["Koi baat nahi, bas ek andaaza bata dijiye, jaise aadha ghanta ya ek ghanta?"], hi: ["कोई बात नहीं, बस एक अंदाज़ा बता दीजिए, जैसे आधा घंटा या एक घंटा?"], en: ["No problem, just a rough idea, like half an hour or an hour?"] },
   ask_finish: {
     hinglish: ["Theek hai. Aap lagbhag kitne baje tak kaam khatam karenge?", "Achha. Andaazan kitne baje tak nikalna hoga?"],
@@ -101,6 +142,26 @@ export const P = {
   simple_missing_checkout: { hinglish: ["Aap abhi office mein kaam kar rahe hain, ya ghar nikal chuke hain?"], hi: ["आप अभी ऑफिस में काम कर रहे हैं, या घर निकल चुके हैं?"], en: ["Are you still at work, or have you already left?"] },
   simple_overtime: { hinglish: ["{date} ko {hours} ghante extra ruk paayenge? Haan ya nahi?"], hi: ["{date} को {hours} घंटे ज़्यादा रुक पाएँगे? हाँ या नहीं?"], en: ["Can you stay {hours} extra hours on {date}? Yes or no?"] },
 
+  ack_update: {
+    hinglish: ["Theek hai, aapka update note kar liya.", "Achha, samajh gayi, note kar liya."],
+    hi: ["ठीक है, आपका अपडेट नोट कर लिया।"],
+    en: ["Thanks, I've noted your update."],
+  },
+  note_update: {
+    hinglish: ["Badhiya! Aapka update HR aur manager tak pahunch jaayega.", "Theek hai, sab note ho gaya. Aapka update manager ko dikh jaayega."],
+    hi: ["बढ़िया! आपका अपडेट HR और मैनेजर तक पहुँच जाएगा।"],
+    en: ["Great, your update will reach HR and your manager."],
+  },
+  note_blocker: {
+    hinglish: ["Samajh gayi. Main yeh dikkat aapke manager aur HR ko bata deti hoon taaki madad mil sake.", "Theek hai, yeh blocker manager aur HR ko note kar diya hai."],
+    hi: ["समझ गई। मैं यह दिक्कत आपके मैनेजर और HR को बता देती हूँ ताकि मदद मिल सके।"],
+    en: ["Understood. I'll pass this on to your manager and HR so you can get help."],
+  },
+  note_task_done: { hinglish: ["Done! Maine \"{task}\" ko complete mark kar diya hai aur aapke manager ko bata diya hai. Shabaash!"], hi: ["हो गया! मैंने \"{task}\" को पूरा मार्क कर दिया है और आपके मैनेजर को बता दिया है। शाबाश!"], en: ["Done! I've marked \"{task}\" as complete and let your manager know. Well done!"] },
+  note_task_eta: { hinglish: ["Theek hai, main note kar rahi hoon ki yeh {taskEta} tak ho jaayega. Manager ko bhi update de deti hoon."], hi: ["ठीक है, मैंने नोट किया कि यह {taskEta} तक हो जाएगा। मैनेजर को भी बता देती हूँ।"], en: ["Okay, I've noted it'll be done by {taskEta}. I'll update your manager too."] },
+  note_task_followup: { hinglish: ["Koi baat nahi. Main manager ko bata deti hoon taaki woh aapse timeline par baat kar lein."], hi: ["कोई बात नहीं। मैं मैनेजर को बता देती हूँ ताकि वे आपसे समय-सीमा पर बात कर लें।"], en: ["No problem. I'll let your manager know so they can agree a timeline with you."] },
+  my_tasks: { hinglish: ["Aapke {count} pending task hain: {list}."], hi: ["आपके {count} बाकी काम हैं: {list}।"], en: ["You have {count} open tasks: {list}."] },
+  my_tasks_none: { hinglish: ["Abhi aapka koi pending task nahi hai. Badhiya!"], hi: ["अभी आपका कोई बाकी काम नहीं है। बढ़िया!"], en: ["You have no open tasks right now. Nice!"] },
   note_eta: {
     hinglish: ["Theek hai, main aapka expected arrival {eta} note kar rahi hoon. Safe travel kijiye!", "Done, {eta} tak aane ki baat note kar li hai. Aaram se aaiye."],
     hi: ["ठीक है, मैं आपके पहुँचने का समय {eta} नोट कर रही हूँ। सुरक्षित आइए!"],
@@ -138,7 +199,7 @@ export const P = {
   hear_yes: { hinglish: ["Ji haan, main aapko achhi tarah sun pa rahi hoon.", "Haan ji, aapki aawaz bilkul saaf aa rahi hai."], hi: ["जी हाँ, मैं आपको अच्छी तरह सुन पा रही हूँ।", "हाँ जी, आपकी आवाज़ बिल्कुल साफ़ आ रही है।"], en: ["Yes, I can hear you clearly.", "Yes, you're coming through clearly."] },
   how_are_you: { hinglish: ["Main bilkul theek hoon, poochne ke liye shukriya!"], hi: ["मैं बिल्कुल ठीक हूँ, पूछने के लिए शुक्रिया!"], en: ["I'm doing well, thanks for asking!"] },
   uncomfortable: { hinglish: ["Theek hai, aapko kuch personal batane ki zaroorat nahi hai."], hi: ["ठीक है, आपको कुछ निजी बताने की ज़रूरत नहीं है।"], en: ["That's fine, you don't need to share anything personal."] },
-  unrelated: { hinglish: ["Uske baare mein main madad nahi kar paungi, main sirf HR ki baaton ke liye hoon.", "Yeh mere scope se bahar hai; main HR aur attendance ki baaton mein madad karti hoon."], hi: ["उसके बारे में मैं मदद नहीं कर पाऊँगी, मैं सिर्फ HR की बातों के लिए हूँ।"], en: ["I can't help with that, I'm here only for HR matters."] },
+  unrelated: { hinglish: ["Uske baare mein main madad nahi kar paungi, main kaam, tasks aur HR ki baaton ke liye hoon.", "Yeh mere scope se bahar hai; main HR, attendance aur aapke kaam ki baaton mein madad karti hoon."], hi: ["उसके बारे में मैं मदद नहीं कर पाऊँगी, मैं काम, टास्क और HR की बातों के लिए हूँ।"], en: ["I can't help with that, I'm here for work, tasks and HR matters."] },
   kb_unknown: { hinglish: ["Iske baare mein mere paas confirmed jaankari nahi hai, toh main andaaza nahi lagaungi. Main aapka sawaal HR ko bhej deti hoon, woh confirm karenge."], hi: ["इस बारे में मेरे पास पक्की जानकारी नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगी। मैं आपका सवाल HR को भेज देती हूँ।"], en: ["I don't have confirmed information on that, so I won't guess. I'll send your question to HR to confirm."] },
   kb_answer: { hinglish: ["{answer} (Source: {source})"], hi: ["{answer} (स्रोत: {source})"], en: ["{answer} (Source: {source})"] },
   unclear: {

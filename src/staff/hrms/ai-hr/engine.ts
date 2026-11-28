@@ -9,9 +9,9 @@ import { P, fill, type PhraseKey } from "./phrases";
 // The engine never decides an HR outcome. It records what the person said and proposes follow-ups (a leave draft, a
 // note for HR, an escalation) that an authorised person approves.
 
-export const CALL_REASONS = ["late", "absent", "missing_checkout", "overtime", "manual"] as const;
+export const CALL_REASONS = ["late", "absent", "missing_checkout", "overtime", "manual", "offline", "work_update", "standup", "task_followup"] as const;
 export type CallReason = (typeof CALL_REASONS)[number];
-export type Goal = "permission" | "status" | "eta" | "leave" | "finish" | "left_at" | "ot_answer" | "ot_confirm" | "callback" | "free" | "done";
+export type Goal = "permission" | "status" | "eta" | "leave" | "finish" | "left_at" | "ot_answer" | "ot_confirm" | "callback" | "free" | "late_reason" | "update" | "blocker" | "task_status" | "task_done_confirm" | "task_eta" | "done";
 export type Status = "coming" | "absent" | "leave_applied" | "wfh" | "half_day" | "at_office" | "system_issue" | "not_scheduled" | "still_working" | "forgot_checkout";
 export type EndReason = "resolved" | "callback" | "stopped" | "human_requested" | "escalated" | "declined" | "no_answer" | "unclear" | "incomplete";
 
@@ -23,6 +23,12 @@ export type Ctx = {
   shiftEnd?: string;
   overtime?: { date: string; hours: number; from?: string; why?: string };
   topic?: string;
+  /** Today's date (India), for "kal tak", "Friday tak". */
+  today?: string;
+  /** Task follow-up: the overdue task Naina asks about. */
+  task?: { title: string; due: string };
+  /** The employee's own open tasks, for "mere tasks kya hain?" in a chat they start. */
+  tasks?: { title: string; due: string | null; overdue: boolean; priority: string }[];
   retentionDays?: number;
   /** Phrases HR taught the assistant. */
   vocabulary?: CustomWord[];
@@ -38,7 +44,7 @@ export type State = {
   silences: number;
   unclear: number;
   angry: number;
-  slots: { status?: Status; eta?: string; reason?: ReasonCategory; callback?: string; leftAt?: string; leaveDraft?: boolean; overtime?: "accepted" | "rejected" | "clarification" | "none" };
+  slots: { status?: Status; eta?: string; reason?: ReasonCategory; callback?: string; leftAt?: string; leaveDraft?: boolean; overtime?: "accepted" | "rejected" | "clarification" | "none"; /** Work update in the employee's words (work_update / offline calls). */ update?: string; /** Anything blocking their work, in their words. */ blocker?: string; /** Why they are late, in their words, when the reason has no category. */ lateNote?: string; /** Task follow-up: the employee confirmed the task is finished. */ taskDone?: boolean; /** Task follow-up: when they expect to finish (India date, optional time). */ taskEta?: { date: string; at?: string } };
   flags: { escalate: boolean; urgent: boolean; stop: boolean; callback: boolean; followup: string[] };
   said: string[];
   intents: Intent[];
@@ -87,6 +93,10 @@ const WHY: Record<CallReason, Record<Lang, string>> = {
   missing_checkout: { hinglish: "shift khatam hone ke baad bhi checkout record nahi hua.", hi: "शिफ्ट खत्म होने के बाद भी चेकआउट दर्ज नहीं हुआ।", en: "no check-out was recorded after your shift ended." },
   overtime: { hinglish: "aapke manager ne overtime ki request ki hai.", hi: "आपके मैनेजर ने ओवरटाइम का अनुरोध किया है।", en: "your manager has requested overtime." },
   manual: { hinglish: "HR team ne follow-up ke liye kaha tha.", hi: "HR टीम ने फॉलो-अप के लिए कहा था।", en: "the HR team asked me to follow up." },
+  offline: { hinglish: "aapka check-in hua hai, lekin kuch der se aap HRMS mein online nahi dikh rahe.", hi: "आपका चेक-इन हुआ है, लेकिन कुछ देर से आप HRMS में ऑनलाइन नहीं दिख रहे।", en: "you're checked in, but you haven't been online in the HRMS for a while." },
+  work_update: { hinglish: "HR aur aapke manager ko aaj ke kaam ka chhota sa update chahiye tha.", hi: "HR और आपके मैनेजर को आज के काम का छोटा सा अपडेट चाहिए था।", en: "HR and your manager would like a short update on today's work." },
+  standup: { hinglish: "har subah team ka plan aur koi rukawat jaanna mera kaam hai, team lead ki tarah.", hi: "हर सुबह टीम का प्लान और कोई रुकावट जानना मेरा काम है, टीम लीड की तरह।", en: "every morning I check the team's plan and any blockers, as a team lead would." },
+  task_followup: { hinglish: "aapka ek assigned task apni due date se aage nikal gaya hai.", hi: "आपका एक दिया गया काम अपनी तय तारीख़ से आगे निकल गया है।", en: "one of your assigned tasks is past its due date." },
 };
 /** The spoken version of what was just said: each picked message in the voice's language (Devanagari unless English). */
 export function speechFor(parts: { key: PhraseKey; i: number; extra: Record<string, string> }[], st: State, ctx: Ctx, purpose?: CallReason): string {
@@ -117,11 +127,17 @@ function vars(st: State, ctx: Ctx): Record<string, string | number | undefined> 
     cb: st.slots.callback ? speakTime(st.slots.callback, L) : "",
     left: st.slots.leftAt ? (L === "en" ? ` with your leaving time ${speakTime(st.slots.leftAt, L)}` : L === "hi" ? ` (निकलने का समय ${speakTime(st.slots.leftAt, L)})` : ` (nikalne ka time ${speakTime(st.slots.leftAt, L)})`) : "",
     days: ctx.retentionDays ?? 90,
+    task: ctx.task?.title ?? (L === "en" ? "your task" : L === "hi" ? "आपका काम" : "aapka task"),
+    taskDue: ctx.task?.due ? speakDate(ctx.task.due, L) : "",
+    taskEta: st.slots.taskEta ? `${speakDate(st.slots.taskEta.date, L, ctx.today)}${st.slots.taskEta.at ? (L === "en" ? " at " : " ") + speakTime(st.slots.taskEta.at, L) : ""}` : "",
   };
 }
 
-const MAIN_Q: Record<CallReason, PhraseKey> = { late: "q_late", absent: "q_absent", missing_checkout: "q_missing_checkout", overtime: "q_overtime", manual: "q_manual" };
-const MAIN_GOAL: Record<CallReason, Goal> = { late: "status", absent: "status", missing_checkout: "status", overtime: "ot_answer", manual: "free" };
+const MAIN_Q: Record<CallReason, PhraseKey> = { late: "q_late", absent: "q_absent", missing_checkout: "q_missing_checkout", overtime: "q_overtime", manual: "q_manual", offline: "q_offline", work_update: "q_work_update", standup: "q_standup", task_followup: "q_task" };
+const MAIN_GOAL: Record<CallReason, Goal> = { late: "status", absent: "status", missing_checkout: "status", overtime: "ot_answer", manual: "free", offline: "update", work_update: "update", standup: "update", task_followup: "task_status" };
+const WORK = (r: CallReason) => r === "offline" || r === "work_update" || r === "standup";
+/** Calls answered in the employee's own words (work, plans, task status). */
+const FREE = (r: CallReason) => WORK(r) || r === "task_followup";
 const SIMPLE: Partial<Record<CallReason, PhraseKey>> = { late: "simple_late", absent: "simple_late", missing_checkout: "simple_missing_checkout", overtime: "simple_overtime" };
 const SENSITIVE: ReasonCategory[] = ["illness", "medical", "family", "emergency"];
 
@@ -228,6 +244,13 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
     if (st.reason === "manual") { st.goal = "free"; ret.reply = out.join(" "); return ret; }
     reask(); ret.reply = out.join(" "); return ret;
   }
+  // "Mere tasks kya hain?" in a chat they started: Naina answers from their own task list, like a team lead would.
+  if (st.reason === "manual" && ctx.tasks && TASK_Q.test(normalise(text))) {
+    const top = ctx.tasks.slice(0, 6);
+    if (!top.length) say("my_tasks_none");
+    else say("my_tasks", { count: String(ctx.tasks.length), list: top.map((t, i) => `${i + 1}) ${t.title}${t.due ? ` (${speakDate(t.due, st.lang)}${t.overdue ? (st.lang === "en" ? ", overdue" : ", overdue") : ""})` : ""}`).join("; ") });
+    return finish(end("resolved"));
+  }
   if (has("complaint") && !domainSignal(n, st.reason)) { st.flags.escalate = true; followup("grievance"); say("complaint"); return finish(end("escalated")); }
 
   // ── Tone
@@ -258,7 +281,8 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
   if (has("unrelated") && !domainSignal(n, st.reason, true)) { say("unrelated"); reask(); ret.reply = out.join(" "); return ret; }
 
   // ── Busy / call back
-  const wantsLater = (has("busy") || has("callback")) && !domainSignal(n, st.reason, true);
+  // Answering "why late?" or "any blocker?", "I was busy" is the answer, not a request to talk later.
+  const wantsLater = (has("busy") || has("callback")) && !domainSignal(n, st.reason, true) && !["late_reason", "blocker", "task_done_confirm", "task_eta"].includes(st.goal);
   if (st.goal === "callback" && !wantsLater && (has("yes") || has("greeting")) && !n.slots.callback && !parseTime(text, ctx.nowMin)) {
     say("ack"); ask(MAIN_Q[st.reason], MAIN_GOAL[st.reason]); ret.reply = out.join(" "); return ret;
   }
@@ -272,7 +296,7 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
 
   // ── Permission to talk
   const wordsIn = text.split(/\s+/).filter(Boolean).length;
-  if (st.goal === "permission" && st.reason === "manual" && wordsIn >= 3 && !has("no")) st.goal = "free";
+  if (st.goal === "permission" && (st.reason === "manual" || FREE(st.reason)) && wordsIn >= 3 && !has("no")) st.goal = MAIN_GOAL[st.reason];
   if (has("attendance_dispute") && (st.reason === "late" || st.reason === "absent" || st.reason === "manual") && !has("already_checked_in") && !has("not_scheduled")) {
     followup("attendance_dispute"); say("note_dispute"); return finish(end("resolved"));
   }
@@ -290,7 +314,9 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
   const t = r === "late" ? attendance(st, n, say, ask, end, followup)
     : r === "missing_checkout" ? checkout(st, n, say, ask, end, followup)
       : r === "overtime" ? overtime(st, n, say, ask, end, followup)
-        : manual(st, n, say, end, followup, ctx, text);
+        : WORK(r) ? work(st, n, say, ask, end, followup, text)
+          : r === "task_followup" ? taskFollow(st, n, say, ask, end, followup, text, ctx)
+          : manual(st, n, say, end, followup, ctx, text);
   if (t) return finish(t);
   if (t === null) { ret.reply = out.join(" "); return ret; }
 
@@ -323,11 +349,26 @@ function domainSignal(n: Nlu, reason: CallReason, strict = false): boolean {
   if (reason === "overtime") return i.has("overtime_accept") || i.has("overtime_reject") || i.has("overtime_clarify");
   if (reason === "missing_checkout") return i.has("still_working") || i.has("forgot_checkout") || i.has("left_early") || !!n.slots.leftAt;
   if (reason === "manual") return false;
+  if (reason === "task_followup" && DONE.test(normalise(n.text))) return true;
+  if (FREE(reason)) {
+    // A work update is free text: any real sentence answers it, unless it is a question about the call or a complaint.
+    const words = n.text.trim().split(/\s+/).length;
+    // "Meeting mein busy hoon" inside a longer update is the update; a short "abhi busy hoon" is a request to talk later.
+    const control: Intent[] = strict ? ["why_call", "ai_identity", "recording", "privacy", "hold", "callback", "stop_calls", "human", ...(words < 7 ? ["busy" as Intent] : [])] : ["complaint", "policy_question", "payroll_question", "stop_calls", "human"];
+    return words >= 3 && !control.some((c) => i.has(c));
+  }
   return i.has("not_scheduled") || i.has("coming") || i.has("absent") || i.has("leave_applied") || i.has("want_leave") || i.has("wfh") || i.has("half_day") || i.has("already_checked_in") || i.has("attendance_issue") || !!n.slots.eta || (!strict && !!n.slots.reason && n.slots.reason !== "other");
 }
 
 function attendance(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follow): Handled {
   const has = (i: Intent) => n.intents.includes(i);
+  // Answering "why are you late today?": whatever they say is the reason (a known category, else their words).
+  if (st.goal === "late_reason") {
+    if (n.slots.reason) st.slots.reason = n.slots.reason;
+    else if (!has("no") && !has("dont_know") && n.text.trim()) { st.slots.reason = "other"; st.slots.lateNote = n.text.trim().slice(0, 300); }
+    if (st.slots.reason && SENSITIVE.includes(st.slots.reason)) say("empathy");
+    say("note_eta"); return end("resolved");
+  }
   if (n.slots.eta) st.slots.eta = n.slots.eta;
   if (has("not_scheduled")) { st.slots.status = "not_scheduled"; follow("roster_check"); say("note_not_scheduled"); return end("resolved"); }
   if (has("wfh")) { st.slots.status = "wfh"; follow("wfh_request"); say("note_wfh"); return end("resolved"); }
@@ -348,7 +389,11 @@ function attendance(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Fol
   if (reasonOnly && SENSITIVE.includes(n.slots.reason!) && !(n.slots.reason === "medical" && ROUTINE_MEDICAL.test(normalise(n.text)))) { st.slots.status = "absent"; say("empathy"); ask("ask_leave", "leave"); return null; }
   if (coming || reasonOnly) {
     st.slots.status = "coming";
-    if (st.slots.eta) { say("note_eta"); return end("resolved"); }
+    if (st.slots.eta) {
+      // Coming in with a time but no reason yet: Naina asks why they are late, once.
+      if (!st.slots.reason && !st.asked.includes("ask_late_reason")) { say("ack"); ask("ask_late_reason", "late_reason"); return null; }
+      say("note_eta"); return end("resolved");
+    }
     if (st.slots.reason && SENSITIVE.includes(st.slots.reason)) say("empathy"); else say("ack");
     ask("ask_eta", "eta"); return null;
   }
@@ -386,6 +431,83 @@ function overtime(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follo
   if (has("overtime_reject") || (has("no") && !has("overtime_accept"))) { st.slots.overtime = "rejected"; say("note_ot_no"); return end("resolved"); }
   if (has("overtime_clarify")) { st.slots.overtime = "clarification"; follow("overtime_question"); say("note_ot_clarify"); return end("resolved"); }
   if (has("overtime_accept") || has("yes")) { ask("ask_ot_confirm", "ot_confirm"); return null; }
+  return undefined;
+}
+
+const NONE_WORDS = new Set(["nahi", "nahin", "nhi", "na", "no", "nope", "koi", "kuch", "bhi", "dikkat", "problem", "problems", "issue", "issues", "blocker", "blockers", "sab", "theek", "thik", "hai", "hain", "all", "good", "fine", "none", "nothing", "ji", "abhi", "toh", "to", "not", "any", "there", "is", "are", "everything", "ok", "okay", "nahi hai", "नहीं", "नही", "कोई", "कुछ", "भी", "दिक्कत", "समस्या", "सब", "ठीक", "है", "जी", "अभी", "तो"]);
+/** "Nahi, sab theek hai" / "no blockers": nothing but words that say there is nothing. */
+const saysNothing = (text: string) => { const w = normalise(text).replace(/[^\p{L}\p{M}\s]/gu, " ").split(/\s+/).filter(Boolean); return w.length > 0 && w.length <= 8 && w.every((x) => NONE_WORDS.has(x)); };
+
+/** Work update (asked by HR or on schedule) and "you've been offline" calls: record what they're working on, then any blocker. */
+function work(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follow, text: string): Handled {
+  const has = (i: Intent) => n.intents.includes(i);
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  if (st.goal === "blocker") {
+    if (saysNothing(text) || (has("no") && words <= 2)) { say("note_update"); return end("resolved"); }
+    if (has("yes") && words <= 2) { if (!st.asked.includes("ask_blocker_detail")) { ask("ask_blocker_detail", "blocker"); return null; } return undefined; }
+    st.slots.blocker = text.trim().slice(0, 300); follow("work_blocker"); say("note_blocker"); return end("resolved");
+  }
+  // "Internet chala gaya tha", "server down hai": the explanation and the blocker at once, for the manager and HR.
+  if (has("attendance_issue") && words >= 2) { st.slots.update = st.slots.blocker = text.trim().slice(0, 300); follow("work_blocker"); say("note_blocker"); return end("resolved"); }
+  if (st.reason === "offline" && (has("forgot_checkout") || has("left_early"))) { st.slots.status = "forgot_checkout"; follow("checkout_correction"); say("note_forgot"); return end("resolved"); }
+  if (saysNothing(text) || n.primary === "greeting" || (words < 3 && (n.primary === "unknown" || n.primary === "yes" || has("no")))) return undefined;
+  st.slots.update = text.trim().slice(0, 300);
+  say("ack_update"); ask("ask_blocker", "blocker"); return null;
+}
+
+const DONE = /(ho gaya|ho gya|ho gayi|ho chuka|kar diya|kar diya hai|kar liya|kar di|complete|completed|done|finished|khatam|pura|poora|submit kar|हो गया|हो गई|कर दिया|कर लिया|पूरा|खत्म)/;
+const NOT_DONE = /(nahi|nahin|nhi|not|baaki|baki|pending|aadha|adha|half|thoda|jaayega|jayega|jaega|jaaega|karunga|karungi|kar dunga|kar dungi|will|नहीं|बाकी|आधा|जाएगा|करूँगा|करूंगी|दूँगा|दूंगी)/;
+const TASK_Q = /((mere|mera|meri|my|aaj ke|aaj ka|today'?s?|pending|baaki)\s.{0,20}(task|tasks|kaam|deadline|deadlines|todo|to-do))|((task|tasks|deadline|deadlines)\s.{0,12}(kya|kaun|kaunse|list|pending|baaki|show|batao|bataiye))|(मेरे|मेरा|आज के).{0,12}(टास्क|काम)/;
+const WEEKDAYS: [RegExp, number][] = [[/(sunday|ravivar|itwar|रविवार)/, 0], [/(monday|somvar|सोमवार)/, 1], [/(tuesday|mangalvar|मंगलवार)/, 2], [/(wednesday|budhvar|बुधवार)/, 3], [/(thursday|guruvar|veervar|गुरुवार)/, 4], [/(friday|shukravar|शुक्रवार)/, 5], [/(saturday|shanivar|शनिवार)/, 6]];
+const NUMS: Record<string, number> = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, one: 1, two: 2, three: 3, four: 4, five: 5 };
+const plusDays = (iso: string, n: number) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400_000).toISOString().slice(0, 10);
+/** "28 Nov" / "kal" / "tomorrow", for speaking a date. */
+export function speakDate(iso: string, lang: Lang, today?: string): string {
+  if (today && iso === today) return lang === "en" ? "today" : lang === "hi" ? "आज" : "aaj";
+  if (today && iso === plusDays(today, 1)) return lang === "en" ? "tomorrow" : lang === "hi" ? "कल" : "kal";
+  return new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+/** When a task will be finished: "kal tak", "2 din mein", "Friday tak", "aaj 5 baje tak". */
+export function taskWhen(text: string, n: Nlu, ctx: Ctx): { date: string; at?: string } | null {
+  const t = normalise(text), today = ctx.today;
+  if (!today) return null;
+  const at = n.slots.eta ?? n.slots.callback;
+  const time = at && /^\d{2}:\d{2}$/.test(at) ? at : undefined;
+  if (/(parso|parson|day after tomorrow|परसों)/.test(t)) return { date: plusDays(today, 2), at: time };
+  if (/(\bkal\b|tomorrow|कल)/.test(t)) return { date: plusDays(today, 1), at: time };
+  const d = t.match(/(\d+|ek|do|teen|chaa?r|paa?nch|one|two|three|four|five)\s*(din|days?|दिन)/);
+  if (d) return { date: plusDays(today, Number(d[1]) || NUMS[d[1]] || 1) };
+  if (/(agle hafte|next week|अगले हफ्ते)/.test(t)) return { date: plusDays(today, 7) };
+  for (const [re, wd] of WEEKDAYS) if (re.test(t)) { const now = new Date(today + "T00:00:00Z").getUTCDay(); return { date: plusDays(today, ((wd - now + 7) % 7) || 7), at: time }; }
+  if (/(\baaj\b|today|आज|shaam tak|evening|end of day|eod)/.test(t) || time) return { date: today, at: time };
+  return null;
+}
+
+/** An overdue task, like a manager would ask: is it done (then mark it done, after a yes), else when will it be. */
+function taskFollow(st: State, n: Nlu, say: Say, ask: Ask, end: End, follow: Follow, text: string, ctx: Ctx): Handled {
+  const has = (i: Intent) => n.intents.includes(i);
+  const t = normalise(text), words = text.trim().split(/\s+/).filter(Boolean).length;
+  const done = DONE.test(t) && !NOT_DONE.test(t);
+  const when = taskWhen(text, n, ctx);
+  if (st.goal === "task_done_confirm") {
+    if (when && !has("yes")) { st.slots.taskEta = when; say("note_task_eta"); return end("resolved"); } // "nahi, kal tak"
+    if (has("yes") || done) { st.slots.taskDone = true; say("note_task_done"); return end("resolved"); }
+    if (has("no")) { ask("ask_task_eta", "task_eta"); return null; }
+    return undefined;
+  }
+  if (st.goal === "task_eta") {
+    if (when) { st.slots.taskEta = when; say("note_task_eta"); return end("resolved"); }
+    if (has("dont_know") || has("no")) { follow("task_eta_unknown"); say("note_task_followup"); return end("resolved"); }
+    if (words >= 3) { st.slots.blocker = text.trim().slice(0, 300); follow("work_blocker"); say("note_blocker"); return end("resolved"); }
+    return undefined;
+  }
+  if (done) { ask("ask_task_done_confirm", "task_done_confirm"); return null; }
+  if (has("dont_know") && words <= 4) { follow("task_eta_unknown"); say("note_task_followup"); return end("resolved"); }
+  if (words >= 3 || when) {
+    if (words >= 3 && !when) st.slots.update = text.trim().slice(0, 300);
+    if (when) { st.slots.taskEta = when; say("note_task_eta"); return end("resolved"); }
+    say("ack"); ask("ask_task_eta", "task_eta"); return null;
+  }
   return undefined;
 }
 

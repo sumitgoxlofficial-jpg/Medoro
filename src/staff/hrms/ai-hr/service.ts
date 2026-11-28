@@ -22,7 +22,7 @@ import { speechFilesStatus } from "./speech-files";
 import { LIBRARY_VERSION, parseExpect, scenarios as libraryScenarios, validateLibrary, type Scenario } from "./scenarios";
 import { converse } from "./engine";
 import { mailEnabled, sendMail } from "@/server/mail";
-import { aiHrDigestMail } from "../mails";
+import { aiHrDigestMail, nainaMissedCallMail } from "../mails";
 import { digestWeek, type DigestStats } from "./digest";
 import { pushTo } from "./push";
 import { GOOGLE_VOICES, externalTtsAllowed, googleConfigured, googleSpeak, monthUsage, type GoogleVoice } from "./google-tts";
@@ -38,7 +38,21 @@ export const ORG_ID = "medoro"; // the HRMS is single-organisation (docs/ai-hr-a
 const rule = z.object({ enabled: z.boolean(), afterMin: z.number().int().min(0).max(600) });
 export const configSchema = z.object({
   enabled: z.boolean(),
-  rules: z.object({ late: rule, absent: rule, missing_checkout: rule, overtime: z.object({ enabled: z.boolean() }) }),
+  rules: z.object({
+    late: rule, absent: rule, missing_checkout: rule, overtime: z.object({ enabled: z.boolean() }),
+    /** Checked in, shift running, but no HRMS tab open for afterMin minutes: Naina calls to ask what they're working on. */
+    offline: rule.default({ enabled: true, afterMin: 30 }),
+  }),
+  /** Naina asks everyone checked in (and not checked out) for a short work update once a day, at this time (India). */
+  workUpdate: z.object({ enabled: z.boolean(), at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }).default({ enabled: true, at: "16:00" }),
+  /** Team lead: a short morning stand-up (today's plan, any blocker), this many minutes after check-in. Once a day. */
+  standup: z.object({ enabled: z.boolean(), afterMin: z.number().int().min(0).max(240) }).default({ enabled: true, afterMin: 20 }),
+  /** Manager: from this time, Naina follows up on each person's most overdue open task (once a day per person). */
+  taskFollowup: z.object({ enabled: z.boolean(), at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }).default({ enabled: true, at: "11:30" }),
+  /** Team lead: the reporting manager is told when someone is running late or absent, with the reason and time. */
+  tellManager: z.boolean().default(true),
+  /** A call that rings unanswered sends the employee an email: "Naina called you, call her back" (once per call). */
+  missedCallEmail: z.boolean().default(true),
   maxAttempts: z.number().int().min(1).max(3),
   retryGapMin: z.number().int().min(5).max(240),
   callingFrom: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -81,19 +95,20 @@ export const configSchema = z.object({
 export type AiHrConfig = z.infer<typeof configSchema>;
 export const DEFAULT_CONFIG: AiHrConfig = {
   enabled: false,
-  rules: { late: { enabled: true, afterMin: 10 }, absent: { enabled: true, afterMin: 30 }, missing_checkout: { enabled: true, afterMin: 15 }, overtime: { enabled: true } },
+  rules: { late: { enabled: true, afterMin: 10 }, absent: { enabled: true, afterMin: 30 }, missing_checkout: { enabled: true, afterMin: 15 }, overtime: { enabled: true }, offline: { enabled: true, afterMin: 30 } },
+  workUpdate: { enabled: true, at: "16:00" }, missedCallEmail: true, standup: { enabled: true, afterMin: 20 }, taskFollowup: { enabled: true, at: "11:30" }, tellManager: true,
   maxAttempts: 3, retryGapMin: 20, callingFrom: "08:00", callingTo: "21:00", retentionDays: 90, llmAssist: true, voice: true, speech: "browser", sttModel: "whisper-base", modelSource: "huggingface", recognizer: "device", voiceFrom: "device", kokoroVoice: "hf_alpha", speakingSpeed: 0.95, defaultLang: "hinglish", idleTimeoutMin: 30, googleVoice: "hi-IN-Chirp3-HD-Kore", googleMonthlyChars: 900_000, weeklyDigest: true,
 };
 export async function loadConfig(): Promise<AiHrConfig> {
   const v = ((await db.hrSetting.findUnique({ where: { key: "aiHr" } }))?.value ?? {}) as Partial<AiHrConfig>;
-  return { ...DEFAULT_CONFIG, ...v, rules: { ...DEFAULT_CONFIG.rules, ...(v.rules ?? {}) } };
+  return { ...DEFAULT_CONFIG, ...v, rules: { ...DEFAULT_CONFIG.rules, ...(v.rules ?? {}) }, workUpdate: { ...DEFAULT_CONFIG.workUpdate, ...(v.workUpdate ?? {}) }, standup: { ...DEFAULT_CONFIG.standup, ...(v.standup ?? {}) }, taskFollowup: { ...DEFAULT_CONFIG.taskFollowup, ...(v.taskFollowup ?? {}) } };
 }
 export async function saveConfig(me: Me, raw: unknown) {
   needAdmin(me);
   const c = configSchema.parse(raw);
   if (hhmmToMin(c.callingTo) <= hhmmToMin(c.callingFrom)) throw new UserError("Calling hours must end after they start.");
   await db.hrSetting.upsert({ where: { key: "aiHr" }, update: { value: c }, create: { key: "aiHr", value: c } });
-  await audit(me, "AI HR Assistant settings changed", `${c.enabled ? "on" : "off"} · late ${c.rules.late.enabled ? c.rules.late.afterMin + "m" : "off"} · absent ${c.rules.absent.enabled ? c.rules.absent.afterMin + "m" : "off"} · checkout ${c.rules.missing_checkout.enabled ? c.rules.missing_checkout.afterMin + "m" : "off"} · hours ${c.callingFrom}–${c.callingTo}`);
+  await audit(me, "AI HR Assistant settings changed", `${c.enabled ? "on" : "off"} · late ${c.rules.late.enabled ? c.rules.late.afterMin + "m" : "off"} · absent ${c.rules.absent.enabled ? c.rules.absent.afterMin + "m" : "off"} · checkout ${c.rules.missing_checkout.enabled ? c.rules.missing_checkout.afterMin + "m" : "off"} · offline ${c.rules.offline.enabled ? c.rules.offline.afterMin + "m" : "off"} · work update ${c.workUpdate.enabled ? c.workUpdate.at : "off"} · missed-call email ${c.missedCallEmail ? "on" : "off"} · stand-up ${c.standup.enabled ? c.standup.afterMin + "m" : "off"} · task follow-up ${c.taskFollowup.enabled ? c.taskFollowup.at : "off"} · hours ${c.callingFrom}–${c.callingTo}`);
 }
 
 const nowMinIST = (now: Date) => hhmmToMin(istClock(now));
@@ -119,18 +134,20 @@ export async function detect(now = new Date()) {
   if (!inHours(c, now)) return out;
   const staff = await db.staffUser.findMany({
     where: { kind: "team", status: "active", deletedAt: null, role: { notIn: ["partner", "super_admin"] } },
-    select: { id: true, hr: { select: { role: true, shiftStart: true, joinDate: true, exitDate: true, createdAt: true } } },
+    select: { id: true, hr: { select: { role: true, shiftStart: true, joinDate: true, exitDate: true, createdAt: true, presence: true, presenceAt: true } } },
   });
   const ids = staff.filter((u) => u.hr && u.hr.role !== "admin").map((u) => u.id);
   if (!ids.length) return out;
   const d = dateOnly(day);
-  const [att, leaves, roster, consents, existing] = await Promise.all([
+  const [att, leaves, roster, consents, existing, overdue] = await Promise.all([
     db.hrAttendance.findMany({ where: { staffId: { in: ids }, day: d } }),
     db.hrLeave.findMany({ where: { staffId: { in: ids }, status: "approved", fromDay: { lte: d }, toDay: { gte: d } } }),
     db.hrShiftAssignment.findMany({ where: { staffId: { in: ids }, fromDay: { lte: d }, OR: [{ toDay: null }, { toDay: { gte: d } }] }, orderBy: [{ fromDay: "desc" }, { createdAt: "desc" }], include: { shift: true } }),
     db.aiHrConsent.findMany({ where: { staffId: { in: ids }, status: "stopped" }, select: { staffId: true } }),
     db.aiHrCall.findMany({ where: { staffId: { in: ids }, day: d }, select: { staffId: true, reason: true } }),
+    c.taskFollowup.enabled ? db.hrTask.findMany({ where: { assigneeId: { in: ids }, kind: "task", status: "open", due: { lt: d } }, orderBy: [{ due: "asc" }, { createdAt: "asc" }], select: { id: true, title: true, due: true, priority: true, assigneeId: true, byId: true } }) : Promise.resolve([]),
   ]);
+  const PRI: Record<string, number> = { High: 0, Medium: 1, Low: 2 };
   const stopped = new Set(consents.map((x) => x.staffId));
   const nowM = nowMinIST(now);
   for (const u of staff) {
@@ -147,13 +164,26 @@ export async function detect(now = new Date()) {
     const had = (r: CallReason) => existing.some((x) => x.staffId === u.id && x.reason === r);
     const ctx = { shiftStart: exp.start, shiftEnd: exp.end, source: exp.source };
     let reason: CallReason | null = null;
+    let extra: Record<string, unknown> = {};
     if (!a?.inAt && a?.status !== "present") {
       if (c.rules.absent.enabled && nowM >= startM + c.rules.absent.afterMin && !had("late") && !had("absent")) reason = "absent";
       else if (c.rules.late.enabled && nowM >= startM + c.rules.late.afterMin && nowM < startM + (c.rules.absent.enabled ? c.rules.absent.afterMin : 24 * 60) && !had("late")) reason = "late";
     } else if (a?.inAt && !a.outAt && !exp.overnight && c.rules.missing_checkout.enabled && endM > startM && nowM >= endM + c.rules.missing_checkout.afterMin && !had("missing_checkout")) reason = "missing_checkout";
+    else if (a?.inAt && !a.outAt) {
+      // During the shift (overnight shifts: any time before check-out). Once a day for each.
+      const inShift = exp.overnight || endM <= startM || (nowM >= startM && nowM < endM);
+      const sinceIn = (now.getTime() - a.inAt.getTime()) / 60_000;
+      // Offline: no HRMS page open (presence is refreshed about once a minute while one is) for afterMin minutes. A break they took in the HRMS isn't offline.
+      const seen = p.presenceAt && p.presence !== "offline" ? (now.getTime() - p.presenceAt.getTime()) / 60_000 : Infinity;
+      const late = overdue.filter((t) => t.assigneeId === u.id).sort((x, y) => (PRI[x.priority] ?? 1) - (PRI[y.priority] ?? 1) || x.due!.getTime() - y.due!.getTime())[0];
+      if (c.standup.enabled && inShift && sinceIn >= c.standup.afterMin && !had("standup")) reason = "standup";
+      else if (c.rules.offline.enabled && inShift && p.presence !== "break" && sinceIn >= c.rules.offline.afterMin && seen >= c.rules.offline.afterMin && !had("offline")) reason = "offline";
+      else if (late && inShift && nowM >= hhmmToMin(c.taskFollowup.at) && !had("task_followup")) { reason = "task_followup"; extra = { task: { id: late.id, title: late.title, due: isoOf(late.due!) }, requestedBy: late.byId }; }
+      else if (c.workUpdate.enabled && inShift && nowM >= hhmmToMin(c.workUpdate.at) && !had("work_update")) reason = "work_update";
+    }
     if (!reason) continue;
     try {
-      await db.aiHrCall.create({ data: { staffId: u.id, reason, day: d, eventKey: `${reason}:${u.id}:${day}`, maxAttempts: c.maxAttempts, nextAttemptAt: now, context: ctx } });
+      await db.aiHrCall.create({ data: { staffId: u.id, reason, day: d, eventKey: `${reason}:${u.id}:${day}`, maxAttempts: c.maxAttempts, nextAttemptAt: now, context: { ...ctx, ...extra } as Prisma.InputJsonValue } });
       out.created++;
     } catch (e) { if (P2002(e)) out.skipped++; else throw e; }
   }
@@ -163,7 +193,7 @@ export async function detect(now = new Date()) {
 // ── Dispatch: notify, retry, expire. Durable: everything is in AiHrCall rows; a failed tick is retried by the next one.
 export async function dispatch(now = new Date()) {
   const c = await loadConfig();
-  const out = { notified: 0, cancelled: 0, noAnswer: 0, idle: 0 };
+  const out = { notified: 0, cancelled: 0, noAnswer: 0, idle: 0, emailed: 0 };
   const today = todayISO(now);
   // Calls from earlier days that never started are closed as no answer (attendance is HR's to follow up).
   const stale = await db.aiHrCall.findMany({ where: { status: { in: ["scheduled", "notified"] }, day: { lt: dateOnly(today) }, reason: { not: "overtime" } }, take: 200 });
@@ -181,13 +211,15 @@ export async function dispatch(now = new Date()) {
     // The situation may have resolved itself: checked in, checked out, leave approved.
     const why = await stillNeeded(call);
     if (why) { await db.aiHrCall.update({ where: { id: call.id }, data: { status: "cancelled", suppressReason: why, nextAttemptAt: null } }); out.cancelled++; continue; }
+    // Rang earlier and nobody answered: an email tells them Naina called and how to call her back (once per call).
+    if (call.status === "notified" && call.attempts > 0 && c.missedCallEmail) { if (await missedCallEmail(call)) out.emailed++; }
     if (call.attempts >= call.maxAttempts) { await closeNoAnswer(call.id, call.staffId, `No answer after ${call.attempts} attempt(s).`); out.noAnswer++; continue; }
     if (!inHours(c, now)) continue;
     const n = call.attempts + 1;
     const text = notifyText(call.reason as CallReason, n);
     await notify([call.staffId], text, "aicall");
     // Rings the employee's phone or laptop too, even with the HRMS closed (free browser push, if they turned it on).
-    await pushTo(call.staffId, { title: "📞 Naina · AI HR is calling", body: `About ${CALL_ABOUT[call.reason as CallReason] ?? "a quick question"}. Tap to answer in the HRMS.`, url: "/staff/hrms/chat?c=naina", tag: `naina-${call.id}` }).catch((e) => log.warn("naina push failed", { err: e instanceof Error ? e.message : String(e) }));
+    await pushTo(call.staffId, { title: "📞 Naina is calling", body: `About ${CALL_ABOUT[call.reason as CallReason] ?? "a quick question"}. Tap to answer in the HRMS.`, url: "/staff/hrms/chat?c=naina", tag: `naina-${call.id}` }).catch((e) => log.warn("naina push failed", { err: e instanceof Error ? e.message : String(e) }));
     await db.$transaction([
       db.aiHrCall.update({ where: { id: call.id }, data: { status: "notified", attempts: n, nextAttemptAt: new Date(now.getTime() + c.retryGapMin * 60_000) } }),
       db.aiHrCallAttempt.create({ data: { callId: call.id, n, outcome: "notified", detail: "HRMS notification" } }),
@@ -196,18 +228,37 @@ export async function dispatch(now = new Date()) {
   }
   return out;
 }
-const CALL_ABOUT: Record<CallReason, string> = { late: "today's check-in", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request", manual: "a follow-up from HR" };
+const CALL_ABOUT: Record<CallReason, string> = { late: "today's check-in", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request", manual: "a follow-up from HR", offline: "being offline in the HRMS", work_update: "a quick update on today's work", standup: "today's plan (morning stand-up)", task_followup: "an overdue task" };
 const notifyText = (r: CallReason, n: number) => {
-  const what: Record<CallReason, string> = { late: "your check-in today", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request from your manager", manual: "a follow-up from HR" };
+  const what: Record<CallReason, string> = { late: "your check-in today", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request from your manager", manual: "a follow-up from HR", offline: "you being offline in the HRMS for a while", work_update: "a short update on today's work", standup: "your plan for today", task_followup: "an overdue task" };
   return `${n > 1 ? "Reminder: " : ""}Naina, Medoro HR's AI assistant, would like a quick word about ${what[r]}. Answer her call or open Chats → Naina (voice or text), or ask for HR.`;
 };
-async function stillNeeded(call: { staffId: string; reason: string; day: Date }): Promise<string> {
+async function stillNeeded(call: { staffId: string; reason: string; day: Date; context?: Prisma.JsonValue }): Promise<string> {
   if (call.reason === "overtime" || call.reason === "manual") return "";
   const a = await db.hrAttendance.findUnique({ where: { staffId_day: { staffId: call.staffId, day: call.day } } });
+  if ((call.reason === "offline" || call.reason === "work_update" || call.reason === "standup" || call.reason === "task_followup") && a?.outAt) return "The employee checked out.";
+  if (call.reason === "task_followup") {
+    const id = ((call as { context?: Prisma.JsonValue }).context as { task?: { id?: string } } | null)?.task?.id;
+    const t = id ? await db.hrTask.findUnique({ where: { id }, select: { status: true } }) : null;
+    if (!t || t.status === "done") return "The task was finished meanwhile.";
+  }
   if ((call.reason === "late" || call.reason === "absent") && (a?.inAt || a?.status === "present")) return "The employee checked in.";
   if (call.reason === "missing_checkout" && a?.outAt) return "The employee checked out.";
   if (await db.hrLeave.findFirst({ where: { staffId: call.staffId, status: "approved", fromDay: { lte: call.day }, toDay: { gte: call.day } } })) return "Leave was approved for the day.";
   return "";
+}
+/** "Naina called you, call her back": one email per call, to the employee's own address, when email is set up. */
+async function missedCallEmail(call: { id: string; staffId: string; reason: string }): Promise<boolean> {
+  if (!mailEnabled()) return false;
+  if (await db.aiHrCallAttempt.findFirst({ where: { callId: call.id, outcome: "emailed" }, select: { id: true } })) return false;
+  const u = await db.staffUser.findUnique({ where: { id: call.staffId }, select: { name: true, email: true } });
+  if (!u?.email) return false;
+  // Recorded before sending: a failed send isn't retried, so nobody gets the same email twice.
+  await db.aiHrCallAttempt.create({ data: { callId: call.id, n: 0, outcome: "emailed", detail: "Missed-call email" } });
+  const org = (await loadSettings()).company.name || "Medoro";
+  return sendMail({ to: u.email, ...nainaMissedCallMail({ name: u.name, org, about: CALL_ABOUT[call.reason as CallReason] ?? "a quick question" }) }).then(() => true).catch((e) => {
+    log.warn("naina missed-call mail failed", { err: e instanceof Error ? e.message : String(e) }); return false;
+  });
 }
 async function closeNoAnswer(callId: string, staffId: string, detail: string) {
   await db.$transaction([
@@ -276,6 +327,35 @@ export async function startManualCall(me: Me, staffId: string, topic: string) {
   const call = await db.aiHrCall.create({ data: { staffId, reason: "manual", day: dateOnly(todayISO()), eventKey: `manual:${staffId}:${randomUUID()}`, maxAttempts: c.maxAttempts, nextAttemptAt: new Date(), createdBy: me.id, context: { topic: t } } });
   await audit(me, "AI follow-up conversation raised", `${staffId} · ${t}`);
   return call.id;
+}
+
+/** HR (or the person's reporting manager) asks Naina to call for a work update now: one person, or everyone checked in. */
+export async function requestWorkUpdate(me: Me, staffId: string) {
+  const c = await loadConfig();
+  if (!c.enabled) throw new UserError("Naina's conversations are switched off in AI HR Assistant settings.");
+  const day = todayISO(), d = dateOnly(day);
+  let ids: string[];
+  if (staffId === "all") {
+    need(me, "attendance");
+    const inNow = (await db.hrAttendance.findMany({ where: { day: d, inAt: { not: null }, outAt: null }, select: { staffId: true } })).map((a) => a.staffId);
+    ids = (await db.staffUser.findMany({ where: { id: { in: inNow }, status: "active", kind: "team", deletedAt: null, role: { notIn: ["partner", "super_admin"] } }, select: { id: true } })).map((u) => u.id).filter((x) => x !== me.id);
+    if (!ids.length) throw new UserError("Nobody is checked in right now.");
+  } else {
+    const mgr = (await db.hrProfile.findUnique({ where: { staffId }, select: { managerId: true } }))?.managerId;
+    if (mgr !== me.id) need(me, "attendance");
+    if (staffId === me.id) throw new UserError("You can't ask yourself for a work update.");
+    const u = await db.staffUser.findUnique({ where: { id: staffId }, select: { status: true, kind: true } });
+    if (!u || u.status !== "active" || u.kind !== "team") throw new UserError("Choose an active employee.");
+    ids = [staffId];
+  }
+  const stopped = new Set((await db.aiHrConsent.findMany({ where: { staffId: { in: ids }, status: "stopped" }, select: { staffId: true } })).map((x) => x.staffId));
+  const busy = new Set((await db.aiHrCall.findMany({ where: { staffId: { in: ids }, reason: "work_update", status: { in: OPEN } }, select: { staffId: true } })).map((x) => x.staffId));
+  if (ids.length === 1 && stopped.has(ids[0])) throw new UserError("This employee switched AI conversations off. Ask them directly.");
+  if (ids.length === 1 && busy.has(ids[0])) throw new UserError("Naina is already asking this employee for an update.");
+  const todo = ids.filter((x) => !stopped.has(x) && !busy.has(x));
+  await db.aiHrCall.createMany({ data: todo.map((id) => ({ staffId: id, reason: "work_update", day: d, eventKey: `work_update:${id}:${randomUUID()}`, maxAttempts: c.maxAttempts, nextAttemptAt: new Date(), createdBy: me.id, context: { requestedBy: me.id } })) });
+  await audit(me, "AI work update requested", `${staffId === "all" ? `everyone checked in (${todo.length})` : staffId}`);
+  return todo.length;
 }
 
 // ── Knowledge: approved records in the database, plus live organisation facts. Never invented.
@@ -502,10 +582,14 @@ async function ownCall(me: Me, id: string) {
   if (!call || call.staffId !== me.id) throw new UserError("This conversation isn't yours or no longer exists.");
   return call;
 }
-async function ctxFor(call: { reason: string; context: Prisma.JsonValue; staff: { name: string } }, cfg: AiHrConfig): Promise<Ctx> {
-  const cx = (call.context ?? {}) as { shiftStart?: string; shiftEnd?: string; overtime?: Ctx["overtime"]; topic?: string };
+async function ctxFor(call: { reason: string; context: Prisma.JsonValue; staff: { name: string }; staffId?: string }, cfg: AiHrConfig): Promise<Ctx> {
+  const cx = (call.context ?? {}) as { shiftStart?: string; shiftEnd?: string; overtime?: Ctx["overtime"]; topic?: string; task?: { title: string; due: string } };
   const idx = await knowledgeIndex();
-  return { name: call.staff.name.trim().split(/\s+/)[0], nowMin: nowMinIST(new Date()), shiftStart: cx.shiftStart, shiftEnd: cx.shiftEnd, overtime: cx.overtime, topic: cx.topic, retentionDays: cfg.retentionDays, kb: kbFrom(idx), vocabulary: await loadVocabulary() };
+  const today = todayISO();
+  // In a chat they start, Naina can tell them their own open tasks (theirs only).
+  const tasks = call.reason === "manual" && call.staffId ? (await db.hrTask.findMany({ where: { assigneeId: call.staffId, kind: "task", status: "open" }, orderBy: [{ due: "asc" }, { createdAt: "asc" }], take: 20, select: { title: true, due: true, priority: true } }))
+    .map((t) => ({ title: t.title.slice(0, 80), due: t.due ? isoOf(t.due) : null, overdue: !!t.due && isoOf(t.due) < today, priority: t.priority })) : undefined;
+  return { name: call.staff.name.trim().split(/\s+/)[0], nowMin: nowMinIST(new Date()), today, shiftStart: cx.shiftStart, shiftEnd: cx.shiftEnd, overtime: cx.overtime, topic: cx.topic, task: cx.task ? { title: cx.task.title.slice(0, 80), due: cx.task.due } : undefined, tasks, retentionDays: cfg.retentionDays, kb: kbFrom(idx), vocabulary: await loadVocabulary() };
 }
 const sealText = (t: string) => new Uint8Array(seal(t));
 /** The conversation state, with the spoken (Devanagari) form of Naina's last line, so a call that joins later can say it. */
@@ -617,7 +701,7 @@ async function beginSelf(me: Me) {
   if (await db.aiHrCall.count({ where: { staffId: me.id, eventKey: { startsWith: `self:${me.id}:` }, day: dateOnly(today) } }) >= 30) throw new UserError("That's a lot of chats today. Please contact HR directly.");
   const staff = await db.staffUser.findUniqueOrThrow({ where: { id: me.id }, select: { name: true } });
   const context = { topic: "Employee started a chat", self: true };
-  const ctx = await ctxFor({ reason: "manual", context, staff }, cfg);
+  const ctx = await ctxFor({ reason: "manual", context, staff, staffId: me.id }, cfg);
   const t = startSelf(ctx, cfg.defaultLang);
   const call = await db.aiHrCall.create({ data: { staffId: me.id, reason: "manual", day: dateOnly(today), eventKey: `self:${me.id}:${randomUUID()}`, maxAttempts: 1, status: "in_progress", startedAt: new Date(), createdBy: me.id, context, state: withSpeech(t.state, t.speech) } });
   await db.aiHrTurn.create({ data: { callId: call.id, seq: 0, who: "ai", textSealed: sealText(t.reply), lang: t.state.lang } });
@@ -633,7 +717,23 @@ export async function nainaConversation(me: Me): Promise<{ id: string; fresh: bo
   else if (live) return { id: live.id, fresh: false };
   const waiting = open.find((c) => c.status !== "in_progress");
   if (waiting) { await beginCall(me, waiting.id); return { id: waiting.id, fresh: true }; }
+  const back = await returnMissed(me);
+  if (back) { await beginCall(me, back); return { id: back, fresh: true }; }
   return { id: await beginSelf(me), fresh: true };
+}
+/**
+ * Calling Naina back: the employee opens Naina after a call they missed today (e.g. from the missed-call email). The
+ * missed conversation starts again, if it's still needed (not checked in meanwhile, not checked out, no leave since).
+ */
+async function returnMissed(me: Me): Promise<string | null> {
+  const today = dateOnly(todayISO());
+  const missed = await db.aiHrCall.findFirst({ where: { staffId: me.id, status: "no_answer", day: today, attempts: { gt: 0 } }, orderBy: { endedAt: "desc" } });
+  if (!missed || (await stillNeeded(missed))) return null;
+  if ((await db.aiHrConsent.findUnique({ where: { staffId: me.id } }))?.status === "stopped") return null;
+  try {
+    const c = await db.aiHrCall.create({ data: { staffId: me.id, reason: missed.reason, day: missed.day, eventKey: `return:${missed.id}`, maxAttempts: 1, status: "notified", attempts: 1, context: missed.context ?? {}, createdBy: "callback" } });
+    return c.id;
+  } catch (e) { if (P2002(e)) return null; throw e; } // called back once already
 }
 /** A typed message to Naina in Chats. A bare "hi" just opens the conversation; anything else is answered. */
 export async function nainaSend(me: Me, raw: string) {
@@ -730,7 +830,7 @@ async function finish(id: string) {
     ]);
     return;
   }
-  const actions = o.recommended.map((r) => ({ callId: id, staffId: call.staffId, kind: r.kind, priority: r.priority, payload: { detail: r.detail, eta: o.expectedArrivalTime, callbackTime: o.callbackTime, overtime: o.overtimeResponse, reason: o.reasonCategory }, status: ["expected_arrival", "stop_calls"].includes(r.kind) ? "done" : "open" }));
+  const actions = o.recommended.map((r) => ({ callId: id, staffId: call.staffId, kind: r.kind, priority: r.priority, payload: { detail: r.detail, eta: o.expectedArrivalTime, callbackTime: o.callbackTime, overtime: o.overtimeResponse, reason: o.reasonCategory }, status: ["expected_arrival", "stop_calls", "work_update"].includes(r.kind) ? "done" : "open" }));
   await db.$transaction([
     db.aiHrCallResponse.create({ data: { callId: id, reasonCategory: o.reasonCategory, employeeResponse: o.employeeResponse, expectedArrival: o.expectedArrivalTime ?? "", leaveRequestIntent: o.leaveRequestIntent, overtimeResponse: o.overtimeResponse ?? "", callbackRequested: o.callbackRequested, callbackTime: o.callbackTime ?? "", humanEscalationRequired: o.humanEscalationRequired, employeeRequestedStop: o.employeeRequestedStop, summary: o.conversationSummary, confidence: o.confidenceScore, said: o.said, inferred: o.inferred, recommended: o.recommended } }),
     db.aiHrCall.update({ where: { id }, data: { status: "completed", endedAt: now, retainUntil: new Date(now.getTime() + cfg.retentionDays * 86400_000) } }),
@@ -745,6 +845,35 @@ async function finish(id: string) {
   const hr = (await holders("attendance")).filter((x) => x !== call.staffId);
   if (o.escalationPriority === "urgent") await notify(hr, `URGENT · AI HR Assistant: ${call.staff.name} needs HR now (${o.conversationSummary}). Open AI HR Assistant → Escalations.`.slice(0, 240), "aihr");
   else if (o.humanEscalationRequired) await notify(hr, `AI HR Assistant: ${call.staff.name} asked for HR follow-up. Open AI HR Assistant → Escalations.`, "aihr");
+  // A work update (asked for, or after being offline) goes to the person's manager and whoever asked for it.
+  const mgrOf = async () => (await db.hrProfile.findUnique({ where: { staffId: call.staffId }, select: { managerId: true } }))?.managerId ?? null;
+  // Manager: a task they confirmed finished is marked done (their own task, after an explicit yes); the assigner and manager are told.
+  if (call.reason === "task_followup") {
+    const cx = (call.context ?? {}) as { task?: { id?: string; title?: string }; requestedBy?: string };
+    const to = [...new Set([await mgrOf(), cx.requestedBy].filter((x): x is string => !!x && x !== call.staffId))];
+    if (st.slots.taskDone && cx.task?.id) {
+      const r = await db.hrTask.updateMany({ where: { id: cx.task.id, assigneeId: call.staffId, status: "open" }, data: { status: "done", col: "done", doneAt: now } });
+      if (r.count && to.length) await notify(to, `Naina: ${call.staff.name} finished the task "${cx.task.title ?? ""}" (marked done after they confirmed).`.slice(0, 240), "tasks");
+    } else if (st.slots.taskEta && to.length) {
+      await notify(to, `Naina: ${call.staff.name} expects to finish the overdue task "${cx.task?.title ?? ""}" by ${st.slots.taskEta.date}${st.slots.taskEta.at ? " " + st.slots.taskEta.at : ""}.${st.slots.blocker ? ` Blocker: ${st.slots.blocker}` : ""}`.slice(0, 240), "tasks");
+    } else if (to.length && (st.slots.blocker || st.flags.followup.includes("task_eta_unknown"))) {
+      await notify(to, `Naina: ${call.staff.name} couldn't give a finish date for the overdue task "${cx.task?.title ?? ""}".${st.slots.blocker ? ` Blocker: ${st.slots.blocker}` : ""} Please agree a timeline.`.slice(0, 240), "tasks");
+    }
+  }
+  // Team lead: the reporting manager hears when someone is running late or won't come in.
+  if (cfg.tellManager && (call.reason === "late" || call.reason === "absent") && ["coming", "absent", "leave_applied", "half_day", "wfh"].includes(o.employeeResponse)) {
+    const m = await mgrOf();
+    const why = st.slots.lateNote ?? (o.reasonCategory && o.reasonCategory !== "other" ? o.reasonCategory.replace(/_/g, " ") : "");
+    const what = o.employeeResponse === "coming" ? `is running late${o.expectedArrivalTime ? `, expected by ${o.expectedArrivalTime}` : ""}` : o.employeeResponse === "absent" ? "won't be in today" : o.employeeResponse === "wfh" ? "asked to work from home today" : o.employeeResponse === "half_day" ? "asked for a half day" : "has applied for leave today";
+    if (m && m !== call.staffId) await notify([m], `Naina: ${call.staff.name} ${what}${why ? ` (reason: ${why})` : ""}.`.slice(0, 240), "aihr");
+  }
+  if ((call.reason === "work_update" || call.reason === "offline" || call.reason === "standup") && (st.slots.update || st.slots.blocker)) {
+    const mgr = await mgrOf();
+    const by = ((call.context ?? {}) as { requestedBy?: string }).requestedBy;
+    const to = [...new Set([mgr, by].filter((x): x is string => !!x && x !== call.staffId))];
+    const what = st.slots.blocker && st.slots.blocker !== st.slots.update ? `"${st.slots.update ?? ""}" · Blocker: "${st.slots.blocker}"` : `"${st.slots.update ?? st.slots.blocker}"`;
+    if (to.length) await notify(to, `Naina: ${call.staff.name}'s ${call.reason === "offline" ? "reply about being offline" : call.reason === "standup" ? "plan for today" : "work update"}: ${what}`.slice(0, 240), "aihr");
+  }
   if (call.reason === "overtime" && o.overtimeResponse && o.overtimeResponse !== "none") {
     const by = ((call.context ?? {}) as { requestedBy?: string }).requestedBy;
     if (by) await notify([by], `AI HR Assistant: ${call.staff.name} ${o.overtimeResponse === "accepted" ? "is available for" : o.overtimeResponse === "rejected" ? "is not available for" : "has questions about"} the overtime you requested. You decide; nothing was approved automatically.`, "aihr");

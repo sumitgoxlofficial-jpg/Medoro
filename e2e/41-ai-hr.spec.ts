@@ -86,7 +86,7 @@ test("AI HR Assistant: switch on, follow-up conversation in the browser, HR revi
 
   // Naina is pinned in Chats: a typed question is answered from approved knowledge, with its source.
   await e.goto("/staff/hrms/chat?c=naina");
-  await expect(e.getByRole("listitem", { name: "Naina, AI HR assistant" })).toBeVisible();
+  await expect(e.getByRole("listitem", { name: "Naina, AI assistant: HR, manager and team lead" })).toBeVisible();
   await e.getByLabel("Message Naina").fill("payslip kahan milegi");
   await e.getByRole("button", { name: "Send to Naina" }).click();
   await expect(e.getByText(/Source: Payslips/).first()).toBeVisible();

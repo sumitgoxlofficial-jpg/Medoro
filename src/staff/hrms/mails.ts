@@ -173,3 +173,20 @@ export function aiHrDigestMail(i: { name: string; org: string; week: string; sta
   }, subject);
   return { subject, ...m };
 }
+
+/** Naina rang and the employee didn't answer: tell them she called and how to call her back. */
+export function nainaMissedCallMail(i: { name: string; org: string; about: string }) {
+  const base = process.env.APP_URL ? process.env.APP_URL.replace(/\/$/, "") : "";
+  const subject = "Naina called you. Please call her back";
+  const m = compose({
+    greeting: `Dear ${first(i.name)},`,
+    blocks: [
+      { p: `Naina, ${i.org}’s AI assistant for HR, your manager and team lead, tried to call you about ${i.about}, but the call wasn’t answered.` },
+      { p: "Please call her back when you can. Open Chats → Naina in the HRMS and tap the call button, or simply type your reply there. It takes about a minute." },
+      ...(base ? [{ button: { label: "Call Naina back", url: `${base}/staff/hrms/chat?c=naina` } }] : []),
+      { note: "Naina is an AI assistant. You can ask for a person in HR at any time during the call, or switch AI conversations off in the HRMS." },
+    ],
+    signoff: signoff(i.org),
+  }, subject);
+  return { subject, ...m };
+}
