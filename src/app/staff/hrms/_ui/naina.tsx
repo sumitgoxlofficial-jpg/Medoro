@@ -17,7 +17,7 @@ export const NAINA = "naina";
 export type NainaInfo = NonNullable<Data<"chat">["naina"]>;
 type Cfg = Pick<NainaInfo, "voice" | "tts" | "serverVoice" | "speech" | "sttModel" | "modelSource" | "recognizer">;
 type Thread = { id: string; reason: string; day: string; status: string; self: boolean; turns: { who: "ai" | "employee"; text: string; at: string }[] }[];
-const ABOUT: Record<string, string> = { late: "today's check-in", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request", manual: "an HR follow-up" };
+const ABOUT: Record<string, string> = { late: "today's check-in", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request", manual: "an HR follow-up", offline: "being offline", work_update: "today's work", standup: "today's plan", task_followup: "an overdue task" };
 
 export function NainaFace({ size = 48 }: { size?: number }) {
   return (
@@ -32,11 +32,11 @@ export function NainaFace({ size = 48 }: { size?: number }) {
 export function NainaRow({ info, active, onPick }: { info: NainaInfo; active: boolean; onPick: () => void }) {
   const waiting = info.open && !info.open.self && info.open.status !== "in_progress";
   return (
-    <button role="listitem" onClick={onPick} aria-current={active ? "true" : undefined} aria-label="Naina, AI HR assistant" className={cx("w-full text-left flex gap-3 pl-3 pr-0 border-0 cursor-pointer items-center", active ? "bg-[#D9EAE5]/85" : "bg-transparent hover:bg-white/70")}>
+    <button role="listitem" onClick={onPick} aria-current={active ? "true" : undefined} aria-label="Naina, AI assistant: HR, manager and team lead" className={cx("w-full text-left flex gap-3 pl-3 pr-0 border-0 cursor-pointer items-center", active ? "bg-[#D9EAE5]/85" : "bg-transparent hover:bg-white/70")}>
       <NainaFace />
       <span className="min-w-0 flex-1 py-3 pr-3 border-b border-[#0B5E5B]/[.07]">
         <span className="flex items-baseline gap-2"><span className={cx("text-[15.5px] text-[#111B21] truncate", waiting ? "font-bold" : "font-medium")}>Naina</span><span className="text-[10.5px] font-bold text-[#7C3AED] bg-[#EDE9FE] rounded-full px-1.5 py-px">AI HR</span><span className="ml-auto text-[11.5px] text-[#667781] flex-none">Pinned</span></span>
-        <span className="flex items-center gap-2 mt-0.5"><span className={cx("text-[13.5px] truncate", waiting ? "text-[#111B21]" : "text-[#667781]")}>{waiting ? `Wants to talk about ${ABOUT[info.open!.reason] ?? "something"}` : "Ask about leave, attendance, payslips…"}</span>
+        <span className="flex items-center gap-2 mt-0.5"><span className={cx("text-[13.5px] truncate", waiting ? "text-[#111B21]" : "text-[#667781]")}>{waiting ? `Wants to talk about ${ABOUT[info.open!.reason] ?? "something"}` : "HR, manager & team lead · ask about leave, tasks…"}</span>
           {waiting ? <span className="ml-auto flex-none bg-[#14A38F] text-white text-[11px] font-bold rounded-full min-w-[20px] h-[20px] px-1.5 flex items-center justify-center">1</span> : null}</span>
       </span>
     </button>
@@ -237,7 +237,7 @@ export function NainaRinger({ screen }: { screen: string }) {
       <div className="flex flex-col items-center pt-[max(28px,env(safe-area-inset-top))] px-5 gap-1 text-center">
         <div className="flex items-center gap-1.5 text-[12px] text-white/60"><Icon.Lock /> Medoro HR · in-app voice call</div>
         <div className="mt-3 text-[28px] font-semibold leading-tight">Naina</div>
-        <div className="text-[15px] text-white/80">AI HR · calling about {ABOUT[ring.reason] ?? "something"}</div>
+        <div className="text-[15px] text-white/80">Naina · calling about {ABOUT[ring.reason] ?? "something"}</div>
       </div>
       <div className="flex-1 flex items-center justify-center">
         <span className="relative">

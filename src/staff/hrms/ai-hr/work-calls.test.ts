@@ -73,3 +73,47 @@ describe("work update and offline calls", () => {
     expect(converse("offline", ctx(), ["mujhe HR se baat karni hai"]).state.endReason).toBe("human_requested");
   });
 });
+
+describe("manager and team lead", () => {
+  const task = { title: "Vendor price list", due: "2026-11-25" };
+  const tctx = (over: Partial<Ctx> = {}) => ctx({ nowMin: 700, today: "2026-11-28", task, ...over }); // a Saturday
+  it("a finished task is marked done only after an explicit yes", () => {
+    const r = converse("task_followup", tctx(), ["haan", "haan ho gaya"]);
+    expect(r.state.slots.taskDone).toBeUndefined();
+    expect(r.state.lastQ).toBe("ask_task_done_confirm");
+    expect(converse("task_followup", tctx(), ["haan", "haan ho gaya", "haan"]).state.slots.taskDone).toBe(true);
+    const no = converse("task_followup", tctx(), ["haan", "ho gaya", "nahi abhi nahi", "kal tak"]);
+    expect(no.state.slots).toMatchObject({ taskEta: { date: "2026-11-29" } });
+    expect(no.state.slots.taskDone).toBeUndefined();
+    expect(converse("task_followup", tctx(), ["haan", "ho gaya", "nahi, kal tak"]).state.slots).toMatchObject({ taskEta: { date: "2026-11-29" } });
+  });
+  it("'will be done', 'half done' are not done", () => {
+    for (const u of ["complete ho jaayega 2 din mein", "aadha ho gaya hai", "abhi nahi hua"]) {
+      expect(converse("task_followup", tctx(), ["haan", u]).state.slots.taskDone, u).toBeUndefined();
+    }
+  });
+  it("understands finish dates", () => {
+    const eta = (u: string) => converse("task_followup", tctx(), ["haan", "abhi chal raha hai", u]).state.slots.taskEta;
+    expect(eta("kal tak")).toEqual({ date: "2026-11-29" });
+    expect(eta("parso")).toEqual({ date: "2026-11-30" });
+    expect(eta("3 din mein")).toEqual({ date: "2026-12-01" });
+    expect(eta("by Friday")).toEqual({ date: "2026-12-04" });
+    expect(eta("aaj shaam 6 baje tak")).toEqual({ date: "2026-11-28", at: "18:00" });
+  });
+  it("no date: the manager is asked to agree a timeline", () => {
+    const o = out(converse("task_followup", tctx(), ["haan", "pata nahi"]), "task_followup");
+    expect(o.recommended.map((x) => x.kind)).toContain("task_eta_unknown");
+  });
+  it("introduces herself as HR, manager and team lead; morning stand-up records the plan", () => {
+    const r = converse("standup", ctx(), ["haan", "aaj 5 invoices aur stock audit complete karna hai", "nahi"]);
+    expect(r.turns[0].text).toMatch(/HR, manager aur team lead/);
+    expect(r.state.slots.update).toMatch(/stock audit/);
+    expect(r.state.ended).toBe(true);
+  });
+  it("lists the employee's own open tasks when asked in a chat", () => {
+    const tasks = [{ title: "Vendor price list", due: "2026-11-25", overdue: true, priority: "High" }, { title: "GST report", due: null, overdue: false, priority: "Medium" }];
+    const r = converse("manual", ctx({ tasks, today: "2026-11-28" }), ["mere pending tasks kya hain?"]);
+    expect(r.turns.at(-1)!.text).toMatch(/2 pending task.*Vendor price list.*overdue.*GST report/);
+    expect(converse("manual", ctx({ tasks: [] }), ["What are my tasks today?"]).turns.at(-1)!.text).toMatch(/no open tasks/);
+  });
+});

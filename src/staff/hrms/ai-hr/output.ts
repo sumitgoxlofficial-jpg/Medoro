@@ -12,7 +12,7 @@ export const callOutput = z.object({
   organisationId: z.string().min(1),
   employeeId: z.string().min(1),
   callReason: z.enum(CALL_REASONS),
-  employeeResponse: z.enum(["coming", "absent", "leave_applied", "wfh", "half_day", "at_office", "system_issue", "not_scheduled", "still_working", "forgot_checkout", "overtime_accepted", "overtime_rejected", "overtime_question", "work_update", "callback", "stopped", "escalated", "declined", "no_answer", "unclear", "unknown"]),
+  employeeResponse: z.enum(["coming", "absent", "leave_applied", "wfh", "half_day", "at_office", "system_issue", "not_scheduled", "still_working", "forgot_checkout", "overtime_accepted", "overtime_rejected", "overtime_question", "work_update", "task_done", "task_in_progress", "callback", "stopped", "escalated", "declined", "no_answer", "unclear", "unknown"]),
   reasonCategory: z.string().max(40),
   expectedArrivalTime: hhmm.nullable(),
   leaveRequestIntent: z.boolean(),
@@ -46,6 +46,8 @@ function response(st: State): CallOutput["employeeResponse"] {
   if (st.slots.overtime === "accepted") return "overtime_accepted";
   if (st.slots.overtime === "rejected") return "overtime_rejected";
   if (st.slots.overtime === "clarification") return "overtime_question";
+  if (st.slots.taskDone) return "task_done";
+  if (st.slots.taskEta) return "task_in_progress";
   return st.slots.status ?? (st.slots.update ? "work_update" : "unknown");
 }
 
@@ -75,6 +77,7 @@ const FOLLOWUP_TEXT: Record<string, string> = {
   eta_unknown: "Coming in but couldn't give a time.",
   hr_followup: "The employee asked for help that needs HR.",
   work_blocker: "The employee reported something blocking their work: the manager or HR should help.",
+  task_eta_unknown: "Overdue task with no finish date: the manager should agree a timeline.",
 };
 
 /** Builds and validates the outcome from the conversation state. Throws if it would not validate. */
@@ -87,6 +90,8 @@ export function buildOutput(st: State, meta: { organisationId: string; employeeI
   if (st.slots.overtime && st.slots.overtime !== "none") rec.push({ kind: "overtime_response", priority: "normal", detail: `Overtime ${st.slots.overtime}: the manager decides; nothing is approved automatically.` });
   if (st.slots.update) rec.push({ kind: "work_update", priority: "normal", detail: `Work update: ${st.slots.update}`.slice(0, 300) });
   if (st.slots.blocker) { const i = rec.findIndex((r) => r.kind === "work_blocker"); if (i >= 0) rec[i].detail = `Blocker: ${st.slots.blocker}`.slice(0, 300); }
+  if (st.slots.taskDone) rec.push({ kind: "task_done", priority: "normal", detail: "The employee confirmed the task is finished; it was marked done." });
+  if (st.slots.taskEta) rec.push({ kind: "task_eta", priority: "normal", detail: `Expects to finish by ${st.slots.taskEta.date}${st.slots.taskEta.at ? " " + st.slots.taskEta.at : ""}.` });
   if (st.flags.callback) rec.push({ kind: "callback", priority: "normal", detail: st.slots.callback ? `Call back ${st.slots.callback}.` : "Call back later." });
   if (st.flags.stop) rec.push({ kind: "stop_calls", priority: "normal", detail: "Employee asked for no more AI calls. Recorded as their preference." });
   const resp = response(st);
@@ -94,6 +99,8 @@ export function buildOutput(st: State, meta: { organisationId: string; employeeI
     `${meta.reason.replace("_", " ")} call`, `response: ${resp.replace(/_/g, " ")}`,
     st.slots.reason ? `reason: ${st.slots.lateNote ? `"${st.slots.lateNote.slice(0, 120)}"` : st.slots.reason.replace(/_/g, " ")}` : "",
     st.slots.update ? `update: "${st.slots.update.slice(0, 160)}"` : "",
+    st.slots.taskDone ? "task finished" : "",
+    st.slots.taskEta ? `task due by ${st.slots.taskEta.date}${st.slots.taskEta.at ? " " + st.slots.taskEta.at : ""}` : "",
     st.slots.blocker ? `blocker: "${st.slots.blocker.slice(0, 120)}"` : "",
     st.slots.eta ? `${st.slots.status === "still_working" ? "expects to finish" : "expected"} ${st.slots.eta}` : "",
     st.slots.leftAt ? `left about ${st.slots.leftAt}` : "",

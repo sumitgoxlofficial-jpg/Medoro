@@ -9,7 +9,7 @@ import { scenarios, type Scenario } from "./scenarios";
 // actually executing each scenario; nothing is assumed. The engine is rule-based, so the same library gives the same
 // result every run.
 
-export const EVAL_TIME: Record<CallReason, number> = { late: 620, absent: 640, missing_checkout: 1160, overtime: 900, manual: 720, offline: 840, work_update: 960 };
+export const EVAL_TIME: Record<CallReason, number> = { late: 620, absent: 640, missing_checkout: 1160, overtime: 900, manual: 720, offline: 840, work_update: 960, standup: 640, task_followup: 700 };
 export const evalCtx = (reason: CallReason): Ctx => ({
   name: "Asha", nowMin: EVAL_TIME[reason], shiftStart: "10:00", shiftEnd: "19:00", retentionDays: 90,
   overtime: reason === "overtime" ? { date: "2026-11-29", hours: 2, from: "19:00", why: "month-end stock count" } : undefined,

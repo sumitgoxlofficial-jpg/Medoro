@@ -39,7 +39,8 @@ describe("Naina: offline, work updates, missed calls", () => {
     b = await me(await mk("Bharat Busy", "employee"));
     c = await me(await mk("Chetan Break", "employee"));
     d = await me(await mk("Divya Daily", "employee"));
-    const cfg = { ...svc.DEFAULT_CONFIG, enabled: true, llmAssist: false };
+    // The stand-up and task follow-up have their own tests at the end.
+    const cfg = { ...svc.DEFAULT_CONFIG, enabled: true, llmAssist: false, standup: { enabled: false, afterMin: 20 }, taskFollowup: { enabled: false, at: "11:30" } };
     await db.hrSetting.upsert({ where: { key: "aiHr" }, update: { value: cfg }, create: { key: "aiHr", value: cfg } });
     for (const x of [hr, mgr, a, b, c, d]) await checkIn(x.id, "09:58");
   });
@@ -124,5 +125,75 @@ describe("Naina: offline, work updates, missed calls", () => {
     await db.hrAttendance.update({ where: { staffId_day: { staffId: e.id, day: dateOnly(DAY) } }, data: { outAt: new Date(ist("16:06")) } });
     at(ist("16:07")); await svc.dispatch();
     expect((await callsOf(e.id)).find((x) => x.reason === "work_update")).toMatchObject({ status: "cancelled", suppressReason: "The employee checked out." });
+  });
+
+  it("team lead: a morning stand-up after check-in; the plan goes to the manager", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const cfg = { ...svc.DEFAULT_CONFIG, enabled: true, llmAssist: false, rules: { ...svc.DEFAULT_CONFIG.rules, offline: { enabled: false, afterMin: 30 } }, workUpdate: { enabled: false, at: "16:00" }, taskFollowup: { enabled: false, at: "11:30" } };
+    await db.hrSetting.update({ where: { key: "aiHr" }, data: { value: cfg } });
+    const f = await me(await mk("Farah Fresh", "employee", { managerId: mgr.id }));
+    await db.hrAttendance.create({ data: { staffId: f.id, day: dateOnly(DAY), inAt: new Date(ist("16:30")), status: "late" } });
+    at(ist("16:40")); await svc.detect();
+    expect(await callsOf(f.id)).toHaveLength(0); // 10 minutes after check-in
+    at(ist("16:51")); await svc.detect(); await svc.detect();
+    const su = (await callsOf(f.id)).filter((x) => x.reason === "standup");
+    expect(su).toHaveLength(1);
+    const open = await svc.beginCall(f, su[0].id);
+    expect(open.turns[0].text).toMatch(/HR, manager aur team lead/);
+    await svc.sendTurn(f, su[0].id, { text: "haan" });
+    await svc.sendTurn(f, su[0].id, { text: "aaj GST return aur vendor reconciliation khatam karni hai" });
+    expect((await svc.sendTurn(f, su[0].id, { text: "nahi koi dikkat nahi" })).done).toBe(true);
+    const note = await db.hrNotification.findFirst({ where: { staffId: mgr.id, text: { contains: "plan for today" } } });
+    expect(note?.text).toMatch(/Farah Fresh.*GST return/);
+  });
+
+  it("manager: follows up on the most overdue task, marks it done only after a yes, and tells the assigner", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const cfg = { ...svc.DEFAULT_CONFIG, enabled: true, llmAssist: false, rules: { ...svc.DEFAULT_CONFIG.rules, offline: { enabled: false, afterMin: 30 } }, workUpdate: { enabled: false, at: "16:00" }, standup: { enabled: false, afterMin: 20 }, taskFollowup: { enabled: true, at: "11:30" } };
+    await db.hrSetting.update({ where: { key: "aiHr" }, data: { value: cfg } });
+    const g = await me(await mk("Gita Tasks", "employee", { managerId: mgr.id }));
+    await db.hrAttendance.create({ data: { staffId: g.id, day: dateOnly(DAY), inAt: new Date(ist("09:55")), status: "present" } });
+    const low = await db.hrTask.create({ data: { title: "Tidy shared drive", assigneeId: g.id, byId: hr.id, due: dateOnly("2026-11-20"), priority: "Low" } });
+    const high = await db.hrTask.create({ data: { title: "Vendor price list", assigneeId: g.id, byId: hr.id, due: dateOnly("2026-11-28"), priority: "High" } });
+    await db.hrTask.create({ data: { title: "Due later", assigneeId: g.id, byId: hr.id, due: dateOnly("2026-12-09"), priority: "High" } });
+    at(ist("11:00")); await svc.detect();
+    expect((await callsOf(g.id)).some((x) => x.reason === "task_followup")).toBe(false); // before 11:30
+    at(ist("16:55")); await svc.detect(); await svc.detect();
+    const tf = (await callsOf(g.id)).filter((x) => x.reason === "task_followup");
+    expect(tf).toHaveLength(1);
+    expect(tf[0].context).toMatchObject({ task: { id: high.id, title: "Vendor price list" } }); // High priority first
+    const open = await svc.beginCall(g, tf[0].id);
+    expect(open.turns[0].text).toMatch(/Vendor price list/);
+    await svc.sendTurn(g, tf[0].id, { text: "haan" });
+    const q = await svc.sendTurn(g, tf[0].id, { text: "haan ho gaya" });
+    expect(q.reply).toMatch(/done mark kar doon/);
+    expect((await db.hrTask.findUniqueOrThrow({ where: { id: high.id } })).status).toBe("open"); // not before the yes
+    expect((await svc.sendTurn(g, tf[0].id, { text: "haan kar do" })).done).toBe(true);
+    expect(await db.hrTask.findUniqueOrThrow({ where: { id: high.id } })).toMatchObject({ status: "done", col: "done" });
+    expect((await db.hrTask.findUniqueOrThrow({ where: { id: low.id } })).status).toBe("open");
+    for (const who of [mgr.id, hr.id]) expect((await db.hrNotification.findFirst({ where: { staffId: who, text: { contains: "Vendor price list" } } }))?.text).toMatch(/Gita Tasks finished/);
+  });
+
+  it("team lead: the manager hears when someone is running late, with the reason; Naina lists your own tasks in a chat", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const h = await me(await mk("Harish Late", "employee", { managerId: mgr.id }));
+    await db.hrTask.create({ data: { title: "Monthly stock report", assigneeId: h.id, byId: hr.id, due: dateOnly("2026-12-05") } });
+    at(ist("17:00"));
+    const id = await svc.startManualCall(hr, h.id, "check");
+    await db.aiHrCall.update({ where: { id }, data: { reason: "late" } });
+    await svc.beginCall(h, id);
+    await svc.sendTurn(h, id, { text: "haan" });
+    const w = await svc.sendTurn(h, id, { text: "aa raha hoon, 6 baje tak" });
+    expect(w.reply).toMatch(/wajah/);
+    expect((await svc.sendTurn(h, id, { text: "bike puncture ho gayi thi" })).done).toBe(true);
+    const n = await db.hrNotification.findFirst({ where: { staffId: mgr.id, text: { contains: "Harish Late" } } });
+    expect(n?.text).toMatch(/running late, expected by 18:00/);
+    // In a chat Harish starts, "mere tasks" lists his own open tasks only.
+    at(ist("17:05"));
+    await svc.nainaSend(h, "mere pending tasks kya hain?");
+    const thread = await svc.nainaThread(h);
+    const last = thread.at(-1)!.turns.at(-1)!.text;
+    expect(last).toMatch(/Monthly stock report/);
+    expect(last).not.toMatch(/Vendor price list/);
   });
 });

@@ -4,6 +4,20 @@ An AI assistant inside the Medoro HRMS that notices attendance exceptions (late,
 overtime requests, talks to the employee in Hinglish, Hindi or English (text, or turn-based voice with Kokoro-82M's female Hindi
 voice from a self-hosted AI service), records a validated outcome, and hands decisions and escalations to HR.
 
+Naina introduces herself as the employee's **HR, manager and team lead in one**. Beyond attendance she:
+
+- **runs a morning stand-up** (team lead): `standup.afterMin` minutes after check-in (20 by default), once a day, she
+  asks for today's plan and any blocker; the plan goes to the reporting manager;
+- **follows up on overdue tasks** (manager): from `taskFollowup.at` (11:30 by default), once a day per person, she asks
+  about their most overdue open task (High priority first). If they say it's done she asks "shall I mark it done?" and
+  only marks it done after a yes; otherwise she records a finish date ("kal tak", "Friday tak", "2 din mein"). The
+  task's assigner and the manager are told; no date given becomes a follow-up for the manager;
+- **tells the manager** when someone is running late or won't come in, with the reason and expected time (`tellManager`);
+- **answers "mere tasks kya hain?"** in a chat the employee starts, from their own open tasks only.
+
+Decisions stay with people: Naina never approves leave, overtime, attendance corrections or pay, and never changes a
+task's due date; she records what was said and tells the person who decides.
+
 Naina also:
 
 - **asks why someone is late**: after the arrival time, if no reason was given, she asks once and records the reason
