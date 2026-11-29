@@ -143,7 +143,7 @@ KW = {
     "courses": r"\bcourse|courses|training|ट्रेनिंग|कोर्स",
     "holidays": r"holiday|holidays|होलीडे|chhutti kab|छुट्टी कब|agli chhutti|अगली छुट्टी|day off coming|off day|company holiday",
     "shift": r"\bshift|शिफ्ट|शिफ़्ट|duty|timing",
-    "tasks": r"\btasks?\b|टास्क|kaam kya|काम क्या|क्या काम|कौन से काम|कौन-कौन से काम|kya kaam|kaun kaun se kaam|kaam chal rahe|काम चल रहे|काम खुले|kaam open|to-?do|todo|work on|overdue|plate|items (?:are )?open|open against|time se peeche|समय से पीछे|deadline|डेडलाइन",
+    "tasks": r"\btasks?\b|टास्क|kaam kya|काम क्या|क्या काम|कौन से काम|कौन-कौन से काम|kya kaam|kaun kaun se kaam|kaam chal rahe|काम चल रहे|काम खुले|kaam open|to[\s-]?do|todo|work on|overdue|plate|items (?:are )?open|open against|time se peeche|समय से पीछे|deadline|डेडलाइन",
     "payslip": r"paisa|पैसा|credited|credit hui|credit hogi|pay (?:reach|come)|net (?:amount|kitna)|payslip|pay slip|salary slip|सैलरी स्लिप|पे-स्लिप|पे स्लिप|salary|सैलरी|वेतन|तनख़्वाह|tankhwah|payroll|take-home|net pay",
     "policy": r"policy|पॉलिसी|niyam|नियम|\brules?\b|notice period|नोटिस|\bwfh\b|work from home|reimbursement|रीइम्बर्समेंट|claim|probation|प्रोबेशन|overtime|ओवरटाइम|onboarding|joining formalities|joining ki|जॉइनिंग|documents.*(?:joining|laane)|joining.*documents|joining ke liye|new joiner|naya joiner|नया joiner|नया जॉइनर",
 }

@@ -200,7 +200,13 @@ async def _speak_wav(text: str, lang: str) -> bytes:
     return out["wav"]
 
 
-RT = Engine(WhisperASR(WHISPER_MODEL, WHISPER_COMPUTE, WHISPER_THREADS), KokoroTTS(_speak_wav), TOKEN)
+if os.environ.get("RT_BACKEND", "torch").lower() == "onnx":
+    from .realtime.factory import build_onnx  # noqa: E402
+
+    _asr, _tts, _vad = build_onnx(os.environ.get("RT_MODEL_DIR", "models"), WHISPER_THREADS)
+    RT = Engine(_asr, _tts, TOKEN, vad_factory=_vad)
+else:
+    RT = Engine(WhisperASR(WHISPER_MODEL, WHISPER_COMPUTE, WHISPER_THREADS), KokoroTTS(_speak_wav), TOKEN)
 app.include_router(build_router(RT))
 
 

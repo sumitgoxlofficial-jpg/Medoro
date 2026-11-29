@@ -37,3 +37,11 @@ Python for the engine needs only the standard library, numpy and pyyaml. The rea
    (WebSocket upgrade). Windows PC: `scripts/voice/realtime-start.ps1`.
 2. App: `AI_HR_SERVICE_URL`, `AI_HR_SERVICE_TOKEN` (already used for Naina), and `AI_HR_PUBLIC_WS_URL=wss://<ai host>/realtime`.
 3. Employees: Chats → Naina → **🎙️ Live**. Employees who turned AI conversations off get a clear refusal.
+
+## Real-model quick start (torch-free)
+```bash
+cd ai-service && pip install -r requirements-onnx.txt && python scripts/fetch_onnx_models.py --dir models
+RT_BACKEND=onnx RT_MODEL_DIR=models RT_ASR=faster MEDORO_AI_TOKEN=... uvicorn app.main:app --port 8090      # Hindi: faster-whisper ASR (pip install faster-whisper)
+python ../voice-engine/eval/e2e_real.py --models models --data ../data/medoro-voice/v2 --per-profile 20      # measure on YOUR machine
+```
+`RT_ASR=sherpa` (default with onnx) is English-only quality: see `reports/E2E_REAL_MODELS.md`.

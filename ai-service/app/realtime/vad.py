@@ -34,6 +34,7 @@ class EnergyVAD:
 
 
 class SileroVAD:
+    """Silero VAD (MIT) on onnxruntime. Handles both published interfaces: v5 (input/state/sr) and v4 (x/h/c, as redistributed by sherpa-onnx)."""
     name = "silero"
 
     def __init__(self, path: str) -> None:
@@ -41,14 +42,21 @@ class SileroVAD:
 
         so = ort.SessionOptions(); so.inter_op_num_threads = 1; so.intra_op_num_threads = 1
         self.s = ort.InferenceSession(path, sess_options=so, providers=["CPUExecutionProvider"])
+        self.v4 = "h" in {i.name for i in self.s.get_inputs()}
         self.reset()
 
     def reset(self) -> None:
-        self.state = np.zeros((2, 1, 128), dtype=np.float32)
-        self.ctx = np.zeros((1, 64), dtype=np.float32)
+        if self.v4:
+            self.h = np.zeros((2, 1, 64), dtype=np.float32); self.c = np.zeros((2, 1, 64), dtype=np.float32)
+        else:
+            self.state = np.zeros((2, 1, 128), dtype=np.float32)
+            self.ctx = np.zeros((1, 64), dtype=np.float32)
 
     def prob(self, frame: np.ndarray) -> float:
         x = frame.astype(np.float32)[None] / 32768.0
+        if self.v4:
+            out, self.h, self.c = self.s.run(None, {"x": x, "h": self.h, "c": self.c})
+            return float(out[0][0])
         x = np.concatenate([self.ctx, x], axis=1)
         out, self.state = self.s.run(None, {"input": x, "state": self.state, "sr": np.array(16000, dtype=np.int64)})
         self.ctx = x[:, -64:]

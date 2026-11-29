@@ -35,8 +35,13 @@ trained.** Real-model speed and quality on the 8 GB AMD target are **not measure
 * **Software overhead only** (`eval/bench_realtime.py`, fake ASR/TTS): NLU parse median ≈ 0.18 ms; turn overhead < 2 ms; interrupt-cancel < 0.1 ms; RSS 43→46 MB over 200 turns. These exclude every model.
 * **Tests**: ai-service 97 pass; voice-engine 14 pass; `src` unit tests 723 pass; `tsc` and eslint clean.
 
+## Measured with REAL models (this sandbox; see `E2E_REAL_MODELS.md`)
+English live call end to end (Silero VAD + Whisper + NLU + tools + Kokoro): **40/40 exact tool calls, 0.95 s median from speech end to first reply audio**, ~2 GB. Hindi/Hinglish through
+sherpa-onnx Whisper: **20-40% only**, because that build drops characters from Hindi output (root cause isolated). Use `RT_ASR=faster` (faster-whisper) for Hindi on a PC with Hugging Face access: not yet measured.
+Caller was a clean synthetic voice: upper bound for real speakers.
+
 ## NOT measured (needs the target machine and models)
-Whisper accuracy on Hinglish/Hindi/noise/phone audio (WER/CER), Silero VAD, end-to-end time-to-first-audio, interruption latency with real audio, Kokoro
+Whisper (faster-whisper) accuracy on real Hindi/Hinglish/noise/phone audio (WER/CER), interruption latency with real audio, Kokoro
 naturalness/pronunciation (MOS), echo on speakers, CPU/RAM under a live call, Ollama model quality and first-token time, browser behaviour on phones.
 Existing measurements for the stack (from `docs/ai-hr-assistant/TEST-REPORT.md`): Kokoro ≈ 1.1–1.3 GB resident (peaks ~2.7 GB). Plan for **one live call at a time** on 8 GB
 (Whisper-base int8 ≈ 0.4 GB + Kokoro + the service; add ~1.5–2.5 GB if the local LLM is enabled), and do not promise human-level latency until `eval_tts.py` and a

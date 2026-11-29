@@ -374,3 +374,8 @@ def test_additional_phrasings_for_apply_attendance_and_salary():
     assert _nlu.parse("is month main kitne din office aaya, hisaab de do").intent == "attendance_query"
     assert _nlu.parse("mere account mein August ka paisa kab tak aayega").intent == "payslip"
     assert _nlu.parse("leave status batao").intent == "leave_status"
+
+
+def test_asr_spacing_variants_still_understood():
+    for t in ("what's on my to do list today", "What's a My To Do List Today?"):
+        assert _nlu.parse(t).intent == "tasks", t

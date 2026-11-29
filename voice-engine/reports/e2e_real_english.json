@@ -1,0 +1,549 @@
+{
+ "summary": {
+  "n": 40,
+  "seconds": 98,
+  "rss_mb_peak": 2000,
+  "tool_call_exact_pct": 100.0,
+  "tool_name_pct": 100.0,
+  "indian_english": {
+   "n": 40,
+   "tool_exact_pct": 100.0,
+   "tool_name_pct": 100.0,
+   "speech_end_to_first_audio_ms": {
+    "median": 946,
+    "p90": 1012
+   },
+   "asr_final_ms_median": 348
+  }
+ },
+ "rows": [
+  {
+   "profile": "indian_english",
+   "said": "Good morning, what's on my to-do list today",
+   "heard": "Good morning, what's a my to do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1068.5206230009499,
+   "asr_ms": 406.53638200092246
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today quickly",
+   "heard": "What's a My To Do list today quickly?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 828.0648950003524,
+   "asr_ms": 279.7119090009801
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 855.2715269997861,
+   "asr_ms": 286.33244699994975
+  },
+  {
+   "profile": "indian_english",
+   "said": "listen, What's on my to-do list today?",
+   "heard": "Listen, what's on my to do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 982.7779820006981,
+   "asr_ms": 314.69122000089556
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's my leave balance right now, bhai",
+   "heard": "Which my leave balance right now, bye.",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 867.6234539998404,
+   "asr_ms": 298.334203000195
+  },
+  {
+   "profile": "indian_english",
+   "said": "hello, something's off with my attendance, can you check?",
+   "heard": "Hello, something's off with my attendance, can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 965.9540410011687,
+   "asr_ms": 395.239458001015
+  },
+  {
+   "profile": "indian_english",
+   "said": "by what time should i reach office tomorrow as per my shift?",
+   "heard": "By what time should I reach office tomorrow as per my shift?",
+   "gold": [
+    "get_shift"
+   ],
+   "got": [
+    "get_shift"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1008.4360020009626,
+   "asr_ms": 408.3846320008888
+  },
+  {
+   "profile": "indian_english",
+   "said": "Hi, what's on my to-do list today?",
+   "heard": "Hi, what am I to do with today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 918.256675999146,
+   "asr_ms": 303.0700839990459
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 811.9042799989984,
+   "asr_ms": 274.0317999996478
+  },
+  {
+   "profile": "indian_english",
+   "said": "One moment, Something's off with my attendance, can you check?",
+   "heard": "One moment, something's off with my attendance can you check.",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 956.5559620004933,
+   "asr_ms": 407.87165199981246
+  },
+  {
+   "profile": "indian_english",
+   "said": "Hey there, something's off with my attendance, can you check?",
+   "heard": "Hey there, something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 996.6426310002134,
+   "asr_ms": 382.6311209995765
+  },
+  {
+   "profile": "indian_english",
+   "said": "listen, by what time should i reach office today as per my shift?",
+   "heard": "Listen, by what time should I reach office today as per my shift?",
+   "gold": [
+    "get_shift"
+   ],
+   "got": [
+    "get_shift"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 974.9007259997597,
+   "asr_ms": 394.69514599841204
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 981.6922770005476,
+   "asr_ms": 330.96701400063466
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check?",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 955.2296029996796,
+   "asr_ms": 347.4313799997617
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 876.0825360004674,
+   "asr_ms": 298.72126600093907
+  },
+  {
+   "profile": "indian_english",
+   "said": "I mean, something's off with my attendance, can you check",
+   "heard": "I mean, something's off with my attendance, can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 987.2611579994555,
+   "asr_ms": 388.94177899965143
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check?",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 941.5990409997903,
+   "asr_ms": 319.61535700065724
+  },
+  {
+   "profile": "indian_english",
+   "said": "one moment, what are my tasks?",
+   "heard": "One moment, what are my tasks?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 833.617910000612,
+   "asr_ms": 268.6171050008852
+  },
+  {
+   "profile": "indian_english",
+   "said": "um, something's off with my attendance, can you check?",
+   "heard": "Um, something's off with my attendance can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1000.9586699998181,
+   "asr_ms": 356.4151189984841
+  },
+  {
+   "profile": "indian_english",
+   "said": "uh, what's on my to-do list today?",
+   "heard": "What's my to-do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 840.1643590004824,
+   "asr_ms": 289.0672479989007
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today",
+   "heard": "What's a My To Do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 833.8566559996252,
+   "asr_ms": 308.02796199895965
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check?",
+   "heard": "Something's off with my attendance, can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 970.1507129993843,
+   "asr_ms": 357.7274569997826
+  },
+  {
+   "profile": "indian_english",
+   "said": "um, one thing, what's my leave balance right now?",
+   "heard": "Um, one thing. Which my leave balance right now.",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 936.0900709998532,
+   "asr_ms": 347.5575619995652
+  },
+  {
+   "profile": "indian_english",
+   "said": "you you know, sorry to bother you, something's off with my attendance, can you check?",
+   "heard": "You know, sorry to bother you. Something's off with my attendance can you check.",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1117.1547209996788,
+   "asr_ms": 469.781353000144
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 886.6395820004982,
+   "asr_ms": 288.027697999496
+  },
+  {
+   "profile": "indian_english",
+   "said": "actually, okay, Something's off with my attendance, can you check",
+   "heard": "Actually okay, something's off with my attendance, can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 941.3308419989335,
+   "asr_ms": 381.11130699871865
+  },
+  {
+   "profile": "indian_english",
+   "said": "Actually, something's off with my attendance, can you check?",
+   "heard": "Actually, something's off with my attendance, can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 865.9196110002085,
+   "asr_ms": 360.4518669999379
+  },
+  {
+   "profile": "indian_english",
+   "said": "you know, what's on my to-do list today",
+   "heard": "You know what I might to do this today.",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 806.5220349999436,
+   "asr_ms": 288.7675420006417
+  },
+  {
+   "profile": "indian_english",
+   "said": "what's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 794.8837320000166,
+   "asr_ms": 257.4152649995085
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you you check",
+   "heard": "Something's off with my attendance. Can you you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 872.9910560014105,
+   "asr_ms": 349.2628420008259
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check?",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 827.797179999834,
+   "asr_ms": 301.4428759997827
+  },
+  {
+   "profile": "indian_english",
+   "said": "hello, quick one, What's on my to-do list today for me",
+   "heard": "Hello, quick one. What's on my to-do list today for me?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1012.0391239997844,
+   "asr_ms": 448.27034800073307
+  },
+  {
+   "profile": "indian_english",
+   "said": "sorry to bother you, what's on my to-do list today?",
+   "heard": "Sorry to bother you. What's a my to do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1005.8904489997076,
+   "asr_ms": 382.3846699997375
+  },
+  {
+   "profile": "indian_english",
+   "said": "Sorry to trouble you, something's off with my attendance, can you check",
+   "heard": "Sorry to trouble you. Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 952.3043000008329,
+   "asr_ms": 437.4950159999571
+  },
+  {
+   "profile": "indian_english",
+   "said": "Hi, What was the net amount in my last month salary only?",
+   "heard": "Hi, what was the net amount in my last month's salary only?",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [
+    "get_payslip"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1076.2212520003231,
+   "asr_ms": 489.6399469998869
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check?",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 876.821021998694,
+   "asr_ms": 326.5212189999147
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 876.6073379993031,
+   "asr_ms": 313.5470159995748
+  },
+  {
+   "profile": "indian_english",
+   "said": "Hi, I had a question, something's off with my attendance, can you check?",
+   "heard": "Hi, I had a question. Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1101.070961000005,
+   "asr_ms": 491.2531330010097
+  },
+  {
+   "profile": "indian_english",
+   "said": "sorry to bother you, Something's off with my attendance, can you check?",
+   "heard": "Sorry to bother you. Something's off with my attendance can you check.",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 972.5371900003665,
+   "asr_ms": 440.35565900048823
+  },
+  {
+   "profile": "indian_english",
+   "said": "Hey there, What time does my shift start today, na",
+   "heard": "Hey there, what time does my shift start today, nah?",
+   "gold": [
+    "get_shift"
+   ],
+   "got": [
+    "get_shift"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 953.7365679989307,
+   "asr_ms": 370.8225929985929
+  }
+ ]
+}
