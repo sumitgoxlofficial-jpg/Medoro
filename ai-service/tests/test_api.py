@@ -220,3 +220,12 @@ def test_classification_is_validated():
 def test_classify_reports_missing_model():
     r = client.post("/llm/classify", headers=AUTH, json={"utterance": "hmm", "call_reason": "late", "intents": ["coming", "unknown"]})
     assert r.status_code == 503
+
+
+def test_voice_can_be_created_with_tts_engine_off(monkeypatch):
+    """Regression: TTS_ENGINE=off (used by the live-voice image) crashed at start-up with 'OffEngine() takes no arguments'."""
+    monkeypatch.setenv("TTS_ENGINE", "off")
+    from app.tts import Voice
+
+    v = Voice()
+    assert v.engine.name == "off" and v.engine.voices() == []

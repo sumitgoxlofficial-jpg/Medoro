@@ -233,6 +233,9 @@ class OffEngine:
     load_ms = None
     error = "TTS_ENGINE=off"
 
+    def __init__(self, s: Any = None):     # Voice() constructs every engine as Engine(settings); the off engine ignores them
+        self.s = s
+
     def voices(self) -> list[str]:
         return []
 
