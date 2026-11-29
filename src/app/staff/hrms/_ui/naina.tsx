@@ -161,8 +161,7 @@ export function NainaPanel({ info: first, onBack }: { info: NainaInfo; onBack: (
       <div className={cx(headerBar, "pl-2 pr-2 min-[860px]:pl-4")}>
         <button className="min-[860px]:hidden flex-none size-10 rounded-full flex items-center justify-center bg-transparent text-white border-0 cursor-pointer" aria-label="Back to chats" onClick={onBack}>←</button>
         <span className="flex items-center gap-3 min-w-0 mr-auto"><NainaFace size={42} /><span className="min-w-0"><span className="block font-semibold text-[16.5px] truncate leading-tight">Naina <span className="text-[11px] font-bold bg-white/20 rounded-full px-1.5 py-px align-middle">AI Lead</span></span><span className="block text-[12.5px] text-white/75 truncate">HR · Manager · Team lead · always available</span></span></span>
-        <button className={barBtn} onClick={() => void startCall(true)} disabled={!info || sending} aria-label="Call Naina" title="Voice call with Naina (inside the HRMS)">📞 <span className="max-[560px]:hidden">Call</span></button>
-        <button className={barBtn} onClick={() => setLiveCall(true)} disabled={!info || sending} aria-label="Live hands-free call" title="Hands-free live call: just talk, and talk over her to interrupt">🎙️ <span className="max-[560px]:hidden">Live</span></button>
+        <button className={barBtn} onClick={() => setLiveCall(true)} disabled={!info || sending} aria-label="Call Naina" title="Call Naina: just talk, and talk over her to interrupt">📞 <span className="max-[560px]:hidden">Call</span></button>
         {live ? <button className={barBtn} onClick={() => void close()} disabled={sending} title="End this conversation">End chat</button> : null}
       </div>
       <div ref={log} className="relative flex-1 overflow-y-auto px-[4%] max-[560px]:px-2.5 py-3 flex flex-col gap-1.5 [scrollbar-width:thin]" aria-live="polite">
