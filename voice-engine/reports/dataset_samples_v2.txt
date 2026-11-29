@@ -1,0 +1,96 @@
+
+── conversation_0665570  roman_hindi  regional  payslip  behaviours=[]  quality=1.0
+  EMP: na, is mahine ki salary ka breakup bataiye, net kitna aaya?
+  AI : Abhi dekhti hoon.  -> [{"name": "get_payslip", "args": {"month": "this_month"}}]
+  TOOL: get_payslip
+  AI : {{month_label}} ka net pay {{net_pay}} hai, status {{payslip_status}}.
+
+── conversation_0665599  indian_english  regional  tasks  behaviours=['closing']  quality=1.0
+  EMP: Excuse me, which of my tasks are overdue?
+  AI : Let me see.  -> [{"name": "get_my_tasks", "args": {"filter": "overdue"}}]
+  TOOL: get_my_tasks
+  AI : Right now there are {{open_count}} open, {{overdue_count}} of them late. First is {{top_task_title}}, due {{top_task_due}}.
+  EMP: Okay bye
+  AI : Okay, take care.
+
+── conversation_0665590  hinglish  regional  leave_balance  behaviours=['greeting']  quality=1.0
+  EMP: Hello Medoro
+  AI : Namaste, main Medoro AI hoon. Bataiye, kaise madad karoon?
+  EMP: Ji, haan, mere sick balance kitna hai?
+  AI : Abhi system mein dekhti hoon.  -> [{"name": "get_leave_balance", "args": {"leave_type": "sick"}}]
+  TOOL: get_leave_balance
+  AI : Sick leave : {{sick_left}} bache hain.
+
+── conversation_0665593  hinglish  regional  leave_apply  behaviours=['confirmation', 'confirmed_action']  quality=1.0
+  EMP: Hello Medoro, arey, mujhe mujhe next Wednesday se sick chahiye.
+  AI : Aur kab tak? Sirf ek din ya aage bhi?
+  EMP: agle Friday tak chahiye.
+  AI : Confirm kar loon: sick, next Wednesday se agle Friday tak. Apply kar doon?
+  EMP: Yes please
+  AI :   -> [{"name": "apply_leave", "args": {"leave_type": "sick", "from_day": "next_wed", "to_day": "next_fri"}}]
+  TOOL: apply_leave
+  AI : Ho gaya, {{days_applied}} din ki request bhej di. Manager approve karenge toh dikhega.
+
+── conversation_0665594  hinglish  regional  payslip  behaviours=['date_reference', 'follow_up']  quality=1.0
+  EMP: Ek second, October ki salary ka breakup bhej do, net kitna aaya?
+  AI : Haan, dekhti hoon.  -> [{"name": "get_payslip", "args": {"month": "named", "month_name": "October"}}]
+  TOOL: get_payslip
+  AI : {{month_label}} mein net {{net_pay}} bana, {{payslip_status}} hai.
+  EMP: last month ka dikha do
+  AI : Theek hai, dekhti hoon.  -> [{"name": "get_payslip", "args": {"month": "last_month"}}]
+  TOOL: get_payslip
+  AI : {{month_label}} ki payslip: net {{net_pay}}, paid on {{paid_on}}.
+
+── conversation_0665545  hinglish  regional  attendance_query  behaviours=['date_reference', 'natural_speech', 'repair']  quality=1.0
+  EMP: Ek minute, mera last month ka attendance record chahiye, yaar.
+  AI : Haan, records dekh rahi hoon.  -> [{"name": "get_my_attendance", "args": {"period": "last_month"}}]
+  TOOL: get_my_attendance
+  AI : {{present_days}} din present, {{late_days}} din late aur {{absent_days}} din absent rahe.
+  EMP: Nahi, mera matlab is mahine tha, ji
+  AI : Oh sorry, is mahine. Dekhti hoon.  -> [{"name": "get_my_attendance", "args": {"period": "this_month"}}]
+  TOOL: get_my_attendance
+  AI : Is hisaab se {{present_days}} din present, {{late_days}} late, {{absent_days}} absent, aur {{leave_days}} din leave par.
+
+── conversation_0665600  hinglish  regional  attendance_query  behaviours=[]  quality=1.0
+  EMP: is month kitne din present the, only
+  AI : Theek hai, check karti hoon.  -> [{"name": "get_my_attendance", "args": {"period": "this_month"}}]
+  TOOL: get_my_attendance
+  AI : Is hisaab se {{present_days}} din present, {{late_days}} late, {{absent_days}} absent, aur {{leave_days}} din leave par.
+
+── conversation_0665596  hinglish  regional  attendance_missing  behaviours=['date_reference', 'repair']  quality=1.0
+  EMP: Check-in to hua tha 11 March ko, phir bhi record mein kuch nahi dikh raha
+  AI : Theek hai, ek baar check kar leti hoon.  -> [{"name": "get_my_attendance", "args": {"period": "date", "date": "d:11:3"}}]
+  TOOL: get_my_attendance
+  AI : Records mein {{day_status}} hai, check-in {{check_in}} hai. Agar ye galat hai toh main correction ki request bhej dun?
+  EMP: today, today, 11 March nahi, na.
+  AI : Oh, today. Dekhti hoon.  -> [{"name": "get_my_attendance", "args": {"period": "today"}}]
+  TOOL: get_my_attendance
+  AI : {{day_status}} dikh raha hai. Check-in {{check_in}} pe hua, check-out {{check_out}}.
+
+── conversation_0665584  hinglish  regional  payslip  behaviours=['closing']  quality=1.0
+  EMP: Can you please please check mera payroll ka status, bhai?
+  AI :   -> [{"name": "get_payslip", "args": {"month": "this_month"}}]
+  TOOL: get_payslip
+  AI : {{month_label}} ki payslip: net {{net_pay}}, paid on {{paid_on}}.
+  EMP: Achha, thanks
+  AI : Achha, dhanyavaad.
+
+── conversation_0665588  roman_hindi  regional  kpi  behaviours=[]  quality=1.0
+  EMP: Is baar mera performance kaisa raha zara?
+  AI : Abhi system mein dekhti hoon.  -> [{"name": "get_my_kpis", "args": {}}]
+  TOOL: get_my_kpis
+  AI : Aapka KPI total {{kpi_total}} hai, {{kpi_count}} measures par.
+
+── conversation_0665595  hinglish  regional  leave_cancel  behaviours=['confirmation', 'declined_action']  quality=1.0
+  EMP: na, madam, wo leave cancel karni hai.
+  AI : Last request ya pending wali?
+  EMP: Sabse latest wali, only
+  AI : Pakka cancel karni hai last wali leave?
+  EMP: Rehne do, main khud kar lunga
+  AI : Theek hai, kuch nahi kiya.
+
+── conversation_0665591  roman_hindi  regional  tasks  behaviours=[]  quality=1.0
+  EMP: Hello Medoro, deadline nikal chuki ho aisa koi task hai kya, boss
+  AI : Theek hai, ek baar check kar leti hoon.  -> [{"name": "get_my_tasks", "args": {"filter": "overdue"}}]
+  TOOL: get_my_tasks
+  AI : Filhaal {{open_count}} open hain, jinmein {{overdue_count}} late hain. Pehle {{top_task_title}}, jiski date {{top_task_due}} hai.

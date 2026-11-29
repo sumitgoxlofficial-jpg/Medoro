@@ -1,0 +1,43 @@
+# Speech-data inventory. Nothing here is "ready": every entry is a CANDIDATE to be verified by a person at the source.
+# `license_verified: false` means the licence below is from memory of the project's page and has NOT been checked here.
+datasets:
+  - id: own-studio-female-hi-en
+    source: "To be recorded: one consenting professional speaker, studio, Hindi + Indian English + Hinglish scripts"
+    license: OWN-CONSENTED
+    license_verified: false
+    consent_record: "TODO: signed voice-use agreement (scope: Medoro AI voice, duration, revocation)"
+    consent_basis: "Written consent of the speaker for training and commercial synthesis"
+    hours: 0
+    speakers: 1
+    language: "hi, en, hi-en code-mixed"
+    accent: "Standard Indian (to be stated by the speaker)"
+    audio_quality: "studio, 24 kHz or higher, noise floor below -55 dB (to be measured by prep_speech.py)"
+    transcription_quality: "scripted, verbatim"
+    usage_restrictions: "only what the consent record permits"
+    intended_use: "single-speaker voice adaptation"
+  - id: ai4bharat-indicvoices-r
+    source: "AI4Bharat IndicVoices-R (multi-speaker Indic TTS corpus)"
+    license: CC-BY-4.0
+    license_verified: false
+    consent_basis: "Published by the dataset authors under the stated licence; verify the speaker-consent statement in the paper"
+    hours: 0
+    speakers: 0
+    language: "hi (and other Indic languages)"
+    accent: "regional, varies by speaker"
+    audio_quality: "restored from ASR corpora; quality varies"
+    transcription_quality: "to be sampled by a native reader"
+    usage_restrictions: "verify before commercial use"
+    intended_use: "pre-training / multi-speaker adaptation"
+  - id: openslr-hindi-female
+    source: "OpenSLR Hindi female TTS corpora (check the specific OpenSLR id)"
+    license: CC-BY-SA-4.0
+    license_verified: false
+    consent_basis: "Published under the stated licence; verify"
+    hours: 0
+    speakers: 1
+    language: "hi"
+    accent: "to be assessed"
+    audio_quality: "to be measured"
+    transcription_quality: "to be sampled"
+    usage_restrictions: "share-alike if redistributed; verify"
+    intended_use: "single-speaker fine-tuning candidate"

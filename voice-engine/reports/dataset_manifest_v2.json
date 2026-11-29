@@ -1,0 +1,211 @@
+{
+ "version": "v2",
+ "format": 1,
+ "train_records": 665600,
+ "eval_records": 8618,
+ "files": {
+  "train/part-00000.jsonl.gz": {
+   "records": 50000,
+   "sha256": "980d2b45311001f94d80ff9b185b651126e1ba5727cc0467cb048c7a337f654a",
+   "bytes": 5413006
+  },
+  "train/part-00001.jsonl.gz": {
+   "records": 50000,
+   "sha256": "0bfce14e8416fc7317f44dc4f93c4cc35cb37a061604f38afe569f98c6a4398d",
+   "bytes": 5439882
+  },
+  "train/part-00002.jsonl.gz": {
+   "records": 50000,
+   "sha256": "c103ba29e7fe3ddb6a14f1c705497dbeeb2eadd5360d4873e44d2785d1d4cef8",
+   "bytes": 5417720
+  },
+  "train/part-00003.jsonl.gz": {
+   "records": 50000,
+   "sha256": "b35214f69d62c6a4493acf7e5d9253a612a5fcb0da1ae4466cd4109001868841",
+   "bytes": 5606238
+  },
+  "train/part-00004.jsonl.gz": {
+   "records": 50000,
+   "sha256": "2aa8dd4edbfa1c6c1b23807ac8e8827bb362ca9426eb4f218f976b1cfac45d00",
+   "bytes": 5618126
+  },
+  "train/part-00005.jsonl.gz": {
+   "records": 50000,
+   "sha256": "2f534d0a63a3b9dd836eb2be39eb64065efd19a99c0df9e0050925348c38a5b4",
+   "bytes": 5637526
+  },
+  "train/part-00006.jsonl.gz": {
+   "records": 50000,
+   "sha256": "0dd798f704a9ef726ede4dd3ad81b50b420f63d7a00dcf3847ba44641c425583",
+   "bytes": 5557219
+  },
+  "train/part-00007.jsonl.gz": {
+   "records": 50000,
+   "sha256": "feef2c5c6f42d4515ffd3300563f382f77ffdf1ec4a7f49a2be78ead81427e81",
+   "bytes": 5383422
+  },
+  "train/part-00008.jsonl.gz": {
+   "records": 50000,
+   "sha256": "5fb102662aa4e08e823a90543a073e37ad067f492601ff12da178d35882790b9",
+   "bytes": 5077827
+  },
+  "train/part-00009.jsonl.gz": {
+   "records": 50000,
+   "sha256": "c4440fdac026ae0b52d2a1b8bf426bfafa1fff139e62b0834887b291782309cb",
+   "bytes": 5024341
+  },
+  "train/part-00010.jsonl.gz": {
+   "records": 50000,
+   "sha256": "44543981462875db4df2942fd622f9272640b7c86f6e1c4548772844eff00965",
+   "bytes": 4978037
+  },
+  "train/part-00011.jsonl.gz": {
+   "records": 50000,
+   "sha256": "33a43315c9735e030f6c7898ad8892e01666febe4adc512ef1cebaec51e20ec6",
+   "bytes": 5038308
+  },
+  "train/part-00012.jsonl.gz": {
+   "records": 50000,
+   "sha256": "69029bcf7215b9a1e49ec7566986e92afeb820a6c2d0729f022b17871ebf3d44",
+   "bytes": 5794474
+  },
+  "train/part-00013.jsonl.gz": {
+   "records": 15600,
+   "sha256": "27dcbc333ce3c553ea01e2564337bf8d9dc15f1b62e4a5424ef8d248102011ac",
+   "bytes": 1963724
+  },
+  "eval/eval.jsonl.gz": {
+   "records": 8618,
+   "sha256": "60bd3baa4db5b4280051ff359401a59ec428fa0285d3c55aae928ebc3b0d0968",
+   "bytes": 740636
+  }
+ },
+ "target_train": 1000000,
+ "by_category": {
+  "hinglish": {
+   "accepted": 257981,
+   "validated": 257981,
+   "accepted_eval": 3500,
+   "rejected": 11584,
+   "exact_duplicate": 148774,
+   "duplicate_or_template": 1550869,
+   "template_repeat": 370484,
+   "near_duplicate": 21482,
+   "opening_template_saturated": 1010129,
+   "generated": 1835000,
+   "eval_pool_full": 11066,
+   "stalled_short_of_quota": 1
+  },
+  "hindi": {
+   "accepted": 134665,
+   "validated": 134665,
+   "accepted_eval": 2000,
+   "template_repeat": 425110,
+   "duplicate_or_template": 1451322,
+   "rejected": 4563,
+   "exact_duplicate": 120998,
+   "near_duplicate": 13782,
+   "opening_template_saturated": 891432,
+   "generated": 1615000,
+   "eval_pool_full": 22450,
+   "stalled_short_of_quota": 1
+  },
+  "indian_english": {
+   "accepted": 108246,
+   "validated": 108246,
+   "rejected": 16119,
+   "accepted_eval": 800,
+   "exact_duplicate": 116348,
+   "duplicate_or_template": 1144835,
+   "template_repeat": 310434,
+   "near_duplicate": 12401,
+   "opening_template_saturated": 705652,
+   "generated": 1270000,
+   "stalled_short_of_quota": 1
+  },
+  "roman_hindi": {
+   "accepted": 83351,
+   "validated": 83351,
+   "exact_duplicate": 72924,
+   "duplicate_or_template": 640008,
+   "rejected": 5823,
+   "accepted_eval": 818,
+   "template_repeat": 215535,
+   "near_duplicate": 13037,
+   "opening_template_saturated": 338512,
+   "generated": 730000,
+   "stalled_short_of_quota": 1
+  },
+  "followup": {
+   "opening_template_saturated": 901340,
+   "duplicate_or_template": 916689,
+   "accepted": 15804,
+   "validated": 15804,
+   "rejected": 99498,
+   "accepted_eval": 500,
+   "near_duplicate": 7289,
+   "template_repeat": 5626,
+   "exact_duplicate": 2434,
+   "generated": 1035000,
+   "eval_pool_full": 2509,
+   "stalled_short_of_quota": 1
+  },
+  "interruption_repair": {
+   "opening_template_saturated": 650536,
+   "duplicate_or_template": 668524,
+   "accepted": 13318,
+   "validated": 13318,
+   "rejected": 115799,
+   "exact_duplicate": 8677,
+   "template_repeat": 8113,
+   "accepted_eval": 300,
+   "near_duplicate": 1198,
+   "generated": 800000,
+   "eval_pool_full": 2059,
+   "stalled_short_of_quota": 1
+  },
+  "workplace_hr": {
+   "template_repeat": 273311,
+   "duplicate_or_template": 824658,
+   "near_duplicate": 17850,
+   "opening_template_saturated": 408963,
+   "exact_duplicate": 124534,
+   "accepted_eval": 300,
+   "accepted": 12235,
+   "validated": 12235,
+   "rejected": 5644,
+   "generated": 845000,
+   "eval_pool_full": 2163,
+   "stalled_short_of_quota": 1
+  },
+  "regional": {
+   "accepted": 20000,
+   "validated": 20000,
+   "accepted_eval": 200,
+   "exact_duplicate": 807,
+   "duplicate_or_template": 1076,
+   "rejected": 353,
+   "near_duplicate": 180,
+   "generated": 25000,
+   "template_repeat": 89,
+   "eval_pool_full": 308,
+   "quota_full": 3063
+  },
+  "asr_robustness": {
+   "accepted": 20000,
+   "validated": 20000,
+   "exact_duplicate": 2303,
+   "duplicate_or_template": 13360,
+   "accepted_eval": 200,
+   "rejected": 373,
+   "near_duplicate": 270,
+   "template_repeat": 758,
+   "opening_template_saturated": 10029,
+   "generated": 35000,
+   "eval_pool_full": 123,
+   "quota_full": 944
+  }
+ },
+ "quality_threshold": 0.8,
+ "source": "synthetic_grammar_v1 (hand-authored templates; not human-recorded conversation)"
+}

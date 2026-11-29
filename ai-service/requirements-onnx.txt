@@ -1,0 +1,11 @@
+# Torch-free live voice (RT_BACKEND=onnx). Python 3.10-3.13. About 300 MB of packages instead of ~2.5 GB.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+httpx==0.28.1
+numpy>=2.0
+onnxruntime>=1.20
+sherpa-onnx>=1.12
+phonemizer-fork>=3.3
+espeakng-loader>=0.2
+misaki>=0.9

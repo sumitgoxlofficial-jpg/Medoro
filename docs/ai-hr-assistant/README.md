@@ -34,6 +34,7 @@ Naina also:
 
 | Document | What it covers |
 |---|---|
+| [../../voice-engine/README.md](../../voice-engine/README.md) | **Live hands-free voice** (barge-in, streaming), the Indian conversational data engine, training and voice-evaluation tooling, and an honest status of each |
 | [MASTER-ARCHITECTURE.md](MASTER-ARCHITECTURE.md) | **Start here.** Components, voice pipeline (Kokoro-82M), API contracts, HR brain, resource plan |
 | [KOKORO-TTS-SETUP.md](KOKORO-TTS-SETUP.md) | Installing and configuring Naina's self-hosted voice; choosing hf_alpha / hf_beta |
 | [HINGLISH-PRONUNCIATION.md](HINGLISH-PRONUNCIATION.md) | Display text vs speech text, numbers/dates/IDs, the 796-term dictionary, override file |

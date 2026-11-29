@@ -1,0 +1,819 @@
+{
+ "summary": {
+  "n": 60,
+  "seconds": 250,
+  "rss_mb_peak": 2539,
+  "tool_call_exact_pct": 36.7,
+  "tool_name_pct": 36.7,
+  "hindi_devanagari": {
+   "n": 15,
+   "tool_exact_pct": 33.3,
+   "tool_name_pct": 33.3,
+   "speech_end_to_first_audio_ms": {
+    "median": 3328,
+    "p90": 4214
+   },
+   "asr_final_ms_median": 2475
+  },
+  "hinglish": {
+   "n": 15,
+   "tool_exact_pct": 40.0,
+   "tool_name_pct": 40.0,
+   "speech_end_to_first_audio_ms": {
+    "median": 2936,
+    "p90": 4046
+   },
+   "asr_final_ms_median": 2111
+  },
+  "indian_english": {
+   "n": 15,
+   "tool_exact_pct": 53.3,
+   "tool_name_pct": 53.3,
+   "speech_end_to_first_audio_ms": {
+    "median": 940,
+    "p90": 1004
+   },
+   "asr_final_ms_median": 344
+  },
+  "roman_hindi": {
+   "n": 15,
+   "tool_exact_pct": 20.0,
+   "tool_name_pct": 20.0,
+   "speech_end_to_first_audio_ms": {
+    "median": 3035,
+    "p90": 3339
+   },
+   "asr_final_ms_median": 2264
+  }
+ },
+ "rows": [
+  {
+   "profile": "hindi_devanagari",
+   "said": "नमस्ते, मुझे आज का attendance correct करवाना है, वजह: गाँव जाना है।",
+   "heard": "नमस्ते मुजे आजका अटेंटेंस को",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 4390.485104000618,
+   "asr_ms": 3576.173845000085
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "मुझे 28 जनवरी का attendance correct करवाना है, वजह: बुखार है",
+   "heard": "मुजे 20-25 चनवरी का अटेंटेंटेंस",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 4214.5489340000495,
+   "asr_ms": 3324.6466079999664
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "अरे, मुझे अभी क्या काम है, बताइए।",
+   "heard": "औरे मुझे अभी क्य",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2744.244178000372,
+   "asr_ms": 1874.72094900113
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "हैलो मेडोरो, मेरी comp off कितनी बाकी है",
+   "heard": "आलो मे डोरो मेरी कौम्",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2970.0575709994155,
+   "asr_ms": 2122.3383649994503
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "अरे, मेरी छुट्टियों का हिसाब चाहिए।",
+   "heard": "और मेरी चुट्टिय",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2761.3387429992144,
+   "asr_ms": 1965.6692369990196
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "इस महीने का नेट पे कितना था, पे-स्लिप देखकर बताइए",
+   "heard": "इस महीने का नेट पे कितना थ",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3384.7476880000613,
+   "asr_ms": 2558.893999999782
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "इस महीने का नेट पे कितना था, पे-स्लिप देखकर बताइए",
+   "heard": "इस महीने का नेट पे कितना थ",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3328.1713770011265,
+   "asr_ms": 2532.3952899998403
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "थोड़ा काम था, मेरी बीमारी की छुट्टी कितनी बाकी है?",
+   "heard": "तोरा काम ता मेरी भीमारी की",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3229.9606800006586,
+   "asr_ms": 2319.6560209999006
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "हाँ, कृपया बताइए, मेरे पास सिक लीव कितनी बचे हैं ज़रा",
+   "heard": "आंक्रिप्या बताये मेरे पास",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3494.6817550007836,
+   "asr_ms": 2534.7108540008776
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "मुझे 26 दिसंबर का attendance correct करवाना है, वजह: सरकारी दफ़्तर जाना है।",
+   "heard": "मुजे 26 दिसमपर का अटेंटेंच को रेक्ट क",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 4905.36741699907,
+   "asr_ms": 4059.786602998429
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "कृपया चेक करें 12 मई का attendance क्यों नहीं दिख रहा।",
+   "heard": "क्रिप्या चेख करे 12 मैं का अ",
+   "gold": [
+    "get_my_attendance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3536.8163010007265,
+   "asr_ms": 2675.5882360012038
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "मेरी छुट्टियों का हिसाब चाहिए।",
+   "heard": "मेरी छुट्रीों का",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2564.162683998802,
+   "asr_ms": 1798.7280459983594
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "कृपया चेक करें कल का attendance क्यों नहीं दिख रहा",
+   "heard": "क्रिप्या चेए करे कल का अ",
+   "gold": [
+    "get_my_attendance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3144.914376000088,
+   "asr_ms": 2366.285460999279
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "मेरी टीम के एक व्यक्ति का leave balance देखना है।",
+   "heard": "मेरी तीम के एक व्यक्तिका",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 3407.6186820002476,
+   "asr_ms": 2475.403907001237
+  },
+  {
+   "profile": "hindi_devanagari",
+   "said": "मेरी टीम के एक व्यक्ति का leave balance देखना है।",
+   "heard": "मेरी तीम के एक व्यक्तिका",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 3282.8614829995786,
+   "asr_ms": 2372.2564989984676
+  },
+  {
+   "profile": "hinglish",
+   "said": "Achha, is mahine ke holidays ki list chahiye",
+   "heard": "अच्छा इस महीने के होल",
+   "gold": [
+    "get_holidays"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 4148.759154999425,
+   "asr_ms": 2452.1231630005786
+  },
+  {
+   "profile": "hinglish",
+   "said": "Main naya joiner hoon, joining formalities ke baare mein batao.",
+   "heard": "मैं नया जोईनेर हूं, जोईन",
+   "gold": [
+    "search_policy"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3254.0336180009035,
+   "asr_ms": 2416.127544000119
+  },
+  {
+   "profile": "hinglish",
+   "said": "Hello Medoro, leave balance kya hai",
+   "heard": "रेलो मे दोरो ली",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2708.536019999883,
+   "asr_ms": 1810.7521639994957
+  },
+  {
+   "profile": "hinglish",
+   "said": "Salary slip upload fail ho raha hai.",
+   "heard": "सेल्री सलिप अपलो",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 2818.608862999099,
+   "asr_ms": 1914.9438369986456
+  },
+  {
+   "profile": "hinglish",
+   "said": "Main naya joiner hoon, joining formalities ke baare mein batao.",
+   "heard": "मैं नया जोईनेर हूं, जोईन",
+   "gold": [
+    "search_policy"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3347.028828000475,
+   "asr_ms": 2467.886439999347
+  },
+  {
+   "profile": "hinglish",
+   "said": "Suno, is mahine ke holidays ki list chahiye?",
+   "heard": "सूनो इस महीने के होली",
+   "gold": [
+    "get_holidays"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2937.816659999953,
+   "asr_ms": 2111.052385998846
+  },
+  {
+   "profile": "hinglish",
+   "said": "Abhi free ho? salary slip upload fail ho raha hai",
+   "heard": "अभी फ्री हो सेली सलिप",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 2936.37195699921,
+   "asr_ms": 2113.069730999996
+  },
+  {
+   "profile": "hinglish",
+   "said": "leave balance kya hai?",
+   "heard": "लीव बलेलेंस",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1849.0249829992536,
+   "asr_ms": 1287.2409869996773
+  },
+  {
+   "profile": "hinglish",
+   "said": "Bas ek cheez puchni thi, main naya joiner hoon, joining formalities ke baare mein batao.",
+   "heard": "बस एक छीज पुटनी फीटी मैं नया जो",
+   "gold": [
+    "search_policy"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 4211.132828999325,
+   "asr_ms": 3390.2460600002087
+  },
+  {
+   "profile": "hinglish",
+   "said": "comp off ka hisaab chahiye.",
+   "heard": "कुमब अप का हिसा",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2471.446568999454,
+   "asr_ms": 1536.582583999916
+  },
+  {
+   "profile": "hinglish",
+   "said": "leave balance kya hai please?",
+   "heard": "लीव भलेस क्या ह",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 2171.5867399998388,
+   "asr_ms": 1576.047839000239
+  },
+  {
+   "profile": "hinglish",
+   "said": "Yaar, kal ko punch out bhool gaya, attendance theek request kar do?",
+   "heard": "यार कल को पन्चाओड भूल गया अ",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 4046.851337001499,
+   "asr_ms": 3183.182882001347
+  },
+  {
+   "profile": "hinglish",
+   "said": "Overdue tasks kitne hain?",
+   "heard": "अवेर दूे तास",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2353.6729339994054,
+   "asr_ms": 1441.9222849992366
+  },
+  {
+   "profile": "hinglish",
+   "said": "Thoda kaam tha, Aane wali leave approved hai kya jaldi?",
+   "heard": "तोडा काम ता आनेवाली ली",
+   "gold": [
+    "get_leave_status"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3195.9846779991494,
+   "asr_ms": 2374.6487619991967
+  },
+  {
+   "profile": "hinglish",
+   "said": "leave balance kya hai?",
+   "heard": "लीव भलेंस क्",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1990.985656999328,
+   "asr_ms": 1241.8905180002184
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 867.5457979989005,
+   "asr_ms": 350.6463920002716
+  },
+  {
+   "profile": "indian_english",
+   "said": "right, what's on my to-do list today for me",
+   "heard": "Right, what's a my to do list today for me?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 1077.8074320005544,
+   "asr_ms": 402.51521299978776
+  },
+  {
+   "profile": "indian_english",
+   "said": "see, something's off with my attendance, can you check",
+   "heard": "See something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 864.386139999624,
+   "asr_ms": 342.42814400022326
+  },
+  {
+   "profile": "indian_english",
+   "said": "Good afternoon, something's off with my attendance, can you check",
+   "heard": "Good afternoon, something's off with my attendance can you check.",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 926.8138900006306,
+   "asr_ms": 384.769411999514
+  },
+  {
+   "profile": "indian_english",
+   "said": "what's on my to-do list today?",
+   "heard": "What's a My To Do List Today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 878.0700749994139,
+   "asr_ms": 312.0424009994167
+  },
+  {
+   "profile": "indian_english",
+   "said": "Na, when will my salary be credited?",
+   "heard": "Nah, when will my salary be credited?",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [
+    "get_payslip"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 804.2958610003552,
+   "asr_ms": 282.0903640003962
+  },
+  {
+   "profile": "indian_english",
+   "said": "Hello, what's on my to-do list today?",
+   "heard": "Hello, what's on my to do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 1004.8506600014662,
+   "asr_ms": 354.0829550001945
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do to-do list today?",
+   "heard": "What's a My to do to do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 894.7826359999453,
+   "asr_ms": 296.43039099937596
+  },
+  {
+   "profile": "indian_english",
+   "said": "Something's off with my attendance, can you check",
+   "heard": "Something's off with my attendance. Can you check?",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 998.8688680004998,
+   "asr_ms": 396.5941030000977
+  },
+  {
+   "profile": "indian_english",
+   "said": "What's on my to-do list today",
+   "heard": "What's a My To Do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 956.2876879990654,
+   "asr_ms": 286.3627370006725
+  },
+  {
+   "profile": "indian_english",
+   "said": "So, What's on my to-do list today",
+   "heard": "So, what's on my to-do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 986.7803580000327,
+   "asr_ms": 346.6638210011297
+  },
+  {
+   "profile": "indian_english",
+   "said": "No? how much casual leave do I have remaining",
+   "heard": "No, how much casual leave do I have remaining?",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 940.6470079993596,
+   "asr_ms": 341.90600299916696
+  },
+  {
+   "profile": "indian_english",
+   "said": "One thing, what's on my to-do list today",
+   "heard": "One thing, what am I to do today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 1008.3221139993839,
+   "asr_ms": 344.44884399999864
+  },
+  {
+   "profile": "indian_english",
+   "said": "um, sorry to bother you, what's on my to-do list today",
+   "heard": "Um, sorry to bother you. What's on my to-do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [
+    "get_my_tasks"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 1000.6923839991941,
+   "asr_ms": 469.27674699873023
+  },
+  {
+   "profile": "indian_english",
+   "said": "One moment, what's on my to-do list today",
+   "heard": "One moment, what am I to do list today?",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 914.3386730011116,
+   "asr_ms": 340.57214700078475
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "July ki salary credit credit hui ya nahi, dekhiye thoda",
+   "heard": "जुल्या की सेल्री क्रेटिट क",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3339.1115969989187,
+   "asr_ms": 2552.3178029998235
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Haan toh, mera bimari wali chhutti ka balance dekhiye",
+   "heard": "हां तो मेरा भिम्री वाली",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3087.4019650000264,
+   "asr_ms": 2264.1588280002907
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Mere open tasks kitne hain thoda, kaay",
+   "heard": "मेरे अपेन तास्क्स क",
+   "gold": [
+    "get_my_tasks"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2632.0971629993437,
+   "asr_ms": 1876.9542969985196
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Dekhiye, Mera privilege leave ka balance dekhiye",
+   "heard": "देखे मेरा प्रिविले",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2880.498242999238,
+   "asr_ms": 2114.468597999803
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Mera comp off ka balance dekhiye.",
+   "heard": "मेरा कौमप अपका ब",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2576.095982998595,
+   "asr_ms": 1787.5105879993498
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Namaste, December ki salary credit hui ya nahi, dekhiye.",
+   "heard": "नमस्ते देकेमबेर की साली क्र",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3156.04424599951,
+   "asr_ms": 2348.2439809995412
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "company mein kaun si openings chal rahi hain?",
+   "heard": "कमپनी में कोंसी अपेनि",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 2790.6559530001687,
+   "asr_ms": 1923.8750589993288
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Namaste, mera privilege leave ka balance dekhiye ek baar",
+   "heard": "नमस्ते मेरा प्रिविलेज",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [
+    "get_leave_balance"
+   ],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 2827.5166870007524,
+   "asr_ms": 2277.5795300003665
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "is month ki salary credit hui ya nahi, dekhiye?",
+   "heard": "इस मन्त की सेल्री क्रडि",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3035.00171000087,
+   "asr_ms": 2257.240674000059
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "mujhe kaal ka attendance theek karwana hai, wajah: gaon jaana hai.",
+   "heard": "मुजे काल का अटेन्रेंच फीख",
+   "gold": [],
+   "got": [],
+   "tool_ok": true,
+   "name_ok": true,
+   "to_audio_ms": 3512.1172810013377,
+   "asr_ms": 2721.5691880010127
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "pichhle mahine ki salary credit hui ya nahi, dekhiye.",
+   "heard": "पिछला महीने की सेलरी क्रट",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3240.8293849985057,
+   "asr_ms": 2427.1835789986653
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "mera comp off ka balance dekhiye.",
+   "heard": "मेरा कौमप अपका ब",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2898.97763999943,
+   "asr_ms": 1863.5290549991623
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Mera comp off ka balance dekhiye",
+   "heard": "मेरा कौमप अपका ब",
+   "gold": [
+    "get_leave_balance"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 2568.896085000233,
+   "asr_ms": 1831.5616920008324
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "pichhle mahine ki salary credit hui ya nahi, dekhiye",
+   "heard": "पिछला महीने की सेलरी क्रट",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3299.0916769995238,
+   "asr_ms": 2456.968219999908
+  },
+  {
+   "profile": "roman_hindi",
+   "said": "Dekhiye, february ki salary credit hui ya nahi, dekhiye",
+   "heard": "देखे पेब्रोड़की साली क",
+   "gold": [
+    "get_payslip"
+   ],
+   "got": [],
+   "tool_ok": false,
+   "name_ok": false,
+   "to_audio_ms": 3539.3290230003913,
+   "asr_ms": 2603.4042369992676
+  }
+ ]
+}

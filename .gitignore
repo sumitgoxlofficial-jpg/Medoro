@@ -28,3 +28,9 @@ naina-test.wav
 # Python bytecode (ai-service)
 __pycache__/
 *.pyc
+
+# Medoro voice engine: generated datasets, training runs and TTS results stay local (regenerate with the commands in voice-engine/README.md)
+voice-engine/data/
+voice-engine/runs/
+voice-engine/results/
+voice-engine/prepared/
