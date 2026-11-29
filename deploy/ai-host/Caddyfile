@@ -1,0 +1,15 @@
+# HTTPS for the AI host. Caddy upgrades WebSockets by itself.
+{$AI_DOMAIN} {
+	encode zstd gzip
+	# Live voice: the first WebSocket message carries a single-use signed ticket, so no bearer header is needed here.
+	@ws path /realtime
+	reverse_proxy @ws ai:8090 {
+		flush_interval -1
+		transport http { read_timeout 1h write_timeout 1h }
+	}
+	# Server-to-server calls from the app (STT/TTS/health) need the bearer token; the service checks it.
+	@api path /health /stt /tts /llm/classify
+	reverse_proxy @api ai:8090
+	respond * 404
+	header { Strict-Transport-Security "max-age=31536000" -Server }
+}
