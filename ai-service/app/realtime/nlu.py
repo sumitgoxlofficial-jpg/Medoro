@@ -269,6 +269,8 @@ def parse(text: str, ctx: Ctx | None = None) -> Understanding:
         if _has(t, YES) or _has(t, r"theek hai|ठीक है|okay|ok\b|sahi|सही|chalega|go on|haan|हाँ|yes|ji\b"):
             u.act, u.confirm, u.confidence = "confirm", "yes", 0.85
             return u
+    if ctx.awaiting == "ticket_detail" and not st and not _has(t, THANKS + "|" + BYE):
+        return _slot_answer(t, ctx) or u      # free text describing the problem: always the answer, never a new request
     if ctx.awaiting and ctx.awaiting != "confirm" and not has_topic_kw and not st and not _has(t, REPAIR):
         a = _slot_answer(t, ctx)
         if a is not None:

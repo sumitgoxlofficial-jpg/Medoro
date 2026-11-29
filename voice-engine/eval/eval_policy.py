@@ -130,11 +130,15 @@ async def run(records, limit):
     return S, by, bad
 
 
-def load(path):
+def load(path, limit=0):
+    """All eval dialogues, or an even stride through them when --limit is set (the file is ordered by category)."""
+    rows = []
     for p in sorted(pathlib.Path(path, "eval").glob("*.jsonl.gz")):
         with gzip.open(p, "rt", encoding="utf-8") as f:
-            for line in f:
-                yield json.loads(line)
+            rows += [line for line in f if line.strip()]
+    step = max(1, len(rows) // limit) if limit else 1
+    for line in rows[::step]:
+        yield json.loads(line)
 
 
 def pct(a, b):
@@ -144,7 +148,7 @@ def pct(a, b):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--out")
     a = ap.parse_args()
-    S, by, bad = asyncio.run(run(load(a.data), a.limit))
+    S, by, bad = asyncio.run(run(load(a.data, a.limit), a.limit))
     L = [f"# Policy evaluation on held-out dialogues ({a.data})", "",
          "Eval dialogues share the synthetic grammar with training but never an opening template path. This is generalisation to unseen *template paths*, not to real speakers.", "",
          f"- dialogues: {S['dialogues']}, employee turns replayed: {S['turn_n']}",
