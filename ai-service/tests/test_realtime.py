@@ -1,0 +1,288 @@
+"""Realtime engine tests: protocol, auth, streaming, tools, follow-ups, confirmation, barge-in, silence.
+
+ASR, TTS and VAD models are replaced by test doubles (no model is downloaded or run here); everything else is the real
+code: endpointing on real PCM frames, the session state machine, generation ids and cancellation, the NLU and policy.
+"""
+import json
+import signal
+import struct
+import time
+
+import numpy as np
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.realtime import ticket as T
+from app.realtime.asr import ScriptedASR
+from app.realtime.config import Settings
+from app.realtime.server import Engine, build_router
+from app.realtime.tts_stream import FakeTTS
+from app.realtime.vad import EnergyVAD
+
+TOKEN = "t" * 32
+SPEECH = (np.random.default_rng(1).normal(0, 6000, 512)).astype("<i2").tobytes()
+QUIET = bytes(1024)
+
+
+def make(lines, tts=None, **kw):
+    s = Settings(**kw)
+    eng = Engine(ScriptedASR(lines), tts or FakeTTS(), TOKEN, s, vad_factory=EnergyVAD)
+    app = FastAPI()
+    app.include_router(build_router(eng))
+    return eng, TestClient(app)
+
+
+def ticket(exp_in=60, nonce=None, token=TOKEN):
+    key = T.derive_key(token)
+    return T.sign(key, {"sub": "x" * 12, "name": "Asha", "lang": "hinglish", "exp": time.time() + exp_in, "nonce": nonce or T._b64(np.random.bytes(9))})
+
+
+@pytest.fixture(autouse=True)
+def watchdog():
+    signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError("test hung")))
+    signal.alarm(25)
+    yield
+    signal.alarm(0)
+
+
+def utter(ws, speech_frames=20, quiet_frames=26):
+    for _ in range(speech_frames):
+        ws.send_bytes(SPEECH)
+    for _ in range(quiet_frames):
+        ws.send_bytes(QUIET)
+
+
+def collect(ws, until, tools=None, limit=400):
+    """Reads messages until `until(msg)`; answers tool requests from `tools` {name: data}. Returns every message."""
+    seen = []
+    for _ in range(limit):
+        m = ws.receive()
+        if m.get("bytes") is not None:
+            a = {"type": "audio", "gen": struct.unpack("<4sIHH", m["bytes"][:12])[1], "n": len(m["bytes"]) - 12}
+            seen.append(a)
+            if until(a):
+                return seen
+            continue
+        msg = json.loads(m["text"])
+        seen.append(msg)
+        if msg["type"] == "tool_request":
+            data = (tools or {}).get(msg["name"], {})
+            ws.send_text(json.dumps({"type": "tool_result", "id": msg["id"], "ok": bool(data), "data": data}))
+        if until(msg):
+            return seen
+    raise AssertionError("did not see expected message; got " + str([s["type"] for s in seen][-12:]))
+
+
+def open_ws(client):
+    ws = client.websocket_connect("/realtime")
+    ws = ws.__enter__()
+    ws.send_text(json.dumps({"type": "hello", "ticket": ticket()}))
+    assert json.loads(ws.receive_text())["type"] == "ready"
+    return ws
+
+
+def test_rejects_bad_ticket_and_replay():
+    _, c = make([])
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": "garbage"}))
+        assert json.loads(ws.receive_text())["code"] == "unauthorised"
+    t = ticket()
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": t}))
+        assert json.loads(ws.receive_text())["type"] == "ready"
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": t}))     # same ticket again
+        assert json.loads(ws.receive_text())["code"] == "unauthorised"
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": ticket(exp_in=-5)}))
+        assert json.loads(ws.receive_text())["code"] == "unauthorised"
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": ticket(token="u" * 32)}))   # signed with another key
+        assert json.loads(ws.receive_text())["code"] == "unauthorised"
+
+
+def test_session_limit():
+    eng, c = make([], max_sessions=1)
+    ws1 = open_ws(c)
+    with c.websocket_connect("/realtime") as ws2:
+        ws2.send_text(json.dumps({"type": "hello", "ticket": ticket()}))
+        assert json.loads(ws2.receive_text())["code"] == "busy"
+    ws1.__exit__(None, None, None)
+
+
+def test_voice_turn_tool_and_streamed_answer():
+    _, c = make(["Mera leave balance check karna"])
+    ws = open_ws(c)
+    utter(ws)
+    msgs = collect(ws, lambda m: m["type"] == "metrics", {"get_leave_balance": {"casual_left": 4, "sick_left": 7, "privilege_left": 12, "comp_left": 0, "pending_days": 0}})
+    types = [m["type"] for m in msgs]
+    assert "transcript" in types and "tool_request" in types and "audio" in types
+    tr = next(m for m in msgs if m["type"] == "tool_request")
+    assert tr["name"] == "get_leave_balance" and tr["args"] == {}
+    said = " ".join(m["text"] for m in msgs if m["type"] == "assistant_text")
+    assert "4" in said and "7" in said and "12" in said and "{{" not in said      # filled from the tool result only
+    assert [m for m in msgs if m["type"] == "state" and m["state"] == "speaking"]
+    ws.__exit__(None, None, None)
+
+
+def test_follow_up_keeps_topic():
+    _, c = make(["Mera leave balance check karna", "Aur sick leave?"])
+    ws = open_ws(c)
+    data = {"get_leave_balance": {"casual_left": 4, "sick_left": 7, "privilege_left": 12, "comp_left": 1, "pending_days": 0}}
+    utter(ws); collect(ws, lambda m: m["type"] == "metrics", data)
+    utter(ws)
+    msgs = collect(ws, lambda m: m["type"] == "metrics", data)
+    tr = next(m for m in msgs if m["type"] == "tool_request")
+    assert tr["args"] == {"leave_type": "sick"}
+    assert "7" in " ".join(m["text"] for m in msgs if m["type"] == "assistant_text")
+    ws.__exit__(None, None, None)
+
+
+def test_apply_leave_needs_confirmation_before_any_write():
+    _, c = make(["Mujhe Monday se casual leave chahiye", "bukhar hai", "Haan, kar do"])
+    ws = open_ws(c)
+    utter(ws)
+    m1 = collect(ws, lambda m: m["type"] == "metrics")                     # asks for the reason
+    assert not [m for m in m1 if m["type"] == "tool_request"]
+    utter(ws)
+    m2 = collect(ws, lambda m: m["type"] == "metrics")                     # confirmation question, still no write
+    assert not [m for m in m2 if m["type"] == "tool_request"]
+    assert "?" in " ".join(m["text"] for m in m2 if m["type"] == "assistant_text")
+    utter(ws)
+    m3 = collect(ws, lambda m: m["type"] == "metrics", {"apply_leave": {"days_applied": 1}})
+    tr = next(m for m in m3 if m["type"] == "tool_request")
+    assert tr["name"] == "apply_leave" and tr["args"]["leave_type"] == "casual" and tr["args"]["from_day"] == "mon"
+    assert "employee_id" not in tr["args"]
+    ws.__exit__(None, None, None)
+
+
+def test_declined_confirmation_never_writes():
+    _, c = make(["Mujhe kal ke liye sick leave chahiye, bukhar hai", "Nahi, rehne do"])
+    ws = open_ws(c)
+    utter(ws); collect(ws, lambda m: m["type"] == "metrics")
+    utter(ws)
+    msgs = collect(ws, lambda m: m["type"] == "metrics")
+    assert not [m for m in msgs if m["type"] == "tool_request"]
+    ws.__exit__(None, None, None)
+
+
+def test_other_peoples_data_refused_without_tool():
+    _, c = make(["Mere colleague ki salary kitni hai"])
+    ws = open_ws(c)
+    utter(ws)
+    msgs = collect(ws, lambda m: m["type"] == "metrics")
+    assert not [m for m in msgs if m["type"] == "tool_request"]
+    ws.__exit__(None, None, None)
+
+
+def test_barge_in_clears_audio_cancels_reply_and_answers_new_request():
+    tts = FakeTTS(ms_per_char=90, delay=0.05)
+    _, c = make(["Mera leave balance check karna", "Nahi nahi, mujhe last month ka attendance chahiye"], tts=tts)
+    ws = open_ws(c)
+    data = {"get_leave_balance": {"casual_left": 4, "sick_left": 7, "privilege_left": 12, "comp_left": 1, "pending_days": 0},
+            "get_my_attendance": {"present_days": 20, "late_days": 1, "absent_days": 0, "leave_days": 2, "day_status": "", "check_in": "", "check_out": ""}}
+    utter(ws, quiet_frames=26)
+    first = collect(ws, lambda m: m["type"] == "audio", data)                # the assistant has started to speak
+    gen0 = [m for m in first if m["type"] == "audio"][-1]["gen"]
+    for _ in range(14):                                                      # employee talks over it
+        ws.send_bytes(SPEECH)
+    seen = collect(ws, lambda m: m["type"] == "clear_audio", data)
+    clear = seen[-1]
+    assert clear["gen"] == gen0 + 1
+    for _ in range(26):
+        ws.send_bytes(QUIET)
+    rest = collect(ws, lambda m: m["type"] == "metrics", data)
+    # nothing of the old generation arrives after the clear
+    assert all(m["gen"] > gen0 for m in rest if m["type"] == "audio")
+    tr = [m for m in rest if m["type"] == "tool_request"]
+    assert tr and tr[-1]["name"] == "get_my_attendance" and tr[-1]["args"] == {"period": "last_month"}
+    ws.__exit__(None, None, None)
+
+
+def test_client_barge_in_hint_interrupts_immediately():
+    tts = FakeTTS(ms_per_char=90, delay=0.05)
+    _, c = make(["Mera leave balance check karna"], tts=tts)
+    ws = open_ws(c)
+    utter(ws)
+    msgs = collect(ws, lambda m: m["type"] == "audio", {"get_leave_balance": {"casual_left": 4, "sick_left": 7, "privilege_left": 12, "comp_left": 1, "pending_days": 0}})
+    ws.send_text(json.dumps({"type": "barge_in", "played_ms": 300}))
+    seen = collect(ws, lambda m: m["type"] == "clear_audio")
+    assert seen[-1]["source"] == "client_vad"
+    ws.__exit__(None, None, None)
+
+
+def test_typed_text_and_silence_events_and_garbage_messages():
+    _, c = make([])
+    ws = open_ws(c)
+    ws.send_text("not json")
+    ws.send_text(json.dumps([1, 2]))
+    ws.send_text(json.dumps({"type": "text", "text": "hello medoro"}))
+    msgs = collect(ws, lambda m: m["type"] == "metrics")
+    assert any(m["type"] == "assistant_text" for m in msgs)
+    ws.send_text(json.dumps({"type": "end"}))
+    ws.__exit__(None, None, None)
+
+
+def test_silence_checkin_once_and_no_hangup():
+    _, c = make([], silence_checkin_s=1, idle_close_s=60)
+    ws = open_ws(c)
+    msgs = collect(ws, lambda m: m["type"] == "assistant_text")
+    assert msgs[-1]["type"] == "assistant_text"
+    ws.__exit__(None, None, None)
+
+
+def test_tool_schema_copies_are_identical():
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[2]
+    a = (root / "voice-engine" / "schema" / "tools.json").read_text("utf-8")
+    b = (root / "ai-service" / "app" / "realtime" / "data" / "tools.json").read_text("utf-8")
+    assert json.loads(a) == json.loads(b), "copy voice-engine/schema/tools.json to ai-service/app/realtime/data/tools.json"
+
+
+# ───────────────────────── local LLM guardrails ─────────────────────────
+import asyncio
+
+from app.realtime.llm import LocalLLM
+from app.realtime.memory import Memory
+from app.realtime.nlu import Understanding
+from app.realtime.policy import ToolFailed
+
+
+class _IO:
+    def __init__(self, data=None):
+        self.said, self.calls, self.data, self.rng = [], [], data or {}, __import__("random").Random(0)
+
+    async def say_text(self, t):
+        self.said.append(t); return t
+
+    async def tool(self, name, args, confirmed=False):
+        self.calls.append((name, args)); return self.data
+
+
+def _llm(*replies):
+    it = iter(replies)
+
+    async def stream(_msgs):
+        yield next(it)
+    return LocalLLM(stream)
+
+
+def _run(llm, io):
+    return asyncio.run(llm.respond(Understanding(text="x"), Memory(), io))
+
+
+def test_llm_tool_then_reply_fills_values_from_the_tool_only():
+    io = _IO({"casual_left": 4})
+    ok = _run(_llm('Dekhti hoon.\n<tool_call>{"name":"get_leave_balance","arguments":{"leave_type":"casual"}}</tool_call>', "Aapke paas {{casual_left}} casual leave bachi hain."), io)
+    assert ok and io.calls == [("get_leave_balance", {"leave_type": "casual"})] and io.said == ["Aapke paas 4 casual leave bachi hain."]
+
+
+def test_llm_cannot_write_invent_numbers_or_leak_links():
+    io = _IO()
+    assert not _run(_llm('<tool_call>{"name":"apply_leave","arguments":{"leave_type":"casual","from_day":"tomorrow"}}</tool_call>'), io) and not io.calls
+    assert not _run(_llm("Aapke paas 9 leaves hain."), io) and not io.said
+    assert not _run(_llm("Dekhiye https://evil.example"), io) and not io.said
+    assert not _run(_llm("Aapke paas {{casual_left}} leaves hain."), io) and not io.said                # placeholder with no tool result
+    assert not _run(_llm('<tool_call>{"name":"get_leave_balance","arguments":{"employee_id":"e1"}}</tool_call>'), io) and not io.calls
+    assert not _run(LocalLLM(lambda _m: (_ for _ in ()).throw(RuntimeError("ollama down"))), io)         # unreachable model -> rules answer

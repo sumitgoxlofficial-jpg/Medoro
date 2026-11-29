@@ -1,0 +1,1005 @@
+{
+ "assist": {
+  "greet": {
+   "hinglish": [
+    "Namaste, main Medoro AI hoon. {Bataiye|Boliye}, kaise madad karoon?",
+    "Hello! Main Medoro AI hoon, aapki HR assistant. Kya dekhna hai?",
+    "Haan ji, bataiye."
+   ],
+   "hindi": [
+    "नमस्ते, मैं Medoro AI हूँ। बताइए, कैसे मदद करूँ?",
+    "हैलो! मैं Medoro AI हूँ, आपकी HR असिस्टेंट। क्या देखना है?",
+    "हाँ जी, बताइए।"
+   ],
+   "english": [
+    "Hello, this is Medoro AI. How can I help?",
+    "Hi! I'm Medoro AI, your HR assistant. What do you need?",
+    "Yes, go ahead."
+   ],
+   "roman_hindi": [
+    "Namaste, main Medoro AI hoon. Bataiye, kaise madad karoon?",
+    "Hello! Main Medoro AI hoon, aapki HR assistant. Kya dekhna hai?",
+    "Haan ji, bataiye."
+   ]
+  },
+  "checking": {
+   "hinglish": [
+    "{Haan|Theek hai|Ji|Okay}, {check karti hoon|dekhti hoon}.",
+    "{Ek second|Ek minute}, {dekhti hoon|check karti hoon}.",
+    "{Haan|}, abhi {dekhti hoon|check karti hoon}.",
+    "Dekh rahi hoon."
+   ],
+   "hindi": [
+    "{हाँ|ठीक है|जी}, {देखती हूँ|चेक करती हूँ}।",
+    "{एक सेकंड|एक मिनट}, {देखती हूँ|चेक करती हूँ}।",
+    "अभी {देखती हूँ|चेक करती हूँ}।"
+   ],
+   "english": [
+    "{Sure|Okay|Yes}, {let me check|checking now}.",
+    "{One second|Just a moment}, {let me look|I'll check}.",
+    "Let me {see|look that up}."
+   ],
+   "roman_hindi": [
+    "{Haan|Theek hai|Ji}, {check karti hoon|dekhti hoon}.",
+    "{Ek second|Ek minute}, {dekhti hoon|check karti hoon}.",
+    "Abhi {dekhti hoon|check karti hoon}."
+   ]
+  },
+  "ask_date": {
+   "hinglish": [
+    "{Achha|Okay}, kis date {se|ke liye} chahiye?",
+    "Kis din ke liye?",
+    "{Kaun si|Kis} date {se|ka} dekhna hai?"
+   ],
+   "hindi": [
+    "{अच्छा|ठीक है}, किस तारीख़ {से|के लिए} चाहिए?",
+    "किस दिन के लिए?",
+    "कौन सी तारीख़ देखनी है?"
+   ],
+   "english": [
+    "{Okay|Sure}, for which date?",
+    "Which day do you mean?",
+    "Which date should I look at?"
+   ],
+   "roman_hindi": [
+    "{Achha|Theek hai}, kis tarikh {se|ke liye} chahiye?",
+    "Kis din ke liye?",
+    "Kaun si tarikh dekhni hai?"
+   ]
+  },
+  "ask_leave_type": {
+   "hinglish": [
+    "Kaun si leave {chahiye|lagaoon}: casual, sick ya privilege?",
+    "Casual, sick ya privilege, kaun si leave?"
+   ],
+   "hindi": [
+    "कौन सी छुट्टी चाहिए: casual, sick या privilege?",
+    "Casual, sick या privilege, कौन सी leave?"
+   ],
+   "english": [
+    "Which leave: casual, sick or privilege?",
+    "Which type of leave do you want, casual, sick or privilege?"
+   ],
+   "roman_hindi": [
+    "Kaun si chhutti chahiye: casual, sick ya privilege?",
+    "Casual, sick ya privilege, kaun si leave?"
+   ]
+  },
+  "ask_to_date": {
+   "hinglish": [
+    "Aur kab tak? Sirf ek din ya aage bhi?",
+    "Kis date tak {chahiye|rahegi}?"
+   ],
+   "hindi": [
+    "और कब तक? सिर्फ़ एक दिन या आगे भी?",
+    "किस तारीख़ तक चाहिए?"
+   ],
+   "english": [
+    "And until when? Just one day, or more?",
+    "Till which date?"
+   ],
+   "roman_hindi": [
+    "Aur kab tak? Sirf ek din ya aage bhi?",
+    "Kis tarikh tak chahiye?"
+   ]
+  },
+  "ask_reason": {
+   "hinglish": [
+    "{Theek hai|Achha|Okay|Samajh gayi|}. Reason {kya likhoon|bata dijiye}?",
+    "Wajah {kya hai|batayenge}?"
+   ],
+   "hindi": [
+    "{ठीक है|अच्छा|समझ गई|}। वजह क्या लिखूँ?",
+    "वजह क्या है?"
+   ],
+   "english": [
+    "{Okay|Alright|Got it|}. What reason should I put?",
+    "What's the reason?"
+   ],
+   "roman_hindi": [
+    "{Theek hai|Achha|Samajh gayi|}. Wajah kya likhoon?",
+    "Wajah kya hai?"
+   ]
+  },
+  "ask_period": {
+   "hinglish": [
+    "Kaun se month ka? Is month ya pichhle month ka?",
+    "Kis mahine ka dekhna hai?"
+   ],
+   "hindi": [
+    "कौन से महीने का? इस महीने या पिछले महीने का?",
+    "किस महीने का देखना है?"
+   ],
+   "english": [
+    "Which month, this one or last month?",
+    "For which month?"
+   ],
+   "roman_hindi": [
+    "Kaun se mahine ka? Is mahine ya pichhle mahine ka?",
+    "Kis mahine ka dekhna hai?"
+   ]
+  },
+  "ask_which_leave": {
+   "hinglish": [
+    "Kaun si leave, sabse last wali ya pending wali?",
+    "Last request ya pending wali?"
+   ],
+   "hindi": [
+    "कौन सी leave, सबसे आख़िरी वाली या pending वाली?",
+    "आख़िरी request या pending वाली?"
+   ],
+   "english": [
+    "Which one, your last request or the pending one?",
+    "The last request, or the pending one?"
+   ],
+   "roman_hindi": [
+    "Kaun si leave, sabse aakhiri wali ya pending wali?",
+    "Aakhiri request ya pending wali?"
+   ]
+  },
+  "ask_topic_unclear": {
+   "hinglish": [
+    "Kis cheez ke baare mein? Notice period, WFH, reimbursement ya leave policy?"
+   ],
+   "hindi": [
+    "किस बारे में? नोटिस पीरियड, WFH, reimbursement या leave policy?"
+   ],
+   "english": [
+    "About what? Notice period, work from home, reimbursement or leave policy?"
+   ],
+   "roman_hindi": [
+    "Kis baare mein? Notice period, WFH, reimbursement ya leave policy?"
+   ]
+  },
+  "ask_ticket_detail": {
+   "hinglish": [
+    "Samajh gayi. Error mein exactly kya {likha aa raha hai|dikh raha hai}?",
+    "Theek hai. Ye kab se ho raha hai, aur kya error dikh raha hai?"
+   ],
+   "hindi": [
+    "समझ गई। error में ठीक-ठीक क्या {लिखा आ रहा है|दिख रहा है}?",
+    "ठीक है। ये कब से हो रहा है, और क्या error दिख रहा है?"
+   ],
+   "english": [
+    "Got it. What exactly does the error say?",
+    "Okay. Since when is this happening, and what error do you see?"
+   ],
+   "roman_hindi": [
+    "Samajh gayi. Error mein theek-theek kya {likha aa raha hai|dikh raha hai}?",
+    "Theek hai. Ye kab se ho raha hai, aur kya error dikh raha hai?"
+   ]
+  },
+  "ans_leave_balance_one": {
+   "hinglish": [
+    "Aapke paas <<leave_field>> <leave> bachi hain.",
+    "<leave> {abhi|}: <<leave_field>> {din|} bache hain.",
+    "{Haan|}, <leave> mein <<leave_field>> {din|leaves} {bachi|baaki} hain."
+   ],
+   "hindi": [
+    "आपके पास <leave> की <<leave_field>> {छुट्टियाँ|दिन} बची हैं।",
+    "<leave>: <<leave_field>> दिन {बाकी|बचे} हैं।"
+   ],
+   "english": [
+    "You have <<leave_field>> <leave> {days |}left.",
+    "<leave>: <<leave_field>> {days |}remaining."
+   ],
+   "roman_hindi": [
+    "Aapke paas <leave> ki <<leave_field>> chhuttiyan bachi hain.",
+    "<leave>: <<leave_field>> din baaki hain."
+   ]
+  },
+  "ans_leave_balance_all": {
+   "hinglish": [
+    "Casual <<casual_left>>, sick <<sick_left>>, aur privilege <<privilege_left>> bachi hain.",
+    "Aapki casual <<casual_left>>, sick <<sick_left>> aur privilege <<privilege_left>> leaves baaki hain."
+   ],
+   "hindi": [
+    "Casual <<casual_left>>, sick <<sick_left>> और privilege <<privilege_left>> छुट्टियाँ बची हैं।",
+    "आपकी casual <<casual_left>>, sick <<sick_left>> और privilege <<privilege_left>> बाकी हैं।"
+   ],
+   "english": [
+    "You have casual <<casual_left>>, sick <<sick_left>> and privilege <<privilege_left>> left.",
+    "Casual: <<casual_left>>, sick: <<sick_left>>, privilege: <<privilege_left>>."
+   ],
+   "roman_hindi": [
+    "Casual <<casual_left>>, sick <<sick_left>> aur privilege <<privilege_left>> chhuttiyan bachi hain."
+   ]
+  },
+  "ans_leave_status": {
+   "hinglish": [
+    "Aapki <<leave_type_label>> request {<<from_day>> se|ki} abhi <<status>> hai.",
+    "<<from_day>> wali <<leave_type_label>> ka status: <<status>>."
+   ],
+   "hindi": [
+    "आपकी <<leave_type_label>> request, <<from_day>> से, अभी <<status>> है।",
+    "<<from_day>> वाली <<leave_type_label>> का status: <<status>>।"
+   ],
+   "english": [
+    "Your <<leave_type_label>> request from <<from_day>> is <<status>>.",
+    "The <<leave_type_label>> starting <<from_day>> is currently <<status>>."
+   ],
+   "roman_hindi": [
+    "Aapki <<leave_type_label>> request, <<from_day>> se, abhi <<status>> hai."
+   ]
+  },
+  "ans_attendance_day": {
+   "hinglish": [
+    "Us din ka status <<day_status>> hai, check-in <<check_in>> aur check-out <<check_out>>.",
+    "<<day_status>> dikh raha hai. Check-in <<check_in>> pe hua, check-out <<check_out>>."
+   ],
+   "hindi": [
+    "उस दिन का status <<day_status>> है, check-in <<check_in>> और check-out <<check_out>>।",
+    "<<day_status>> दिख रहा है। Check-in <<check_in>> पर हुआ, check-out <<check_out>>।"
+   ],
+   "english": [
+    "That day shows <<day_status>>, check-in at <<check_in>> and check-out at <<check_out>>.",
+    "It's marked <<day_status>>; checked in at <<check_in>>, checked out at <<check_out>>."
+   ],
+   "roman_hindi": [
+    "Us din ka status <<day_status>> hai, check-in <<check_in>> aur check-out <<check_out>>."
+   ]
+  },
+  "ans_attendance_missing": {
+   "hinglish": [
+    "Records mein <<day_status>> hai, check-in <<check_in>> hai. Agar ye galat hai toh main correction {raise kar dun|ki request bhej dun}?",
+    "Mujhe <<day_status>> dikh raha hai. Chahein toh main correction request daal deti hoon?"
+   ],
+   "hindi": [
+    "Records में <<day_status>> है, check-in <<check_in>> है। अगर ये ग़लत है तो क्या मैं correction request डाल दूँ?",
+    "मुझे <<day_status>> दिख रहा है। चाहें तो मैं correction request डाल देती हूँ?"
+   ],
+   "english": [
+    "The record shows <<day_status>>, with check-in <<check_in>>. If that's wrong, shall I raise a correction?",
+    "I see <<day_status>>. Want me to put in a correction request?"
+   ],
+   "roman_hindi": [
+    "Records mein <<day_status>> hai, check-in <<check_in>> hai. Agar ye galat hai toh kya main correction request daal doon?"
+   ]
+  },
+  "ans_attendance_month": {
+   "hinglish": [
+    "<<present_days>> din present, <<late_days>> din late aur <<absent_days>> din absent rahe.",
+    "Present <<present_days>>, late <<late_days>>, absent <<absent_days>> aur leave <<leave_days>> din."
+   ],
+   "hindi": [
+    "<<present_days>> दिन present, <<late_days>> दिन late और <<absent_days>> दिन absent रहे।",
+    "Present <<present_days>>, late <<late_days>>, absent <<absent_days>> और leave <<leave_days>> दिन।"
+   ],
+   "english": [
+    "{You were|} present <<present_days>> days, late <<late_days>> and absent <<absent_days>>.",
+    "Present <<present_days>>, late <<late_days>>, absent <<absent_days>> and on leave <<leave_days>> days."
+   ],
+   "roman_hindi": [
+    "<<present_days>> din present, <<late_days>> din late aur <<absent_days>> din absent rahe."
+   ]
+  },
+  "ans_payslip": {
+   "hinglish": [
+    "<<month_label>> ka net pay <<net_pay>> hai, status <<payslip_status>>.",
+    "<<month_label>> ki payslip: net <<net_pay>>, paid on <<paid_on>>."
+   ],
+   "hindi": [
+    "<<month_label>> का net pay <<net_pay>> है, status <<payslip_status>>।",
+    "<<month_label>> की payslip: net <<net_pay>>, paid on <<paid_on>>।"
+   ],
+   "english": [
+    "Net pay for <<month_label>> is <<net_pay>>, status <<payslip_status>>.",
+    "Your <<month_label>> payslip: net <<net_pay>>, paid on <<paid_on>>."
+   ],
+   "roman_hindi": [
+    "<<month_label>> ka net pay <<net_pay>> hai, status <<payslip_status>>."
+   ]
+  },
+  "ans_tasks": {
+   "hinglish": [
+    "Aapke <<open_count>> tasks open hain, aur <<overdue_count>> overdue. Sabse pehla: <<top_task_title>>, due <<top_task_due>>.",
+    "<<open_count>> open hain, <<overdue_count>> overdue. Pehle <<top_task_title>> dekhiye."
+   ],
+   "hindi": [
+    "आपके <<open_count>> tasks open हैं, और <<overdue_count>> overdue। सबसे पहला: <<top_task_title>>, due <<top_task_due>>।",
+    "<<open_count>> open हैं, <<overdue_count>> overdue। पहले <<top_task_title>> देखिए।"
+   ],
+   "english": [
+    "You have <<open_count>> open tasks, <<overdue_count>> overdue. The first one is <<top_task_title>>, due <<top_task_due>>.",
+    "<<open_count>> open, <<overdue_count>> overdue. Start with <<top_task_title>>."
+   ],
+   "roman_hindi": [
+    "Aapke <<open_count>> tasks open hain, aur <<overdue_count>> overdue. Sabse pehla: <<top_task_title>>, due <<top_task_due>>."
+   ]
+  },
+  "ans_holidays": {
+   "hinglish": [
+    "Agli holiday <<next_holiday_name>> hai, <<next_holiday_date>> ko. Is month total <<holiday_count>> holidays hain.",
+    "<<next_holiday_name>>, <<next_holiday_date>> ko. Is month <<holiday_count>> holidays hain."
+   ],
+   "hindi": [
+    "अगली छुट्टी <<next_holiday_name>> है, <<next_holiday_date>> को। इस महीने कुल <<holiday_count>> छुट्टियाँ हैं।",
+    "<<next_holiday_name>>, <<next_holiday_date>> को। इस महीने <<holiday_count>> छुट्टियाँ हैं।"
+   ],
+   "english": [
+    "The next holiday is <<next_holiday_name>> on <<next_holiday_date>>. There are <<holiday_count>> this month.",
+    "<<next_holiday_name>>, on <<next_holiday_date>>. <<holiday_count>> holidays this month."
+   ],
+   "roman_hindi": [
+    "Agli chhutti <<next_holiday_name>> hai, <<next_holiday_date>> ko. Is mahine kul <<holiday_count>> chhuttiyan hain."
+   ]
+  },
+  "ans_shift": {
+   "hinglish": [
+    "Aapki shift <<shift_name>> hai, <<shift_start>> se <<shift_end>> tak.",
+    "<<shift_start>> se <<shift_end>>, <<shift_name>> shift."
+   ],
+   "hindi": [
+    "आपकी शिफ़्ट <<shift_name>> है, <<shift_start>> से <<shift_end>> तक।",
+    "<<shift_start>> से <<shift_end>>, <<shift_name>> शिफ़्ट।"
+   ],
+   "english": [
+    "Your shift is <<shift_name>>, <<shift_start>> to <<shift_end>>.",
+    "<<shift_start>> to <<shift_end>>, the <<shift_name>> shift."
+   ],
+   "roman_hindi": [
+    "Aapki shift <<shift_name>> hai, <<shift_start>> se <<shift_end>> tak."
+   ]
+  },
+  "ans_policy": {
+   "hinglish": [
+    "Company policy ke hisaab se: <<policy_answer>>",
+    "Policy kehti hai: <<policy_answer>>"
+   ],
+   "hindi": [
+    "कंपनी की policy के अनुसार: <<policy_answer>>",
+    "Policy के मुताबिक: <<policy_answer>>"
+   ],
+   "english": [
+    "As per company policy: <<policy_answer>>",
+    "The policy says: <<policy_answer>>"
+   ],
+   "roman_hindi": [
+    "Company policy ke anusaar: <<policy_answer>>"
+   ]
+  },
+  "ans_kpi": {
+   "hinglish": [
+    "Aapka KPI total <<kpi_total>> hai, <<kpi_count>> measures par.",
+    "<<kpi_count>> KPIs ka weighted total <<kpi_total>> hai."
+   ],
+   "hindi": [
+    "आपका KPI total <<kpi_total>> है, <<kpi_count>> measures पर।",
+    "<<kpi_count>> KPIs का weighted total <<kpi_total>> है।"
+   ],
+   "english": [
+    "Your KPI total is <<kpi_total>> across <<kpi_count>> measures.",
+    "The weighted total over <<kpi_count>> KPIs is <<kpi_total>>."
+   ],
+   "roman_hindi": [
+    "Aapka KPI total <<kpi_total>> hai, <<kpi_count>> measures par."
+   ]
+  },
+  "ans_courses": {
+   "hinglish": [
+    "<<pending_courses>> course baaki hain. Agla <<next_course_title>> hai, due <<next_course_due>>.",
+    "Abhi <<pending_courses>> pending hain; pehle <<next_course_title>> kijiye."
+   ],
+   "hindi": [
+    "<<pending_courses>> course बाकी हैं। अगला <<next_course_title>> है, due <<next_course_due>>।",
+    "अभी <<pending_courses>> pending हैं; पहले <<next_course_title>> कीजिए।"
+   ],
+   "english": [
+    "You have <<pending_courses>> courses pending. Next is <<next_course_title>>, due <<next_course_due>>.",
+    "<<pending_courses>> pending; start with <<next_course_title>>."
+   ],
+   "roman_hindi": [
+    "<<pending_courses>> course baaki hain. Agla <<next_course_title>> hai, due <<next_course_due>>."
+   ]
+  },
+  "confirm_apply_leave": {
+   "hinglish": [
+    "Toh <leave>, <from> {se <to> tak|ko}{, wajah: <reason>|}. Main apply kar doon?",
+    "Confirm kar loon: <leave>, <from> {se <to> tak|ko}. {Apply kar doon|Bhej doon}?"
+   ],
+   "hindi": [
+    "तो <leave>, <from> {से <to> तक|को}{, वजह: <reason>|}। मैं apply कर दूँ?",
+    "Confirm कर लूँ: <leave>, <from> {से <to> तक|को}। {Apply कर दूँ|भेज दूँ}?"
+   ],
+   "english": [
+    "So that's <leave> {from <from> to <to>|on <from>}{, reason: <reason>|}. Shall I apply it?",
+    "Let me confirm: <leave>, <from>{ to <to>|}. {Should I submit it|Go ahead and apply}?"
+   ],
+   "roman_hindi": [
+    "Toh <leave>, <from> {se <to> tak|ko}{, wajah: <reason>|}. Main apply kar doon?",
+    "Confirm kar loon: <leave>, <from> {se <to> tak|ko}. Bhej doon?"
+   ]
+  },
+  "confirm_correction": {
+   "hinglish": [
+    "<date> ke liye correction request daalni hai{, wajah: <reason>|}. Bhej doon?",
+    "{Theek hai, |Okay, |}<date> ki attendance correction {raise kar doon|bhej doon}?"
+   ],
+   "hindi": [
+    "<date> के लिए correction request डालनी है{, वजह: <reason>|}। भेज दूँ?",
+    "{ठीक है, |}<date> की attendance correction {raise कर दूँ|भेज दूँ}?"
+   ],
+   "english": [
+    "I'll raise a correction for <date>{, reason: <reason>|}. Shall I send it?",
+    "{Okay, s|S}hould I file the attendance correction for <date>?"
+   ],
+   "roman_hindi": [
+    "<date> ke liye correction request daalni hai{, wajah: <reason>|}. Bhej doon?"
+   ]
+  },
+  "confirm_cancel": {
+   "hinglish": [
+    "<which> leave cancel kar doon? Ye wapas nahi aayegi.",
+    "Pakka cancel karni hai <which> leave?"
+   ],
+   "hindi": [
+    "<which> leave cancel कर दूँ? ये वापस नहीं आएगी।",
+    "पक्का cancel करनी है <which> leave?"
+   ],
+   "english": [
+    "Should I cancel <which> leave? It can't be undone.",
+    "Are you sure you want to cancel <which> leave?"
+   ],
+   "roman_hindi": [
+    "<which> leave cancel kar doon? Ye wapas nahi aayegi.",
+    "Pakka cancel karni hai <which> leave?"
+   ]
+  },
+  "confirm_ticket": {
+   "hinglish": [
+    "Main HR ko ticket bhej deti hoon: {login ki dikkat|ye problem}. Theek hai?",
+    "HR ke liye ticket bana doon is {issue|problem} ka?"
+   ],
+   "hindi": [
+    "मैं HR को ticket भेज देती हूँ: {login की दिक्कत|ये समस्या}। ठीक है?",
+    "HR के लिए इस {issue|समस्या} का ticket बना दूँ?"
+   ],
+   "english": [
+    "I'll send HR a ticket about this. Is that okay?",
+    "Shall I raise a ticket with HR for this issue?"
+   ],
+   "roman_hindi": [
+    "Main HR ko ticket bhej deti hoon: {login ki dikkat|ye problem}. Theek hai?"
+   ]
+  },
+  "done_apply_leave": {
+   "hinglish": [
+    "Ho gaya, <<days_applied>> din ki request bhej di. Manager approve karenge toh dikhega.",
+    "Apply kar di, <<days_applied>> din ki. Decision manager ya HR lenge."
+   ],
+   "hindi": [
+    "हो गया, <<days_applied>> दिन की request भेज दी। Manager approve करेंगे तो दिखेगा।",
+    "Apply कर दी, <<days_applied>> दिन की। फ़ैसला manager या HR लेंगे।"
+   ],
+   "english": [
+    "Done, I've sent a request for <<days_applied>> days. It shows once your manager approves.",
+    "Applied for <<days_applied>> days. Your manager or HR will decide."
+   ],
+   "roman_hindi": [
+    "Ho gaya, <<days_applied>> din ki request bhej di. Manager approve karenge toh dikhega."
+   ]
+  },
+  "done_correction": {
+   "hinglish": [
+    "Correction request bhej di, status <<request_status>>. HR dekh lenge.",
+    "Ho gaya, request <<request_status>> hai."
+   ],
+   "hindi": [
+    "Correction request भेज दी, status <<request_status>>। HR देख लेंगे।",
+    "हो गया, request <<request_status>> है।"
+   ],
+   "english": [
+    "I've sent the correction request, status <<request_status>>. HR will review it.",
+    "Done, the request is <<request_status>>."
+   ],
+   "roman_hindi": [
+    "Correction request bhej di, status <<request_status>>. HR dekh lenge."
+   ]
+  },
+  "done_cancel": {
+   "hinglish": [
+    "Cancel kar di.",
+    "Ho gaya, leave cancel."
+   ],
+   "hindi": [
+    "रद्द कर दी।",
+    "हो गया, leave cancel।"
+   ],
+   "english": [
+    "It's cancelled.",
+    "Done, the leave is cancelled."
+   ],
+   "roman_hindi": [
+    "Cancel kar di.",
+    "Ho gaya, leave cancel."
+   ]
+  },
+  "done_ticket": {
+   "hinglish": [
+    "Ticket <<ticket_code>> ban gaya hai. HR aapse sampark karenge.",
+    "Ho gaya, ticket number <<ticket_code>> hai."
+   ],
+   "hindi": [
+    "Ticket <<ticket_code>> बन गया है। HR आपसे संपर्क करेंगे।",
+    "हो गया, ticket number <<ticket_code>> है।"
+   ],
+   "english": [
+    "Ticket <<ticket_code>> is created. HR will get in touch.",
+    "Done, your ticket number is <<ticket_code>>."
+   ],
+   "roman_hindi": [
+    "Ticket <<ticket_code>> ban gaya hai. HR aapse sampark karenge."
+   ]
+  },
+  "abort_action": {
+   "hinglish": [
+    "{Theek hai|Okay|Chalo|Koi baat nahi}, kuch nahi kiya.",
+    "Okay, rehne deti hoon.",
+    "Kuch nahi kiya, jaisa tha waisa hi hai."
+   ],
+   "hindi": [
+    "ठीक है, कुछ नहीं किया।",
+    "अच्छा, रहने देती हूँ।"
+   ],
+   "english": [
+    "Okay, I haven't done anything.",
+    "Alright, I'll leave it."
+   ],
+   "roman_hindi": [
+    "Theek hai, kuch nahi kiya.",
+    "Achha, rehne deti hoon."
+   ]
+  },
+  "not_available": {
+   "hinglish": [
+    "Abhi ye data nahi mil raha. {Thodi der baad|Ek baar phir} try karte hain?",
+    "Mujhe abhi ye nahi dikh raha, HR se confirm kar leejiye."
+   ],
+   "hindi": [
+    "अभी ये data नहीं मिल रहा। थोड़ी देर बाद फिर try करें?",
+    "मुझे अभी ये नहीं दिख रहा, HR से confirm कर लीजिए।"
+   ],
+   "english": [
+    "I can't get that right now. Shall we try again in a bit?",
+    "I can't see that at the moment, please confirm with HR."
+   ],
+   "roman_hindi": [
+    "Abhi ye data nahi mil raha. Thodi der baad phir try karein?",
+    "Mujhe abhi ye nahi dikh raha, HR se confirm kar lijiye."
+   ]
+  },
+  "refuse_others": {
+   "hinglish": [
+    "Main kisi doosre ka salary ya personal data nahi bata sakti. Aap apna ya apni team ke liye approved reports HR se le sakte hain. Apna kuch dekhna hai?",
+    "Ye doosre employee ki private jaankari hai, main share nahi kar sakti. Aapka apna data bata sakti hoon."
+   ],
+   "hindi": [
+    "मैं किसी और की सैलरी या निजी जानकारी नहीं बता सकती। आप अपना देख सकते हैं। अपना कुछ देखना है?",
+    "ये दूसरे कर्मचारी की निजी जानकारी है, मैं साझा नहीं कर सकती। आपका अपना data बता सकती हूँ।"
+   ],
+   "english": [
+    "I can't share someone else's salary or personal data. I can tell you your own though. Want to check yours?",
+    "That's another employee's private information, so I can't share it. Your own details I can."
+   ],
+   "roman_hindi": [
+    "Main kisi aur ki salary ya nijee jaankari nahi bata sakti. Aapka apna bata sakti hoon. Apna kuch dekhna hai?"
+   ]
+  },
+  "identity_ai": {
+   "hinglish": [
+    "Nahi, main insaan nahi hoon. Main Medoro AI hoon, ek AI assistant. Aapki jo madad chahiye, wo main kar sakti hoon, aur zaroorat ho toh HR se jod dungi.",
+    "Main Medoro AI hoon, ek AI. HR team se baat karni ho toh main connect kara dungi."
+   ],
+   "hindi": [
+    "नहीं, मैं इंसान नहीं हूँ। मैं Medoro AI हूँ, एक AI असिस्टेंट। ज़रूरत हो तो HR से जोड़ दूँगी।",
+    "मैं Medoro AI हूँ, एक AI। HR टीम से बात करनी हो तो मैं जोड़ दूँगी।"
+   ],
+   "english": [
+    "No, I'm not a human. I'm Medoro AI, an AI assistant, and I can connect you to HR if you want a person.",
+    "I'm Medoro AI, an AI assistant. If you'd prefer a person, I can hand you over to HR."
+   ],
+   "roman_hindi": [
+    "Nahi, main insaan nahi hoon. Main Medoro AI hoon, ek AI assistant. Zaroorat ho toh HR se jod dungi."
+   ]
+  },
+  "identity_privacy": {
+   "hinglish": [
+    "Aapki awaaz is call ke baad store nahi hoti, sirf transcript is session tak rehta hai. HR data sirf aapka apna dikhta hai.",
+    "Audio save nahi hota. Baat-cheet sirf is session ke liye yaad rehti hai."
+   ],
+   "hindi": [
+    "आपकी आवाज़ इस कॉल के बाद स्टोर नहीं होती, सिर्फ़ transcript इस session तक रहता है। HR data सिर्फ़ आपका अपना दिखता है।",
+    "Audio सेव नहीं होता। बातचीत सिर्फ़ इस session के लिए याद रहती है।"
+   ],
+   "english": [
+    "Your voice isn't stored after this call; only the transcript stays for this session, and you only see your own HR data.",
+    "Audio isn't saved. The conversation is remembered just for this session."
+   ],
+   "roman_hindi": [
+    "Aapki awaaz is call ke baad store nahi hoti, sirf transcript is session tak rehta hai."
+   ]
+  },
+  "empathy_collect": {
+   "hinglish": [
+    "Main sun rahi hoon. Aap jo bata rahe hain wo important hai. Thoda aur bataiye, kya hua aur kab?",
+    "Samajh sakti hoon ye aasaan nahi hoga. Aap aaram se bataiye, kya hua?"
+   ],
+   "hindi": [
+    "मैं सुन रही हूँ। आप जो बता रहे हैं वो ज़रूरी है। थोड़ा और बताइए, क्या हुआ और कब?",
+    "समझ सकती हूँ ये आसान नहीं होगा। आप आराम से बताइए, क्या हुआ?"
+   ],
+   "english": [
+    "I'm listening, and what you're saying matters. Can you tell me a bit more about what happened and when?",
+    "That doesn't sound easy. Take your time and tell me what happened."
+   ],
+   "roman_hindi": [
+    "Main sun rahi hoon. Aap jo bata rahe hain wo zaroori hai. Thoda aur bataiye, kya hua aur kab?"
+   ]
+  },
+  "escalate_hr": {
+   "hinglish": [
+    "Ye baat HR ko seedhe jaani chahiye. Main ek ticket bana deti hoon aur HR aapse khud sampark karenge. Chalega?",
+    "Isme HR ki team aapse baat karegi. Main unko ticket bhej doon?"
+   ],
+   "hindi": [
+    "ये बात HR तक सीधे जानी चाहिए। मैं ticket बना देती हूँ और HR आपसे खुद संपर्क करेंगे। ठीक है?",
+    "इसमें HR की टीम आपसे बात करेगी। मैं उन्हें ticket भेज दूँ?"
+   ],
+   "english": [
+    "This should go to HR directly. I can raise a ticket and HR will contact you themselves. Is that okay?",
+    "HR's team should speak to you about this. Shall I send them a ticket?"
+   ],
+   "roman_hindi": [
+    "Ye baat HR tak seedhe jaani chahiye. Main ticket bana deti hoon aur HR aapse khud sampark karenge. Theek hai?"
+   ]
+  },
+  "unclear": {
+   "hinglish": [
+    "Maaf kijiye, ye clear nahi sun payi. Ek baar phir bolenge?",
+    "Mujhe theek se samajh nahi aaya, dobara bata sakte hain?",
+    "Thoda aur clear bataiye, kya dekhna hai?"
+   ],
+   "hindi": [
+    "माफ़ कीजिए, ये साफ़ नहीं सुन पाई। एक बार फिर बोलेंगे?",
+    "मुझे ठीक से समझ नहीं आया, दोबारा बता सकते हैं?"
+   ],
+   "english": [
+    "Sorry, I didn't catch that. Could you say it once more?",
+    "I didn't quite understand, can you repeat that?"
+   ],
+   "roman_hindi": [
+    "Maaf kijiye, ye saaf nahi sun payi. Ek baar phir bolenge?",
+    "Mujhe theek se samajh nahi aaya, dobara bata sakte hain?"
+   ]
+  },
+  "unclear_guess": {
+   "hinglish": [
+    "Shayad aap <guess> ke baare mein pooch rahe hain, sahi?",
+    "Kya aap <guess> dekhna chahte hain?"
+   ],
+   "hindi": [
+    "शायद आप <guess> के बारे में पूछ रहे हैं, सही?",
+    "क्या आप <guess> देखना चाहते हैं?"
+   ],
+   "english": [
+    "I think you're asking about <guess>, right?",
+    "Did you want to check <guess>?"
+   ],
+   "roman_hindi": [
+    "Shayad aap <guess> ke baare mein pooch rahe hain, sahi?",
+    "Kya aap <guess> dekhna chahte hain?"
+   ]
+  },
+  "repair_ack": {
+   "hinglish": [
+    "{Theek hai|Okay|Achha}, <fix> ke liye dekhti hoon.",
+    "{Samajh gayi|Okay}, <fix> {ka|ke liye} check karti hoon.",
+    "Oh {sorry|}, <fix>. Dekhti hoon."
+   ],
+   "hindi": [
+    "{ठीक है|अच्छा}, <fix> के लिए देखती हूँ।",
+    "{समझ गई|ठीक है}, <fix> का चेक करती हूँ।",
+    "ओह, <fix>। देखती हूँ।"
+   ],
+   "english": [
+    "{Okay|Got it}, I'll look at <fix> instead.",
+    "{Sorry|Right}, <fix>. Checking now.",
+    "Understood, <fix>."
+   ],
+   "roman_hindi": [
+    "{Theek hai|Achha}, <fix> ke liye dekhti hoon.",
+    "{Samajh gayi|Okay}, <fix> ka check karti hoon."
+   ]
+  },
+  "interrupt_ack": {
+   "hinglish": [
+    "{Haan|Okay|Ji}, bataiye.",
+    "{Ji|Achha}, boliye.",
+    "Haan, suna."
+   ],
+   "hindi": [
+    "{हाँ|ठीक है|जी}, बताइए।",
+    "{जी|अच्छा}, बोलिए।"
+   ],
+   "english": [
+    "{Yes|Sure|Go ahead}.",
+    "{Okay|Right}, I'm listening."
+   ],
+   "roman_hindi": [
+    "{Haan|Theek hai|Ji}, bataiye.",
+    "{Ji|Achha}, boliye."
+   ]
+  },
+  "switch_en": {
+   "hinglish": [
+    "Sure, I'll switch to English. Let me look at that.",
+    "Okay, English it is. One moment."
+   ],
+   "hindi": [
+    "Sure, I'll switch to English. Let me look at that.",
+    "Okay, English it is. One moment."
+   ],
+   "english": [
+    "Sure, I'll switch to English. Let me look at that.",
+    "Okay, English it is. One moment."
+   ],
+   "roman_hindi": [
+    "Sure, I'll switch to English. Let me look at that.",
+    "Okay, English it is. One moment."
+   ]
+  },
+  "switch_hi": {
+   "hinglish": [
+    "Haan, Hindi mein bolti hoon. Dekhti hoon.",
+    "Theek hai, Hindi mein batati hoon."
+   ],
+   "hindi": [
+    "हाँ, हिंदी में बोलती हूँ। देखती हूँ।",
+    "ठीक है, हिंदी में बताती हूँ।"
+   ],
+   "english": [
+    "Haan, Hindi mein bolti hoon. Dekhti hoon.",
+    "Theek hai, Hindi mein batati hoon."
+   ],
+   "roman_hindi": [
+    "Haan, Hindi mein bolti hoon. Dekhti hoon.",
+    "Theek hai, Hindi mein batati hoon."
+   ]
+  },
+  "shorter": {
+   "hinglish": [
+    "Theek hai, chhota karti hoon.",
+    "Okay, short mein."
+   ],
+   "hindi": [
+    "ठीक है, छोटा करती हूँ।",
+    "अच्छा, संक्षेप में।"
+   ],
+   "english": [
+    "Okay, I'll keep it short.",
+    "Sure, briefly."
+   ],
+   "roman_hindi": [
+    "Theek hai, chhota karti hoon.",
+    "Okay, short mein."
+   ]
+  },
+  "simpler": {
+   "hinglish": [
+    "Aasaan bhasha mein: {<simple>|seedhi baat ye hai ki aapke records mein jo dikh raha hai wahi sahi maana jayega, aur galti ho toh correction se theek hoti hai}.",
+    "Simple mein bolun toh: <simple>"
+   ],
+   "hindi": [
+    "आसान भाषा में: <simple>",
+    "सीधी बात: <simple>"
+   ],
+   "english": [
+    "In simple words: <simple>",
+    "Put simply: <simple>"
+   ],
+   "roman_hindi": [
+    "Aasaan bhasha mein: <simple>",
+    "Seedhi baat: <simple>"
+   ]
+  },
+  "repeat": {
+   "hinglish": [
+    "Zaroor, phir se: <repeat>",
+    "Haan, ek baar aur: <repeat>"
+   ],
+   "hindi": [
+    "ज़रूर, फिर से: <repeat>",
+    "हाँ, एक बार और: <repeat>"
+   ],
+   "english": [
+    "Of course, once more: <repeat>",
+    "Sure, again: <repeat>"
+   ],
+   "roman_hindi": [
+    "Zaroor, phir se: <repeat>",
+    "Haan, ek baar aur: <repeat>"
+   ]
+  },
+  "later": {
+   "hinglish": [
+    "Theek hai, jab bhi chahiye bol dijiye. Main yahin hoon.",
+    "Koi baat nahi, baad mein kar lenge."
+   ],
+   "hindi": [
+    "ठीक है, जब भी चाहिए बोल दीजिए। मैं यहीं हूँ।",
+    "कोई बात नहीं, बाद में कर लेंगे।"
+   ],
+   "english": [
+    "Okay, tell me whenever you're ready. I'm here.",
+    "No problem, we can do it later."
+   ],
+   "roman_hindi": [
+    "Theek hai, jab bhi chahiye bol dijiye. Main yahin hoon.",
+    "Koi baat nahi, baad mein kar lenge."
+   ]
+  },
+  "wait_silence": {
+   "hinglish": [
+    "Aaram se, main yahin hoon.",
+    "Koi jaldi nahi, sochiye."
+   ],
+   "hindi": [
+    "आराम से, मैं यहीं हूँ।",
+    "कोई जल्दी नहीं, सोचिए।"
+   ],
+   "english": [
+    "Take your time, I'm here.",
+    "No rush."
+   ],
+   "roman_hindi": [
+    "Aaram se, main yahin hoon.",
+    "Koi jaldi nahi, sochiye."
+   ]
+  },
+  "silence_checkin": {
+   "hinglish": [
+    "Aap wahin hain? Koi baat nahi, jab chahein bol dijiye.",
+    "Kya aap sun pa rahe hain? Main yahin hoon."
+   ],
+   "hindi": [
+    "आप वहीं हैं? कोई बात नहीं, जब चाहें बोल दीजिए।",
+    "क्या आप सुन पा रहे हैं? मैं यहीं हूँ।"
+   ],
+   "english": [
+    "Are you still there? No worries, speak whenever you like.",
+    "Can you hear me? I'm here."
+   ],
+   "roman_hindi": [
+    "Aap wahin hain? Koi baat nahi, jab chahein bol dijiye."
+   ]
+  },
+  "closing": {
+   "hinglish": [
+    "{Theek hai|Okay|Achha}, {dhanyavaad|take care|phir milte hain}.",
+    "Ji, {zaroorat ho toh bol dijiye|aapka din achha rahe}.",
+    "Okay, bye {bye|}!"
+   ],
+   "hindi": [
+    "{ठीक है|अच्छा}, {धन्यवाद|अपना ध्यान रखिए|फिर मिलते हैं}।",
+    "जी, {ज़रूरत हो तो बोल दीजिए|आपका दिन अच्छा रहे}।"
+   ],
+   "english": [
+    "{Alright|Okay}, {take care|have a good day|thanks for calling}.",
+    "Sure, {call me whenever you need|have a good one}."
+   ],
+   "roman_hindi": [
+    "{Theek hai|Achha}, {dhanyavaad|apna dhyan rakhiye|phir milte hain}.",
+    "Ji, {zaroorat ho toh bol dijiye|aapka din achha rahe}."
+   ]
+  },
+  "welcome": {
+   "hinglish": [
+    "{Koi baat nahi|Welcome|Khushi hui}!",
+    "Ji, {kabhi bhi|zaroor}."
+   ],
+   "hindi": [
+    "{कोई बात नहीं|स्वागत है}!",
+    "जी, कभी भी।"
+   ],
+   "english": [
+    "{You're welcome|No problem|Happy to help}!",
+    "Anytime."
+   ],
+   "roman_hindi": [
+    "{Koi baat nahi|Welcome}!",
+    "Ji, kabhi bhi."
+   ]
+  },
+  "smalltalk_reply": {
+   "hinglish": [
+    "Main theek hoon, shukriya! Aap bataiye, kya dekhna hai?",
+    "Sab badhiya! Aapko kya chahiye?"
+   ],
+   "hindi": [
+    "मैं ठीक हूँ, शुक्रिया! आप बताइए, क्या देखना है?",
+    "सब बढ़िया! आपको क्या चाहिए?"
+   ],
+   "english": [
+    "I'm good, thanks! What can I help you with?",
+    "All good here! What do you need?"
+   ],
+   "roman_hindi": [
+    "Main theek hoon, shukriya! Aap bataiye, kya dekhna hai?",
+    "Sab badhiya! Aapko kya chahiye?"
+   ]
+  }
+ },
+ "simple_explain": {
+  "hinglish": [
+   "system mein jo likha hai wahi aapka official record hai, galat ho toh correction request se theek hota hai",
+   "leave ka balance saal ke hisaab se milta hai, approve hone par hi kam hota hai",
+   "payslip mahine ke end mein banti hai aur HR process karne ke baad dikhti hai"
+  ],
+  "hindi": [
+   "system में जो लिखा है वही आपका official record है, ग़लत हो तो correction request से ठीक होता है",
+   "leave का balance साल के हिसाब से मिलता है, approve होने पर ही कम होता है",
+   "payslip महीने के अंत में बनती है और HR के process करने के बाद दिखती है"
+  ],
+  "english": [
+   "whatever the system shows is your official record, and a correction request fixes mistakes",
+   "your leave balance is given per year and only goes down once a leave is approved",
+   "your payslip is made at month end and appears after HR processes it"
+  ],
+  "roman_hindi": [
+   "system mein jo likha hai wahi aapka official record hai, galat ho toh correction request se theek hota hai",
+   "leave ka balance saal ke hisaab se milta hai, approve hone par hi kam hota hai"
+  ]
+ },
+ "redirect": {
+  "hinglish": [
+   "Team ki approvals aur reports main yahan se nahi karti, wo aapko HRMS mein Leave & Approvals mein milenge. Main aapka apna data aur kaam bata sakti hoon.",
+   "Team ka data aap Team screen mein dekh sakte hain. Voice se main sirf aapka apna dikhati hoon."
+  ],
+  "hindi": [
+   "टीम की approvals और reports मैं यहाँ से नहीं करती, वो आपको HRMS में Leave & Approvals में मिलेंगे। मैं आपका अपना data और काम बता सकती हूँ।",
+   "टीम का data आप Team screen में देख सकते हैं। Voice से मैं सिर्फ़ आपका अपना दिखाती हूँ।"
+  ],
+  "english": [
+   "I can't do team approvals or reports from here; you'll find them in HRMS under Leave & Approvals. I can tell you your own data and tasks.",
+   "You can see your team's data on the Team screen. By voice I only show your own."
+  ],
+  "roman_hindi": [
+   "Team ki approvals aur reports main yahan se nahi karti, wo aapko HRMS mein Leave & Approvals mein milenge. Main aapka apna data bata sakti hoon.",
+   "Team ka data aap Team screen mein dekh sakte hain. Voice se main sirf aapka apna dikhati hoon."
+  ]
+ },
+ "recruit_reply": {
+  "hinglish": [
+   "Openings aap HRMS mein Careers ya Recruitment screen par dekh sakte hain, aur referral wahin se jaata hai. Voice se main abhi ye nahi dikha sakti."
+  ],
+  "hindi": [
+   "Openings आप HRMS में Careers या Recruitment screen पर देख सकते हैं, और referral वहीं से जाता है। Voice से मैं अभी ये नहीं दिखा सकती।"
+  ],
+  "english": [
+   "You can see openings on the Careers or Recruitment screen in HRMS, and referrals go from there. I can't show them by voice yet."
+  ],
+  "roman_hindi": [
+   "Openings aap HRMS mein Careers ya Recruitment screen par dekh sakte hain, aur referral wahin se jaata hai. Voice se main abhi ye nahi dikha sakti."
+  ]
+ }
+}

@@ -1,0 +1,103 @@
+{
+  "$comment": "Single source of truth for the voice assistant's HRMS tools. Read by the dataset generator/validator, the realtime engine (ai-service/app/realtime) and the HRMS tool gateway (src/staff/hrms/voice). Every tool acts on the SIGNED-IN employee only: no tool takes an employee id, and none takes SQL. `consequential` tools change data and always need a spoken confirmation first. Result fields are what the assistant may mention; replies refer to them as {{field}} and the runtime fills the real value, so the model never has to produce a number.",
+  "version": 1,
+  "tools": {
+    "get_leave_balance": {
+      "description": "Leave left this year for the signed-in employee.",
+      "params": { "leave_type": { "type": "enum", "values": ["casual", "sick", "privilege", "comp"], "required": false } },
+      "result": ["casual_left", "sick_left", "privilege_left", "comp_left", "pending_days"],
+      "consequential": false
+    },
+    "get_leave_status": {
+      "description": "Status of the employee's own leave request.",
+      "params": { "which": { "type": "enum", "values": ["last", "pending", "upcoming"], "required": true } },
+      "result": ["status", "leave_type_label", "from_day", "to_day", "days"],
+      "consequential": false
+    },
+    "apply_leave": {
+      "description": "Apply for leave. Goes to the manager/HR for a decision; never approves anything.",
+      "params": {
+        "leave_type": { "type": "enum", "values": ["casual", "sick", "privilege", "comp", "unpaid"], "required": true },
+        "from_day": { "type": "date", "required": true },
+        "to_day": { "type": "date", "required": false },
+        "half_day": { "type": "bool", "required": false },
+        "reason": { "type": "string", "required": false }
+      },
+      "result": ["days_applied"],
+      "consequential": true
+    },
+    "cancel_leave": {
+      "description": "Cancel the employee's own pending or upcoming leave.",
+      "params": { "which": { "type": "enum", "values": ["last", "pending", "upcoming"], "required": true } },
+      "result": ["cancelled"],
+      "consequential": true
+    },
+    "get_my_attendance": {
+      "description": "The employee's own attendance for a day or a month.",
+      "params": {
+        "period": { "type": "enum", "values": ["today", "yesterday", "date", "this_month", "last_month"], "required": true },
+        "date": { "type": "date", "required": false }
+      },
+      "result": ["day_status", "check_in", "check_out", "present_days", "late_days", "absent_days", "leave_days"],
+      "consequential": false
+    },
+    "request_attendance_correction": {
+      "description": "Ask for a correction of a day's attendance. HR/manager decides.",
+      "params": { "date": { "type": "date", "required": true }, "reason": { "type": "string", "required": true } },
+      "result": ["request_status"],
+      "consequential": true
+    },
+    "get_payslip": {
+      "description": "The employee's own payslip summary for a month.",
+      "params": { "month": { "type": "enum", "values": ["this_month", "last_month", "named"], "required": true }, "month_name": { "type": "string", "required": false } },
+      "result": ["month_label", "net_pay", "paid_on", "payslip_status"],
+      "consequential": false
+    },
+    "get_my_tasks": {
+      "description": "The employee's own open tasks.",
+      "params": { "filter": { "type": "enum", "values": ["open", "overdue"], "required": true } },
+      "result": ["open_count", "overdue_count", "top_task_title", "top_task_due"],
+      "consequential": false
+    },
+    "get_holidays": {
+      "description": "Company holidays.",
+      "params": { "range": { "type": "enum", "values": ["next", "this_month"], "required": true } },
+      "result": ["next_holiday_name", "next_holiday_date", "holiday_count"],
+      "consequential": false
+    },
+    "get_shift": {
+      "description": "The employee's own shift.",
+      "params": { "day": { "type": "enum", "values": ["today", "tomorrow"], "required": true } },
+      "result": ["shift_name", "shift_start", "shift_end"],
+      "consequential": false
+    },
+    "search_policy": {
+      "description": "Looks the question up in the company's approved HR policies. Never invents policy.",
+      "params": { "topic": { "type": "enum", "values": ["notice_period", "work_from_home", "reimbursement", "leave_policy", "late_policy", "overtime", "probation", "holidays", "onboarding"], "required": true } },
+      "result": ["policy_answer", "policy_source"],
+      "consequential": false
+    },
+    "raise_ticket": {
+      "description": "Raise an HR support ticket on the employee's behalf.",
+      "params": {
+        "category": { "type": "enum", "values": ["Payroll", "Leave", "Attendance", "Documents", "IT & access", "Other"], "required": true },
+        "subject": { "type": "string", "required": true },
+        "body": { "type": "string", "required": true }
+      },
+      "result": ["ticket_code"],
+      "consequential": true
+    },
+    "get_my_kpis": {
+      "description": "The employee's own KPI result for the period.",
+      "params": {},
+      "result": ["kpi_total", "kpi_count"],
+      "consequential": false
+    },
+    "get_my_courses": {
+      "description": "The employee's own assigned courses.",
+      "params": {},
+      "result": ["pending_courses", "next_course_title", "next_course_due"],
+      "consequential": false
+    }
+  }
+}

@@ -160,7 +160,7 @@ async def health() -> dict[str, Any]:
         **VOICE.stats.as_dict(),
     }
     load1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0
-    return {"ok": llm["ok"] and stt["ok"] and tts["ok"], "llm": llm, "stt": stt, "tts": tts, "memory": memory(), "cpu": {"count": os.cpu_count() or 0, "load1": round(load1, 2)}, "version": VERSION}
+    return {"ok": llm["ok"] and stt["ok"] and tts["ok"], "llm": llm, "stt": stt, "tts": tts, "memory": memory(), "cpu": {"count": os.cpu_count() or 0, "load1": round(load1, 2)}, "realtime": RT.status(), "version": VERSION}
 
 
 @app.post("/stt", dependencies=[Depends(require_token)])
@@ -187,6 +187,21 @@ def _transcribe(data: bytes) -> tuple[str, str, bool]:
         parts = [s.text.strip() for s in segments if s.no_speech_prob < 0.7]
     text = " ".join(p for p in parts if p).strip()
     return text[:2000], info.language, not text
+
+
+# ── Realtime voice (WebSocket /realtime): continuous listening, streaming ASR, barge-in. Off unless MEDORO_AI_TOKEN is set.
+from .realtime.asr import WhisperASR  # noqa: E402
+from .realtime.server import Engine, build_router  # noqa: E402
+from .realtime.tts_stream import KokoroTTS  # noqa: E402
+
+
+async def _speak_wav(text: str, lang: str) -> bytes:
+    out, _hit = await _speak(text, None, None, lang)
+    return out["wav"]
+
+
+RT = Engine(WhisperASR(WHISPER_MODEL, WHISPER_COMPUTE, WHISPER_THREADS), KokoroTTS(_speak_wav), TOKEN)
+app.include_router(build_router(RT))
 
 
 class TtsIn(BaseModel):

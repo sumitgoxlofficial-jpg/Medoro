@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Data } from "@/staff/hrms/screens";
 import { aiNainaCall, aiNainaEnd, aiNainaPushKey, aiNainaPushRemove, aiNainaPushSave, aiNainaSend, aiNainaThread } from "../actions";
 import { CallScreen, Icon, NainaVoiceCall } from "./naina-call";
+import { VoiceLiveCall } from "./voice-live";
 import { ringtone, unlockTones } from "./speech/call-tones";
 import { unlockSpeech } from "./speech/browser-speech";
 import { cx, dayLong, timeLabel } from "./kit";
@@ -117,7 +118,7 @@ export function NainaPanel({ info: first, onBack }: { info: NainaInfo; onBack: (
   const [thread, setThread] = useState<Thread>([]);
   const [draft, setDraft] = useState(""), [sending, setSending] = useState(false), [err, setErr] = useState(""), [loaded, setLoaded] = useState(false);
   const [pendingText, setPendingText] = useState<string | null>(null);
-  const [call, setCall] = useState<{ id: string; outgoing: boolean } | null>(null);
+  const [call, setCall] = useState<{ id: string; outgoing: boolean } | null>(null), [liveCall, setLiveCall] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const load = useCallback(async () => {
     const r = await aiNainaThread().catch(() => null);
@@ -161,6 +162,7 @@ export function NainaPanel({ info: first, onBack }: { info: NainaInfo; onBack: (
         <button className="min-[860px]:hidden flex-none size-10 rounded-full flex items-center justify-center bg-transparent text-white border-0 cursor-pointer" aria-label="Back to chats" onClick={onBack}>←</button>
         <span className="flex items-center gap-3 min-w-0 mr-auto"><NainaFace size={42} /><span className="min-w-0"><span className="block font-semibold text-[16.5px] truncate leading-tight">Naina <span className="text-[11px] font-bold bg-white/20 rounded-full px-1.5 py-px align-middle">AI Lead</span></span><span className="block text-[12.5px] text-white/75 truncate">HR · Manager · Team lead · always available</span></span></span>
         <button className={barBtn} onClick={() => void startCall(true)} disabled={!info || sending} aria-label="Call Naina" title="Voice call with Naina (inside the HRMS)">📞 <span className="max-[560px]:hidden">Call</span></button>
+        <button className={barBtn} onClick={() => setLiveCall(true)} disabled={!info || sending} aria-label="Live hands-free call" title="Hands-free live call: just talk, and talk over her to interrupt">🎙️ <span className="max-[560px]:hidden">Live</span></button>
         {live ? <button className={barBtn} onClick={() => void close()} disabled={sending} title="End this conversation">End chat</button> : null}
       </div>
       <div ref={log} className="relative flex-1 overflow-y-auto px-[4%] max-[560px]:px-2.5 py-3 flex flex-col gap-1.5 [scrollbar-width:thin]" aria-live="polite">
@@ -188,6 +190,7 @@ export function NainaPanel({ info: first, onBack }: { info: NainaInfo; onBack: (
           onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
         <button className="flex-none size-[42px] rounded-full flex items-center justify-center bg-[#0B5E5B] text-white border-0 cursor-pointer hover:bg-[#094A48] disabled:bg-[#9DB8B5] disabled:cursor-default" onClick={() => void send()} disabled={sending || !draft.trim()} aria-label="Send to Naina">➤</button>
       </div>
+      {liveCall ? <VoiceLiveCall onClose={() => { setLiveCall(false); void load(); }} /> : null}
       {call && info ? <NainaCall id={call.id} outgoing={call.outgoing} cfg={info} onClose={() => { setCall(null); void load(); }} /> : null}
     </>
   );
