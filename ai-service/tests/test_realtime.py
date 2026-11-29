@@ -379,3 +379,81 @@ def test_additional_phrasings_for_apply_attendance_and_salary():
 def test_asr_spacing_variants_still_understood():
     for t in ("what's on my to do list today", "What's a My To Do List Today?"):
         assert _nlu.parse(t).intent == "tasks", t
+
+
+# ───────────────────────── streaming LLM + noise barge-in regressions ─────────────────────────
+def _chunks(*parts, closed=None):
+    async def stream(_msgs):
+        try:
+            for p in parts:
+                yield p
+                await asyncio.sleep(0)
+        finally:
+            if closed is not None:
+                closed.append(True)
+    return LocalLLM(stream)
+
+
+def test_llm_speaks_the_first_sentence_before_the_stream_has_finished():
+    seen = []
+
+    class IO(_IO):
+        async def say_text(self, t):
+            seen.append((t, progress[0])); return await super().say_text(t)
+
+    progress = [0]
+
+    async def stream(_msgs):
+        for i, p in enumerate(["Haan ji, batao. ", "Main ", "dekh ", "leti hoon. ", "Ek second."]):
+            progress[0] = i
+            yield p
+            await asyncio.sleep(0)
+    io = IO()
+    assert asyncio.run(LocalLLM(stream).respond(Understanding(text="x"), Memory(), io))
+    assert io.said == ["Haan ji, batao.", "Main dekh leti hoon.", "Ek second."]
+    assert seen[0][1] < 4, "first sentence must be spoken while the model is still producing text"
+
+
+def test_llm_stops_at_a_bad_sentence_but_keeps_what_was_already_validated_and_spoken():
+    io = _IO()
+    ok = asyncio.run(_chunks("Haan ji, batao. ", "Aapke paas 9 leaves hain. ", "Aur kuch?").respond(Understanding(text="x"), Memory(), io))
+    assert ok is True and io.said == ["Haan ji, batao."]       # True: words were spoken, so the rules must not speak over them
+
+
+def test_llm_cancel_closes_the_model_stream():
+    closed = []
+    llm = _chunks("Haan ji batao. ", "Bolo ", "ji. ", "Aur. ", closed=closed)
+
+    class Boom(_IO):
+        async def say_text(self, t):
+            raise asyncio.CancelledError()
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(llm.respond(Understanding(text="x"), Memory(), Boom()))
+    assert closed == [True]
+
+
+def test_noise_barge_in_does_not_leave_the_call_stuck_in_interrupted():
+    _, c = make(["mera leave balance kitna hai", ""], FakeTTS(ms_per_char=90))
+    ws = open_ws(c)
+    utter(ws)
+    collect(ws, lambda m: m.get("type") == "state" and m.get("state") == "speaking", tools={"get_leave_balance": {"casual_left": 4, "sick_left": 2}})
+    for _ in range(8):
+        ws.send_bytes(SPEECH)                         # a cough over the reply
+    collect(ws, lambda m: m.get("type") == "state" and m.get("state") == "interrupted")
+    for _ in range(26):
+        ws.send_bytes(QUIET)                          # ...and the recogniser hears nothing
+    seen = collect(ws, lambda m: m.get("type") == "state" and m.get("state") == "listening")
+    assert seen[-1]["state"] == "listening"
+
+
+def test_client_barge_in_after_the_server_thinks_it_is_done_still_keeps_generations_in_step():
+    """The browser raises its audio gate to gen+1 the moment it hears you. If the server had already finished (its estimate of playback
+    ran out a little early) it must still move to gen+1, or every later reply would be dropped by the browser as stale."""
+    _, c = make(["mera leave balance kitna hai"])
+    ws = open_ws(c)
+    ws.send_text(json.dumps({"type": "barge_in", "played_ms": 100, "gen": 0}))      # nothing is playing server-side
+    seen = collect(ws, lambda m: m.get("type") == "clear_audio")
+    assert seen[-1]["gen"] == 1
+    utter(ws)
+    seen = collect(ws, lambda m: m.get("type") == "audio", tools={"get_leave_balance": {"casual_left": 4, "sick_left": 2}})
+    assert seen[-1]["gen"] >= 1

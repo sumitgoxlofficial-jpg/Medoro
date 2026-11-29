@@ -154,8 +154,7 @@ class Session:
                 if self.partial_task:
                     self.partial_task.cancel()
                 if not ev.audio:
-                    if self.state == "hearing":
-                        await self.set_state("listening")
+                    await self._back_to_listening()       # a click or cough: never leave the call stuck in hearing/interrupted
                     continue
                 self.metrics = TurnMetrics(t_speech_end=time.monotonic())
                 t = asyncio.get_running_loop().create_task(self._final(ev.audio))
@@ -187,10 +186,15 @@ class Session:
         text = text.strip()
         log.info("heard %.1fs of audio in %.1fs: %r (lang=%s)", len(audio) / 32000, time.monotonic() - t0, text[:80], _lang)
         if not text:
-            if self.state == "hearing":
-                await self.set_state("listening")
+            await self._back_to_listening()
             return
         await self.handle_text(text, source="voice")
+
+    async def _back_to_listening(self) -> None:
+        """Noise that opened (or barged into) a turn but produced no words: go back to listening unless a reply is under way."""
+        busy = (self.gen_task is not None and not self.gen_task.done()) or self.assistant_speaking
+        if self.state in ("hearing", "interrupted") and not busy:
+            await self.set_state("listening")
 
     # ────────────────────────────────────────────────── control messages
     async def on_message(self, msg: dict) -> None:
@@ -218,6 +222,11 @@ class Session:
     async def interrupt(self, source: str = "", played_ms: float | None = None) -> None:
         busy = (self.gen_task is not None and not self.gen_task.done()) or self.assistant_speaking
         if not busy:
+            if source == "client_vad":
+                # The browser already raised its audio gate to gen+1 when it heard the employee. Even if our own estimate says
+                # playback is over, move to the same generation, or every later reply would be dropped by the browser as stale.
+                self.gen += 1
+                await self.send(type="clear_audio", gen=self.gen, source=source)
             return
         t0 = time.monotonic()
         old = self.gen
@@ -345,6 +354,7 @@ class _IO:
 
     def __init__(self, s: Session, gen: int):
         self.s, self.gen, self.rng = s, gen, s.rng
+        self._wrote = False        # first sentence of this reply is already in memory
 
     def _live(self) -> None:
         if self.gen != self.s.gen:
@@ -355,7 +365,12 @@ class _IO:
         if not self.s.metrics.t_first_text:
             self.s.metrics.t_first_text = time.monotonic()
         self.s.log.append(("assistant", text))
-        self.s.mem.add("assistant", text)
+        turns = self.s.mem.turns
+        if self._wrote and turns and turns[-1][0] == "assistant":
+            turns[-1] = ("assistant", turns[-1][1] + " " + text)     # streamed sentences of one reply = one turn
+        else:
+            self.s.mem.add("assistant", text)
+            self._wrote = True
         for sent in split_sentences(text):
             if self.s.q is not None:
                 await self.s.q.put((sent, self.s.mem.lang))
