@@ -61,6 +61,27 @@ describe("security headers", () => {
   });
 });
 
+describe("Live voice call", () => {
+  it("lets HRMS pages open the WebSocket to the configured AI host, and nothing else", async () => {
+    const { securityHeaders, liveVoiceOrigin } = await import("./security-headers");
+    const old = process.env.AI_HR_PUBLIC_WS_URL;
+    try {
+      process.env.AI_HR_PUBLIC_WS_URL = "wss://sumit.example.ts.net:8443/realtime";
+      expect(liveVoiceOrigin()).toBe("wss://sumit.example.ts.net:8443");
+      const hr = securityHeaders({ nonce: "n", https: true, path: "/staff/hrms/chat", dev: false })["Content-Security-Policy"];
+      expect(hr).toMatch(/connect-src[^;]*wss:\/\/sumit\.example\.ts\.net:8443/);
+      const app = securityHeaders({ nonce: "n", https: true, path: "/app/billing", dev: false })["Content-Security-Policy"];
+      expect(app).not.toContain("ts.net");
+      process.env.AI_HR_PUBLIC_WS_URL = "https://not-a-websocket.example.com";
+      expect(liveVoiceOrigin()).toBe("");
+      process.env.AI_HR_PUBLIC_WS_URL = "";
+      expect(securityHeaders({ nonce: "n", https: true, path: "/staff/hrms/chat", dev: false })["Content-Security-Policy"]).not.toContain("wss:");
+    } finally {
+      if (old === undefined) delete process.env.AI_HR_PUBLIC_WS_URL; else process.env.AI_HR_PUBLIC_WS_URL = old;
+    }
+  });
+});
+
 describe("AI HR Assistant voice", () => {
   it("allows the microphone and in-browser speech models only on HRMS pages", async () => {
     const { securityHeaders } = await import("./security-headers");

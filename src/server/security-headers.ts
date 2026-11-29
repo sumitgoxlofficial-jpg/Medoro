@@ -33,6 +33,14 @@ function videoOrigin(): string {
   try { const u = new URL(process.env.NEXT_PUBLIC_VIDEO_BASE_URL ?? ""); return u.protocol === "https:" ? u.origin : ""; } catch { return ""; }
 }
 
+/** The browser address of the live-voice AI host (AI_HR_PUBLIC_WS_URL, e.g. wss://ai.example.com/realtime), as a connect-src origin. Empty when not set or not ws(s). */
+export function liveVoiceOrigin(): string {
+  try {
+    const u = new URL(process.env.AI_HR_PUBLIC_WS_URL ?? "");
+    return u.protocol === "wss:" || u.protocol === "ws:" ? u.origin : "";
+  } catch { return ""; }
+}
+
 export const hrmsVoicePath = (path: string) => path.startsWith("/staff/hrms") || path.startsWith("/staff/employee");
 
 export function contentSecurityPolicy({ nonce, https, path, dev }: HeaderOpts): string {
@@ -53,7 +61,7 @@ export function contentSecurityPolicy({ nonce, https, path, dev }: HeaderOpts): 
   // files come from Hugging Face and the ONNX runtime's WebAssembly from jsDelivr. Audio never leaves the device.
   // Includes the employee sign-in page: it opens the HRMS with a client-side navigation, so its policy carries over.
   const hrms = hrmsVoicePath(path);
-  const aiSpeech = hrms ? " https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net" : "";
+  const aiSpeech = hrms ? ` https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net${liveVoiceOrigin() ? " " + liveVoiceOrigin() : ""}` : "";
   const d: [string, string][] = [
     ["default-src", "'self'"],
     ["script-src", `'self' 'nonce-${nonce}' 'strict-dynamic'${hrms ? " 'wasm-unsafe-eval' https://cdn.jsdelivr.net" : ""}${dev ? " 'unsafe-eval'" : ""}`],

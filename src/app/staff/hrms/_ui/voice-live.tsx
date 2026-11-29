@@ -14,7 +14,6 @@ import { cx } from "./kit";
  */
 type Line = { who: "ai" | "me"; text: string; cut?: boolean };
 const OUT_RATE = 24_000;
-const WORKLET = `class Tap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("tap",Tap)`;
 
 export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => void; lang?: "hinglish" | "hindi" | "english" | "roman_hindi" }) {
   const [state, setState] = useState<CallState>("connecting");
@@ -116,16 +115,15 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
     const c = new AC({ latencyHint: "interactive" });
     ctx.current = c;
     await c.resume();
-    try {
-      await c.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
-    } catch { setErr("This browser can’t do live voice. Try a recent Chrome, Edge or Safari."); setState("error"); return; }
-    const node = new AudioWorkletNode(c, "tap"), src = c.createMediaStreamSource(stream.current), framer = new Framer();
+    // ScriptProcessorNode, not an AudioWorklet: the page's CSP (script-src with strict-dynamic, no blob:) forbids loading a worklet module.
+    const src = c.createMediaStreamSource(stream.current), framer = new Framer();
+    const node = c.createScriptProcessor(2048, 1, 1);
     const mute = c.createGain(); mute.gain.value = 0;
     src.connect(node); node.connect(mute); mute.connect(c.destination);
-    node.port.onmessage = (e: MessageEvent<Float32Array>) => {
+    node.onaudioprocess = (e: AudioProcessingEvent) => {
       const sock = ws.current;
       if (!sock || sock.readyState !== WebSocket.OPEN || mutedRef.current) return;
-      const x = resample(e.data, c.sampleRate, MIC_RATE);
+      const x = resample(new Float32Array(e.inputBuffer.getChannelData(0)), c.sampleRate, MIC_RATE);
       // The browser's own barge-in: sustained loud input while we are playing audio stops playback at once, then tells the server.
       if (playing.current.length) {
         loud.current = rms(x) > 0.06 ? loud.current + x.length : 0;
