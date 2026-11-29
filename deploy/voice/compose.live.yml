@@ -12,7 +12,8 @@ services:
     environment:
       MEDORO_AI_TOKEN: ${AI_HR_SERVICE_TOKEN:?run scripts/voice/setup first}
       RT_MAX_SESSIONS: "1"          # one live call at a time on an 8 GB PC
-      WHISPER_THREADS: "3"
+      WHISPER_THREADS: "4"
+      RT_PARTIAL_EVERY_MS: "0"       # no live partial transcripts: they compete with the final decode for the CPU and delay the reply
       OLLAMA_URL: http://127.0.0.1:9 # no local language model on this machine
     ports:
       - "127.0.0.1:${MEDORO_VOICE_PORT:-8090}:8090"

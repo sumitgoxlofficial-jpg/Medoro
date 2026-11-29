@@ -143,7 +143,8 @@ class Session:
                 await self.send(type="vad", speaking=True)
                 if self.state == "listening":
                     await self.set_state("hearing")
-                self.partial_task = asyncio.get_running_loop().create_task(self._partials())
+                if self.s.partial_every_ms > 0:   # 0 = no live partials (a CPU-only PC needs all its cores for the final transcript)
+                    self.partial_task = asyncio.get_running_loop().create_task(self._partials())
             elif ev.kind == "speech_continue":
                 # real barge-in: sustained speech while the assistant is talking (or about to)
                 if (self.assistant_speaking or self.state in ("thinking", "speaking")) and self.ep.speech_ms >= self.s.barge_in_ms:
