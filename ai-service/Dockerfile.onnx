@@ -1,0 +1,18 @@
+# Live-voice AI host, torch-free (RT_BACKEND=onnx): Silero VAD + ONNX Kokoro voice + faster-whisper (Hindi) / sherpa Whisper (English fallback).
+# Build context: ai-service/.   Models live in the /models volume and are fetched on first start.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HOME=/models/huggingface \
+    RT_BACKEND=onnx RT_MODEL_DIR=/models RT_ASR=faster WHISPER_MODEL=small WHISPER_COMPUTE=int8 WHISPER_THREADS=4 \
+    TTS_ENGINE=off OMP_NUM_THREADS=4 MALLOC_ARENA_MAX=2
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates ffmpeg && rm -rf /var/lib/apt/lists/*
+WORKDIR /srv
+COPY requirements-onnx.txt ./
+RUN pip install --no-cache-dir --default-timeout=180 --retries 10 -r requirements-onnx.txt faster-whisper==1.1.1
+COPY app ./app
+COPY scripts ./scripts
+RUN useradd --system --home /srv medoro && mkdir -p /models && chown medoro /models
+USER medoro
+VOLUME ["/models"]
+EXPOSE 8090
+# First start downloads the ONNX models (GitHub releases) and, through faster-whisper, the Whisper model; later starts reuse the volume.
+CMD ["sh", "-c", "python scripts/fetch_onnx_models.py --dir /models --skip-small && exec uvicorn app.main:app --host 0.0.0.0 --port 8090 --workers 1 --no-access-log --timeout-graceful-shutdown 20"]

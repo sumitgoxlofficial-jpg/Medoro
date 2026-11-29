@@ -1,0 +1,37 @@
+# Medoro live-voice AI host on its own Linux server (Ubuntu 22.04/24.04, 4+ vCPU, 8 GB RAM, ~6 GB disk).
+# Caddy terminates HTTPS (automatic Let's Encrypt certificate) and proxies the WebSocket to the AI service.
+#   bash deploy/ai-host/install.sh ai.example.com
+name: medoro-ai-host
+
+services:
+  ai:
+    build: { context: ../../ai-service, dockerfile: Dockerfile.onnx }
+    image: medoro/ai-host:onnx
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MEDORO_AI_TOKEN: ${AI_HR_SERVICE_TOKEN:?run install.sh first}
+      RT_MAX_SESSIONS: ${RT_MAX_SESSIONS:-2}
+    expose: ["8090"]
+    volumes: [models:/models]
+    deploy: { resources: { limits: { memory: 5g } } }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs -H \"Authorization: Bearer $$MEDORO_AI_TOKEN\" http://127.0.0.1:8090/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s          # first start downloads ~1.5 GB of models
+    logging: { driver: local, options: { max-size: "10m", max-file: "3" } }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [ai]
+    ports: ["80:80", "443:443"]
+    environment: { AI_DOMAIN: "${AI_DOMAIN:?run install.sh first}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data, caddy_config:/config]
+
+volumes:
+  models:
+  caddy_data:
+  caddy_config:

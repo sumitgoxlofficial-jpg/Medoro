@@ -1,0 +1,31 @@
+# Live hands-free voice on the SAME Windows PC that already runs Naina's voice (replaces the old voice-only container).
+# Torch-free ONNX voice + Silero VAD + faster-whisper (Hindi). Needs Docker Desktop to have >= 5 GB of memory (see scripts\voice\realtime-start.ps1).
+#   powershell -ExecutionPolicy Bypass -File scripts\voice\realtime-start.ps1
+# It still listens on 127.0.0.1:8090 only; the Tailscale Funnel from scripts\voice\setup.ps1 publishes it over HTTPS (WebSockets pass through).
+name: medoro-voice
+
+services:
+  ai-service:
+    build: { context: ../../ai-service, dockerfile: Dockerfile.onnx }
+    image: medoro/ai-service:live
+    restart: unless-stopped
+    environment:
+      MEDORO_AI_TOKEN: ${AI_HR_SERVICE_TOKEN:?run scripts/voice/setup first}
+      RT_MAX_SESSIONS: "1"          # one live call at a time on an 8 GB PC
+      WHISPER_THREADS: "3"
+      OLLAMA_URL: http://127.0.0.1:9 # no local language model on this machine
+    ports:
+      - "127.0.0.1:${MEDORO_VOICE_PORT:-8090}:8090"
+    volumes:
+      - livemodels:/models
+    deploy: { resources: { limits: { memory: 5g } } }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs -H \"Authorization: Bearer $$MEDORO_AI_TOKEN\" http://127.0.0.1:8090/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 600s
+    logging: { driver: local, options: { max-size: "10m", max-file: "3" } }
+
+volumes:
+  livemodels:
