@@ -9,3 +9,6 @@ sherpa-onnx>=1.12
 phonemizer-fork>=3.3
 espeakng-loader>=0.2
 misaki>=0.9
+# faster-whisper 1.1.1 (Hindi recognition, RT_ASR=faster) imports `requests` and expects the older huggingface-hub API; same pins as requirements.txt.
+requests==2.32.3
+huggingface-hub==0.30.2
