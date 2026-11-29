@@ -1,17 +1,31 @@
-# Starts (or restarts) Medoro AI's live voice service on this Windows PC and waits until it answers.
+# Starts Medoro AI's LIVE voice on this Windows PC (replacing the old voice-only container) and waits until it answers.
 #   powershell -ExecutionPolicy Bypass -File scripts\voice\realtime-start.ps1
-# Run scripts\voice\setup.ps1 once first (it makes the private key and the container). This only starts/health-checks.
-# 8 GB machine: Whisper base (int8) ~0.4 GB + Kokoro ~1.3 GB + this service; leave RT_MAX_SESSIONS=1 or 2 and close other heavy apps.
+# Run scripts\voice\setup.ps1 once first (it makes the private key in .env.voice and the Tailscale Funnel address).
+#
+# MEMORY: Docker Desktop must have at least 5 GB. Check Docker Desktop > Settings > Resources (WSL 2: create C:\Users\<you>\.wslconfig with
+#   [wsl2]
+#   memory=5GB
+#   processors=4
+# then run:  wsl --shutdown   and restart Docker Desktop). On an 8 GB PC close heavy apps while a live call is running.
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..\..")
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Docker Desktop is not installed." }
+if (-not (Test-Path .env.voice)) { throw ".env.voice not found: run scripts\voice\setup.ps1 first." }
 $token = (Get-Content .env.voice | Where-Object { $_ -match "^AI_HR_SERVICE_TOKEN=" } | Select-Object -Last 1) -replace "^AI_HR_SERVICE_TOKEN=", ""
 if ($token.Length -lt 24) { throw "No AI_HR_SERVICE_TOKEN in .env.voice: run scripts\voice\setup.ps1 first." }
-docker compose --env-file .env.voice -f deploy\voice\compose.yml up -d
+$memBytes = [int64](docker info --format "{{.MemTotal}}" 2>$null)
+if ($memBytes -gt 0 -and $memBytes -lt 4.8GB) { Write-Warning ("Docker only has {0:N1} GB of memory; live voice needs about 5 GB. See the MEMORY note at the top of this script." -f ($memBytes / 1GB)) }
+# The old voice-only container uses the same port: stop it first.
+docker compose --env-file .env.voice -f deploy\voice\compose.yml down 2>$null
+docker compose --env-file .env.voice -f deploy\voice\compose.live.yml up -d --build
 $port = 8090; $ok = $false
-for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
-  try { $h = Invoke-RestMethod -Uri "http://127.0.0.1:$port/health" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 3; $ok = $true } catch { Start-Sleep -Seconds 2 }
+Write-Host "Waiting for the live voice service (the first start downloads about 1.5 GB of models: 5-15 minutes)..."
+for ($i = 0; $i -lt 180 -and -not $ok; $i++) {
+  try { $h = Invoke-RestMethod -Uri "http://127.0.0.1:$port/health" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 5; $ok = $true } catch { Start-Sleep -Seconds 5 }
 }
-if (-not $ok) { throw "The voice service did not answer on port $port within 2 minutes. See: docker compose -f deploy\voice\compose.yml logs --tail 50" }
-"voice service is up. realtime: " + ($h.realtime | ConvertTo-Json -Compress)
-if (-not $h.realtime.asr_installed) { Write-Warning "Speech recognition (faster-whisper) is not installed in this image: live calls need the full image (ai-service/requirements.txt), not the voice-only one." }
+if (-not $ok) { throw "The service did not answer within 15 minutes. See: docker compose -f deploy\voice\compose.live.yml logs --tail 80" }
+"live voice is up. realtime: " + ($h.realtime | ConvertTo-Json -Compress)
+if (-not $h.realtime.asr_installed) { Write-Warning "faster-whisper is not installed in this image." }
+$url = (Get-Content .env.voice | Where-Object { $_ -match "^AI_HR_SERVICE_URL=" } | Select-Object -Last 1) -replace "^AI_HR_SERVICE_URL=", ""
+if ($url) { "Set this in the Medoro app environment (Vercel) and redeploy:`n  AI_HR_PUBLIC_WS_URL=" + ($url -replace "^https://", "wss://" -replace "/+$", "") + "/realtime" }
+else { "Set AI_HR_PUBLIC_WS_URL to your Funnel address with wss:// and /realtime on the end, e.g. wss://<this-pc>.<tailnet>.ts.net:8443/realtime (same host and port as your AI_HR_SERVICE_URL)" }
