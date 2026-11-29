@@ -8,16 +8,24 @@
 #   processors=4
 # then run:  wsl --shutdown   and restart Docker Desktop). On an 8 GB PC close heavy apps while a live call is running.
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 turns ANY stderr line of a native command (docker prints its normal progress there) into a terminating error
+# when ErrorActionPreference is Stop. So docker is run through this helper: stderr is shown as plain text and only the exit code decides.
+$script:rc = 0
+function Run-Docker {
+  $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  try { & docker @args 2>&1 | ForEach-Object { "$_" } | Write-Host; $script:rc = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
+}
 Set-Location (Join-Path $PSScriptRoot "..\..")
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Docker Desktop is not installed." }
 if (-not (Test-Path .env.voice)) { throw ".env.voice not found: run scripts\voice\setup.ps1 first." }
 $token = (Get-Content .env.voice | Where-Object { $_ -match "^AI_HR_SERVICE_TOKEN=" } | Select-Object -Last 1) -replace "^AI_HR_SERVICE_TOKEN=", ""
 if ($token.Length -lt 24) { throw "No AI_HR_SERVICE_TOKEN in .env.voice: run scripts\voice\setup.ps1 first." }
-$memBytes = [int64](docker info --format "{{.MemTotal}}" 2>$null)
+$old = $ErrorActionPreference; $ErrorActionPreference = "Continue"; $memBytes = [int64](& docker info --format "{{.MemTotal}}" 2>$null); $ErrorActionPreference = $old
 if ($memBytes -gt 0 -and $memBytes -lt 4.8GB) { Write-Warning ("Docker only has {0:N1} GB of memory; live voice needs about 5 GB. See the MEMORY note at the top of this script." -f ($memBytes / 1GB)) }
 # The old voice-only container uses the same port: stop it first.
-docker compose --env-file .env.voice -f deploy\voice\compose.yml down 2>$null
-docker compose --env-file .env.voice -f deploy\voice\compose.live.yml up -d --build
+Run-Docker compose --env-file .env.voice -f deploy\voice\compose.yml down
+Run-Docker compose --env-file .env.voice -f deploy\voice\compose.live.yml up -d --build
+if ($script:rc -ne 0) { throw "docker compose up failed (exit code $script:rc). Scroll up for the reason, or run: docker compose --env-file .env.voice -f deploy\voice\compose.live.yml logs --tail 80" }
 $port = 8090; $ok = $false
 Write-Host "Waiting for the live voice service (the first start downloads about 1.5 GB of models: 5-15 minutes)..."
 for ($i = 0; $i -lt 180 -and -not $ok; $i++) {
