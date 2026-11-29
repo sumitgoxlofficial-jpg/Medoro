@@ -10,7 +10,7 @@ Medoro's own Indian Hindi / Hinglish / Roman-Hindi / Indian-English conversation
 | LLM adaptation pipeline (SFT, LoRA/QLoRA, GGUF export, model eval) | `voice-engine/training` | built; **not run, no model trained** |
 | Voice evaluation + adaptation tooling (RTF, round-trip intelligibility, MOS, consented-data prep) | `voice-engine/tts_adaptation` | built; **no voice trained**; pretrained Kokoro voice in use |
 | Speech normaliser + 796-term pronunciation dictionary | `ai-service/app/speech` (pre-existing, extended tests) | in use |
-| Realtime engine (WebSocket, VAD, streaming ASR, barge-in, memory, tools, optional local LLM) | `ai-service/app/realtime` | built, 78 tests; models not run here |
+| Realtime engine (WebSocket, VAD, streaming ASR, barge-in, memory, tools, optional local LLM) | `ai-service/app/realtime` | built, 97 tests; models not run here |
 | HRMS tool gateway + session tickets + live-call UI | `src/staff/hrms/voice`, `src/app/staff/hrms/voice`, `_ui/voice-live.tsx` | built, type-checked, linted, unit-tested |
 
 Read first: `reports/PRODUCTION_READINESS.md` (what is real, what is not). Protocol: `docs/REALTIME.md`. Training: `training/TRAINING.md`. Voice: `tts_adaptation/README.md`.

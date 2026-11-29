@@ -15,7 +15,7 @@ from typing import Awaitable, Callable, Protocol
 
 from . import phrases
 from .memory import Memory, Pending, Topic
-from .nlu import Understanding
+from .nlu import Understanding, spoken_date
 
 ANSWER_ACT = {
     "leave_status": "ans_leave_status", "attendance_missing": "ans_attendance_missing", "attendance_query": "ans_attendance_month", "payslip": "ans_payslip",
@@ -82,6 +82,9 @@ class Policy:
             return await self._confirmed(u, m, io)
         if m.pending and m.awaiting == "confirm" and u.act != "confirm":
             m.clear_pending()   # they moved on: drop the unconfirmed action, never run it later
+        if u.act == "confirm" and not m.pending and (m.pending_intent or m.awaiting == "offer_correction"):
+            m.clear_pending()                       # they backed out of a half-filled request
+            return await io.say("abort_action")
         if u.act == "silence":
             return
         if u.act == "style":
@@ -200,6 +203,8 @@ class Policy:
             text = await io.say(act, res)
         m.topic = Topic(intent, dict(slots), dict(surf), tool, args, act)
         m.last_answer = (act, text)
+        if intent == "attendance_missing" and slots.get("date"):
+            m.awaiting = "offer_correction"      # the reply offered to raise a correction: the next yes means that
 
     # ── multi-step requests: ask only for what is missing, then confirm
     async def _continue(self, intent: str, m: Memory, io: IO) -> None:
@@ -210,7 +215,7 @@ class Policy:
                 m.awaiting = "leave_type"; return await io.say("ask_leave_type")
             if not c.get("from_day"):
                 m.awaiting = "date"; return await io.say("ask_date")
-            if not c.get("reason") and "reason" not in m.asked:
+            if not c.get("reason") and "reason" not in c and "reason" not in m.asked:
                 m.asked.add("reason"); m.awaiting = "reason"; return await io.say("ask_reason")
             args = {"leave_type": c["leave_type"], "from_day": c["from_day"]}
             if c.get("to_day") and not c.get("single_day"):
@@ -219,9 +224,9 @@ class Policy:
                 args["reason"] = c["reason"]
             if c.get("half_day"):
                 args["half_day"] = True
-            cs = {"leave": surf.get("leave_type", c["leave_type"]), "from": surf.get("from_day") or surf.get("date") or c["from_day"]}
+            cs = {"leave": surf.get("leave_type", c["leave_type"]), "from": surf.get("from_day") or surf.get("date") or spoken_date(c["from_day"], m.lang)}
             if "to_day" in args:
-                cs["to"] = surf.get("to_day", args["to_day"])
+                cs["to"] = surf.get("to_day") or spoken_date(args["to_day"], m.lang)
             if c.get("reason"):
                 cs["reason"] = surf.get("reason", c["reason"])
             return await self._ask_confirm(m, io, Pending("leave_apply", "apply_leave", args, surf, "confirm_apply_leave", cs, "done_apply_leave"))
@@ -229,10 +234,10 @@ class Policy:
             date = c.get("date")
             if not date:
                 m.awaiting = "date"; return await io.say("ask_date")
-            if not c.get("reason") and "reason" not in m.asked:
+            if not c.get("reason") and "reason" not in c and "reason" not in m.asked:
                 m.asked.add("reason"); m.awaiting = "reason"; return await io.say("ask_reason")
             args = {"date": date, "reason": c.get("reason", "personal")}
-            cs = {"date": surf.get("date", date)}
+            cs = {"date": surf.get("date") or spoken_date(date, m.lang)}
             if c.get("reason"):
                 cs["reason"] = surf.get("reason", c["reason"])
             return await self._ask_confirm(m, io, Pending("attendance_correction", "request_attendance_correction", args, surf, "confirm_correction", cs, "done_correction"))

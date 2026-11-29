@@ -138,14 +138,14 @@ def parse_range(t: str) -> tuple[str | None, str]:
 KW = {
     "ticket": r"login|log in|logged out|not able to access|can.?t access|access nahi|access नहीं|khul nahi|खुल नहीं|upload|error|password|issue raise|raise an issue|problem batani|समस्या|समस्या बतानी|issue batani|dikkat|दिक्कत|issue raise karni",
     "complaint": r"complaint|shikayat|शिकायत|harass|inappropriate|pressure|दबाव|concern|baat karni hai.*(?:manager|team)|(?:manager|team) ke baare mein.*(?:baat|kuch)|मैनेजर के बारे में|टीम के बारे में|kuch galat hua|कुछ ग़लत|कुछ गलत|talk to hr|hr se baat|HR से बात".lower(),
-    "identity": r"human|insaan|इंसान|real person|asli vyakti|असली व्यक्ति|\bbot\b|बॉट|are you ai|ai ho|ai हैं|who are you|kaun ho|कौन हैं|kaun hain|recorded|recording|record ho|रिकॉर्ड|stored anywhere|save hota|सेव होता",
+    "identity": r"\bhuman\b|insaan|इंसान|real person|asli vyakti|असली व्यक्ति|\bbot\b|बॉट|are you (?:an )?ai|\bai ho\b|\bai हैं|who are you|\bkaun ho\b|कौन हैं|\bkaun hain\b|recorded|recording|record ho|रिकॉर्ड|stored anywhere|save hota|सेव होता",
     "kpi": r"\bkpi\b|\bkpis\b|performance",
     "courses": r"\bcourse|courses|training|ट्रेनिंग|कोर्स",
     "holidays": r"holiday|holidays|होलीडे|chhutti kab|छुट्टी कब|agli chhutti|अगली छुट्टी|day off coming|off day|company holiday",
     "shift": r"\bshift|शिफ्ट|शिफ़्ट|duty|timing",
-    "tasks": r"\btasks?\b|टास्क|kaam kya|काम क्या|क्या काम|कौन से काम|kya kaam|work on|overdue|plate",
-    "payslip": r"payslip|pay slip|salary slip|सैलरी स्लिप|पे-स्लिप|पे स्लिप|salary|सैलरी|वेतन|तनख़्वाह|tankhwah|payroll|take-home|net pay",
-    "policy": r"policy|पॉलिसी|niyam|नियम|\brules?\b|notice period|नोटिस|\bwfh\b|work from home|reimbursement|रीइम्बर्समेंट|claim|probation|प्रोबेशन|overtime|ओवरटाइम|onboarding|joining formalities|joining ki|जॉइनिंग|documents.*(?:joining|laane)|new joiner|naya joiner|नया joiner|नया जॉइनर",
+    "tasks": r"\btasks?\b|टास्क|kaam kya|काम क्या|क्या काम|कौन से काम|कौन-कौन से काम|kya kaam|kaun kaun se kaam|kaam chal rahe|काम चल रहे|काम खुले|kaam open|to-?do|todo|work on|overdue|plate|items (?:are )?open|open against|time se peeche|समय से पीछे|deadline|डेडलाइन",
+    "payslip": r"paisa|पैसा|credited|credit hui|credit hogi|pay (?:reach|come)|net (?:amount|kitna)|payslip|pay slip|salary slip|सैलरी स्लिप|पे-स्लिप|पे स्लिप|salary|सैलरी|वेतन|तनख़्वाह|tankhwah|payroll|take-home|net pay",
+    "policy": r"policy|पॉलिसी|niyam|नियम|\brules?\b|notice period|नोटिस|\bwfh\b|work from home|reimbursement|रीइम्बर्समेंट|claim|probation|प्रोबेशन|overtime|ओवरटाइम|onboarding|joining formalities|joining ki|जॉइनिंग|documents.*(?:joining|laane)|joining.*documents|joining ke liye|new joiner|naya joiner|नया joiner|नया जॉइनर",
 }
 POLICY_TOPIC = [
     ("notice_period", r"notice|नोटिस"), ("work_from_home", r"\bwfh\b|work from home|वर्क फ्रॉम होम"), ("reimbursement", r"reimburse|रीइम्बर्स|\bclaim"),
@@ -217,11 +217,17 @@ def _intent(t: str) -> tuple[str, float]:
         return "attendance_query", 0.8
     if has_leave and _has(t, r"balance|bachi|bache|baaki|baki|बची|बचे|बाकी|kitni|kitne|कितनी|कितने|left\b|remaining|available|उपलब्ध|hisaab|हिसाब|how (?:much|many)"):
         return "leave_balance", 0.9
+    if has_leave and _has(t, r"application|आवेदन|daal do|daal dijiye|डाल दी|put in|raise a .*request|i.?ll be away|won.?t be in|away on|ghar pe kaam hai|chhutti leni|छुट्टी लेनी") and not _has(t, r"status|balance|bachi|kitni"):
+        return "leave_apply", 0.85
     if has_leave and _has(t, r"apply|lagao|laga do|lagana|लगा|लेनी|lena|lene|chahiye|चाहिए|lagegi|लगेगी|aavedan|आवेदन|request|take|put in|need|want to|apply karna|karna hai|off chahiye"):
         return "leave_apply", 0.85
     if has_att and _has(t, r"missing|nahi dikh|नहीं दिख|show nahi|नहीं आ रहा|nahi aaya|not showing|isn.?t reflecting|absent|galat|ग़लत|गलत|incomplete|half day|record nahi|दर्ज नहीं|wrong|not coming|isn.?t updated|not updated|something is wrong|something.?s off|looks wrong|theek nahi|ठीक नहीं|shows absent|dikha raha|दिखा रहा"):
         return "attendance_missing", 0.9
     if has_att:
+        return "attendance_query", 0.8
+    if _has(t, r"office aaya|office aayi|दफ़्तर आया|दफ्तर आया|present[- ]absent|present and absent|came to office|days i came|हाज़िरी का हिसाब|haazri ka hisaab|attendance ka hisaab") and not has_leave:
+        return "attendance_query", 0.8
+    if _has(t, r"kitne din.*(?:late|absent|present)|(?:late|absent|present) (?:aaya|aayi|hua|hui|raha|rahi)|कितने दिन.*(?:late|absent|present|लेट)|how many (?:days|times).*(?:late|absent|present)|\bwas i (?:late|absent)|kitni baar late|कितनी बार"):
         return "attendance_query", 0.8
     if _has(t, r"upload|अपलोड") and _has(t, r"fail|error|nahi ho|नहीं हो|not working|isn.?t working|failing|hota|आता"):
         return "ticket", 0.8
@@ -229,6 +235,8 @@ def _intent(t: str) -> tuple[str, float]:
         return "payslip", 0.9
     if _has(t, KW["tasks"]):
         return "tasks", 0.85
+    if _has(t, r"holiday|होलीडे|छुट्टियों की सूची") and _has(t, r"polic|पॉलिसी|\brules?\b|niyam|नियम"):
+        return "policy", 0.85
     if _has(t, KW["holidays"]):
         return "holidays", 0.85
     if _has(t, KW["shift"]):
@@ -266,9 +274,25 @@ def parse(text: str, ctx: Ctx | None = None) -> Understanding:
         if _has(t, NO) and not _has(t, r"nahi,? (?:mera|haan)"):
             u.act, u.confirm, u.confidence = "confirm", "no", 0.9
             return u
+        if _has(t, THANKS + "|" + BYE) and not _has(t, r"\b(?:yes|haan|हाँ|kar do|कर दो|bhej do|go ahead)\b"):
+            u.act, u.intent, u.confidence = "closing", "thanks", 0.8      # "okay, thanks" is not a yes: nothing is done
+            return u
         if _has(t, YES) or _has(t, r"theek hai|ठीक है|okay|ok\b|sahi|सही|chalega|go on|haan|हाँ|yes|ji\b"):
             u.act, u.confirm, u.confidence = "confirm", "yes", 0.85
             return u
+    if ctx.awaiting == "offer_correction" and not st and not _has(t, REPAIR) and not parse_date(t, past=True)[0]:   # a corrected date is a new lookup, not an answer to the offer
+        d0 = (ctx.slots or {}).get("date")
+        if d0 and (_has(t, YES) or _has(t, r"punch|check(?:ed)?[\s-]?in|चेक|correction|raise|kar do|कर दो|kar dijiye|bhej|भेज|theek hai|ठीक है|okay|please|haan|हाँ|yes|sure")) and not _has(t, r"nahi|नहीं|\bno\b|don.?t|mat "):
+            u.intent, u.act, u.slots, u.confidence = "attendance_correction", "follow_up", {"date": d0}, 0.8
+            return u
+        if _has(t, NO) or _has(t, LATER):
+            u.act, u.confirm, u.confidence = "confirm", "no", 0.8
+            return u
+    if ctx.awaiting == "reason" and not st:
+        if _has(t, LATER) or _has(t, r"rehne do|रहने दो|रहने दीजिए|leave it|cancel|mat karo|मत करो|never mind|nevermind|forget it|don.?t"):
+            u.act, u.confirm, u.confidence = "confirm", "no", 0.85      # backing out while being asked for a reason
+            return u
+        return _slot_answer(t, ctx) or u                               # anything else is the reason, even "a medical appointment"
     if ctx.awaiting == "ticket_detail" and not st and not _has(t, THANKS + "|" + BYE):
         return _slot_answer(t, ctx) or u      # free text describing the problem: always the answer, never a new request
     if ctx.awaiting and ctx.awaiting != "confirm" and not has_topic_kw and not st and not _has(t, REPAIR):
@@ -316,6 +340,8 @@ def parse(text: str, ctx: Ctx | None = None) -> Understanding:
         else:
             u.intent, u.confidence = "unknown", 0.0
             return u
+    elif repair and ctx.intent == "leave_balance" and intent == "leave_apply" and lt and not d:
+        intent, u.act = "leave_balance", "repair"
     elif repair and ctx.intent and intent == ctx.intent:
         u.act = "repair"
     elif repair and ctx.intent and (lt or per or d):
@@ -405,7 +431,7 @@ def parse(text: str, ctx: Ctx | None = None) -> Understanding:
 
 
 REASON_PATTERNS = [
-    ("fever", r"bukhar|बुखार|fever|not feeling well|tabiyat|तबीयत|doctor|डॉक्टर|medical appointment|bimar|बीमार|unwell|sick"),
+    ("fever", r"bukhar|बुखार|fever|not feeling well|tabiyat|तबीयत|doctor|डॉक्टर|medical appointment|bimar|बीमार|unwell"),
     ("family", r"family|function|shaadi|शादी|wedding|ghar mein|घर में|परिवार|emergency|behen|बहन"),
     ("personal", r"personal|nijee|निजी|bank|बैंक|government|sarkari|सरकारी|zaroori kaam|ज़रूरी काम"),
     ("travel", r"travel|native|gaon|गाँव|गांव|train|ghar jaana|घर जाना|hometown"),
@@ -425,6 +451,7 @@ def _slot_answer(t: str, ctx: Ctx) -> Understanding | None:
     u = Understanding(text=t, intent=ctx.pending_intent or ctx.intent or "unknown", act="slot_answer", confidence=0.8)
     a = ctx.awaiting
     if a == "date":
+        t = re.sub(r"\bmay\s+(\d{1,2})\b", r"\1 may", t)          # "May 2" (the month, not the verb: we asked for a date)
         d, ds = parse_date(t, past=(u.intent in ("attendance_missing", "attendance_correction")))
         if d:
             u.slots["date" if u.intent != "leave_apply" else "from_day"], u.surfaces["date"] = d, ds
@@ -443,6 +470,9 @@ def _slot_answer(t: str, ctx: Ctx) -> Understanding | None:
             u.slots["single_day"] = True
             return u
     elif a == "reason":
+        if _has(t, YES) or _has(t, NO) or _has(t, r"^(?:koi|no|none|kuch nahi|कुछ नहीं|कोई नहीं|nothing)"):
+            u.slots["reason"] = ""             # no reason offered: carry on without one
+            return u
         r = _reason(t)
         u.slots["reason"] = r[0] if r else "personal"
         u.surfaces["reason"] = (r[1] if r else t)[:80]
@@ -465,3 +495,25 @@ def _slot_answer(t: str, ctx: Ctx) -> Understanding | None:
                 u.slots["topic"] = k
                 return u
     return None
+
+
+_WD_SPOKEN = {"english": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "hindi": ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"]}
+_MON_SPOKEN = {"english": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+               "hindi": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]}
+_REL_SPOKEN = {"today": {"english": "today", "hindi": "आज", "hinglish": "aaj", "roman_hindi": "aaj"}, "tomorrow": {"english": "tomorrow", "hindi": "कल", "hinglish": "kal", "roman_hindi": "kal"},
+               "day_after_tomorrow": {"english": "the day after tomorrow", "hindi": "परसों", "hinglish": "parso", "roman_hindi": "parso"}, "yesterday": {"english": "yesterday", "hindi": "कल", "hinglish": "kal", "roman_hindi": "kal"}}
+
+
+def spoken_date(sym: str, lang: str) -> str:
+    """A symbolic date as the assistant would say it ("d:19:8" -> "19 August"), for confirmations of dates the employee gave earlier."""
+    key = "hindi" if lang == "hindi" else "english"
+    if sym in _REL_SPOKEN:
+        return _REL_SPOKEN[sym].get(lang, _REL_SPOKEN[sym]["english"])
+    m = re.fullmatch(r"(next_)?(mon|tue|wed|thu|fri|sat|sun)", sym or "")
+    if m:
+        name = _WD_SPOKEN[key][WEEKDAYS.index(m.group(2))]
+        return (("अगले " if key == "hindi" else "next ") if m.group(1) else "") + name
+    m = re.fullmatch(r"d:(\d{1,2}):(\d{1,2})", sym or "")
+    if m:
+        return f"{int(m.group(1))} {_MON_SPOKEN[key][int(m.group(2)) - 1]}"
+    return sym

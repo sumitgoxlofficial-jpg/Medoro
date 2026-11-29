@@ -1,17 +1,17 @@
 # Production readiness: Medoro Indian voice AI (status as of this branch)
 
 ## One-line summary
-A working, tested **hands-free live-call engine with real barge-in**, integrated into the existing HRMS, plus a **573,200-dialogue validated synthetic dataset**
+A working, tested **hands-free live-call engine with real barge-in**, integrated into the existing HRMS, plus a **665,600-dialogue validated synthetic dataset**
 (not 1,000,000), a held-out evaluation, and ready-to-run training and voice-evaluation pipelines. **No model has been fine-tuned and no voice has been
 trained.** Real-model speed and quality on the 8 GB AMD target are **not measured**.
 
 ## Claims checklist
 | Claim in the brief | Status | Evidence |
 |---|---|---|
-| 1,000,000+ validated dialogues | **NOT met: 573,200 train (57.3%)** + 7,612 eval | `DATASET_AUDIT_v1.md`, `dataset_manifest_v1.json`. Every category stalled when its template grammar was exhausted; regional (55 / 20,000) and asr_robustness (1,638 / 20,000) are far short. Caps were not loosened to inflate the count. |
+| 1,000,000+ validated dialogues | **NOT met: 665,600 train (66.6%)** + 8,618 eval | `DATASET_AUDIT_v2.md`, `dataset_manifest_v2.json`. regional and asr_robustness now reach their full 20,000; the other seven categories stalled when their template grammar was exhausted (hinglish 258k/350k, hindi 135k/200k, indian_english 108k/200k, roman_hindi 83k/100k, followup 16k/50k, interruption_repair 13k/30k, workplace_hr 12k/30k). Caps were not loosened to inflate the count. |
 | Dataset is natural human-like conversation | **No.** Synthetic, hand-authored templates (≈ 780 base templates with inline variation) composed by behaviour flows | audit report §7; no native-speaker review done (`review-export` is ready) |
-| Quality scoring discriminates | **Weakly.** Mean 0.999: the soft score saturates; the hard rules and the duplicate/template caps do the filtering (6.8M candidates → 573k) | audit report §4–5 |
-| Separate eval set, never trained on | Yes, 7,612 dialogues whose opening template paths never appear in train; stratified | `pipeline.py`, test `test_pipeline_end_to_end…` |
+| Quality scoring discriminates | **Weakly.** Mean 0.999: the soft score saturates; the hard rules and the duplicate/template caps do the filtering (8.3M candidates → 666k) | audit report §4–5 |
+| Separate eval set, never trained on | Yes, 8,618 dialogues whose opening template paths never appear in train; stratified | `pipeline.py`, test `test_pipeline_end_to_end…` |
 | LLM adapted to Indian conversations | **No.** Pipeline only (SFT format, LoRA/QLoRA, GGUF, eval) | `training/TRAINING.md`; nothing was run |
 | TTS voice trained/adapted | **No.** Pretrained Kokoro `hf_alpha`/`hf_beta` in use; tooling for eval and consented-data prep exists | `tts_adaptation/README.md`, `FINETUNE.md` |
 | Speech normalisation (₹, times, dates, acronyms, HRMS terms) | Yes (pre-existing engine, 796-term dictionary, override file) + regression tests on the brief's examples | `ai-service/tests/test_normalizer_brief.py` |
@@ -25,12 +25,15 @@ trained.** Real-model speed and quality on the 8 GB AMD target are **not measure
 | Offline/local, no paid API | Yes: Faster-Whisper, Kokoro, optional Ollama, all local | design |
 
 ## Measured here (this sandbox: 4-core x86, 16 GB, no GPU, no model downloads possible)
-* **Dataset run**: 6.86M candidates generated in ~16 min on 4 workers; 573,200 validated. Rejections: template repeats 5.43M, exact duplicates 520k, near-duplicates 85k, rule/score rejects 202k.
-* **Held-out policy evaluation** (2,500 eval dialogues, even stride, `POLICY_EVAL.md`): intent accuracy **96.4%**, tool-call (name+arguments) accuracy **95.7%**,
-  follow-up tool accuracy 94.8%, repair 85.1%, confirmation turns 86.1%, **0 writes without confirmation**, language switch 36/36.
-  Weakest: Indian-English (86.0% tool) and workplace_hr (86.0%). Caveat: eval shares the synthetic grammar with training; this is generalisation to unseen template paths, not to real speakers or to real ASR errors.
+* **Dataset run (v2)**: 8.3M candidates generated in ~50 min on 3 workers; 665,600 validated. Rejections: template repeats 6.53M, exact duplicates 598k, near-duplicates 87k, rule/score rejects 260k.
+  What changed from v1 (573,200): ~100 new genuinely different employee phrasings and assistant variants (`grammar_extra.py`), and regional-marker / ASR-damage mode now counts as part of what makes a dialogue distinct (the wording really differs; exact and near-duplicate checks still apply to the text).
+* **Held-out policy evaluation** (2,155 eval dialogues, even stride over all 9 categories, `POLICY_EVAL.md`): intent accuracy **96.2%**, tool-call (name+arguments) accuracy **97.5%**,
+  follow-up 99.9%, repair 90.1%, slot answers 88.5%, confirmation turns 94.0%, **0 writes without confirmation**, language switch 31/31.
+  By language: Indian English 99.1%, Hindi 98.8%, Roman Hindi 99.7%, Hinglish 95.9%. Weakest: **asr_robustness 61.4%** (deliberately damaged transcripts), Hinglish phrasings the rules have not seen.
+  Caveat: eval shares the synthetic grammar with training; it measures unseen template paths, not real speakers or real ASR errors.
+  This eval found and fixed real bugs: "okay, thanks" could be read as a yes to a pending action; a bare "haan" to a reason question was lost; a leave type word ("sick") was read as a reason; correction offers weren't tracked; confirmations could speak internal date symbols; "bhai how" matched the identity rule.
 * **Software overhead only** (`eval/bench_realtime.py`, fake ASR/TTS): NLU parse median ≈ 0.18 ms; turn overhead < 2 ms; interrupt-cancel < 0.1 ms; RSS 43→46 MB over 200 turns. These exclude every model.
-* **Tests**: ai-service 87 pass (63 pre-existing + realtime/normaliser/TTS-tool tests); voice-engine data-engine tests pass; frontend/HRMS unit tests 723 pass; `tsc` and eslint clean.
+* **Tests**: ai-service 97 pass; voice-engine 14 pass; `src` unit tests 723 pass; `tsc` and eslint clean.
 
 ## NOT measured (needs the target machine and models)
 Whisper accuracy on Hinglish/Hindi/noise/phone audio (WER/CER), Silero VAD, end-to-end time-to-first-audio, interruption latency with real audio, Kokoro

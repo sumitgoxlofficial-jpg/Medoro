@@ -149,6 +149,13 @@ def _record(category: str, d: F.Dlg, seed: int) -> dict[str, Any]:
     diff = "easy" if nturns <= 4 and not behaviours else "hard" if (nturns >= 10 or len(behaviours) >= 4) else "normal"
     first_intent = d.intents[0] if d.intents else "unknown"
     sk_first = next((s for s in d.sk if s.startswith("U:")), "")
+    # A regional discourse marker or ASR damage changes the words people actually say, so it is part of what makes the
+    # dialogue distinct from the same template path spoken plainly. (Exact and near-duplicate checks on the real text still apply.)
+    mode = f"|R:{d.region}" if d.region else ""
+    mode += f"|N:{d.noise}" if d.noise else ""
+    if mode:
+        sk_first += mode
+        d.sk = d.sk + [mode]
     return {
         "language_profile": LANG_LABEL[d.start_profile],
         "category": category,

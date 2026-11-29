@@ -44,9 +44,16 @@ def test_every_template_compiles_and_every_act_exists_in_all_profiles():
                     assert set(sub) == set(grammar.P), (k, set(sub))
 
 
+def _builds(cat, seed):
+    try:
+        G.build(cat, seed); return True
+    except F.Retry:
+        return False
+
+
 def test_deterministic_and_valid_by_construction():
-    a, b = G.build("followup", 123), G.build("followup", 123)
-    assert a == b
+    seed = next(x for x in range(1000) if _builds("followup", x))
+    assert G.build("followup", seed) == G.build("followup", seed)
     bad = 0
     for cat in G.CATEGORIES:
         for s in range(300):

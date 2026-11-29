@@ -204,7 +204,7 @@ def validate_tools(rec: dict) -> list[str]:
                     if not (confirm_pending and last_yes_confirm):
                         out.append("consequential_without_confirmation")
                     confirm_pending = False
-            if t.get("tool_calls") is None and t.get("text") and FALSE_CLAIM.search(t["text"]):
+            if t.get("text") and FALSE_CLAIM.search(t["text"]):
                 out.append("false_claim")
         if t["speaker"] == "tool":
             spec = TOOLS.get(t.get("name"))

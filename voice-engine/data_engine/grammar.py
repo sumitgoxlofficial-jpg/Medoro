@@ -370,10 +370,10 @@ FOLLOW["payslip"] = _g(
     roman_hindi=["Aur <period> ki?", "<period> ki {bhi|dikhaiye}", "{Achha|Theek hai}, <period> ki {bataiye|kya thi}"],
 )
 FOLLOW["tasks"] = _g(
-    hinglish=["Aur overdue {kaun se hain|kitne hain}?", "Unme se {sabse zaroori|pehla} kaun sa hai?"],
-    hindi=["और overdue कौन से हैं?", "उनमें से {सबसे ज़रूरी|पहला} कौन सा है?"],
-    english=["And which are overdue?", "Which one is the {most urgent|first one}?"],
-    roman_hindi=["Aur overdue kaun se hain?", "Unmein se {sabse zaroori|pehla} kaun sa hai?"],
+    hinglish=["Aur overdue {kaun se hain|kitne hain}?", "Achha, overdue wale {batao|kitne hain}"],
+    hindi=["और overdue कौन से हैं?", "अच्छा, overdue वाले {बताइए|कितने हैं}"],
+    english=["And which are overdue?", "Okay, and the overdue ones?"],
+    roman_hindi=["Aur overdue kaun se hain?", "Achha, overdue wale {bataiye|kitne hain}"],
 )
 FOLLOW["holidays"] = _g(
     hinglish=["Aur {is month|iss mahine} kitni hain?", "Uske baad wali {kab hai|batao}?"],
@@ -787,3 +787,6 @@ SIMPLE_EXPLAIN = _g(
     english=["whatever the system shows is your official record, and a correction request fixes mistakes", "your leave balance is given per year and only goes down once a leave is approved", "your payslip is made at month end and appears after HR processes it"],
     roman_hindi=["system mein jo likha hai wahi aapka official record hai, galat ho toh correction request se theek hota hai", "leave ka balance saal ke hisaab se milta hai, approve hone par hi kam hota hai"],
 )
+
+
+from . import grammar_extra  # noqa: E402,F401  (v2 phrasings, appended to the tables above)

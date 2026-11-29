@@ -113,7 +113,7 @@ async def run(records, limit):
                 S["tool_n"] += 1; by[cat]["tool_n"] += 1; by[prof]["tool_n"] += 1; by[act]["tool_n"] += 1
                 ok = got == gold
                 S["tool_ok"] += ok; by[cat]["tool_ok"] += ok; by[prof]["tool_ok"] += ok; by[act]["tool_ok"] += ok
-                if not ok and len(bad) < 40:
+                if not ok and len(bad) < 100000:
                     bad.append((t["text"], nl.get("intent"), u.intent, u.act, gold, got))
             else:
                 S["notool_n"] += 1; S["notool_ok"] += 1
@@ -136,7 +136,7 @@ def load(path, limit=0):
     for p in sorted(pathlib.Path(path, "eval").glob("*.jsonl.gz")):
         with gzip.open(p, "rt", encoding="utf-8") as f:
             rows += [line for line in f if line.strip()]
-    step = max(1, len(rows) // limit) if limit else 1
+    step = max(1, -(-len(rows) // limit)) if limit else 1       # ceil: never more than `limit`, never drops the tail
     for line in rows[::step]:
         yield json.loads(line)
 
@@ -164,8 +164,10 @@ def main():
     L += ["", "## By dialogue act (tool accuracy)", "", "| act | tool acc |", "|---|---|"]
     for k in ("request", "follow_up", "repair", "interruption", "slot_answer", "confirm"):
         L.append(f"| {k} | {pct(by[k]['tool_ok'], by[k]['tool_n'])} |")
+    pairs = Counter((gi, pi, pa) for _, gi, pi, pa, _, _ in bad)
+    L += ["", "## Mismatch groups (gold intent -> engine intent/act: count)", ""] + [f"- {gi} -> {pi}/{pa}: {n}" for (gi, pi, pa), n in pairs.most_common(15)]
     L += ["", "## First 40 mismatches", ""]
-    for t, gi, pi, pa, g, o in bad:
+    for t, gi, pi, pa, g, o in bad[:40]:
         L.append(f"- `{t}` gold={gi} got={pi}/{pa}\n  - gold calls: {g}\n  - engine calls: {o}")
     txt = "\n".join(L)
     print(txt)

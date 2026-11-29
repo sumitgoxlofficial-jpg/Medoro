@@ -286,3 +286,91 @@ def test_llm_cannot_write_invent_numbers_or_leak_links():
     assert not _run(_llm("Aapke paas {{casual_left}} leaves hain."), io) and not io.said                # placeholder with no tool result
     assert not _run(_llm('<tool_call>{"name":"get_leave_balance","arguments":{"employee_id":"e1"}}</tool_call>'), io) and not io.calls
     assert not _run(LocalLLM(lambda _m: (_ for _ in ()).throw(RuntimeError("ollama down"))), io)         # unreachable model -> rules answer
+
+
+# ───────────────────────── regressions found by the held-out evaluation ─────────────────────────
+from app.realtime import nlu as _nlu
+
+
+def test_thanks_after_a_confirmation_question_is_not_a_yes():
+    ctx = _nlu.Ctx(awaiting="confirm")
+    for t in ("Okay, thanks", "Thank you so much", "theek hai, shukriya", "okay bye"):
+        u = _nlu.parse(t, ctx)
+        assert u.confirm != "yes", t
+    for t in ("Haan, kar do", "yes please", "ji haan", "okay kar do"):
+        assert _nlu.parse(t, ctx).confirm == "yes", t
+
+
+def test_late_absent_phrasing_without_the_word_attendance():
+    for t in ("kitne din late aaya main is mahine", "How many days was I late last month", "मैं कितने दिन late आया इस महीने"):
+        assert _nlu.parse(t).intent == "attendance_query", t
+
+
+def test_repair_naming_only_a_leave_type_keeps_the_balance_topic():
+    u = _nlu.parse("Wait, comp-off chahiye", _nlu.Ctx(intent="leave_balance"))
+    assert u.intent == "leave_balance" and u.act == "repair" and u.slots == {"leave_type": "comp"}
+
+
+def test_bare_yes_when_asked_for_a_reason_means_no_reason_and_the_write_still_needs_its_own_confirmation():
+    _, c = make(["Mujhe kal sick leave chahiye", "haan", "Haan, kar do"])
+    ws = open_ws(c)
+    utter(ws); m1 = collect(ws, lambda m: m["type"] == "metrics")
+    utter(ws); m2 = collect(ws, lambda m: m["type"] == "metrics")
+    assert not [m for m in m1 + m2 if m["type"] == "tool_request"]          # "haan" to the reason question wrote nothing
+    utter(ws); m3 = collect(ws, lambda m: m["type"] == "metrics", {"apply_leave": {"days_applied": 1}})
+    tr = next(m for m in m3 if m["type"] == "tool_request")
+    assert tr["name"] == "apply_leave" and "reason" not in tr["args"]
+    ws.__exit__(None, None, None)
+
+
+def test_free_text_problem_description_is_the_answer_not_a_new_request():
+    _, c = make(["Yaar login nahi ho raha", "It says invalid credentials even with the right password", "Haan kar do"])
+    ws = open_ws(c)
+    utter(ws); collect(ws, lambda m: m["type"] == "metrics")
+    utter(ws); m2 = collect(ws, lambda m: m["type"] == "metrics")
+    assert "?" in " ".join(m["text"] for m in m2 if m["type"] == "assistant_text")       # now asks to raise the ticket
+    utter(ws); m3 = collect(ws, lambda m: m["type"] == "metrics", {"raise_ticket": {"ticket_code": "HR-0007"}})
+    assert next(m for m in m3 if m["type"] == "tool_request")["name"] == "raise_ticket"
+    ws.__exit__(None, None, None)
+
+
+def test_reason_is_free_text_and_backing_out_cancels():
+    c = _nlu.Ctx(awaiting="reason", pending_intent="attendance_correction")
+    u = _nlu.parse("a medical appointment", c)
+    assert u.act == "slot_answer" and u.slots["reason"] == "fever"
+    assert _nlu.parse("No, leave it", c).confirm == "no"
+    assert _nlu.parse("May 2 please", _nlu.Ctx(awaiting="date", pending_intent="attendance_missing")).slots["date"] == "d:2:5"
+
+
+def test_yes_to_the_correction_offer_starts_the_correction_not_a_new_query():
+    _, c = make(["Kal ka attendance missing hai", "Yes, I punched in in the morning"])
+    ws = open_ws(c)
+    utter(ws); m1 = collect(ws, lambda m: m["type"] == "metrics", {"get_my_attendance": {"day_status": "absent", "check_in": "not recorded", "check_out": "not recorded", "present_days": 0, "late_days": 0, "absent_days": 0, "leave_days": 0}})
+    assert next(m for m in m1 if m["type"] == "tool_request")["args"] == {"period": "yesterday"}
+    utter(ws); m2 = collect(ws, lambda m: m["type"] == "metrics")
+    assert not [m for m in m2 if m["type"] == "tool_request"]                     # still nothing written, no new lookup
+    assert "?" in " ".join(m["text"] for m in m2 if m["type"] == "assistant_text")   # it asks for the reason / confirmation
+    ws.__exit__(None, None, None)
+
+
+def test_dates_are_spoken_never_as_internal_symbols():
+    assert _nlu.spoken_date("d:19:8", "english") == "19 August"
+    assert _nlu.spoken_date("d:2:12", "hindi") == "2 दिसंबर"
+    assert _nlu.spoken_date("next_mon", "english") == "next Monday"
+    assert _nlu.spoken_date("tomorrow", "hinglish") == "kal"
+
+
+def test_more_ways_to_ask_for_tasks_and_no_false_identity_from_bhai():
+    for t in ("What's on my to-do list today?", "Read out my task list please", "Which of my tasks have slipped past their deadline", "How many items are open against my name", "कौन-कौन से काम चल रहे हैं मेरे ऊपर"):
+        assert _nlu.parse(t).intent == "tasks", t
+    assert _nlu.parse("Bhai, how is my performance looking, can you check my KPIs?").intent == "kpi"
+    assert _nlu.parse("what is our holiday policy").intent == "policy"
+    assert _nlu.parse("Are you a bot?").intent == "identity"
+
+
+def test_additional_phrasings_for_apply_attendance_and_salary():
+    assert _nlu.parse("sick ka application bhejna hai agle Saturday ke liye").intent == "leave_apply"
+    assert _nlu.parse("I'll be away on Friday, please put in casual leave").intent == "leave_apply"
+    assert _nlu.parse("is month main kitne din office aaya, hisaab de do").intent == "attendance_query"
+    assert _nlu.parse("mere account mein August ka paisa kab tak aayega").intent == "payslip"
+    assert _nlu.parse("leave status batao").intent == "leave_status"
