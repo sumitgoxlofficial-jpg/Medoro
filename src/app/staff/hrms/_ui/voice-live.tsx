@@ -110,7 +110,13 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
   const start = useCallback(async () => {
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-    } catch { setErr("Medoro AI needs your microphone. Allow it in the browser’s address bar, then try again."); setState("error"); return; }
+    } catch (e) {
+      const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
+      setErr(denied ? "Medoro AI needs your microphone. Allow it in the browser’s address bar, then try again." : "No working microphone was found. Plug one in or check your device settings, then try again.");
+      setState("error"); return;
+    }
+    // A headset unplugged or a device taken over by another app ends the track: say so instead of staying silently "Listening".
+    stream.current.getAudioTracks().forEach((t) => { t.onended = () => { if (!ending.current) { stopPlayback(); setErr("The microphone stopped working. Check it, then try again."); setState("error"); } }; });
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const c = new AC({ latencyHint: "interactive" });
     ctx.current = c;
@@ -157,7 +163,10 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
 
   const toggleMute = () => { mutedRef.current = !mutedRef.current; setMuted(mutedRef.current); stream.current?.getAudioTracks().forEach((t) => (t.enabled = !mutedRef.current)); };
   const hangUp = () => { ending.current = true; try { ws.current?.send(JSON.stringify({ type: "end" })); } catch { /* closed */ } setState("ended"); };
-  const retry = () => { tries.current = 0; setErr(""); ending.current = false; if (stream.current && ctx.current) void connect(); else void start(); };
+  const retry = () => { tries.current = 0; setErr(""); ending.current = false; const micLive = stream.current?.getAudioTracks().some((t) => t.readyState === "live");
+    if (micLive && ctx.current) void connect();
+    else { stream.current?.getTracks().forEach((t) => t.stop()); void ctx.current?.close().catch(() => {}); void start(); }
+  };
   const mmss = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   const speaking = state === "speaking", hearing = state === "hearing";
 

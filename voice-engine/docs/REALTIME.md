@@ -62,3 +62,12 @@ round-trip, filling replies only from tool results, follow-ups, confirmation gat
 barge-in (clear_audio, no stale audio after it, new request answered), client barge-in hint, silence check-in, local-LLM guardrails.
 **Not verified here** (needs the target machine and its models): Faster-Whisper accuracy/latency on Hinglish, Kokoro pronunciation/latency, Silero VAD,
 echo behaviour on real speakers/headsets, the Ollama model, the browser UI on real devices.
+
+## Audit fixes (2026-11-29)
+Found by reading the session code and reproducing each with a test (`ai-service/tests/test_realtime.py`, last five tests):
+1. **Stuck in `interrupted`**: a cough or noise that barged in, then produced no words, left the state at `interrupted` for good (the UI never returned to "Listening"). Now `Session._back_to_listening()` resets it.
+2. **Silent call after a browser-side barge-in**: the browser raises its audio gate to `gen+1` when it hears you; if the server's playback estimate had just run out it did not move to `gen+1`, so every later reply was dropped as stale. The server now always advances the generation on a client `barge_in` and answers with `clear_audio`.
+3. **The local LLM did not stream**: `LocalLLM` waited for the whole reply before speaking. It now speaks each sentence as it is produced (a sentence is held until the next one starts, so "Dekhti hoon. <tool_call>" is still recognised as a tool round). Every guard (no invented digits, no links, no unfilled `{{field}}`) now runs per sentence; a failing later sentence stops speech without a second, rule-based answer on top, and cancelling closes the Ollama HTTP stream.
+4. **Microphone loss**: unplugging a headset or losing the device now shows an error with "Try again" instead of a silent "Listening"; the error text distinguishes permission denied from no device.
+
+Still **not** measured here (Hugging Face and ollama.com are unreachable from this sandbox): faster-whisper on real Hindi/Hinglish, Kokoro pronunciation, the Ollama model's quality and first-token time, and any run on the 8 GB target PC. See PRODUCTION_READINESS.md "Before real employees use it".
