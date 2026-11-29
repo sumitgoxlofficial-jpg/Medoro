@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 import struct
 import time
@@ -34,6 +35,8 @@ from .memory import Memory
 from .policy import Policy, ToolFailed
 from .tools import ToolError, is_consequential, validate_call
 from .tts_stream import RATE, TTS, split_sentences
+
+log = logging.getLogger("medoro.realtime")
 from .vad import FRAME, Endpointer
 
 HEADER = struct.Struct("<4sIHH")      # b"MAUD", generation, sequence, flags (bit0: first chunk of a sentence)
@@ -171,9 +174,17 @@ class Session:
             pass
 
     async def _final(self, audio: bytes) -> None:
-        text, _lang = await self.asr.final(audio)
+        t0 = time.monotonic()
+        try:
+            text, _lang = await self.asr.final(audio)
+        except Exception:  # noqa: BLE001 - say why the call went silent instead of failing quietly
+            log.exception("asr failed on %.1fs of audio", len(audio) / 32000)
+            await self.send(type="error", code="asr_failed", message="speech recognition failed")
+            await self.set_state("listening")
+            return
         self.metrics.t_final = time.monotonic()
         text = text.strip()
+        log.info("heard %.1fs of audio in %.1fs: %r (lang=%s)", len(audio) / 32000, time.monotonic() - t0, text[:80], _lang)
         if not text:
             if self.state == "hearing":
                 await self.set_state("listening")
@@ -267,6 +278,7 @@ class Session:
         except asyncio.CancelledError:
             pass
         except Exception as e:  # noqa: BLE001 - one bad turn must not kill the call
+            log.exception("reply failed")
             if gen == self.gen:
                 await self.send(type="error", code="reply_failed", message=type(e).__name__)
                 await self.set_state("listening")
