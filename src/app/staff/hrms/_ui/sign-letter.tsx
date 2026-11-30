@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Letter } from "@/staff/hrms/letters";
 import { letterLabel } from "@/staff/hrms/letters";
 import { getLetter, signMyLetter } from "../actions";
@@ -19,6 +19,8 @@ export function SignLetterModal({ type, name, onClose, onSigned }: { type: "appo
   const [mode, setMode] = useState<"typed" | "drawn">("typed"), [font, setFont] = useState(0), [drawn, setDrawn] = useState<string | null>(null);
   const [ersd, setErsd] = useState(false), [consent, setConsent] = useState(false), [dataConsent, setDataConsent] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const ersdRef = useRef<HTMLElement>(null);
+  const openDisclosure = () => { setErsd(true); requestAnimationFrame(() => ersdRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); };
   useEffect(() => { getLetter("me", type).then((r) => (r.ok ? setLetter(r.data) : setLoadErr(r.error))).catch(() => setLoadErr("Couldn’t load the letter. Refresh the page and try again.")); }, [type]);
   const title = letterLabel(type);
   const ready = signer.trim().length >= 3 && place.trim().length >= 2 && !!loc && (mode === "typed" || !!drawn) && consent && dataConsent;
@@ -50,9 +52,9 @@ export function SignLetterModal({ type, name, onClose, onSigned }: { type: "appo
       <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E2E8F0]"><div className={label}>Signing</div><div className="text-[17px] font-bold">Accept and sign your {title.toLowerCase()}</div></div>
         <div className="px-5 py-5 flex flex-col gap-6">
-          <section className="flex flex-col gap-2">
+          <section ref={ersdRef} className="flex flex-col gap-2 scroll-mt-4">
             <div className="text-[14px] font-bold">1. Electronic Records and Signature Disclosure</div>
-            {ersd ? <Disclosure company={letter?.company ?? "Medoro"} what="letter" /> : <button type="button" className="self-start text-[13.5px] font-semibold text-[#0B5E5B]" onClick={() => setErsd(true)}>Read the disclosure ▸</button>}
+            {ersd ? <Disclosure company={letter?.company ?? "Medoro"} what="letter" /> : <button type="button" className="self-start text-[13.5px] font-semibold text-[#0B5E5B]" onClick={openDisclosure}>Read the disclosure ▸</button>}
           </section>
 
           <section className="flex flex-col gap-3">
@@ -87,9 +89,9 @@ export function SignLetterModal({ type, name, onClose, onSigned }: { type: "appo
 
           <section className="flex flex-col gap-2.5">
             <div className="text-[14px] font-bold">4. Review and agree</div>
-            <label className="flex gap-3 items-start text-[13.5px] leading-[1.6] cursor-pointer">
+            <label className={`flex gap-3 items-start text-[13.5px] leading-[1.6] ${ersd ? "cursor-pointer" : ""}`} onClick={ersd ? undefined : (e) => { e.preventDefault(); openDisclosure(); }}>
               <input type="checkbox" className="mt-1 w-4 h-4 flex-none accent-[#0B5E5B]" checked={consent} disabled={!ersd} onChange={(e) => setConsent(e.target.checked)} />
-              <span className={ersd ? "" : "text-[#94A3B8]"}>I have read the Electronic Records and Signature Disclosure and the {title.toLowerCase()}{letter ? ` (Ref ${letter.ref})` : ""}, and I agree to its terms. I agree that my electronic signature is the legal equivalent of my handwritten signature for this document, under section 10A of the Information Technology Act, 2000 and the Indian Contract Act, 1872.{ersd ? "" : " (Open the disclosure first.)"}</span>
+              <span className={ersd ? "" : "text-[#94A3B8]"}>I have read the Electronic Records and Signature Disclosure and the {title.toLowerCase()}{letter ? ` (Ref ${letter.ref})` : ""}, and I agree to its terms. I agree that my electronic signature is the legal equivalent of my handwritten signature for this document, under section 10A of the Information Technology Act, 2000 and the Indian Contract Act, 1872.{ersd ? null : <> <button type="button" className="font-semibold text-[#0B5E5B] underline" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openDisclosure(); }}>Read the disclosure first ▸</button></>}</span>
             </label>
             <label className="flex gap-3 items-start text-[13.5px] leading-[1.6] cursor-pointer">
               <input type="checkbox" className="mt-1 w-4 h-4 flex-none accent-[#0B5E5B]" checked={dataConsent} onChange={(e) => setDataConsent(e.target.checked)} />
