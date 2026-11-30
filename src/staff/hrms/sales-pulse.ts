@@ -192,7 +192,7 @@ export function eodSchedule(day: string): Slot[] {
 // ── State: kept in HrSetting under one key. `enabled: false` there switches the bots off (real wins still post).
 type State = { enabled: boolean; day: string; posted: number; winsAt: string; /** EOD reports sent today. */ eod?: number };
 const STATE_KEY = "salesPulse";
-const CATCH_UP_MS = 30 * 60_000; // a slot missed by more than this (server asleep) is skipped, not posted late in a burst
+const CATCH_UP_MS = 30 * 60_000; // replies and congrats later than this are stale and dropped; the AI rewrite only takes messages this fresh
 
 async function chatId() {
   return (await db.hrChat.findUnique({ where: { sysKey: PULSE_KEY }, select: { id: true } }))?.id ?? null;
@@ -643,12 +643,34 @@ export async function salesPulseTick(now = new Date(), force = false) {
       const saved = (row?.value ?? {}) as Partial<State>;
       const today = istDay(now);
       const s: State = { enabled: saved.enabled !== false, day: saved.day ?? today, posted: saved.posted ?? 0, winsAt: saved.winsAt ?? now.toISOString(), eod: saved.eod ?? 0 };
-      if (s.day !== today) { s.day = today; s.posted = 0; s.eod = 0; }
       let lastAt: Date | null = null;
       const write = async (senderId: string, kind: "win" | "pulse" | "milestone", body: string, at: Date) => {
         await tx.hrChatMessage.create({ data: { chatId: chat, senderId, kind, body: new Uint8Array(seal(body)), createdAt: at } });
-        lastAt = at;
+        if (!lastAt || at > lastAt) lastAt = at;
       };
+      // Every bot posts its daily update and its EOD report every day, even when no one had the chat open (and no
+      // scheduler ran) at that time: overdue ones go out on the next tick, stamped with their scheduled time. Only
+      // the AI rewrite is limited to fresh ones (older ones are sent as templated).
+      const flush = async (day: string) => {
+        const plan = daySchedule(day);
+        while (s.posted < plan.length && plan[s.posted].at <= now) {
+          const slot = plan[s.posted++];
+          if (s.enabled) await write(slot.senderId, "pulse", texts.get(slotKey(slot.senderId, slot.at)) ?? slot.body, slot.at);
+        }
+        // EOD reports are sent as written: the numbers must stay exact.
+        const eods = eodSchedule(day);
+        let e = s.eod ?? 0;
+        while (e < eods.length && eods[e].at <= now) {
+          const slot = eods[e++];
+          if (s.enabled) await write(slot.senderId, "pulse", slot.body, slot.at);
+        }
+        s.eod = e;
+      };
+      // A new day: first send whatever yesterday still owed (e.g. EODs after everyone went home), then start afresh.
+      if (s.day !== today) {
+        if (s.day === istDay(new Date(now.getTime() - 86400_000))) await flush(s.day);
+        s.day = today; s.posted = 0; s.eod = 0;
+      }
 
       // Real wins since the last look (the first run starts from now: nothing old is announced).
       const since = new Date(s.winsAt);
@@ -697,21 +719,8 @@ export async function salesPulseTick(now = new Date(), force = false) {
         s.winsAt = at.toISOString();
       }
 
-      // Bot messages that are due.
-      const plan = daySchedule(today);
-      while (s.posted < plan.length && plan[s.posted].at <= now) {
-        const slot = plan[s.posted++];
-        if (s.enabled && now.getTime() - slot.at.getTime() <= CATCH_UP_MS) await write(slot.senderId, "pulse", texts.get(slotKey(slot.senderId, slot.at)) ?? slot.body, slot.at);
-      }
-
-      // EOD reports that are due (sent as written: the numbers must stay exact).
-      const eods = eodSchedule(today);
-      let e = s.eod ?? 0;
-      while (e < eods.length && eods[e].at <= now) {
-        const slot = eods[e++];
-        if (s.enabled && now.getTime() - slot.at.getTime() <= CATCH_UP_MS) await write(slot.senderId, "pulse", slot.body, slot.at);
-      }
-      s.eod = e;
+      // Today's bot updates and EOD reports that are due, late ones included.
+      await flush(today);
 
       // Welcomes that are due. Unlike the daily messages, a late welcome is still sent.
       const queued = await tx.hrSetting.findMany({ where: { key: { startsWith: WELCOME_PREFIX } } });
