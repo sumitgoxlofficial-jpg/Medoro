@@ -33,6 +33,16 @@ the dashboard is the source of truth for billing.
 Through the real `LocalLLM` guards (6 requests): first spoken sentence 520-630 ms after the request, 0 failures. ~7 neurons/reply means the free tier
 covers roughly 1,400 LLM replies/day; rule-handled turns cost nothing.
 
+## Cloud speech (recognition + voice)
+- `RT_ASR=cloudflare`: Deepgram Nova-3 (Hindi/English, 8 s timeout, one retry) with Whisper large-v3-turbo as fallback. Whole-utterance only, no partials.
+  Measured (cloud container, warm connection): ~350 ms for a 4.6 s utterance. Nova-3 heard "leave balance" correctly; Whisper-turbo heard "lead balance".
+  Nova-3 `language=multi` also mis-heard it where `en-IN` did not: pick `hi` vs `multi` with real Hindi audio (`CF_ASR_LANGUAGE`).
+- `RT_TTS=azure`: Azure neural voice (`hi-IN-SwaraNeural` for Hindi/Hinglish after the existing Hinglish-to-Devanagari normaliser, `en-IN-NeerjaNeural` for English),
+  24 kHz PCM, 6 s timeout, one retry, phrase cache, optional local fallback voice, characters counted per UTC month (warn at 80% of the 0.5M free tier).
+  **Cloudflare has no Hindi voice** (MeloTTS is deprecated since 2026-11-20; Aura is English/Spanish only), hence Azure.
+- Stats: `GET /health` under `realtime.speech`. Neither the Azure key nor the Cloudflare token is logged or returned.
+- Status: unit-tested with mocked network; Cloudflare recognition exercised live on English audio only. **Azure and Hindi recognition are not yet tested live.**
+
 ## Turn on
 1. Create an API token with Account > Workers AI permission; put id + token in `/etc/medoro-ai.env` (see `ai-service/deploy/medoro-ai.env.example`).
 2. `RT_BRAIN=cloudflare`, restart the AI service. `python scripts/bench_cloudflare.py -n 10` on that host to see your own latency.

@@ -213,6 +213,16 @@ if os.environ.get("RT_BACKEND", "torch").lower() == "onnx":
     RT = Engine(_asr, _tts, TOKEN, vad_factory=_vad)
 else:
     RT = Engine(WhisperASR(WHISPER_MODEL, WHISPER_COMPUTE, WHISPER_THREADS), KokoroTTS(_speak_wav), TOKEN)
+# Cloud speech (optional): RT_ASR=cloudflare (Nova-3 / Whisper-turbo) and/or RT_TTS=azure (hi-IN / en-IN neural voice). Use RT_BACKEND=torch (default)
+# with TTS_WARM=0 so no local model is loaded. CF_TTS_LOCAL_FALLBACK=1 keeps the local voice as a fallback if Azure fails.
+if os.environ.get("RT_ASR", "").lower() == "cloudflare":
+    from .realtime.cloud_speech import CloudflareASR  # noqa: E402
+
+    RT.asr = CloudflareASR()
+if os.environ.get("RT_TTS", "").lower() == "azure":
+    from .realtime.cloud_speech import AzureTTS  # noqa: E402
+
+    RT.tts = AzureTTS(fallback=RT.tts if os.environ.get("CF_TTS_LOCAL_FALLBACK", "").lower() in ("1", "true", "yes") else None)
 app.include_router(build_router(RT))
 
 

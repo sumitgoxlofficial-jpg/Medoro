@@ -63,7 +63,8 @@ class Engine:
     def status(self) -> dict:
         import importlib.util  # noqa: PLC0415
 
-        return {"enabled": self.verifier is not None, "asr_installed": importlib.util.find_spec("faster_whisper") is not None, "sessions": len(self.active), "max_sessions": self.s.max_sessions, "brain": self.s.brain, **({"cloudflare": self.cf.stats()} if self.cf else {})}
+        return {"enabled": self.verifier is not None, "asr_installed": importlib.util.find_spec("faster_whisper") is not None, "sessions": len(self.active), "max_sessions": self.s.max_sessions, "brain": self.s.brain, **({"cloudflare": self.cf.stats()} if self.cf else {}),
+                **({"speech": {k: v.stats() for k, v in (("asr", self.asr), ("tts", self.tts)) if hasattr(v, "stats")}} if any(hasattr(v, "stats") for v in (self.asr, self.tts)) else {})}
 
 
 def build_router(engine: Engine) -> APIRouter:
