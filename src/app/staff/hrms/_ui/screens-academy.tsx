@@ -639,7 +639,7 @@ export function TrainerDeskScreen({ d }: { d: Desk }) {
         <Stat l="Ready to recommend" v={ready.length} />
       </Grid>
       <Card title="Practicals waiting for your score">
-        {pending.length ? <ul className="px-5 pb-4 flex flex-col gap-2">{pending.map((p) => <li key={p.id} className="tr-lift flex flex-wrap gap-2 items-center text-[13px] border border-[#E2E8F0] rounded-xl px-3 py-2.5"><span className="flex-1"><strong>{p.r.name}</strong> · {practicalLabel(p.kind)} #{p.attemptNo}{p.scenarioId ? ` · ${d.scenarios.find((s) => s.id === p.scenarioId)?.title ?? ""}` : ""}</span><button className={primaryCls} onClick={() => setScore(p)}><Award size={14} />Score</button></li>)}</ul> : <Empty>Nothing to score.</Empty>}
+        {pending.length ? <ul className="px-5 pb-4 flex flex-col gap-2">{pending.map((p) => <li key={p.id} className="flex flex-wrap gap-2 items-center text-[13px] border border-[#E2E8F0] rounded-xl px-3 py-2.5"><span className="flex-1"><strong>{p.r.name}</strong> · {practicalLabel(p.kind)} #{p.attemptNo}{p.scenarioId ? ` · ${d.scenarios.find((s) => s.id === p.scenarioId)?.title ?? ""}` : ""}</span><button className={primaryCls} onClick={() => setScore(p)}><Award size={14} />Score</button></li>)}</ul> : <Empty>Nothing to score.</Empty>}
       </Card>
       <People rows={d.rows} batches={d.batches} manage={false} meId="" rubrics={d.rubrics} />
       {score ? <ScoreModal p={score} onClose={() => setScore(null)} /> : null}
