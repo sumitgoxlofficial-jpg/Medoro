@@ -140,13 +140,19 @@ def memory() -> dict[str, float]:
 @app.get("/health", dependencies=[Depends(require_token)])
 async def health() -> dict[str, Any]:
     llm: dict[str, Any] = {"ok": False, "model": OLLAMA_MODEL}
+    cloud = os.environ.get("RT_BRAIN", "").lower() == "cloudflare" and os.environ.get("CLASSIFY_BACKEND", "").lower() == "cloudflare"
     try:
+        if cloud:                                   # no local model is needed: report the Cloudflare config instead of a false "Ollama unreachable"
+            llm = {"ok": bool(os.environ.get("CLOUDFLARE_ACCOUNT_ID") and os.environ.get("CLOUDFLARE_API_TOKEN")), "model": "cloudflare-workers-ai"}
+            raise StopAsyncIteration
         async with httpx.AsyncClient(timeout=3) as c:
             tags = (await c.get(f"{OLLAMA_URL}/api/tags")).json()
         names = [m.get("name", "") for m in tags.get("models", [])]
         llm["ok"] = any(n == OLLAMA_MODEL or n.startswith(OLLAMA_MODEL + ":") for n in names)
         if not llm["ok"]:
             llm["error"] = f"model {OLLAMA_MODEL} not found in Ollama"
+    except StopAsyncIteration:
+        pass
     except Exception as e:  # noqa: BLE001 - report, don't crash the health check
         llm["error"] = f"Ollama unreachable: {type(e).__name__}"
     stt = {"ok": True, "model": f"faster-whisper {WHISPER_MODEL} {WHISPER_COMPUTE}", "loaded": _whisper is not None}
@@ -207,6 +213,16 @@ if os.environ.get("RT_BACKEND", "torch").lower() == "onnx":
     RT = Engine(_asr, _tts, TOKEN, vad_factory=_vad)
 else:
     RT = Engine(WhisperASR(WHISPER_MODEL, WHISPER_COMPUTE, WHISPER_THREADS), KokoroTTS(_speak_wav), TOKEN)
+# Cloud speech (optional): RT_ASR=cloudflare (Nova-3 / Whisper-turbo) and/or RT_TTS=azure (hi-IN / en-IN neural voice). Use RT_BACKEND=torch (default)
+# with TTS_WARM=0 so no local model is loaded. CF_TTS_LOCAL_FALLBACK=1 keeps the local voice as a fallback if Azure fails.
+if os.environ.get("RT_ASR", "").lower() == "cloudflare":
+    from .realtime.cloud_speech import CloudflareASR  # noqa: E402
+
+    RT.asr = CloudflareASR()
+if os.environ.get("RT_TTS", "").lower() == "azure":
+    from .realtime.cloud_speech import AzureTTS  # noqa: E402
+
+    RT.tts = AzureTTS(fallback=RT.tts if os.environ.get("CF_TTS_LOCAL_FALLBACK", "").lower() in ("1", "true", "yes") else None)
 app.include_router(build_router(RT))
 
 
@@ -295,11 +311,25 @@ Reply with JSON only: {{"intent": "...", "eta": null}}.
 Employee said: {utterance}"""
 
 
+_cf_classify = None
+
+
 @app.post("/llm/classify", dependencies=[Depends(require_token)])
 async def classify(body: ClassifyIn) -> dict[str, Any]:
     allowed = set(body.intents)
     prompt = CLASSIFY_PROMPT.format(intents=", ".join(sorted(allowed)), reason=body.call_reason, question=body.question or "the call's question", utterance=body.utterance)
     t0 = time.perf_counter()
+    if os.environ.get("CLASSIFY_BACKEND", "ollama").lower() == "cloudflare":
+        from .realtime.cloudflare_ai import CloudflareAI  # noqa: PLC0415
+
+        global _cf_classify
+        _cf_classify = _cf_classify or CloudflareAI()
+        try:
+            content = "".join([t async for t in _cf_classify.stream([{"role": "user", "content": prompt + "\nJSON only."}])])
+            content = content[content.find("{"):content.rfind("}") + 1] or "{}"
+        except Exception as e:  # noqa: BLE001 - quota/auth/outage: the caller already treats 503 as "use the rules"
+            raise HTTPException(503, f"cloud model unavailable: {type(e).__name__}") from e
+        return {**validate_classification(content, allowed), "ms": int((time.perf_counter() - t0) * 1000)}
     async with _llm_lock:
         try:
             async with httpx.AsyncClient(timeout=20) as c:

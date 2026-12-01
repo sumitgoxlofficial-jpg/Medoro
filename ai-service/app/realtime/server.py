@@ -34,6 +34,28 @@ class Engine:
             from .llm import LocalLLM, ollama_stream  # noqa: PLC0415
 
             policy = Policy(LocalLLM(lambda msgs: ollama_stream(self.s.ollama_url, self.s.llm_model, msgs)))
+        self.cf = None
+        if policy is None and self.s.brain == "cloudflare":
+            from .cloudflare_ai import CloudflareAI  # noqa: PLC0415
+            from .llm import LocalLLM, ollama_stream  # noqa: PLC0415
+
+            self.cf = CloudflareAI()
+            if not self.cf.cfg.configured:
+                log.error("RT_BRAIN=cloudflare but CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are not set: rule replies only")
+            elif os.environ.get("CF_AI_OLLAMA_FALLBACK", "").lower() in ("1", "true", "yes"):
+                async def stream(msgs):                   # Cloudflare first; the local model only if Cloudflare produced nothing
+                    try:
+                        async for t in self.cf.stream(msgs):
+                            yield t
+                        return
+                    except Exception as e:  # noqa: BLE001
+                        if type(e).__name__ == "CancelledError":
+                            raise
+                    async for t in ollama_stream(self.s.ollama_url, self.s.llm_model, msgs):
+                        yield t
+                policy = Policy(LocalLLM(stream))
+            else:
+                policy = Policy(LocalLLM(self.cf.stream))
         self.policy = policy or Policy()
         self.verifier = Verifier(token, self.s.ticket_ttl_s) if len(token) >= 24 else None
         self.active: set[Session] = set()
@@ -41,7 +63,8 @@ class Engine:
     def status(self) -> dict:
         import importlib.util  # noqa: PLC0415
 
-        return {"enabled": self.verifier is not None, "asr_installed": importlib.util.find_spec("faster_whisper") is not None, "sessions": len(self.active), "max_sessions": self.s.max_sessions, "brain": self.s.brain}
+        return {"enabled": self.verifier is not None, "asr_installed": importlib.util.find_spec("faster_whisper") is not None, "sessions": len(self.active), "max_sessions": self.s.max_sessions, "brain": self.s.brain, **({"cloudflare": self.cf.stats()} if self.cf else {}),
+                **({"speech": {k: v.stats() for k, v in (("asr", self.asr), ("tts", self.tts)) if hasattr(v, "stats")}} if any(hasattr(v, "stats") for v in (self.asr, self.tts)) else {})}
 
 
 def build_router(engine: Engine) -> APIRouter:
