@@ -57,6 +57,17 @@ describe("Sales Academy: automatic", () => {
     expect(a.batches).toHaveLength(1);
   });
 
+  it("self-paced, today's timetable starts only when the learner presses Start, once a day", async () => {
+    expect((await tr.myTraining(salesRole))!.batch.startedAt).toBeNull();
+    const at = await tr.startDay(salesRole);
+    expect((await tr.myTraining(salesRole))!.batch.startedAt).toBe(at);
+    expect(await tr.startDay(salesRole)).toBe(at); // pressing again keeps the first start
+    // A start on an earlier day doesn't count today.
+    const a = await db.trAssignment.findFirstOrThrow({ where: { staffId: salesRole.id } });
+    await db.trAssignment.update({ where: { id: a.id }, data: { dayStartedAt: new Date(Date.now() - 2 * 86_400_000) } });
+    expect((await tr.myTraining(salesRole))!.batch.startedAt).toBeNull();
+  });
+
   it("with no trainer, HR is told about practicals and scores them", async () => {
     const sc = await db.trScenario.findFirstOrThrow();
     await tr.submitPractical(salesRole, { kind: "mock_call", scenarioId: sc.id, submission: "Opened with permission, found the expiry problem, handled price honestly and booked a demo." });
@@ -91,5 +102,6 @@ describe("Sales Academy: automatic", () => {
     expect(await db.trPractical.count({ where: { assignmentId: after.id } })).toBe(1);
     expect((await tr.assign(hr, b.id, [salesRole.id])).skipped[0].why).toBe("already assigned"); // not back out of a dated batch
     expect((await tr.myTraining(salesRole))?.batch).toMatchObject({ selfPaced: false, date: "2026-12-01" });
+    await expect(tr.startDay(salesRole)).rejects.toThrow(/fixed timetable/); // a dated batch keeps HR's times
   });
 });

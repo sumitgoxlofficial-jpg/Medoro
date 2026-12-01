@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Award, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock, Coffee, Download, ExternalLink, FileText, Lock, Mic, PlayCircle, Sparkles, Trophy, Volume2, VolumeX } from "lucide-react";
 import type { Data } from "@/staff/hrms/screens";
 import { AREAS, RUBRICS, STATUS_LABEL, clock12, type LessonContent } from "@/staff/hrms/training/shared";
-import { trAttempt, trBeat, trExam, trSubmitPractical, trSubmitQuiz } from "../training-actions";
+import { trAttempt, trBeat, trExam, trStartDay, trSubmitPractical, trSubmitQuiz } from "../training-actions";
 import { useNow } from "@/lib/use-now";
 import { LectureThumb } from "./lecture-thumbs";
 import { AreaBars, Burst, CertificatePreview, JourneyMap, ResultRing, ScoreGauge, type Step } from "./training-art";
@@ -96,6 +96,42 @@ const Bar = ({ pct, tone = "#0B5E5B" }: { pct: number; tone?: string }) => (
 /** India time "HH:MM" for a moment. */
 const istHHMM = (ms: number) => { const d = new Date(ms + 5.5 * 3600_000); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 
+const toMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const fromMin = (m: number) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+const lengthOf = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
+type Sess = { start: string; end: string };
+/**
+ * Where the timetable stands. A dated batch follows the clock on its day. Self-paced, the timetable starts when the
+ * learner presses Start (once a day): the first session begins then and the others follow on.
+ */
+function useClock(t: T, every: number) {
+  const ms = useNow(every);
+  const first = t.sessions.length ? toMin(t.sessions[0].start) : 0;
+  const last = t.sessions.length ? toMin(t.sessions[t.sessions.length - 1].end) : 0;
+  let live = t.batch.isToday, nowMin = toMin(istHHMM(ms)), off = 0;
+  const waiting = t.batch.selfPaced && !t.batch.startedAt;
+  if (t.batch.selfPaced) {
+    live = !waiting;
+    if (t.batch.startedAt) { const st = Date.parse(t.batch.startedAt); off = toMin(istHHMM(st)) - first; nowMin = first + Math.max(0, ms - st) / 60_000; } // the clock read on mount can be from just before Start
+  }
+  const at = (h: string) => clock12(fromMin(toMin(h) + off));
+  return {
+    live, waiting, total: lengthOf(last - first),
+    on: (x: Sess) => live && toMin(x.start) <= nowMin && nowMin < toMin(x.end),
+    past: (x: Sess) => live && toMin(x.end) <= nowMin,
+    pct: (x: Sess) => Math.round(((nowMin - toMin(x.start)) / Math.max(1, toMin(x.end) - toMin(x.start))) * 100),
+    finished: live && nowMin >= last,
+    /** The time a session starts (or, before Start, how long it is). */
+    label: (x: Sess) => (waiting ? lengthOf(toMin(x.end) - toMin(x.start)) : at(x.start)),
+    range: (x: Sess) => (waiting ? lengthOf(toMin(x.end) - toMin(x.start)) : `${at(x.start)} – ${at(x.end)}`),
+    span: t.sessions.length ? `${at(t.sessions[0].start)} – ${at(t.sessions[t.sessions.length - 1].end)}` : "",
+  };
+}
+function StartDay({ total }: { total: string }) {
+  const { run, busy } = useRun();
+  return <button className={primaryCls} disabled={busy} title={`The timetable (${total}) starts now`} onClick={() => run(() => trStartDay())}><PlayCircle size={16} />Start today’s training</button>;
+}
+
 /** A lecture's position among the non-tour lessons (its number on the thumbnail). */
 const lectureNo = (t: T, id: string) => t.modules.filter((m) => m.kind !== "tour").flatMap((m) => m.lessons).findIndex((l) => l.id === id) + 1;
 
@@ -110,8 +146,8 @@ function Overview({ t, go }: { t: T; go: (t: TabId) => void }) {
   const ev = t.evaluation;
   const lessons = t.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m.title, tour: m.kind === "tour" })));
   const next = lessons.find((l) => l.mandatory && !t.progress[l.id]?.done);
-  const now = istHHMM(useNow(60_000));
-  const current = t.batch.isToday ? t.sessions.find((s) => s.start <= now && now < s.end) : undefined;
+  const clock = useClock(t, 30_000);
+  const current = t.sessions.find(clock.on);
   return (
     <div className="flex flex-col gap-4">
       <Grid n={4}>
@@ -121,13 +157,13 @@ function Overview({ t, go }: { t: T; go: (t: TabId) => void }) {
         <Stat l="Certificate" v={t.certificate ? (t.certificate.revoked ? "Revoked" : "Issued") : "Not yet"} sub={t.certificate ? t.certificate.certNo : STATUS_LABEL[ev.status]} c={t.certificate && !t.certificate.revoked ? "#0B5E5B" : "#64748B"} />
       </Grid>
       <Grid n={2}>
-        <Card title={t.batch.isToday ? "Today’s sessions" : `Sessions on ${dayLong(t.batch.date)}`} sub={current ? `Now: ${current.title}` : "10:00 AM – 6:30 PM"} right={<button className={btnCls} onClick={() => go("schedule")}>Full schedule</button>}>
+        <Card title={t.batch.isToday ? "Today’s sessions" : `Sessions on ${dayLong(t.batch.date)}`} sub={clock.waiting ? `Starts when you press Start · ${clock.total} in all` : current ? `Now: ${current.title}` : clock.finished ? `Today’s timetable is done · ${clock.span}` : clock.span} right={<div className="flex gap-2 flex-wrap justify-end">{clock.waiting ? <StartDay total={clock.total} /> : null}<button className={btnCls} onClick={() => go("schedule")}>Full schedule</button></div>}>
           <ol className="px-5 pb-4 relative">
             <span aria-hidden className="absolute left-[29px] top-1 bottom-6 w-px bg-[#D6E2E0]" />
-            {windowOf(t.sessions, current).map((s) => { const on = current?.start === s.start, past = t.batch.isToday && s.end <= now; return (
+            {windowOf(t.sessions, current).map((s) => { const on = current?.start === s.start, past = clock.past(s); return (
               <li key={s.start} className={cx("relative flex gap-3 items-center text-[13px] rounded-lg pl-1 pr-2 py-1.5", on && "bg-[#D6F3EF] font-semibold")}>
                 <span className={cx("relative z-[1] size-[11px] rounded-full border-2 flex-none ml-[3px]", on ? "bg-[#14B8A6] border-[#14B8A6] hr-current" : past ? "bg-[#0B5E5B] border-[#0B5E5B]" : "bg-white border-[#94A3B8]")} />
-                <span className="w-[66px] flex-none text-[#64748B] tabular-nums text-[12px]">{clock12(s.start)}</span><span className={cx("flex-1", past && !on && "text-[#64748B]")}>{s.title}</span>{on ? <span className="text-[10.5px] font-bold text-[#0B5E5B] uppercase">Now</span> : null}
+                <span className="w-[66px] flex-none text-[#64748B] tabular-nums text-[12px]">{clock.label(s)}</span><span className={cx("flex-1", past && !on && "text-[#64748B]")}>{s.title}</span>{on ? <span className="text-[10.5px] font-bold text-[#0B5E5B] uppercase">Now</span> : null}
               </li>); })}
             {t.sessions.length > 8 ? <li className="text-[12px] text-[#64748B] pl-8 pt-1">{t.sessions.length} sessions in all · see the full schedule</li> : null}
           </ol>
@@ -183,22 +219,21 @@ function ClipboardIcon(p: { size?: number; className?: string }) { return <Check
 
 function Schedule({ t }: { t: T }) {
   const mods = new Map(t.modules.map((m) => [m.slug, m]));
-  const now = istHHMM(useNow(30_000));
-  const toMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const clock = useClock(t, 30_000);
   return (
-    <Card title="Training schedule" sub={`${dayLong(t.batch.date)} · India time${t.batch.isToday ? " · live" : ""}`}>
+    <Card title="Training schedule" sub={clock.waiting ? `Starts when you press Start · ${clock.total} in all` : `${dayLong(t.batch.date)} · India time${clock.live && !clock.finished ? " · live" : ""}`} right={clock.waiting ? <StartDay total={clock.total} /> : undefined}>
       <ol className="px-4 pb-4 relative tr-stagger">
         <span aria-hidden className="absolute left-[39px] top-3 bottom-8 w-[2px] bg-gradient-to-b from-[#14B8A6] via-[#D6E2E0] to-[#F5C451] rounded-full" />
         {t.sessions.map((s, k) => {
           const m = s.moduleSlug ? mods.get(s.moduleSlug) : undefined;
           const done = m ? m.lessons.filter((l) => l.mandatory).every((l) => t.progress[l.id]?.done) : false;
-          const on = t.batch.isToday && s.start <= now && now < s.end, past = t.batch.isToday && s.end <= now;
+          const on = clock.on(s), past = clock.past(s);
           const Icon = KIND_ICON[s.kind as keyof typeof KIND_ICON] ?? BookOpen;
-          const pct = on ? Math.round(((toMin(now) - toMin(s.start)) / Math.max(1, toMin(s.end) - toMin(s.start))) * 100) : 0;
+          const pct = on ? clock.pct(s) : 0;
           return (
             <li key={s.start} style={{ ["--i" as string]: k }} className={cx("relative flex flex-wrap gap-x-4 gap-y-1 items-center pl-1 pr-2 py-2.5 rounded-xl", on && "bg-[#E9F8F5] ring-1 ring-[#9ADBD0]", s.kind === "break" && !on && "opacity-80")}>
               <span className={cx("relative z-[1] size-9 rounded-full flex items-center justify-center flex-none ml-[6px] border-2", done || past ? "bg-[#0B5E5B] border-[#0B5E5B] text-white" : on ? "bg-white border-[#14B8A6] text-[#0B5E5B] hr-current" : s.kind === "break" ? "bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]" : "bg-white border-[#CBD5E1] text-[#64748B]")}>{done ? <CheckCircle2 size={17} /> : <Icon size={16} />}</span>
-              <span className="w-[140px] flex-none text-[12.5px] text-[#475569] tabular-nums">{clock12(s.start)} – {clock12(s.end)}</span>
+              <span className="w-[140px] flex-none text-[12.5px] text-[#475569] tabular-nums">{clock.range(s)}</span>
               <span className="flex-1 min-w-[170px]">
                 <span className="block text-[13.5px] font-semibold">{s.title}</span>
                 {on ? <span className="mt-1.5 block h-1.5 rounded-full bg-white overflow-hidden"><span className="tr-now block h-full rounded-full bg-gradient-to-r from-[#14B8A6] to-[#0B5E5B]" style={{ width: `${pct}%` }} /></span> : null}

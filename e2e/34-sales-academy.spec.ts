@@ -189,6 +189,12 @@ test("Sales Academy: HR set-up, real learning, assessments, trainer review, HR a
   await expect(lata.getByRole("link", { name: "My Sales Training" })).toBeVisible();
   await lata.goto("/staff/hrms/training");
   await expect(lata.getByText(/Learn at your own pace/i)).toBeVisible();
+  // Self-paced, the timetable waits for the learner: it starts when they press Start.
+  await expect(lata.getByText(/Starts when you press Start/).first()).toBeVisible();
+  await lata.getByRole("button", { name: "Start today’s training" }).first().click();
+  await expect(lata.getByText("Today’s training has started.")).toBeVisible();
+  await expect(lata.getByText(/Now: /).first()).toBeVisible();
+  await expect(lata.getByRole("button", { name: "Start today’s training" })).toHaveCount(0);
   // It is also listed under My courses on the Learning page.
   await lata.goto("/staff/hrms/learning");
   await expect(lata.locator("tr").filter({ hasText: "Medoro Sales Training Academy" }).getByRole("link", { name: "Start" })).toBeVisible();

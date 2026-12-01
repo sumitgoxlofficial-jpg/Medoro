@@ -12,6 +12,7 @@ export const trBeat = async (input: unknown) => hrRun((me) => tr.beat(me, input)
 export const trLesson = async (lessonId: string) => hrRun((me) => tr.lessonForLearner(me, lessonId));
 export const trExam = async (kind: "product" | "final") => hrRun((me) => tr.examForLearner(me, kind));
 export const trSubmitQuiz = async (input: unknown) => done(await hrRun((me) => tr.submitQuiz(me, input)));
+export const trStartDay = async () => done(await hrRun((me) => tr.startDay(me), "Today’s training has started."));
 export const trAttempt = async (id: string) => hrRun((me) => tr.attemptReview(me, id));
 export const trSubmitPractical = async (input: unknown) => done(await hrRun((me) => tr.submitPractical(me, input), "Submitted. Your trainer will score it."));
 
