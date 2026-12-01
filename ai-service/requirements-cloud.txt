@@ -1,0 +1,6 @@
+# Cloud image (Dockerfile.cloud): the language model, speech recognition and voice are all remote APIs, so no torch / whisper / kokoro.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+httpx==0.28.1
+numpy==2.2.6

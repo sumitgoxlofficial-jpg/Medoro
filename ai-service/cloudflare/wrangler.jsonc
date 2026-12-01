@@ -1,0 +1,31 @@
+{
+  // Medoro AI service on Cloudflare Containers. A Worker (src/index.ts) forwards every request, including the live-call WebSocket, to one container
+  // running ../Dockerfile.cloud. Deploy from this folder:  npx wrangler deploy   (needs Docker running on the machine that deploys).
+  // Secrets are NOT in this file. Set them once:
+  //   npx wrangler secret put CLOUDFLARE_API_TOKEN     (Workers AI permission)
+  //   npx wrangler secret put AZURE_SPEECH_KEY
+  //   npx wrangler secret put MEDORO_AI_TOKEN          (openssl rand -hex 32; the same value as AI_HR_SERVICE_TOKEN in the Medoro app)
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "medoro-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-09",
+  "observability": { "enabled": true },
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "SET_YOUR_ACCOUNT_ID",   // not a secret; the id of the account that owns Workers AI
+    "AZURE_SPEECH_REGION": "centralindia",
+    "CF_ASR_LANGUAGE": "multi"                         // multi | hi | en-IN. Test with scripts/bench_speech.py, then set the best one
+  },
+  "containers": [
+    {
+      "class_name": "AiService",
+      "image": "../Dockerfile.cloud",
+      "image_build_context": "..",
+      "instance_type": "standard-1",                   // 1/2 vCPU, 4 GiB: plenty, the models are remote
+      "max_instances": 1                               // one engine instance; raise only after adding session sharding
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "AI_SERVICE", "class_name": "AiService" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AiService"] }]
+  // To keep the container warm for calls (no cold start) uncomment, at the price of an always-running instance:
+  // , "triggers": { "crons": ["*/5 * * * *"] }
+}

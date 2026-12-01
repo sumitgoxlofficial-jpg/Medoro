@@ -1,0 +1,17 @@
+# Medoro AI service for Cloudflare Containers: live-call engine only (WebSocket, VAD, session/policy logic).
+# LLM = Cloudflare Workers AI, ASR = Cloudflare Nova-3, voice = Azure Speech: all remote APIs, so this image is small and needs no models.
+# Build context: ai-service/ .   Must be linux/amd64 (Cloudflare Containers requirement).
+FROM --platform=linux/amd64 python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    RT_BACKEND=torch TTS_ENGINE=off TTS_WARM=0 \
+    RT_BRAIN=cloudflare RT_ASR=cloudflare RT_TTS=azure CLASSIFY_BACKEND=cloudflare \
+    RT_MAX_SESSIONS=10 MALLOC_ARENA_MAX=2
+WORKDIR /srv
+COPY requirements-cloud.txt ./
+RUN pip install --no-cache-dir --default-timeout=120 --retries 5 -r requirements-cloud.txt
+COPY app ./app
+RUN useradd --system --home /srv medoro
+USER medoro
+EXPOSE 8090
+# Secrets (CLOUDFLARE_API_TOKEN, AZURE_SPEECH_KEY, MEDORO_AI_TOKEN) are injected by the Worker at start; none are baked into the image.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8090", "--workers", "1", "--no-access-log", "--timeout-graceful-shutdown", "20"]

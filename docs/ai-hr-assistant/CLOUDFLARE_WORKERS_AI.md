@@ -43,6 +43,9 @@ covers roughly 1,400 LLM replies/day; rule-handled turns cost nothing.
 - Stats: `GET /health` under `realtime.speech`. Neither the Azure key nor the Cloudflare token is logged or returned.
 - Status: unit-tested with mocked network; Cloudflare recognition exercised live on English audio only. **Azure and Hindi recognition are not yet tested live.**
 
+## Hosting the AI service on Cloudflare (instead of a laptop / Docker host)
+`ai-service/cloudflare/` is a Worker + Cloudflare Containers setup that runs the live-call engine from `ai-service/Dockerfile.cloud` (slim image, no local models). See `ai-service/cloudflare/README.md`. Status: config type-checks and bundles; the service boots locally with the cloud backends; the container image was not built or deployed and no call has gone through the Worker yet.
+
 ## Turn on
 1. Create an API token with Account > Workers AI permission; put id + token in `/etc/medoro-ai.env` (see `ai-service/deploy/medoro-ai.env.example`).
 2. `RT_BRAIN=cloudflare`, restart the AI service. `python scripts/bench_cloudflare.py -n 10` on that host to see your own latency.
