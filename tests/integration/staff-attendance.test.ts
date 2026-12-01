@@ -45,7 +45,9 @@ describe("shop staff attendance", () => {
 
   it("the CSV report lists each person's days with hours", async () => {
     const owner = await ctxFor("Owner");
-    const rows = await reportRows(owner, "staff-attendance", periodOf("month"));
+    // The day fixed above is yesterday: report on its month (on the 1st, that is last month).
+    const yesterday = new Date(Date.now() - 86_400_000 + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const rows = await reportRows(owner, "staff-attendance", periodOf(yesterday.slice(0, 7)));
     expect(rows[0]).toEqual(["Date", "Name", "Employee no.", "In", "Out", "Hours", "Note"]);
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.some((r) => r[5] === "8.50")).toBe(true); // 09:30 to 18:00
