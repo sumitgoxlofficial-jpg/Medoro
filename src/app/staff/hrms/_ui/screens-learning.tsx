@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import type { Data } from "@/staff/hrms/screens";
 import { answerSurvey, archiveCourse, assignCourse, closeSurvey, createSurvey, markLessonRead, openCourse, publishCourse, resetCourseAttempts, saveCourse, submitQuiz, surveyResults } from "../actions";
@@ -20,8 +21,9 @@ export function LearningScreen({ d }: { d: L }) {
   const start = (id: string) => run(() => openCourse(id), (c) => { setOpen(c); setLesson(0); setAnswers(c.questions.map(() => -1)); setResult(null); return ""; });
   const setV = (p: Partial<Draft>) => draft && setDraft({ ...draft, v: { ...draft.v, ...p } });
   return <>
-    {d.mine.length || !d.admin ? <Card title="My courses">
+    {d.mine.length || d.sales || !d.admin ? <Card title="My courses">
       <Table head={["Course", "Progress", "Due", ""]} empty="No courses for you yet.">
+        {d.sales ? <tr><td className={tdCls}><strong>{d.sales.title}</strong><Pill tone="amber">required</Pill><div className="text-[12px] text-[#64748B]">{d.sales.summary || "Sales training: lessons, product tour, quizzes and practicals, at your own pace."}</div></td><td className={tdCls}>{d.sales.certified ? <Pill tone="green">Certified · {d.sales.score}/100</Pill> : `${d.sales.lessonsDone} of ${d.sales.lessonsTotal} lessons`}</td><td className={tdCls}>At your own pace</td><td className={tdCls}><Link className={primaryCls} href="/staff/hrms/training">{d.sales.certified ? "Review" : d.sales.started ? "Continue" : "Start"}</Link></td></tr> : null}
         {d.mine.map((c) => <tr key={c.id}><td className={tdCls}><strong>{c.title}</strong>{c.mandatory ? <Pill tone="amber">required</Pill> : null}<div className="text-[12px] text-[#64748B]">{c.summary}</div></td><td className={tdCls}>{c.completedAt ? <Pill tone="green">Done{c.score !== null ? ` · ${c.score}%` : ""}</Pill> : `${c.read} of ${c.lessons} lessons`}</td><td className={tdCls}>{c.completedAt ? dayLabel(c.completedAt) : <span className={c.overdue ? "text-[#DC2626] font-semibold" : ""}>{dayLabel(c.dueOn)}{c.overdue ? " · overdue" : ""}</span>}</td><td className={tdCls}><button className={primaryCls} disabled={busy} onClick={() => start(c.id)}>{c.completedAt ? "Review" : c.read ? "Continue" : "Start"}</button></td></tr>)}
       </Table>
     </Card> : null}

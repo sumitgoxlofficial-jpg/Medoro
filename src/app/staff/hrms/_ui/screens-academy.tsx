@@ -605,7 +605,6 @@ function SettingsTab({ d }: { d: A }) {
           {num("passPct", "Final score to pass (/100)")}{num("productQuizPct", "Product quiz pass %")}{num("lessonQuizPct", "Lesson check pass %")}{num("practicalPassPct", "Practical pass % (of rubric)")}
           {num("maxAttempts", "Attempts: product quiz & final exam")}{num("maxPracticalAttempts", "Attempts: each practical")}{num("minSlideSeconds", "Least seconds per slide")}
         </div>
-        <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" checked={v.autoEnrol} onChange={(e) => setV({ ...v, autoEnrol: e.target.checked })} />Enrol sales employees automatically (Sales role or Sales department, into the self-paced batch, on their first visit)</label>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={v.hrApproval} disabled={rule} onChange={(e) => setV({ ...v, hrApproval: e.target.checked })} />HR approval required after the trainer</label>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={v.attendanceRequired} disabled={rule} onChange={(e) => setV({ ...v, attendanceRequired: e.target.checked })} />Attendance must be marked present</label>
         <Field label="Approved pricing and offers (shown to trainees)" hint="Only what sales staff may quote. Leave empty to point them to the live pricing page."><textarea className={inputCls + " min-h-[90px]"} value={v.pricingNote} onChange={(e) => setV({ ...v, pricingNote: e.target.value })} /></Field>
