@@ -179,7 +179,7 @@ test("Sales Academy: HR set-up, real learning, assessments, trainer review, HR a
   const om = await signIn(browser, P.om);
   await expect(om.getByRole("link", { name: "My Sales Training" })).toHaveCount(0);
   await om.goto("/staff/hrms/training");
-  await expect(om.getByText("No training has been assigned to you.")).toBeVisible();
+  await expect(om.getByText("No sales training for you.", { exact: false })).toBeVisible();
   await om.goto("/staff/hrms/academy");
   await expect(om).not.toHaveURL(/academy/);
 
@@ -188,7 +188,10 @@ test("Sales Academy: HR set-up, real learning, assessments, trainer review, HR a
   const lata = await signIn(browser, LATE);
   await expect(lata.getByRole("link", { name: "My Sales Training" })).toBeVisible();
   await lata.goto("/staff/hrms/training");
-  await expect(lata.getByText(/Sales Academy · self-paced · learn at your own pace/)).toBeVisible();
+  await expect(lata.getByText(/Learn at your own pace/i)).toBeVisible();
+  // It is also listed under My courses on the Learning page.
+  await lata.goto("/staff/hrms/learning");
+  await expect(lata.locator("tr").filter({ hasText: "Medoro Sales Training Academy" }).getByRole("link", { name: "Start" })).toBeVisible();
   expect((await assignment(LATE)).batchId).toBe(selfPaced.id);
   await lata.context().close();
 
