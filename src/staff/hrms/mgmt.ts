@@ -99,8 +99,8 @@ export async function management(me: Me, today = todayISO()) {
 
 const esc = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : /^[=+\-@]/.test(s) ? "'" + s : s; };
 /** The dashboard as CSV (one section per block), for board packs. */
-export async function managementCsv(me: Me) {
-  const m = await management(me);
+export async function managementCsv(me: Me, today = todayISO()) {
+  const m = await management(me, today);
   const rows: unknown[][] = [["Medoro HRMS management report", m.asOf], [], ["Headcount (active)", m.headcount], ["Attrition, last 12 months (%)", m.attrition.ratePct ?? ""], ["Exits, last 12 months", m.attrition.exits12], [], ["Month", "Headcount", "Joined", "Left"], ...m.trend.map((t) => [t.month, t.headcount, t.joined, t.left]), [], ["Department", "People"], ...m.depts.map((d) => [d.name, d.people]), [], [`KPI average ${m.kpis.period}`, "People", "Average"], ...m.kpis.depts.map((d) => [d.name, d.people, d.avg ?? "hidden"]), [], ["Required courses", m.learning.required], ["Completed", m.learning.done], ["Overdue", m.learning.overdue]];
   if (m.payroll) rows.push([], [`Payroll gross ${m.payroll.month}`, m.payroll.total], ["Department", "Gross", "People"], ...m.payroll.depts.map((d) => [d.name, d.gross, d.people]));
   return { name: `medoro-management-${m.asOf}.csv`, text: rows.map((r) => r.map(esc).join(",")).join("\n") };
