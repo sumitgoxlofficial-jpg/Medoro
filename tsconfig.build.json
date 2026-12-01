@@ -5,6 +5,7 @@
     "node_modules",
     "design",
     "desktop",
+    "ai-service/cloudflare",
     "tests",
     "e2e",
     "**/*.test.ts",

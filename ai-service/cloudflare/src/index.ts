@@ -16,7 +16,7 @@ export class AiService extends Container<Env> {
   sleepAfter = "30m";                 // stop after 30 minutes without traffic; the next call starts it again (a few seconds)
   enableInternet = true;              // it calls api.cloudflare.com and Azure Speech
 
-  constructor(ctx: DurableObjectState<{}>, env: Env) {
+  constructor(ctx: ConstructorParameters<typeof Container<Env>>[0], env: Env) {
     super(ctx, env);
     this.envVars = {
       CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID,
