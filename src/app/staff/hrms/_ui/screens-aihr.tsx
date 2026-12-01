@@ -7,7 +7,7 @@ import { Card, Empty, Field, Grid, Modal, Pill, Stat, Table, Tabs, ago, btnCls, 
 
 type D = Data<"aihr">;
 type TabId = D["tab"];
-const REASON: Record<string, string> = { late: "Late arrival", absent: "Absence", missing_checkout: "Missing check-out", overtime: "Overtime", manual: "HR follow-up", offline: "Offline in HRMS", work_update: "Work update", standup: "Morning stand-up", task_followup: "Overdue task" };
+const REASON: Record<string, string> = { late: "Late arrival", absent: "Absence", missing_checkout: "Missing check-out", overtime: "Overtime", manual: "HR follow-up", offline: "Offline in HRMS", work_update: "Work update", standup: "Morning stand-up", task_followup: "Overdue task", welcome: "Welcome & first steps" };
 type Reason = "late" | "absent" | "missing_checkout" | "overtime" | "manual" | "offline" | "work_update" | "standup" | "task_followup";
 const TABS: [TabId, string][] = [["overview", "Overview"], ["calls", "Calls & responses"], ["escalations", "Escalations & review"], ["knowledge", "Knowledge base"], ["scenarios", "Scenarios & evaluation"], ["playground", "Playground"], ["status", "Model status"], ["settings", "Settings"]];
 
