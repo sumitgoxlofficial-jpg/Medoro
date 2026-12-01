@@ -140,11 +140,10 @@ async function autoBatch(programmeId: string) {
 }
 /**
  * Enrols active sales employees (Sales role or Sales department) who aren't in the programme yet: everyone, or just the
- * listed people. Skipped when HR switched automatic enrolment off. Returns how many were enrolled.
+ * listed people. Every sales employee does the course on their own: HR doesn't have to make a batch. Returns how many were enrolled.
  */
 export async function autoEnrol(only?: string[]) {
   try {
-    if (!(await trainingSettings()).autoEnrol) return 0;
     if (!(await ensureAcademy())) return 0;
     const p = await programme();
     if (!p) return 0;
@@ -433,11 +432,13 @@ async function loadEval(assignmentIds: string[]) {
     db.trCertificate.findMany({ where: { assignmentId: { in: assignmentIds }, revokedAt: null }, select: { assignmentId: true } }),
   ]);
   const active = new Set((await db.trProgress.groupBy({ by: ["assignmentId"], where: { assignmentId: { in: assignmentIds } } })).map((x) => x.assignmentId));
+  // Someone learning on their own (the self-paced batch) has no class to attend.
+  const selfPaced = await autoBatchId();
   const modOf = new Map(mods.map((m) => [m.id, m]));
   const out = new Map<string, ReturnType<typeof evaluate>>();
   for (const a of as) {
     const input: EvalInput = {
-      settings,
+      settings: a.batchId === selfPaced ? { ...settings, attendanceRequired: false } : settings,
       lessons: lessons.filter((l) => l.programmeId === a.programmeId && modOf.get(l.moduleId)?.status === "published").map((l) => ({ id: l.id, mandatory: l.mandatory, tour: modOf.get(l.moduleId)?.kind === "tour" })),
       completed: new Set(progress.filter((p) => p.assignmentId === a.id).map((p) => p.lessonId)),
       attempts: attempts.filter((t) => t.assignmentId === a.id).map((t) => ({ kind: t.kind, pct: t.pct, passed: t.passed, areas: t.areas as Record<string, [number, number]>, at: t.createdAt.toISOString() })),
@@ -480,6 +481,14 @@ async function outline(programmeId: string) {
 }
 const attemptRow = (t: { id: string; kind: string; lessonId: string | null; attemptNo: number; score: number; total: number; pct: number; passed: boolean; createdAt: Date }) => ({ id: t.id, kind: t.kind, lessonId: t.lessonId, attemptNo: t.attemptNo, score: t.score, total: t.total, pct: t.pct, passed: t.passed, at: t.createdAt.toISOString() });
 const practicalRow = (p: { id: string; kind: string; scenarioId: string | null; attemptNo: number; submission: string; link: string; submittedAt: Date; score: number | null; maxScore: number; passed: boolean | null; feedback: string; evaluatedAt: Date | null; rubric: Prisma.JsonValue }) => ({ id: p.id, kind: p.kind, scenarioId: p.scenarioId, attemptNo: p.attemptNo, submission: p.submission, link: p.link, submittedAt: p.submittedAt.toISOString(), score: p.score, maxScore: p.maxScore, passed: p.passed, feedback: p.feedback, evaluatedAt: p.evaluatedAt?.toISOString() ?? null, rubric: p.rubric as Record<string, number> });
+
+/** The Sales Academy as a row on the Learning page (null when the person isn't enrolled). */
+export async function myAcademyRow(me: Me) {
+  const a = await myAssignment(me);
+  if (!a) return null;
+  const [p, ev] = await Promise.all([db.trProgramme.findUniqueOrThrow({ where: { id: a.programmeId } }), evaluationOf(a.id)]);
+  return { title: p.title, summary: p.description, lessonsDone: ev.lessonsDone, lessonsTotal: ev.lessonsTotal, score: ev.score, certified: ev.status === "certified", started: ev.lessonsDone > 0 };
+}
 
 export async function myTraining(me: Me) {
   const a = await myAssignment(me);

@@ -60,7 +60,7 @@ describe("HRMS management dashboard (Phase 8)", () => {
     expect((await management(reportsOnly, TODAY)).payroll).toBeNull();
     await expect(management(emp, TODAY)).rejects.toThrow(/role can’t/);
     expect(await db.staffAudit.count({ where: { action: "HRMS · Management dashboard opened" } })).toBeGreaterThanOrEqual(3);
-    const csv = await managementCsv(hr);
+    const csv = await managementCsv(hr, TODAY);
     expect(csv.text).toContain("Headcount (active),8");
     expect(csv.text).toContain("Sales,1,hidden");
   });

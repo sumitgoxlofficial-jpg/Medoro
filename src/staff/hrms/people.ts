@@ -203,6 +203,8 @@ export const editEmployeeSchema = newEmployeeSchema.omit({ personalEmail: true, 
   esiNo: z.string().trim().regex(/^$|^\d{10}$|^\d{17}$/, "The ESI number is 10 or 17 digits.").default(""), monthlyTarget: z.coerce.number().int().min(0).max(1000).default(40),
   /** Key responsibilities of the role, one per line. Left out = unchanged. */
   responsibilities: z.string().max(3000, "Keep the responsibilities under 3,000 characters.").optional(),
+  /** Name and contact details. Left out = unchanged. */
+  name: newEmployeeSchema.shape.name.optional(), phone: mobile.optional(), personalEmail: newEmployeeSchema.shape.personalEmail.optional(),
 });
 export async function updateEmployee(me: Me, id: string, raw: z.input<typeof editEmployeeSchema>) {
   need(me, "employees");
@@ -218,19 +220,21 @@ export async function updateEmployee(me: Me, id: string, raw: z.input<typeof edi
   const role = was === "admin" ? "admin" : i.role;
   if (u.hr && u.hr.ctc !== i.ctc && me.role !== "admin" && (await loadSettings(true)).ctcNeedsApproval) throw new UserError("Salary changes need approval: raise a salary change under Approvals.");
   const managerId = await checkManager(id, i.managerId);
+  if (i.phone && i.phone !== u.phone && (await db.staffUser.findFirst({ where: { kind: "team", phone: i.phone, id: { not: id }, status: { not: "deactivated" } } }))) throw new UserError("An employee with this mobile number already exists.");
+  if (i.personalEmail && i.personalEmail !== u.hr?.personalEmail && (await db.hrProfile.findFirst({ where: { personalEmail: i.personalEmail, staffId: { not: id }, staff: { status: { not: "deactivated" } } } }))) throw new UserError("An employee with this personal email already exists.");
   // The staff console role follows sales access; console-only roles (customer care, super admin) are left alone.
   const staffRole = u.role === "super_admin" || u.role === "care" ? u.role : role === "sales" ? "sales" : "employee";
-  const data = { role, dept: i.dept, designation: i.designation, empType: i.empType, location: i.location, homeState: i.homeState, managerId, joinDate: i.joinDate ? dateOnly(i.joinDate) : null, ctc: i.ctc, incentivePct: role === "sales" ? i.incentivePct : 0, monthlyTarget: i.monthlyTarget, ...(i.payCycleDay !== undefined ? { payCycleDay: i.payCycleDay } : {}), shiftStart: i.shiftStart, taxRegime: i.taxRegime, taxDeclared: i.taxRegime === "old" ? i.taxDeclared : 0, esiNo: i.esiNo, ...(i.responsibilities !== undefined ? { responsibilities: responsibilityLines(i.responsibilities).join("\n") } : {}) } as const;
+  const data = { role, dept: i.dept, designation: i.designation, empType: i.empType, location: i.location, homeState: i.homeState, managerId, joinDate: i.joinDate ? dateOnly(i.joinDate) : null, ctc: i.ctc, incentivePct: role === "sales" ? i.incentivePct : 0, monthlyTarget: i.monthlyTarget, ...(i.payCycleDay !== undefined ? { payCycleDay: i.payCycleDay } : {}), shiftStart: i.shiftStart, taxRegime: i.taxRegime, taxDeclared: i.taxRegime === "old" ? i.taxDeclared : 0, esiNo: i.esiNo, ...(i.personalEmail ? { personalEmail: i.personalEmail } : {}), ...(i.responsibilities !== undefined ? { responsibilities: responsibilityLines(i.responsibilities).join("\n") } : {}) } as const;
   // The history keeps the employment terms that changed (not tax or contact details).
   const tracked = (h: Record<string, unknown>) => ({ role: h.role, dept: h.dept, designation: h.designation, empType: h.empType, location: h.location, managerId: h.managerId ?? null, ctc: h.ctc, incentivePct: Number(h.incentivePct ?? 0), shiftStart: h.shiftStart });
   const changes = u.hr ? diff(tracked(u.hr as unknown as Record<string, unknown>), tracked(data)) : {};
   await db.$transaction(async (tx) => {
     await tx.hrProfile.upsert({ where: { staffId: id }, update: data, create: { staffId: id, ...data } });
-    await tx.staffUser.update({ where: { id }, data: { role: staffRole, team: i.dept } });
+    await tx.staffUser.update({ where: { id }, data: { role: staffRole, team: i.dept, ...(i.name ? { name: i.name } : {}), ...(i.phone ? { phone: i.phone } : {}) } });
     if (u.hr && u.hr.ctc !== i.ctc) await tx.hrSalaryRevision.create({ data: { staffId: id, fromCtc: u.hr.ctc, toCtc: i.ctc, byId: me.id } });
     if (Object.keys(changes).length) await recordEvent({ staffId: id, type: typeOf(changes), changes, byId: me.id }, tx);
   });
-  await audit(me, "Employee updated", `${u.empNo} · ${role} · ${i.dept} · ${i.designation}`);
+  await audit(me, "Employee updated", `${u.empNo} · ${role} · ${i.dept} · ${i.designation}${i.name && i.name !== u.name ? ` · renamed from ${u.name} to ${i.name}` : ""}`);
 }
 
 /** Changes of annual CTC, newest first (HR). */

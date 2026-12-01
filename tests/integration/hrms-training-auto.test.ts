@@ -66,12 +66,13 @@ describe("Sales Academy: automatic", () => {
     expect((await db.trPractical.findUniqueOrThrow({ where: { id: p.id } })).passed).toBe(true);
   });
 
-  it("HR can switch automatic enrolment off, and later give the batch a trainer or take it away", async () => {
+  it("every sales employee is enrolled on their own, with no attendance to mark; HR can give the batch a trainer or take it away", async () => {
+    // Even with the old setting off, sales staff are enrolled: nobody has to make a batch for them.
     await tr.saveTrainingSettings(hr, { ...(await tr.trainingSettings()), autoEnrol: false });
     const late = await mk(6, "Late Joiner", "sales", "Sales");
-    expect(await tr.autoEnrol([late.id])).toBe(0);
-    await tr.saveTrainingSettings(hr, { ...(await tr.trainingSettings()), autoEnrol: true });
     expect(await tr.autoEnrol([late.id])).toBe(1);
+    const la = await db.trAssignment.findFirstOrThrow({ where: { staffId: late.id } });
+    expect((await tr.evaluationOf(la.id)).req.some((r) => r.id === "attendance")).toBe(false);
 
     const b = await db.trBatch.findFirstOrThrow();
     await tr.updateBatch(hr, b.id, { name: b.name, date: new Date().toISOString().slice(0, 10), trainerId: ops.id }, "scheduled");

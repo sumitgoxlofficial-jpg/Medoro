@@ -39,7 +39,7 @@ import { auditLog, departments, myProfile, notifications, officialDomain, roster
 import { isWorkDay, myDay, addMonths, claims, closeExits, holidays, leaveBalances, monthFor, myLeaves, pendingApprovals, teamRequests, teamToday, today, whosOut } from "./time";
 import { visibleTo } from "./visibility";
 import { backfillSlugs } from "./careers";
-import { academy, autoEnrol, ensureAcademy, hasAssignment, isSalesMe, isTrainer, lessonForLearner, myTraining, trainerDesk } from "./training/service";
+import { academy, autoEnrol, ensureAcademy, hasAssignment, isSalesMe, isTrainer, lessonForLearner, myAcademyRow, myTraining, trainerDesk } from "./training/service";
 import { allTasks, announcements, candidates, jobs, meetings, myProjects, myTasks, performance, projects, tickets } from "./work";
 
 const ym = () => todayISO().slice(0, 7);
@@ -105,7 +105,7 @@ export const loaders = {
   learning: async (me: Me) => {
     const hr = can(me, "employees");
     const staff = hr ? await db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null }, select: { id: true, name: true, empNo: true }, orderBy: { name: "asc" } }) : [];
-    return { mine: me.role === "admin" ? [] : await myLearning(me), admin: hr ? await learningAdmin(me) : null, people: staff };
+    return { mine: me.role === "admin" ? [] : await myLearning(me), sales: me.role === "admin" ? null : await myAcademyRow(me), admin: hr ? await learningAdmin(me) : null, people: staff };
   },
   engage: async (me: Me) => ({ mine: me.role === "admin" ? [] : await mySurveys(me), admin: can(me, "employees") ? await surveysAdmin(me) : null }),
   hrshifts: async (me: Me, q: Q = {}) => {

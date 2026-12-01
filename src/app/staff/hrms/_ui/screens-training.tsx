@@ -20,7 +20,7 @@ const mins = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec %
 const href = (q: Record<string, string>) => `/staff/hrms/training?${new URLSearchParams(q).toString()}`;
 
 export function TrainingScreen({ d }: { d: Data<"training"> }) {
-  if (!d.t) return <Card title="My Sales Training" pad><Empty>No training has been assigned to you. HR assigns the Medoro Sales Training Academy to the sales team from Sales Academy.</Empty></Card>;
+  if (!d.t) return <Card title="My Sales Training" pad><Empty>No sales training for you. The Medoro Sales Training Academy is given to every sales employee (Sales access or the Sales department) automatically.</Empty></Card>;
   if (d.lesson) return <LessonPlayer key={d.lesson.id} t={d.t} l={d.lesson} />;
   return <TrainingHome key={d.tab} t={d.t} tab={(TABS.some((x) => x[0] === d.tab) ? d.tab : "overview") as TabId} />;
 }
@@ -77,10 +77,10 @@ function Hero({ t }: { t: T }) {
       <div className="relative flex flex-wrap gap-5 items-center">
         <div className="flex-1 min-w-[240px]">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/20 px-2.5 py-1 text-[11px] font-semibold tracking-[.05em] uppercase">
-            <Sparkles size={12} className="text-[#F5C451]" />{t.batch.name}{t.batch.selfPaced ? " · learn at your own pace" : ` · ${dayLong(t.batch.date)}${t.batch.isToday ? " · Today" : ""}`}
+            <Sparkles size={12} className="text-[#F5C451]" />{t.batch.selfPaced ? "Learn at your own pace" : t.batch.name}{t.batch.selfPaced ? "" : ` · ${dayLong(t.batch.date)}${t.batch.isToday ? " · Today" : ""}`}
           </div>
           <h2 className="text-[clamp(20px,2.6vw,28px)] font-extrabold mt-2 leading-tight">{t.programme.title}</h2>
-          <div className="text-[13px] text-white/75 mt-1">Trainer <strong className="text-white">{t.batch.trainer || "—"}</strong> · {ev.lessonsDone}/{ev.lessonsTotal} lessons · score {ev.score}/100 · pass mark {t.settings.passPct}</div>
+          <div className="text-[13px] text-white/75 mt-1">{t.batch.selfPaced && !t.batch.trainer.trim() || t.batch.trainer.startsWith("HR") ? "Reviewed by HR" : <>Trainer <strong className="text-white">{t.batch.trainer || "—"}</strong></>} · {ev.lessonsDone}/{ev.lessonsTotal} lessons · score {ev.score}/100 · pass mark {t.settings.passPct}</div>
           <span className={cx("inline-block mt-2.5 rounded-full px-3 py-1 text-[12px] font-bold", ev.status === "certified" ? "bg-[#F5C451] text-[#4A3500]" : ev.status === "rejected" || ev.status === "failed" ? "bg-[#FEE2E2] text-[#B3261E]" : "bg-white text-[#0B5E5B]")}>{STATUS_LABEL[ev.status] ?? ev.status}</span>
         </div>
         <Ring pct={ev.pct} size={104} light />
