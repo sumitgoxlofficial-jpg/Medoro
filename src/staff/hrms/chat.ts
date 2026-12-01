@@ -9,7 +9,7 @@ import { pulsePhoto } from "./pulse-shared";
 import { TEAM_NAME, isTeamId, istDayStart, istWeekStart, rankBoard, type BoardRow } from "./sales-wins";
 import { PERSONAS, PULSE_ABOUT, PULSE_KEY, PULSE_PREFIX, isPulse, pulseMemberIds, botsTyping, pulseName, repliesFromAsk, scheduleWelcome, welcomeFromIntro } from "./sales-pulse";
 import { log } from "@/server/log";
-import { EDIT_WINDOW_MS } from "./chat-shared";
+import { EDIT_WINDOW_MS, NAINA_SENDER, NAINA_SENDER_NAME } from "./chat-shared";
 
 // Team Chat. Every message (and picture, and poll) is sealed with HOST_KEY before it is stored, so nothing readable sits in the
 // database, in backups or in logs. The people in a conversation read it normally. Nobody else can: not HR, not Finance.
@@ -62,7 +62,7 @@ async function decorate(rows: Lite[], meId: string, hide = false): Promise<ChatM
   if (!msgs.length) return msgs;
   const senders = await db.staffUser.findMany({ where: { id: { in: [...new Set(msgs.map((m) => m.senderId))] } }, select: { id: true, name: true, role: true } });
   const named = new Map(senders.map((u) => [u.id, hide && u.role === "super_admin" ? ADMIN_LABEL : u.name]));
-  for (const m of msgs) m.by = named.get(m.senderId) ?? (isTeamId(m.senderId) ? TEAM_NAME : pulseName(m.senderId));
+  for (const m of msgs) m.by = named.get(m.senderId) ?? (m.senderId === NAINA_SENDER ? NAINA_SENDER_NAME : isTeamId(m.senderId) ? TEAM_NAME : pulseName(m.senderId));
   const pollIds = rows.filter((r) => r.kind === "poll" && !r.deletedAt).map((r) => r.id);
   const [rx, votes] = await Promise.all([
     db.hrChatReaction.findMany({ where: { messageId: { in: msgs.map((m) => m.id) } } }),
@@ -211,7 +211,7 @@ export async function chatList(me: Pick<Me, "id"> & Partial<Pick<Me, "role">>): 
     return {
       id: c.id, kind: c.kind === "dm" ? "dm" : "group", title: c.kind === "dm" ? p?.name ?? "Former colleague" : c.name, photo: c.kind === "dm" ? p?.hr?.photo ?? null : c.photo ?? (c.sysKey === PULSE_KEY ? SALES_LOGO : null), avatar: p?.hr?.chatAvatar ?? "",
       withId, presence: p ? liveStatus(p.hr?.presence ?? "offline", p.hr?.presenceAt ?? null) : "offline", sys: !!c.sysKey, sales: c.sysKey === PULSE_KEY, about: c.about,
-      members: members.filter((m) => m.chatId === c.id).length, last: preview(last), lastBy: last && last.senderId !== me.id ? ((people.get(last.senderId)?.name ?? (isTeamId(last.senderId) ? TEAM_NAME : pulseName(last.senderId))).split(" ")[0] ?? "") : "", lastAt: (last?.at ?? c.lastAt.toISOString()), unread: unreadOf.get(c.id) ?? 0,
+      members: members.filter((m) => m.chatId === c.id).length, last: preview(last), lastBy: last && last.senderId !== me.id ? ((people.get(last.senderId)?.name ?? (last.senderId === NAINA_SENDER ? "Naina" : isTeamId(last.senderId) ? TEAM_NAME : pulseName(last.senderId))).split(" ")[0] ?? "") : "", lastAt: (last?.at ?? c.lastAt.toISOString()), unread: unreadOf.get(c.id) ?? 0,
     };
   });
 }

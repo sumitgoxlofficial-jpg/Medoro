@@ -43,7 +43,7 @@ function FileCard({ m }: { m: ChatMsg }) {
     </a>
   );
 }
-const initialsOf = (n: string) => n.split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+const initialsOf = (n: string) => n.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, "")[0] ?? "").join("").slice(0, 2).toUpperCase(); // "Naina (AI assistant)" → "NA"
 
 /** Shrinks a picture in the browser so a phone photo is a few hundred KB, not several MB. */
 async function shrink(file: File, max = 1280, square = false): Promise<File> {
