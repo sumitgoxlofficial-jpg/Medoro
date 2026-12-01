@@ -50,6 +50,11 @@ test("AI HR Assistant: switch on, follow-up conversation in the browser, HR revi
   await expect(page.getByLabel(/^Naina's voice/)).toHaveValue("device");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("AI HR Assistant settings saved.")).toBeVisible();
+  // This spec is about a follow-up HR asked for. Naina's automatic calls (late, absent, stand-up, work update…) would
+  // otherwise ring the employee mid-test depending on the time of day: they never check in. Fixture, not under test.
+  const cfg = (await db().hrSetting.findUniqueOrThrow({ where: { key: "aiHr" } })).value as Record<string, Record<string, Record<string, unknown> | unknown>>;
+  const rules = Object.fromEntries(Object.entries(cfg.rules as Record<string, Record<string, unknown>>).map(([k, r]) => [k, { ...r, enabled: false }]));
+  await db().hrSetting.update({ where: { key: "aiHr" }, data: { value: { ...cfg, rules, standup: { ...(cfg.standup as object), enabled: false }, workUpdate: { ...(cfg.workUpdate as object), enabled: false }, taskFollowup: { ...(cfg.taskFollowup as object), enabled: false } } } });
 
   // Overview counts from the database, then ask the assistant to follow up with the employee.
   await page.goto("/staff/hrms/aihr");
