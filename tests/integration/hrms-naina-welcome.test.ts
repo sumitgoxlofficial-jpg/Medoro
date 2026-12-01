@@ -41,14 +41,16 @@ describe("Naina welcomes new joiners", () => {
     expect(t).toHaveLength(1);
     expect(t[0]).toMatchObject({ reason: "welcome", status: "completed" });
     const text = t[0].turns.map((x) => x.text);
-    expect(text).toHaveLength(5);
+    expect(text).toHaveLength(7); // intro, 5 steps (check-in is on by default), closing
     expect(text.every((_, i) => t[0].turns[i].who === "ai")).toBe(true);
-    expect(text[0]).toMatch(/Dear Sakshi,.*I am Naina.*an AI, not a member of staff.*Your HR contact is Hema Kapoor, and your reporting manager is Soumya Kumari/s);
-    expect(text[1]).toMatch(/Step 1 of 4.*white background.*company logo.*ChatGPT.*\/staff\/hrms\/profile/s);
-    expect(text[2]).toContain("/videos/complete-product-tour");
-    expect(text[2].match(/\/videos\/part-/g)).toHaveLength(26);
-    expect(text[3]).toMatch(/Step 3 of 4.*one day.*Start today's training.*\/staff\/hrms\/training/s);
-    expect(text[4]).toMatch(/My Leads.*Log call/s);
+    expect(text[0]).toMatch(/Dear Sakshi,.*I am Naina.*an AI, not a member of staff.*Your HR contact is Hema Kapoor, and your reporting manager is Soumya Kumari.*"Your first day" checklist.*type "next".*"Hindi"/s);
+    expect(text[1]).toMatch(/Step 1 of 5: Check in for the day.*\/staff\/hrms\/attendance/s);
+    expect(text[2]).toMatch(/Step 2 of 5.*white background.*company logo.*ChatGPT.*\/staff\/hrms\/profile/s);
+    expect(text[3]).toContain("/videos/complete-product-tour");
+    expect(text[3].match(/\/videos\/part-/g)).toHaveLength(26);
+    expect(text[4]).toMatch(/Step 4 of 5.*one day.*Start today's training.*\/staff\/hrms\/training/s);
+    expect(text[5]).toMatch(/Step 5 of 5.*My Leads.*Log call/s);
+    expect(text[6]).toMatch(/every success/);
     expect(await db.hrNotification.count({ where: { staffId: sales.id, screen: "chat" } })).toBe(1);
   });
 
@@ -60,7 +62,8 @@ describe("Naina welcomes new joiners", () => {
   it("someone not in sales gets the intro and the profile step only; long-time staff get nothing", async () => {
     expect(await welcomeIfNew(ops, false)).toBe(true);
     const t = (await nainaThread(ops))[0].turns.map((x) => x.text);
-    expect(t).toHaveLength(3);
+    expect(t).toHaveLength(4); // intro, check-in, profile, closing
+    expect(t[3]).toMatch(/reporting manager will share your work plan/);
     expect(t.join("\n")).not.toContain("/videos/");
     expect(await welcomeIfNew(old, true)).toBe(false);
     expect(await db.aiHrCall.count({ where: { staffId: old.id } })).toBe(0);

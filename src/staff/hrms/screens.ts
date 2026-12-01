@@ -8,6 +8,7 @@ import { can, loadPerms, loadSettings, type Me } from "./auth";
 import { usage } from "./ally";
 import * as aiHr from "./ai-hr/service";
 import { welcomeIfNew } from "./ai-hr/welcome";
+import { firstDay } from "./ai-hr/first-day";
 import { listEvents, status as gcalStatus } from "./gcal";
 import { backupStatus } from "./chat-backup";
 import { HOME_OF, MODULES, REGISTERS, SCREENS, canOpen, screensFor } from "./constants";
@@ -66,10 +67,13 @@ export async function shell(me: Me) {
   await ensureAcademy();
   if (isSalesMe(me) && !(await hasAssignment(me.id))) await autoEnrol([me.id]);
   await welcomeIfNew(me, isSalesMe(me)); // Naina sends a new joiner their first steps, once
+  const f1 = admin ? null : await firstDay(me.id).catch(() => null), first = f1?.next ? f1 : null; // the "Your first day" checklist, until every step is done
+  const firstNaina = first ? (await aiHr.loadConfig()).enabled : false;
   const [s, notes, att, brk, chatUnread, learner, trainer, manages, prof] = await Promise.all([loadSettings(), notifications(me), today(me), db.hrBreak.findFirst({ where: { staffId: me.id, endAt: null }, orderBy: { startAt: "desc" } }), unreadTotal(me.id), hasAssignment(me.id), isTrainer(me.id), reportCount(me.id), db.hrProfile.findUnique({ where: { staffId: me.id }, select: { shiftStart: true } })]);
   return {
     me: { id: me.id, phone: me.phone, personalEmail: me.personalEmail, name: me.name, first: me.first, empNo: me.empNo, email: me.email, role: me.role, dept: me.dept, designation: me.designation, photo: me.photo, growth: me.staffRole === "sales", console: me.staffRole === "super_admin" || me.staffRole === "care" },
     nav: navFor(me, { learner, trainer, manages: manages > 0 }), more: [] as { id: string; label: string }[],
+    first: first ? { ...first, naina: firstNaina } : null,
     home: HOME_OF[me.role], notes, att, onBreak: brk ? { kind: brk.kind, since: brk.startAt.toISOString() } : null, checkin: s.checkin && !admin, selfie: s.selfie && !admin, monitor: s.idleMonitor && !admin ? s.idleMinutes : 0, today: todayISO(), chatUnread, workHours: s.workHours, lunch: { from: s.lunchFrom, to: s.lunchTo }, lateAfter: s.lateAfter, start: prof?.shiftStart || s.lateAfter, needsPhoto: !admin && s.selfie && s.checkin && !att.inAt && (await isWorkDay(me.id)),
   };
 }

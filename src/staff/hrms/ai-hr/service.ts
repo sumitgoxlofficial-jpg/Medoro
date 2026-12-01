@@ -11,6 +11,7 @@ import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
 import { audit, can, holders, loadSettings, need, needAdmin, notify, type Me } from "../auth";
 import { APPLY_IDS, leaveLabel, toMin as hhmmToMin, type Settings } from "../constants";
 import { applyLeave, decideLeave, istClock, weekend } from "../time";
+import { answerFirstSteps, firstDayTick, isFirstDay } from "./first-day";
 import { CALL_REASONS, start, startSelf, step, type CallReason, type Ctx, type State } from "./engine";
 import { understand, clock, normalise, REASONS, TEACHABLE_INTENTS, type CustomWord, type Lang } from "./nlu";
 import { buildOutput, type CallOutput } from "./output";
@@ -155,6 +156,7 @@ export async function detect(now = new Date()) {
     if (stopped.has(u.id)) { out.skipped++; continue; }
     if (p.joinDate && isoOf(p.joinDate) > day) continue;
     if (todayISO(p.createdAt) > day) continue;
+    if (isFirstDay(p.joinDate, p.createdAt, day)) { out.skipped++; continue; } // a new joiner's first day: no calls while they settle in
     if (p.exitDate && isoOf(p.exitDate) < day) continue;
     if (leaves.some((l) => l.staffId === u.id)) continue; // approved leave (full or half day) covers today
     const a = att.find((x) => x.staffId === u.id);
@@ -275,6 +277,7 @@ export async function aiHrTick(now = new Date(), daily = false) {
     const p = await dispatch(now);
     if (daily) await retentionSweep(now);
     await weeklyDigest(now).catch((e) => log.error("ai-hr weekly digest failed", { err: e }));
+    if ((await loadConfig()).enabled) await firstDayTick(now); // new joiners: nudges, congratulations, stuck alert, day summary
     return { ...d, ...p };
   } catch (e) { log.error("ai-hr tick failed", { err: e }); return null; }
 }
@@ -738,6 +741,9 @@ async function returnMissed(me: Me): Promise<string | null> {
 /** A typed message to Naina in Chats. A bare "hi" just opens the conversation; anything else is answered. */
 export async function nainaSend(me: Me, raw: string) {
   const text = z.string().trim().min(1, "Type a message.").max(1000, "Keep it under 1,000 characters.").parse(raw);
+  if (!(await loadConfig()).enabled) throw new UserError("Naina isn't switched on for the company yet.");
+  // A new joiner asking "what next?" (or "Hindi"): their next step, straight from their records.
+  if (!(await db.aiHrCall.count({ where: { staffId: me.id, status: "in_progress" } })) && (await answerFirstSteps(me.id, text))) return { callId: "", done: true };
   const { id, fresh } = await nainaConversation(me);
   if (fresh && GREETING.test(text)) return { callId: id, done: false };
   const r = await sendTurn(me, id, { text });
