@@ -3884,6 +3884,7 @@ model TrAssignment {
   hrById          String    @default("")
   hrAt            DateTime?
   decisionNote    String    @default("")
+  dayStartedAt    DateTime? // self-paced: when the learner started today's timetable (the clock runs from here)
   createdById     String
   createdAt       DateTime  @default(now())
 
