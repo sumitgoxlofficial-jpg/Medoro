@@ -43,11 +43,11 @@ describe("Naina welcomes new joiners", () => {
     const text = t[0].turns.map((x) => x.text);
     expect(text).toHaveLength(5);
     expect(text.every((_, i) => t[0].turns[i].who === "ai")).toBe(true);
-    expect(text[0]).toMatch(/Hi Sakshi! .*I'm Naina.*your real HR is Hema Kapoor and your reporting manager is Soumya Kumari/s);
-    expect(text[1]).toMatch(/white background.*company logo.*ChatGPT.*\/staff\/hrms\/profile/s);
+    expect(text[0]).toMatch(/Dear Sakshi,.*I am Naina.*an AI, not a member of staff.*Your HR contact is Hema Kapoor, and your reporting manager is Soumya Kumari/s);
+    expect(text[1]).toMatch(/Step 1 of 4.*white background.*company logo.*ChatGPT.*\/staff\/hrms\/profile/s);
     expect(text[2]).toContain("/videos/complete-product-tour");
     expect(text[2].match(/\/videos\/part-/g)).toHaveLength(26);
-    expect(text[3]).toMatch(/one day.*Start today's training.*\/staff\/hrms\/training/s);
+    expect(text[3]).toMatch(/Step 3 of 4.*one day.*Start today's training.*\/staff\/hrms\/training/s);
     expect(text[4]).toMatch(/My Leads.*Log call/s);
     expect(await db.hrNotification.count({ where: { staffId: sales.id, screen: "chat" } })).toBe(1);
   });

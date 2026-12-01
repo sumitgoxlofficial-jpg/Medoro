@@ -21,18 +21,19 @@ const tourParts = () => TOUR_VIDEOS.filter((v) => v.kind === "part" && (v.produc
 /** The messages, one chat bubble each. Links are site paths: the chat makes them clickable. */
 export function welcomeMessages(i: { first: string; org: string; hr: string[]; manager: string; sales: boolean }) {
   const hr = i.hr.length ? i.hr.join(", ") : "the HR team";
+  const total = i.sales ? 4 : 1;
   const msgs = [
-    `Hi ${i.first}! 👋 Welcome to ${i.org}.\n\nI'm Naina, the AI assistant for HR, your manager and team lead. I'm not a person: your real HR is ${hr}${i.manager ? ` and your reporting manager is ${i.manager}` : ""}. Ask me anything here at any time (leave, attendance, payslips, how to do something in the HRMS), or ask me for a person in HR.\n\nHere are your first steps, in order 👇`,
-    `Step 1 · Complete your profile\n\n• Put a professional profile photo (DP): a clear photo of your face, plain white background, formal clothes, with the company logo. Look at your colleagues' photos in Chats for reference, and use ChatGPT to help you make yours from a normal photo.\n• Fill in every detail: personal, address, bank and emergency contact.\n\nOpen My profile: /staff/hrms/profile`,
+    `Dear ${i.first},\n\nWelcome to ${i.org}. We are pleased to have you on the team.\n\nI am Naina, the AI assistant for HR, managers and team leads. Please note that I am an AI, not a member of staff. Your HR contact is ${hr}${i.manager ? `, and your reporting manager is ${i.manager}` : ""}. For any decision or personal matter, please speak to them directly.\n\nYou may message me here at any time about leave, attendance, payslips or how to use the HRMS, or ask me to connect you with HR.\n\nPlease complete the following ${total === 1 ? "step" : `${total} steps`} in order.`,
+    `Step 1 of ${total}: Complete your profile\n\n1. Profile photo: upload a professional photo with a plain white background, formal attire and the company logo. You may refer to your colleagues' profile photos in Chats, and use ChatGPT to prepare yours from a clear photograph.\n2. Details: fill in all sections, including personal details, address, bank account and emergency contact.\n\nMy profile: /staff/hrms/profile`,
   ];
   if (i.sales) {
     msgs.push(
-      `Step 2 · Watch the full Medoro product tour\n\nWatch it inside My Sales Training → Product Tour, so every chapter counts towards your certificate: /staff/hrms/training?tab=tour\n\nThe complete tour in one video: /videos/complete-product-tour\n\nOr part by part:\n${tourParts().map((v) => `${v.title}: /videos/${v.slug}`).join("\n")}`,
-      `Step 3 · Finish the Sales Training course in one day\n\nOpen My Sales Training and press "Start today's training": your timetable starts then. Do the lessons, quizzes and practicals (mock call and demo) the same day. You get a certificate when you pass.\n\n/staff/hrms/training`,
-      `Step 4 · How to call your leads\n\nYour pharmacies are in My Leads: /staff/hrms/slleads\n\n1. Open a lead and press Call (or WhatsApp first if they asked).\n2. Greet them by name, say you're from ${i.org}, and ask if it's a good time.\n3. Ask about their shop: billing, stock, expiry, how many counters, what software they use now.\n4. Explain how Medoro solves their problem, in simple words. Never promise a price or discount yourself.\n5. Book a demo or a trial and agree a follow-up date.\n6. Press Log call right away: write what was said, set the next follow-up date and move the stage in Lead Tracker: /staff/hrms/slboard\n\nCall your Today and Overdue follow-ups first every morning. Ask me if you get stuck. All the best! 💪`,
+      `Step 2 of 4: Watch the Medoro product tour\n\nPlease watch the complete tour in My Sales Training, under Product Tour. Only videos watched there count towards your certification.\n/staff/hrms/training?tab=tour\n\nFor reference, the full tour and each part are also available below.\nComplete product tour: /videos/complete-product-tour\n${tourParts().map((v) => `${v.title}: /videos/${v.slug}`).join("\n")}`,
+      `Step 3 of 4: Complete the Sales Training course\n\nThe course must be completed within one day. Open My Sales Training and select "Start today's training"; your timetable begins at that moment. Complete all lessons, quizzes and the practical assessments (mock call and product demonstration) on the same day. A certificate is issued on passing.\n\nMy Sales Training: /staff/hrms/training`,
+      `Step 4 of 4: Calling your leads\n\nYour assigned pharmacies are listed in My Leads: /staff/hrms/slleads\n\nPlease follow this process for every call:\n1. Open the lead and select Call (or WhatsApp, if the customer prefers).\n2. Greet the customer by name, introduce yourself and ${i.org}, and confirm it is a convenient time.\n3. Understand their business: billing, stock and expiry management, number of counters and current software.\n4. Explain clearly how Medoro addresses their needs. Do not offer prices or discounts beyond the approved pricing.\n5. Agree a next step: a demo or a trial, with a follow-up date.\n6. Select Log call immediately after the call. Record the outcome, set the follow-up date and update the stage in Lead Tracker: /staff/hrms/slboard\n\nPlease begin each day with your Today and Overdue follow-ups.\n\nIf you need any help, message me here or contact ${hr}. We wish you every success in your new role.`,
     );
   } else {
-    msgs.push(`That's it for now. Your manager will share your work plan. Ask me here any time if you need help. All the best! 💪`);
+    msgs.push(`That is all for now. Your reporting manager will share your work plan. If you need any help, message me here or contact ${hr}. We wish you every success in your new role.`);
   }
   return msgs;
 }
@@ -61,7 +62,7 @@ export async function welcomeIfNew(me: Me, sales: boolean) {
       turns: { create: msgs.map((t, seq) => ({ seq, who: "ai", textSealed: new Uint8Array(seal(t)), lang: "en", at: new Date(now + seq * 1000) })) },
     } }).catch((e: unknown) => { if ((e as { code?: string }).code !== "P2002") throw e; }); // sent by another request just now
     done.add(me.id);
-    await notify([me.id], "Naina sent you your first steps. Open Chats → Naina.", "chat");
+    await notify([me.id], "Welcome to the team. Naina has sent your onboarding steps in Chats → Naina.", "chat");
     return true;
   } catch (e) {
     log.error("naina welcome failed", { err: e });
