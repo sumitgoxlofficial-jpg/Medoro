@@ -7,9 +7,6 @@ import { periodOf } from "@/domain/accounting/service";
 import { todayISO } from "@/lib/dates";
 import { ctxFor, makePharmacy, resetDb } from "./helpers";
 
-// Yesterday in India time. The fixed day is in the *previous* month on the 1st, so the report must be asked for its own month.
-const yesterdayIST = () => new Date(Date.now() - 86_400_000 + 5.5 * 3600_000).toISOString().slice(0, 10);
-
 describe("shop staff attendance", () => {
   beforeAll(async () => { await resetDb(); await makePharmacy(); });
 
@@ -33,7 +30,7 @@ describe("shop staff attendance", () => {
     await expect(teamMonth(cashier, todayISO().slice(0, 7))).rejects.toThrow();
     await expect(fixDay(cashier, { userId: cashier.userId, day: todayISO(), in: "09:00", out: "18:00", reason: "forgot" })).rejects.toThrow();
     await expect(monthOf(cashier, todayISO().slice(0, 7), randomUUID())).rejects.toThrow(); // someone else’s month needs a manager
-    const yesterday = yesterdayIST();
+    const yesterday = new Date(Date.now() - 86_400_000 + 5.5 * 3600_000).toISOString().slice(0, 10);
     await expect(fixDay(owner, { userId: cashier.userId, day: "2099-01-01", in: "09:00", out: "", reason: "future" })).rejects.toThrow(/hasn’t come/);
     await expect(fixDay(owner, { userId: cashier.userId, day: yesterday, in: "18:00", out: "09:00", reason: "swapped" })).rejects.toThrow(/after the in time/);
     await fixDay(owner, { userId: cashier.userId, day: yesterday, in: "09:30", out: "18:00", reason: "Forgot to punch" });
@@ -48,7 +45,9 @@ describe("shop staff attendance", () => {
 
   it("the CSV report lists each person's days with hours", async () => {
     const owner = await ctxFor("Owner");
-    const rows = await reportRows(owner, "staff-attendance", periodOf(yesterdayIST().slice(0, 7)));
+    // The day fixed above is yesterday: report on its month (on the 1st, that is last month).
+    const yesterday = new Date(Date.now() - 86_400_000 + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const rows = await reportRows(owner, "staff-attendance", periodOf(yesterday.slice(0, 7)));
     expect(rows[0]).toEqual(["Date", "Name", "Employee no.", "In", "Out", "Hours", "Note"]);
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.some((r) => r[5] === "8.50")).toBe(true); // 09:30 to 18:00

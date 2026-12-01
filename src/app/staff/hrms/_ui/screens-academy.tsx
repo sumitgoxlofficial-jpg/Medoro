@@ -605,7 +605,6 @@ function SettingsTab({ d }: { d: A }) {
           {num("passPct", "Final score to pass (/100)")}{num("productQuizPct", "Product quiz pass %")}{num("lessonQuizPct", "Lesson check pass %")}{num("practicalPassPct", "Practical pass % (of rubric)")}
           {num("maxAttempts", "Attempts: product quiz & final exam")}{num("maxPracticalAttempts", "Attempts: each practical")}{num("minSlideSeconds", "Least seconds per slide")}
         </div>
-        <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" checked={v.autoEnrol} onChange={(e) => setV({ ...v, autoEnrol: e.target.checked })} />Enrol sales employees automatically (Sales role or Sales department, into the self-paced batch, on their first visit)</label>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={v.hrApproval} disabled={rule} onChange={(e) => setV({ ...v, hrApproval: e.target.checked })} />HR approval required after the trainer</label>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={v.attendanceRequired} disabled={rule} onChange={(e) => setV({ ...v, attendanceRequired: e.target.checked })} />Attendance must be marked present</label>
         <Field label="Approved pricing and offers (shown to trainees)" hint="Only what sales staff may quote. Leave empty to point them to the live pricing page."><textarea className={inputCls + " min-h-[90px]"} value={v.pricingNote} onChange={(e) => setV({ ...v, pricingNote: e.target.value })} /></Field>
@@ -640,7 +639,7 @@ export function TrainerDeskScreen({ d }: { d: Desk }) {
         <Stat l="Ready to recommend" v={ready.length} />
       </Grid>
       <Card title="Practicals waiting for your score">
-        {pending.length ? <ul className="px-5 pb-4 flex flex-col gap-2">{pending.map((p) => <li key={p.id} className="tr-lift flex flex-wrap gap-2 items-center text-[13px] border border-[#E2E8F0] rounded-xl px-3 py-2.5"><span className="flex-1"><strong>{p.r.name}</strong> · {practicalLabel(p.kind)} #{p.attemptNo}{p.scenarioId ? ` · ${d.scenarios.find((s) => s.id === p.scenarioId)?.title ?? ""}` : ""}</span><button className={primaryCls} onClick={() => setScore(p)}><Award size={14} />Score</button></li>)}</ul> : <Empty>Nothing to score.</Empty>}
+        {pending.length ? <ul className="px-5 pb-4 flex flex-col gap-2">{pending.map((p) => <li key={p.id} className="flex flex-wrap gap-2 items-center text-[13px] border border-[#E2E8F0] rounded-xl px-3 py-2.5"><span className="flex-1"><strong>{p.r.name}</strong> · {practicalLabel(p.kind)} #{p.attemptNo}{p.scenarioId ? ` · ${d.scenarios.find((s) => s.id === p.scenarioId)?.title ?? ""}` : ""}</span><button className={primaryCls} onClick={() => setScore(p)}><Award size={14} />Score</button></li>)}</ul> : <Empty>Nothing to score.</Empty>}
       </Card>
       <People rows={d.rows} batches={d.batches} manage={false} meId="" rubrics={d.rubrics} />
       {score ? <ScoreModal p={score} onClose={() => setScore(null)} /> : null}

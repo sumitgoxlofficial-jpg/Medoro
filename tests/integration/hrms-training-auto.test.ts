@@ -57,6 +57,17 @@ describe("Sales Academy: automatic", () => {
     expect(a.batches).toHaveLength(1);
   });
 
+  it("self-paced, today's timetable starts only when the learner presses Start, once a day", async () => {
+    expect((await tr.myTraining(salesRole))!.batch.startedAt).toBeNull();
+    const at = await tr.startDay(salesRole);
+    expect((await tr.myTraining(salesRole))!.batch.startedAt).toBe(at);
+    expect(await tr.startDay(salesRole)).toBe(at); // pressing again keeps the first start
+    // A start on an earlier day doesn't count today.
+    const a = await db.trAssignment.findFirstOrThrow({ where: { staffId: salesRole.id } });
+    await db.trAssignment.update({ where: { id: a.id }, data: { dayStartedAt: new Date(Date.now() - 2 * 86_400_000) } });
+    expect((await tr.myTraining(salesRole))!.batch.startedAt).toBeNull();
+  });
+
   it("with no trainer, HR is told about practicals and scores them", async () => {
     const sc = await db.trScenario.findFirstOrThrow();
     await tr.submitPractical(salesRole, { kind: "mock_call", scenarioId: sc.id, submission: "Opened with permission, found the expiry problem, handled price honestly and booked a demo." });
@@ -66,12 +77,13 @@ describe("Sales Academy: automatic", () => {
     expect((await db.trPractical.findUniqueOrThrow({ where: { id: p.id } })).passed).toBe(true);
   });
 
-  it("HR can switch automatic enrolment off, and later give the batch a trainer or take it away", async () => {
+  it("every sales employee is enrolled on their own, with no attendance to mark; HR can give the batch a trainer or take it away", async () => {
+    // Even with the old setting off, sales staff are enrolled: nobody has to make a batch for them.
     await tr.saveTrainingSettings(hr, { ...(await tr.trainingSettings()), autoEnrol: false });
     const late = await mk(6, "Late Joiner", "sales", "Sales");
-    expect(await tr.autoEnrol([late.id])).toBe(0);
-    await tr.saveTrainingSettings(hr, { ...(await tr.trainingSettings()), autoEnrol: true });
     expect(await tr.autoEnrol([late.id])).toBe(1);
+    const la = await db.trAssignment.findFirstOrThrow({ where: { staffId: late.id } });
+    expect((await tr.evaluationOf(la.id)).req.some((r) => r.id === "attendance")).toBe(false);
 
     const b = await db.trBatch.findFirstOrThrow();
     await tr.updateBatch(hr, b.id, { name: b.name, date: new Date().toISOString().slice(0, 10), trainerId: ops.id }, "scheduled");
@@ -90,5 +102,6 @@ describe("Sales Academy: automatic", () => {
     expect(await db.trPractical.count({ where: { assignmentId: after.id } })).toBe(1);
     expect((await tr.assign(hr, b.id, [salesRole.id])).skipped[0].why).toBe("already assigned"); // not back out of a dated batch
     expect((await tr.myTraining(salesRole))?.batch).toMatchObject({ selfPaced: false, date: "2026-12-01" });
+    await expect(tr.startDay(salesRole)).rejects.toThrow(/fixed timetable/); // a dated batch keeps HR's times
   });
 });

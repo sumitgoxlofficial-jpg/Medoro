@@ -18,7 +18,12 @@ export const NAINA = "naina";
 export type NainaInfo = NonNullable<Data<"chat">["naina"]>;
 type Cfg = Pick<NainaInfo, "voice" | "tts" | "serverVoice" | "speech" | "sttModel" | "modelSource" | "recognizer">;
 type Thread = { id: string; reason: string; day: string; status: string; self: boolean; turns: { who: "ai" | "employee"; text: string; at: string }[] }[];
-const ABOUT: Record<string, string> = { late: "today's check-in", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request", manual: "an HR follow-up", offline: "being offline", work_update: "today's work", standup: "today's plan", task_followup: "an overdue task" };
+const ABOUT: Record<string, string> = { late: "today's check-in", absent: "today's attendance", missing_checkout: "today's check-out", overtime: "an overtime request", manual: "an HR follow-up", offline: "being offline", work_update: "today's work", standup: "today's plan", task_followup: "an overdue task", welcome: "your first steps" };
+
+/** Naina's text with its site links (/staff/…, /videos/… shown as "▶ Watch") and web links made clickable. */
+function Linked({ text }: { text: string }) {
+  return <>{text.split(/((?:https:\/\/|\/(?:staff|videos)\/)[^\s]*[^\s.,;:!?)])/g).map((p, i) => (i % 2 ? <a key={i} href={p} className={cx("text-[#027EB5] underline", p.startsWith("/videos/") ? "whitespace-nowrap" : "break-all")} {...(p.startsWith("http") ? { target: "_blank", rel: "noreferrer noopener" } : {})}>{p.startsWith("/videos/") ? "▶ Watch" : p}</a> : p))}</>;
+}
 
 export function NainaFace({ size = 48 }: { size?: number }) {
   return (
@@ -173,7 +178,7 @@ export function NainaPanel({ info: first, onBack }: { info: NainaInfo; onBack: (
             <div className="self-center text-[12px] font-medium bg-white/95 text-[#54656F] rounded-lg px-3 py-1 my-2 shadow-[0_1px_.5px_rgba(11,20,26,.13)]">{c.turns[0] ? dayLong(c.turns[0].at) : c.day} · {c.self ? "You started a chat" : `About ${ABOUT[c.reason] ?? c.reason}`}</div>
             {c.turns.map((t, i) => (
               <div key={i} className={cx("max-w-[78%] rounded-[10px] px-3 py-1.5 text-[14px] leading-[1.45] shadow-[0_1px_.5px_rgba(11,20,26,.13)] whitespace-pre-wrap", t.who === "ai" ? "self-start bg-white rounded-tl-[3px]" : "self-end bg-[#D9FDD3] rounded-tr-[3px]")}>
-                {t.text || <em className="text-[#94A3B8]">(no answer)</em>}<span className="block text-right text-[10.5px] text-[#667781] mt-0.5">{timeLabel(t.at)}</span>
+                {t.text ? <Linked text={t.text} /> : <em className="text-[#94A3B8]">(no answer)</em>}<span className="block text-right text-[10.5px] text-[#667781] mt-0.5">{timeLabel(t.at)}</span>
               </div>
             ))}
             {!OPEN_STATUS.has(c.status) ? <div className="self-center text-[11.5px] text-[#667781] my-1">Conversation ended</div> : null}

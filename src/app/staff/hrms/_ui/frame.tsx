@@ -18,6 +18,7 @@ import { ChatNotifier } from "./chat-notify";
 import { ChatHeads } from "./chat-heads";
 import { NainaRinger } from "./naina";
 import { Screen } from "./screens";
+import { FirstDayCard } from "./first-day";
 import { useCheckoutGuard } from "./checkout-guard";
 import { CommandPalette, SearchButton } from "./command-palette";
 import { ScreenHero } from "./hero";
@@ -179,7 +180,7 @@ export function Frame({ sh, screen, title, sub, data, gate }: { sh: Shell; scree
         <main key={screen} className={cx("hr-main relative flex flex-col gap-4 px-6 max-[560px]:px-3", fullChat ? "pt-3 pb-4" : "py-4 pb-12")}>{guard.banner}{hero ? <ScreenHero icon={def!.icon} title={title} sub={sub} /> : NO_TITLE_SCREENS.includes(screen) || fullChat ? null : <div key={screen} className="hr-title min-w-0 flex items-center gap-3">
           <span aria-hidden className="hr-tile-ico flex-none size-10 rounded-xl bg-gradient-to-br from-[#0B5E5B] to-[#14907F] text-white flex items-center justify-center shadow-[0_8px_18px_-10px_rgba(11,94,91,.8)]"><Ico n={def?.icon ?? "home"} s={19} /></span>
           <div className="min-w-0"><h1 className="text-[20px] font-semibold tracking-[-.01em] truncate">{greet}</h1>{subtitle ? <p className="text-[12.5px] text-[#475569] truncate">{subtitle}</p> : null}</div>
-        </div>}<Screen screen={screen} data={data} sh={sh} /></main>
+        </div>}{sh.first && screen === sh.home ? <FirstDayCard f={sh.first} /> : null}<Screen screen={screen} data={data} sh={sh} /></main>
       </div>
       <ChatNotifier screen={screen} />
       <ChatHeads screen={screen} meId={sh.me.id} />
