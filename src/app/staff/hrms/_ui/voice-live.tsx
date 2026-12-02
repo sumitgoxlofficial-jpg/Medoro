@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FRAME_SAMPLES, Framer, GenGate, MIC_RATE, STATE_LABEL, parseAudioFrame, resample, rms, type CallState } from "./speech/live-protocol";
 import { cx } from "./kit";
 import { CallScreen, Icon, TrayBtn } from "./naina-call";
-import { NainaAvatar, EMOTIONS, type AvatarState, type Emotion } from "./naina-avatar";
+import { EMOTIONS, type AvatarState, type Emotion } from "./naina-avatar";
+import { NainaPoseAvatar as NainaAvatar } from "./naina-poses";
 import { connectedTone, endTone, ringback, unlockTones } from "./speech/call-tones";
 import { useLocalStorage } from "@/lib/react-state";
 
