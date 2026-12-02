@@ -25,6 +25,7 @@ export type Pose = {
 };
 
 export const NAINA_IMAGE = "/naina/naina-koala.webp";
+const NAINA_FORE = "/naina/naina-fore.webp", NAINA_WAVE = "/naina/naina-wave.webp", NAINA_HAND = "/naina/naina-hand.webp", NAINA_BODY = "/naina/naina-body.webp", NAINA_ARM = "/naina/naina-arm.webp", NAINA_TAIL = "/naina/naina-tail.webp";
 /** The artwork's coordinate space: the picture is cropped out of a larger one, so its box starts at (x, y). The eyes and mouth below are measured in this space. */
 export const ART = { x: 189, y: 0, w: 1154, h: 1138 };
 const EYES = [{ cx: 552, cy: 325, top: "#CB8D72", bottom: "#DD9876" }, { cx: 862, cy: 325, top: "#DD9560", bottom: "#EBA967" }];
@@ -63,6 +64,32 @@ export function computePose(state: AvatarState, t: number, level: number, mic: n
   return p;
 }
 
+/**
+ * Her arms and tail, in degrees, for what is happening in the call. They follow the scene, and they move like real limbs:
+ * the left arm bends at the shoulder, the elbow and the wrist, each one a beat behind the one before (the follow-through of a real wave).
+ * It waves when the phone rings, when she greets you, when she is happy and when the call ends, and makes small gestures while she explains.
+ * The other hand lifts, reaches out and talks along with her voice, rises toward her chin while she thinks, presses to her heart when she is caring or sorry,
+ * and rests while she listens. Everything droops when she is sad. For hands, positive degrees lift the hand. The tail swishes behind her.
+ */
+export type Limbs = { arm: number; fore: number; wrist: number; hand: number; reach: number; tail: number };
+export function limbPose(state: AvatarState, emotion: Emotion, t: number, talk = 0): Limbs {
+  const party = emotion === "happy" || emotion === "laugh" || emotion === "excited" || emotion === "dance" || emotion === "celebrate" || emotion === "love" || emotion === "proud";
+  const down = emotion === "sad" || emotion === "sorry" || emotion === "cry" || emotion === "sleepy";
+  const warm = emotion === "caring" || emotion === "sorry" || emotion === "love" || emotion === "shy";
+  const L: Limbs = { arm: Math.sin(t * 1.3) * 2 + Math.sin(t * 0.6 + 1) * 1.4, fore: Math.sin(t * 1.1 + 0.6) * 2.4, wrist: Math.sin(t * 1.7 + 1.2) * 3, hand: Math.sin(t * 1.1 + 1.7) * 1.8, reach: 0, tail: Math.sin(t * 1.4) * 3 + Math.sin(t * 0.7 + 2) * 2 };
+  const wave = (k: number, f: number) => { L.arm = -4 + Math.sin(t * f - 0.5) * 3 * k; L.fore = -10 * k + Math.sin(t * f) * 22 * k; L.wrist = Math.sin(t * f - 1.3) * 16 * k; };   // shoulder leads a little, forearm swings, the hand flutters last
+  if (state === "speaking") {                                                       // explaining: the two hands take turns
+    L.arm += Math.sin(t * 2.6) * (2 + 4 * talk); L.fore += Math.sin(t * 2.6 - 0.7) * (3 + 8 * talk); L.wrist += Math.sin(t * 2.6 - 1.4) * (2 + 6 * talk);
+    L.hand += 5 + Math.sin(t * 3.1 + 2) * (5 + 9 * talk) + Math.sin(t * 5.3) * 3 * talk; L.reach = Math.max(0, Math.sin(t * 3.1 + 2)) * (0.4 + 0.6 * talk); L.tail += Math.sin(t * 3) * 3;
+  } else if (state === "thinking") { L.hand = 16 + Math.sin(t * 2) * 2.5; L.reach = 0.35; }   // a hand toward her chin
+  else if (state === "hearing") { L.arm += Math.sin(t * 3.2) * 2; L.hand += 2; }
+  if (state === "calling" || state === "ended") wave(1, 7.5);                                 // the phone rings, or goodbye
+  else if (emotion === "wave") wave(1.1, 7);
+  else if (party) { wave(0.75, 7); L.hand = 4 + Math.sin(t * 7 + Math.PI) * 12; L.reach = 0.5 + 0.5 * Math.sin(t * 7 + Math.PI); L.tail = Math.sin(t * 8) * 4; }
+  if (warm && state !== "calling") { L.hand = 15 + Math.sin(t * 1.6) * 2; L.reach = 0.2; }   // a hand to her heart
+  if (down) { L.arm = 4 + Math.sin(t * 0.8) * 1.2; L.fore = 6; L.wrist = 8; L.hand = -3 + Math.sin(t * 0.9) * 1; L.reach = 0; L.tail = 4 + Math.sin(t * 0.9) * 1.5; }   // everything droops
+  return L;
+}
 
 /**
  * How she feels. Each emotion is a body motion (dancing, hopping, shaking with laughter, drooping, startling...), the eyes (open, shut with a
@@ -179,6 +206,7 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
     const one = (id: string) => sv.querySelector<SVGElement>(`[data-p="${id}"]`);
     const all = (k: string) => Array.from(sv.querySelectorAll<SVGElement>(`[data-fx="${k}"]`));
     const shadow = wrap.current?.querySelector<HTMLElement>('[data-p="shadow"]');
+    const armEl = wrap.current?.querySelector<HTMLElement>('[data-p="arm"]'), handEl = wrap.current?.querySelector<HTMLElement>('[data-p="hand"]'), foreEl = wrap.current?.querySelector<HTMLElement>('[data-p="fore"]'), wristEl = wrap.current?.querySelector<HTMLElement>('[data-p="wrist"]'), tailEl = wrap.current?.querySelector<HTMLElement>('[data-p="tail"]');
     const mouth = one("mouth"), line = one("line"), cover = one("cover"), tongue = one("tongue"), tongueOut = one("tongueout"), clip = one("clip"), dots = one("dots");
     const lids = [one("lidL"), one("lidR")], lashes = [one("lashL"), one("lashR")], blush = [one("blushL"), one("blushR")];
     const F: { [k: string]: SVGElement[] } = Object.fromEntries(FX_NAMES.map((k) => [k, all(k)]));
@@ -204,10 +232,14 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
     type Body = { x: number; y: number; rot: number; sx: number; sy: number };
     // Where her body should be for a pose and an expression: sideways, up, tilt and squash-and-stretch (the mouth opening stretches her a little).
     const bodyFor = (p: Pose, ex: Expr, extraY = 0): Body => { const breath = 1 + Math.sin(p.lift) * 0.003, squash = 1 + 0.03 * p.open; return { x: ex.x, y: p.lift * 2.2 + ex.y + extraY, rot: p.tilt * 1.15 + ex.rot, sx: breath * (2 - squash) * ex.sx, sy: breath * squash * ex.sy }; };
-    const draw = (p: Pose, ex: Expr, b: Body, thinking: boolean, t: number) => {
-      body.current?.style.setProperty("transform", `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) rotate(${b.rot.toFixed(2)}deg) scale(${b.sx.toFixed(4)}, ${b.sy.toFixed(4)})`);
-      const air = clamp(-b.y / 50, 0, 1);                                  // her shadow on the floor shrinks and fades when she hops
-      shadow?.style.setProperty("transform", `scaleX(${(1 - 0.22 * air).toFixed(3)})`); shadow?.style.setProperty("opacity", (0.9 - 0.5 * air).toFixed(2));
+    const draw = (p: Pose, ex: Expr, b: Body, thinking: boolean, t: number, limbs: Limbs = { arm: 0, fore: 0, wrist: 0, hand: 0, reach: 0, tail: 0 }) => {
+      // She stands on the floor: her feet never leave it. A hop becomes a stretch up from the feet, a sink becomes a knee-bend squash, a slide becomes a lean.
+      const sy = b.sy * (1 - clamp(b.y, -45, 45) * 0.0034), lean = -clamp(b.x, -14, 14) * 0.2;
+      body.current?.style.setProperty("transform", `rotate(${b.rot.toFixed(2)}deg) skewX(${lean.toFixed(2)}deg) scale(${b.sx.toFixed(4)}, ${sy.toFixed(4)})`);
+      armEl?.style.setProperty("transform", `rotate(${limbs.arm.toFixed(2)}deg)`); foreEl?.style.setProperty("transform", `rotate(${limbs.fore.toFixed(2)}deg)`); wristEl?.style.setProperty("transform", `rotate(${limbs.wrist.toFixed(2)}deg)`);
+      // her other hand lifts, then reaches out toward you (it comes forward a little: bigger) and back
+      handEl?.style.setProperty("transform", `translate(${(-limbs.hand * 0.1 - limbs.reach * 2.2).toFixed(2)}%, ${(-limbs.hand * 0.2 - limbs.reach * 1.2).toFixed(2)}%) rotate(${(limbs.hand * 1.15).toFixed(2)}deg) scale(${(1 + limbs.reach * 0.07).toFixed(3)})`); tailEl?.style.setProperty("transform", `rotate(${limbs.tail.toFixed(2)}deg)`);
+      shadow?.style.setProperty("transform", `scaleX(${clamp(0.96 + (b.sx - 1) * 1.5 + (sy - 1) * -0.5, 0.85, 1.12).toFixed(3)})`);
       // The mouth: her voice moves it when she talks; otherwise the emotion's own mouth is drawn over her smile (a grin, a frown, a kiss...).
       const talking = stateRef.current === "speaking" || (previewPose !== undefined && p.open > 0);
       const art = talking ? mouthArt("open", 1, Math.max(p.open, ex.shape === "open" ? ex.open * 0.35 : 0), ex.shape === "open" ? ex.wide : p.wide, t) : mouthArt(ex.shape, ex.amt, ex.open, ex.wide, t);
@@ -229,12 +261,12 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
       dots?.setAttribute("opacity", thinking ? "1" : "0");
       drawFx(ex, t);
     };
-    if (previewPose) { const ex = expressionFor(emotion, previewTime ?? 1); draw(previewPose, ex, bodyFor(previewPose, ex), state === "thinking", previewTime ?? 1); return; }
+    if (previewPose) { const ex = expressionFor(emotion, previewTime ?? 1); draw(previewPose, ex, bodyFor(previewPose, ex), state === "thinking", previewTime ?? 1, limbPose(state, emotion, previewTime ?? 1, previewPose.open)); return; }
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) { const p0 = computePose(state, 0, 0, 0), ex = expressionFor(emotion, 0.6); draw(p0, ex, bodyFor(p0, ex), state === "thinking", 0.6); return; }
+    if (reduced) { const p0 = computePose(state, 0, 0, 0), ex = expressionFor(emotion, 0.6); draw(p0, ex, bodyFor(p0, ex), state === "thinking", 0.6, { arm: 0, fore: 0, wrist: 0, hand: 0, reach: 0, tail: 0 }); return; }
     // Her body is a set of springs: it follows what she is doing with a little overshoot and settles, like a real body, instead of snapping.
     type Spring = { v: number; d: number };
-    const sp = { x: { v: 0, d: 0 }, y: { v: 0, d: 0 }, rot: { v: 0, d: 0 }, sx: { v: 1, d: 0 }, sy: { v: 1, d: 0 } };
+    const sp = { x: { v: 0, d: 0 }, y: { v: 0, d: 0 }, rot: { v: 0, d: 0 }, sx: { v: 1, d: 0 }, sy: { v: 1, d: 0 }, arm: { v: 0, d: 0 }, fore: { v: 0, d: 0 }, wrist: { v: 0, d: 0 }, hand: { v: 0, d: 0 }, reach: { v: 0, d: 0 }, tail: { v: 0, d: 0 } };
     const step = (s: Spring, target: number, dt: number) => {
       const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
       for (let i = 0; i < n; i++) { s.d += (170 * (target - s.v) - 15.5 * s.d) * h; s.v += s.d * h; }
@@ -260,7 +292,7 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
       const bRaw = st === "speaking" ? (brightFn.current ? brightFn.current() : 0.5 + 0.5 * Math.sin(t * 9.3)) : 0.5;
       bright += (bRaw - bright) * (1 - Math.exp(-dt * 25));
       // Syllable beats: when her voice swells, her head and body give a small push, the way people nod along with their own words.
-      if (st === "speaking") { if (raw - prevRaw > 0.03 && now - lastBeat > 170) { lastBeat = now; sp.y.d += 110; sp.rot.d += (Math.random() - 0.5) * 40; sp.x.d += (Math.random() - 0.5) * 60; sp.sy.d += 0.5; sp.sx.d -= 0.22; } }
+      if (st === "speaking") { if (raw - prevRaw > 0.03 && now - lastBeat > 170) { lastBeat = now; sp.y.d += 110; sp.rot.d += (Math.random() - 0.5) * 40; sp.x.d += (Math.random() - 0.5) * 60; sp.sy.d += 0.5; sp.sx.d -= 0.22; sp.arm.d += (Math.random() - 0.4) * 140; sp.hand.d += (Math.random() - 0.3) * 190; sp.fore.d += (Math.random() - 0.4) * 160; sp.reach.d += 2.5; sp.tail.d += (Math.random() - 0.5) * 90; } }
       prevRaw = raw;
       // A blink every 2.5 to 5.5 seconds, sometimes two in a row.
       let lid = 1;
@@ -283,7 +315,8 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
       pose.wide = 0.2 + 0.8 * bright;                       // bright sounds ("ee", "s") draw the mouth wide, dark ones ("oo") round
       const tg = bodyFor(pose, ex, ny - bounce);
       const b: Body = { x: step(sp.x, tg.x + wx + lx, dt), y: step(sp.y, tg.y, dt), rot: step(sp.rot, tg.rot + wr + lr, dt), sx: step(sp.sx, tg.sx, dt), sy: step(sp.sy, tg.sy, dt) };
-      draw(pose, ex, b, st === "thinking", te);
+      const lp = limbPose(st, emo, t, level * 5 > 1 ? 1 : level * 5);
+      draw(pose, ex, b, st === "thinking", te, { arm: step(sp.arm, lp.arm, dt), fore: step(sp.fore, lp.fore, dt), wrist: step(sp.wrist, lp.wrist, dt), hand: step(sp.hand, lp.hand, dt), reach: step(sp.reach, lp.reach, dt), tail: step(sp.tail, lp.tail, dt) });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -295,10 +328,23 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
   const eyeY = EYES[0].cy - 70;
   return (
     <div ref={wrap} className={`relative ${className ?? ""}`} style={{ aspectRatio: `${ART.w} / ${ART.h}` }} role="img" aria-label="Naina">
-      <div data-p="shadow" aria-hidden className="absolute inset-x-[16%] -bottom-[1.5%] h-[5%] rounded-[50%] bg-[#0B141A]/15 blur-[4px]" />
+      <div data-p="shadow" aria-hidden className="absolute left-[22%] right-[26%] -bottom-[1.8%] h-[4.6%] rounded-[50%] bg-[#0B141A]/25 blur-[3px]" />
       <div ref={body} className="relative size-full" style={{ transformOrigin: "50% 100%", willChange: "transform" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a small static picture, drawn at the size of its box */}
-        <img src={NAINA_IMAGE} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" />
+        {/* Her artwork is cut into parts so they can move on their own: the tail (behind her), her body, and her tummy hand and the waving arm (in front), which turns at the shoulder. */}
+        {/* eslint-disable @next/next/no-img-element -- small static pictures, drawn at the size of their box */}
+        <img data-p="tail" src={NAINA_TAIL} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" style={{ transformOrigin: "67.8% 63.1%" }} />
+        <img src={NAINA_BODY} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" />
+        <img data-p="hand" src={NAINA_HAND} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" style={{ transformOrigin: "62.2% 66.4%" }} />
+        <div data-p="arm" className="absolute inset-0" style={{ transformOrigin: "25.8% 56.9%" }}>
+          <img src={NAINA_ARM} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" />
+          <div data-p="fore" className="absolute inset-0" style={{ transformOrigin: "19.3% 53.5%" }}>
+            <img src={NAINA_FORE} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" />
+            <div data-p="wrist" className="absolute inset-0" style={{ transformOrigin: "13.3% 50.1%" }}>
+              <img src={NAINA_WAVE} alt="" width={ART.w} height={ART.h} draggable={false} className="absolute inset-0 size-full select-none" />
+            </div>
+          </div>
+        </div>
+        {/* eslint-enable @next/next/no-img-element */}
         <svg ref={svg} viewBox={`${ART.x} ${ART.y} ${ART.w} ${ART.h}`} className="absolute inset-0 size-full" style={{ overflow: "visible" }} aria-hidden>
           <defs>
             {EYES.map((e, i) => (

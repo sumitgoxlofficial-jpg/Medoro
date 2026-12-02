@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMOTIONS, MOUTHS, blendExpr, computePose, expressionFor, mouthArt, mouthPath } from "./naina-avatar";
+import { EMOTIONS, MOUTHS, blendExpr, computePose, limbPose, expressionFor, mouthArt, mouthPath } from "./naina-avatar";
 
 const finite = (o: object) => Object.values(o).every((v) => typeof v !== "number" || Number.isFinite(v));
 
@@ -69,5 +69,30 @@ describe("Naina's emotions and mouths", () => {
     const mid = blendExpr(a, b, 0.5).x;
     expect(Math.abs(mid)).toBeLessThan(Math.abs(b.x) + 1e-9);
     expect(blendExpr(a, b, 1).effects).toEqual(b.effects);
+  });
+});
+
+describe("limbPose: the hands and tail follow the scene", () => {
+  const span = (f: (t: number) => number) => { const v = Array.from({ length: 200 }, (_, i) => f(i * 0.05)); return Math.max(...v) - Math.min(...v); };
+  it("waves with the left arm while the phone rings, and when the call ends", () => {
+    expect(span((t) => limbPose("calling", "neutral", t).fore)).toBeGreaterThan(20);
+    expect(span((t) => limbPose("ended", "neutral", t).fore)).toBeGreaterThan(20);
+    expect(span((t) => limbPose("listening", "neutral", t).fore)).toBeLessThan(10);
+  });
+  it("talks with the other hand while she speaks, harder with a louder voice", () => {
+    const quiet = span((t) => limbPose("speaking", "neutral", t, 0).hand), loud = span((t) => limbPose("speaking", "neutral", t, 1).hand);
+    expect(loud).toBeGreaterThan(quiet);
+    expect(loud).toBeGreaterThan(14);
+  });
+  it("lifts a hand to think and to her heart, and lets both droop when she is sad", () => {
+    expect(limbPose("thinking", "neutral", 1).hand).toBeGreaterThan(10);
+    expect(limbPose("listening", "caring", 1).hand).toBeGreaterThan(10);
+    const sad = limbPose("listening", "sad", 1);
+    expect(sad.arm).toBeGreaterThan(0); expect(limbPose("calling", "neutral", 1).wrist).not.toBe(limbPose("calling", "neutral", 1).fore); expect(sad.hand).toBeLessThan(2);
+  });
+  it("stays finite for every state and feeling", () => {
+    for (const st of ["calling", "listening", "hearing", "thinking", "speaking", "ended"] as const) for (const e of EMOTIONS) {
+      const l = limbPose(st, e, 3.3, 0.5); expect(Object.values(l).every(Number.isFinite)).toBe(true);
+    }
   });
 });
