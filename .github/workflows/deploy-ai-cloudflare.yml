@@ -56,9 +56,11 @@ jobs:
       - name: Deploy Worker and container
         id: deploy
         run: |
+          set -o pipefail   # a wrangler failure must fail this step, not be hidden by tee
           npx wrangler deploy --var "CLOUDFLARE_ACCOUNT_ID:${CLOUDFLARE_ACCOUNT_ID}" --var "CF_ASR_LANGUAGE:${{ inputs.asr_language }}" 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
+          [ -n "$url" ] || { echo "::error::Deploy did not report a workers.dev URL; see the wrangler output above"; exit 1; }
       - name: Set the runtime secrets
         env:
           MEDORO_AI_TOKEN: ${{ secrets.MEDORO_AI_TOKEN }}
