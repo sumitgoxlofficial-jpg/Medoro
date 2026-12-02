@@ -47,18 +47,18 @@ const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
 /** What her body is doing at time `t` seconds, for a state, her voice level and your voice level. Pure, so it can be tested and drawn without a browser. */
 export function computePose(state: AvatarState, t: number, level: number, mic: number, blink = 1): Pose {
-  const breathe = Math.sin(t * 1.6) * 1.1;
-  const sway = Math.sin(t * 0.7) * 1.0;
+  const breathe = Math.sin(t * 1.9) * 2.2;
+  const sway = Math.sin(t * 0.8) * 2.2 + Math.sin(t * 1.9 + 1) * 0.8;
   const talk = state === "speaking" ? clamp(level * 5, 0, 1) : 0;
   const p: Pose = { tilt: sway, lift: breathe, open: talk, wide: 0.5 + 0.5 * Math.sin(t * 9.3), lid: blink, gazeX: 0, gazeY: 0, browL: 0, browR: 0, smile: state === "speaking" ? 0.6 : 1 };
   if (state === "calling") { p.tilt = sway * 1.6; p.browL = p.browR = -1; }
   if (state === "listening") { p.tilt = -2.2 + sway * 0.8; p.browL = p.browR = -2; p.gazeX = Math.sin(t * 0.9) * 0.8; }
   if (state === "hearing") {
     const m = clamp(mic * 6, 0, 1);
-    p.tilt = -3 + Math.sin(t * 5.5) * 1.4 * m; p.lift = breathe + Math.sin(t * 5.5) * 1.6 * m; p.browL = p.browR = -3; p.smile = 1;
+    p.tilt = -3.5 + Math.sin(t * 5.5) * 2.2 * m; p.lift = breathe + Math.sin(t * 5.5) * 2.6 * m; p.browL = p.browR = -3; p.smile = 1;
   }
   if (state === "thinking") { p.tilt = 3 + sway * 0.5; p.gazeX = -3 + Math.sin(t * 0.8); p.gazeY = -3; p.browL = -4; p.browR = -1; p.smile = 0.4; }
-  if (state === "speaking") { p.tilt = sway * 0.6 + Math.sin(t * 4.6) * 1.6 * talk; p.lift = breathe + Math.sin(t * 9) * 1.4 * talk; p.browL = -1.5 * talk; p.browR = -1.5 * talk; }
+  if (state === "speaking") { p.tilt = sway * 0.8 + Math.sin(t * 3.4) * 2.6 * (0.45 + talk); p.lift = breathe + Math.sin(t * 6.8) * 2.4 * (0.4 + talk); p.browL = -1.5 * talk; p.browR = -1.5 * talk; }
   if (state === "ended") { p.tilt = 0; p.smile = 1; p.browL = p.browR = 0; }
   return p;
 }
@@ -243,7 +243,7 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
     const now0 = performance.now();
     let raf = 0, level = 0, mic = 0, bright = 0.5, prevRaw = 0, lastBeat = 0, last = stateRef.current, bounceFrom = -1, prev = now0;
     let blinkAt = now0 + 2200, blinkFrom = -1, blinkMs = 150, again = false;
-    let lookAt = now0 + 5000, lookFrom = -1, lookDir = 1, nodAt = now0 + 3500, nodFrom = -1;
+    let wiggleFrom = -1, wiggleAt = now0 + 3500, lookAt = now0 + 3500, lookFrom = -1, lookDir = 1, nodAt = now0 + 3500, nodFrom = -1;
     let emo: Emotion = emotionRef.current, emoAt = now0, from = expressionFor("neutral", 0), shown = from;
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000)); prev = now;
@@ -260,7 +260,7 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
       const bRaw = st === "speaking" ? (brightFn.current ? brightFn.current() : 0.5 + 0.5 * Math.sin(t * 9.3)) : 0.5;
       bright += (bRaw - bright) * (1 - Math.exp(-dt * 25));
       // Syllable beats: when her voice swells, her head and body give a small push, the way people nod along with their own words.
-      if (st === "speaking") { if (raw - prevRaw > 0.03 && now - lastBeat > 170) { lastBeat = now; sp.y.d += 70; sp.rot.d += (Math.random() - 0.5) * 24; sp.sy.d += 0.35; sp.sx.d -= 0.15; } }
+      if (st === "speaking") { if (raw - prevRaw > 0.03 && now - lastBeat > 170) { lastBeat = now; sp.y.d += 110; sp.rot.d += (Math.random() - 0.5) * 40; sp.x.d += (Math.random() - 0.5) * 60; sp.sy.d += 0.5; sp.sx.d -= 0.22; } }
       prevRaw = raw;
       // A blink every 2.5 to 5.5 seconds, sometimes two in a row.
       let lid = 1;
@@ -268,14 +268,17 @@ export function NainaAvatar({ state, emotion = "neutral", getLevel, getBright, g
       if (blinkFrom >= 0) { const k = (now - blinkFrom) / blinkMs; if (k >= 1) { blinkFrom = -1; if (!again && Math.random() < 0.18) { again = true; blinkAt = now + 190; } else { again = false; blinkAt = now + 2500 + Math.random() * 3000; } } else lid = Math.abs(k - 0.5) * 2; }
       // Idle life: a slow wander, now and then a glance to one side, little nods while she listens.
       const calm = emo === "neutral" ? 1 : 0.35, attentive = st === "listening" || st === "hearing" || st === "calling";
-      const wx = (Math.sin(t * 0.37) * 2.6 + Math.sin(t * 0.91 + 1.3) * 1.4) * calm, wr = (Math.sin(t * 0.43 + 2) * 0.9 + Math.sin(t * 1.13) * 0.5) * calm;
+      const wx = (Math.sin(t * 0.5) * 6 + Math.sin(t * 1.1 + 1.3) * 2.6) * (0.4 + 0.6 * calm), wr = (Math.sin(t * 0.55 + 2) * 1.8 + Math.sin(t * 1.3) * 0.9) * (0.4 + 0.6 * calm);
       let lx = 0, lr = 0, ny = 0;
       if (lookFrom < 0 && now >= lookAt && attentive && emo === "neutral") { lookFrom = now; lookDir = Math.random() < 0.5 ? -1 : 1; }
-      if (lookFrom >= 0) { const q = (now - lookFrom) / 1600; if (q >= 1) { lookFrom = -1; lookAt = now + 6000 + Math.random() * 5000; } else { const g = Math.sin(q * Math.PI); lx = lookDir * 12 * g; lr = lookDir * 3.4 * g; } }
+      if (lookFrom >= 0) { const q = (now - lookFrom) / 1600; if (q >= 1) { lookFrom = -1; lookAt = now + 4000 + Math.random() * 3000; } else { const g = Math.sin(q * Math.PI); lx = lookDir * 12 * g; lr = lookDir * 3.4 * g; } }
       if (nodFrom < 0 && now >= nodAt && (st === "listening" || st === "hearing")) nodFrom = now;
-      if (nodFrom >= 0) { const q = (now - nodFrom) / 520; if (q >= 1) { nodFrom = -1; nodAt = now + 3500 + Math.random() * 2500; } else ny = Math.sin(q * Math.PI) * 6; }
+      if (nodFrom >= 0) { const q = (now - nodFrom) / 520; if (q >= 1) { nodFrom = -1; nodAt = now + 2200 + Math.random() * 1800; } else ny = Math.sin(q * Math.PI) * 9; }
       let bounce = 0;
-      if (bounceFrom >= 0) { const k = (now - bounceFrom) / 900; if (k >= 1) bounceFrom = -1; else bounce = Math.abs(Math.sin(k * Math.PI * 2)) * 14 * (1 - k); }
+      // Every so often, when nothing is happening, she does a little happy wiggle so she never looks frozen.
+      if (wiggleFrom < 0 && now >= wiggleAt && (st === "listening" || st === "calling" || st === "speaking")) wiggleFrom = now;
+      if (wiggleFrom >= 0) { const q = (now - wiggleFrom) / 1100; if (q >= 1) { wiggleFrom = -1; wiggleAt = now + 4000 + Math.random() * 3500; } else { const g = Math.sin(q * Math.PI); lr += Math.sin(q * Math.PI * 4) * 4.5 * g; ny -= Math.abs(Math.sin(q * Math.PI * 3)) * 9 * g; } }
+      if (bounceFrom >= 0) { const k = (now - bounceFrom) / 900; if (k >= 1) bounceFrom = -1; else bounce = Math.abs(Math.sin(k * Math.PI * 2)) * 24 * (1 - k); }
       const pose = computePose(st, t, level, mic, lid);
       pose.wide = 0.2 + 0.8 * bright;                       // bright sounds ("ee", "s") draw the mouth wide, dark ones ("oo") round
       const tg = bodyFor(pose, ex, ny - bounce);
