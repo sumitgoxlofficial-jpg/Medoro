@@ -200,6 +200,24 @@ export function step(prev: State, ctx: Ctx, utterance: string): Turn {
     return { ...t, speech: t.reply ? speechFor(REC, t.state, ctx) : "" };
   } finally { REC = null; }
 }
+/**
+ * A feeling said in front of an answer ("Aaj bahut stress hai, 11 baje tak aaunga", "I'm a bit tired, yes"). Only a clause that is nothing but a
+ * feeling counts (a closed list, whole clause), so a reason such as "traffic ki wajah se tension hai" is never cut away. `low` feelings get a kind
+ * word first; a busy day is simply understood.
+ */
+const FEEL_WORD = "(?:stress(?:ed)?|tension|thak(?:a| gaya| gayi)?|tired|exhausted|udaas|rough day|bad day|bura din|mood (?:thoda |bahut )?off|स्ट्रेस|तनाव|थक(?: गया| गयी| गई)?|थका|उदास|मूड(?: थोड़ा| बहुत)? ख़राब|मूड(?: थोड़ा| बहुत)? खराब)";
+const BUSY_WORD = "(?:busy(?: din)?|kaafi busy din|व्यस्त|बिज़ी|बिजी)";
+const LEAD_IN = "(?:aaj |mera |main |sach mein |it's been a |it is |i'm |i am |aaj ka din |आज |मैं |सच में )?(?:bahut |kaafi |thoda |ek |really |very |so |a bit |बहुत |काफ़ी |काफी |थोड़ा )?";
+const TAIL_IN = "(?: today| aaj| hai| hoon| hu| ho raha hai| mein hoon| lag raha hai| लग रहा है| है| हूँ| हूं)?";
+const FEEL_ONLY = new RegExp(`^${LEAD_IN}${FEEL_WORD}${TAIL_IN}$`, "iu"), BUSY_ONLY = new RegExp(`^${LEAD_IN}${BUSY_WORD}${TAIL_IN}$`, "iu");
+function splitFeeling(text: string): { rest: string; low: boolean } | null {
+  const m = /^([^,.;।!?]{3,40})[,.;।]\s*(\S.*)$/u.exec(text);
+  if (!m) return null;
+  const lead = m[1].trim();
+  if (FEEL_ONLY.test(lead)) return { rest: m[2].trim(), low: true };
+  if (BUSY_ONLY.test(lead)) return { rest: m[2].trim(), low: false };
+  return null;
+}
 function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
   const st: State = structuredClone(prev);
   if (st.ended) return { state: st, reply: "", done: true };
@@ -215,7 +233,9 @@ function stepInner(prev: State, ctx: Ctx, utterance: string): Turn {
   const reask = () => { if (st.lastQ) say(st.lastQ); else ask(MAIN_Q[st.reason], MAIN_GOAL[st.reason]); };
   const followup = (what: string) => { if (!st.flags.followup.includes(what)) st.flags.followup.push(what); };
 
-  const text = stripNoise(utterance); // "[music]", "[inaudible]"… alone are silence
+  let text = stripNoise(utterance); // "[music]", "[inaudible]"… alone are silence
+  const felt = text ? splitFeeling(text) : null;
+  if (felt) { text = felt.rest; if (felt.low) say("empathy"); }   // "Aaj bahut stress hai, 11 baje tak aaunga": the feeling is heard and answered kindly, the rest is the answer
   if (!text) {
     st.silences++;
     if (st.silences >= 2) {

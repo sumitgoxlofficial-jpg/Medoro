@@ -188,7 +188,7 @@ export const P = {
   empathy: {
     hinglish: ["Oh, yeh sunkar bura laga.", "Arre, yeh toh bura hua. Aap apna dhyaan rakhiye.", "Samajh sakti hoon, aisa ho jaata hai.", "Arre, aap pareshan mat hoiye, hum sab sambhal lenge.", "Mujhe sunkar afsos hua. Aap bas aaram kijiye."],
     hi: ["ओह, यह सुनकर बुरा लगा।", "अरे, यह तो बुरा हुआ। आप अपना ध्यान रखिए।", "समझ सकती हूँ, ऐसा हो जाता है।", "अरे, आप परेशान मत होइए, हम सब संभाल लेंगे।", "मुझे सुनकर अफ़सोस हुआ। आप बस आराम कीजिए।"],
-    en: ["Oh, I'm sorry to hear that.", "Oh no, that's rough. Please take care of yourself.", "I understand, these things happen.", "Please don't worry, we'll sort everything out.", "I'm sorry to hear that. Please rest."],
+    en: ["Oh, I'm sorry to hear that.", "Oh no, that's rough. Please take care of yourself.", "I get it, these things happen.", "Please don't worry, we'll sort everything out.", "I'm sorry to hear that. Please rest."],
   },
   angry: {
     hinglish: ["Main samajh sakti hoon ki aapko inconvenience hua hai.", "Maafi chahti hoon agar is call se pareshani hui."],
@@ -267,7 +267,7 @@ export const P = {
   unclear: {
     hinglish: ["Maaf kijiye, theek se samajh nahi aaya.", "Sorry, main thoda miss kar gayi.", "Ek baar aur bataiye, please."],
     hi: ["माफ़ कीजिए, ठीक से समझ नहीं आया।", "एक बार और बताइए।"],
-    en: ["Sorry, I didn't quite catch that.", "Could you say that once more?"],
+    en: ["Sorry, I didn't quite catch that.", "Sorry, could you say that once more."],
   },
   /** Asked for another employee's salary, contact, leave, complaint or documents. */
   other_person_refused: {

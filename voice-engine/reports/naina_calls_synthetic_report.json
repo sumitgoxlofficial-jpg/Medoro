@@ -1,0 +1,92 @@
+{
+  "generator": "naina-synthetic-calls/1",
+  "synthetic": true,
+  "seed": 20261202,
+  "requested": 1000000,
+  "written": 1000000,
+  "attempts": 1014961,
+  "duplicatesSkipped": 14961,
+  "distinctOpeningLines": 139222,
+  "distinctAiLines": 260998,
+  "passRate": 99.64,
+  "seconds": 409.9,
+  "perSecond": 2440,
+  "byReason": {
+    "manual": {
+      "n": 378214,
+      "pass": 378214
+    },
+    "late": {
+      "n": 461153,
+      "pass": 458217
+    },
+    "absent": {
+      "n": 94497,
+      "pass": 94497
+    },
+    "overtime": {
+      "n": 37921,
+      "pass": 37921
+    },
+    "missing_checkout": {
+      "n": 28215,
+      "pass": 27581
+    }
+  },
+  "failedChecks": {
+    "intent": 2324,
+    "slot_left": 634,
+    "slot_callback": 201,
+    "language_match": 237,
+    "next_question": 99,
+    "no_repeated_question": 292
+  },
+  "wrappers": {
+    "head:without": {
+      "n": 299642,
+      "pass": 299025
+    },
+    "tail:with": {
+      "n": 624311,
+      "pass": 621660
+    },
+    "mood:without": {
+      "n": 967254,
+      "pass": 964474
+    },
+    "head:with": {
+      "n": 700358,
+      "pass": 697405
+    },
+    "tail:without": {
+      "n": 375689,
+      "pass": 374770
+    },
+    "mood:with": {
+      "n": 32746,
+      "pass": 31956
+    }
+  },
+  "mostRepeatedAiLines": [
+    {
+      "n": 16337,
+      "text": "Main yeh baat HR team tak pahuncha deti hoon. Shukriya, aapka samay dene ke liye."
+    },
+    {
+      "n": 14557,
+      "text": "Check-in abhi baaki hai (aapki shift subah 10 baje shuru hui thi). Koi dikkat toh nahi, aap aa rahe hain na?"
+    },
+    {
+      "n": 14443,
+      "text": "Abhi tak system mein aapka check-in nahi dikh raha (aapki shift subah 10 baje shuru hui thi). Aap raaste mein hain kya?"
+    },
+    {
+      "n": 14308,
+      "text": "Aaj aapka check-in abhi tak record nahi hua (aapki shift subah 10 baje shuru hui thi). Kya aap office ke liye nikal chuk"
+    },
+    {
+      "n": 13881,
+      "text": "Aapki safety sabse zaroori hai. Agar emergency hai toh turant 112 par call kijiye. Main HR ko abhi urgent inform kar rah"
+    }
+  ]
+}

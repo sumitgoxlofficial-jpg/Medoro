@@ -354,3 +354,26 @@ describe("Openings and phrasing feel personal, not scripted", () => {
     expect(unique.size).toBe(used.length);
   });
 });
+
+describe("Fillers and feelings around an answer", () => {
+  const say = (turns: string[], reason: CallReason = "late") => converse(reason, { name: "Asha", nowMin: 620, today: "2026-12-02", shiftStart: "10:00", shiftEnd: "19:00" }, turns);
+  it("'arre', 'achha', 'ji', 'sir' in front of or after an answer do not hide it", () => {
+    for (const [plain, padded] of [["nahi", "Arre, nahi ji"], ["haan", "Achha, haan sir"], ["traffic mein hoon", "Dekhiye, traffic mein hoon yaar"]]) {
+      const a = say(["haan", plain]), b = say(["haan", padded]);
+      expect(b.state.slots, `${padded}`).toEqual(a.state.slots);
+      expect(b.state.ended).toBe(a.state.ended);
+    }
+    expect(say(["haan", "ji"]).state.silences).toBe(0);   // a lone "ji" is still an answer, not noise
+  });
+  it("a feeling in front of the answer is answered kindly and the answer is still taken", () => {
+    const r = say(["haan", "Aaj bahut stress hai, traffic mein hoon, 11 baje tak"]);
+    expect(r.state.slots).toMatchObject({ reason: "traffic", eta: "11:00" });
+    const kind = (P.empathy.hinglish as string[]).some((e) => r.turns.at(-1)!.text.includes(e));
+    expect(kind).toBe(true);
+    expect(say(["haan", "Aaj kaafi busy din hai, 11 baje tak"]).state.slots).toMatchObject({ eta: "11:00" });   // busy: understood, no sympathy needed
+  });
+  it("a reason that mentions a feeling is never cut away", () => {
+    const r = say(["haan", "traffic ki wajah se tension hai, 11 baje tak"]);
+    expect(r.state.slots).toMatchObject({ reason: "traffic", eta: "11:00" });
+  });
+});

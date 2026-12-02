@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Data } from "@/staff/hrms/screens";
 import { aiNainaCall, aiNainaEnd, aiNainaPushKey, aiNainaPushRemove, aiNainaPushSave, aiNainaSend, aiNainaThread } from "../actions";
 import { CallScreen, Icon, NainaVoiceCall } from "./naina-call";
+import { NainaAvatar } from "./naina-avatar";
 import { VoiceLiveCall } from "./voice-live";
 import { ringtone, unlockTones } from "./speech/call-tones";
 import { unlockSpeech } from "./speech/browser-speech";
@@ -242,20 +243,19 @@ export function NainaRinger({ screen }: { screen: string }) {
   return (
     <CallScreen label="Naina is calling" role="alertdialog">
       <div className="flex flex-col items-center pt-[max(28px,env(safe-area-inset-top))] px-5 gap-1 text-center">
-        <div className="flex items-center gap-1.5 text-[12px] text-white/60"><Icon.Lock /> Medoro · in-app voice call</div>
+        <div className="flex items-center gap-1.5 text-[12px] text-[#0B141A]/55"><Icon.Lock /> Medoro · in-app voice call</div>
         <div className="mt-3 text-[28px] font-semibold leading-tight">Naina</div>
-        <div className="text-[15px] text-white/80">Naina · calling about {ABOUT[ring.reason] ?? "something"}</div>
+        <div className="text-[15px] text-[#0B141A]/70">Naina · calling about {ABOUT[ring.reason] ?? "something"}</div>
       </div>
       <div className="flex-1 flex items-center justify-center">
-        <span className="relative">
-          <span aria-hidden className="absolute -inset-5 rounded-full border border-white/20 motion-safe:animate-ping [animation-duration:1.8s]" />
-          <span aria-hidden className="absolute -inset-10 rounded-full border border-white/10 motion-safe:animate-ping [animation-duration:2.4s]" />
-          <span aria-hidden className="relative size-[148px] rounded-full bg-gradient-to-br from-[#F9A8D4] via-[#C4B5FD] to-[#5EEAD4] flex items-center justify-center text-[82px] shadow-[0_12px_40px_-8px_rgba(0,0,0,.6)]">👩🏻‍💼</span>
+        <span className="relative block w-[min(330px,86vw)]">
+          <span aria-hidden className="absolute inset-x-4 -bottom-1 h-6 rounded-[50%] border border-[#0B141A]/15 motion-safe:animate-ping [animation-duration:1.8s]" />
+          <NainaAvatar state="calling" emotion="wave" className="w-full" />
         </span>
       </div>
       <div className="flex items-end justify-around px-6 pb-[max(36px,env(safe-area-inset-bottom))]">
         <RingBtn label="Decline" onClick={decline} className="bg-[#EA0038] hover:bg-[#C8002F]"><Icon.HangUp /></RingBtn>
-        {screen !== "chat" ? <RingBtn label="Message" onClick={message} className="bg-white/15 hover:bg-white/25 size-[52px] mb-1"><Icon.Chat /></RingBtn> : null}
+        {screen !== "chat" ? <RingBtn label="Message" onClick={message} className="bg-[#E8EAED] hover:bg-[#DADCE0] !text-[#0B141A] size-[52px] mb-1"><Icon.Chat /></RingBtn> : null}
         <RingBtn label="Answer" onClick={answer} halo className="bg-[#25D366] hover:bg-[#1FB959]"><span className="motion-safe:animate-bounce [animation-duration:1.2s]"><Icon.Phone /></span></RingBtn>
       </div>
     </CallScreen>
@@ -267,7 +267,7 @@ function RingBtn({ label, onClick, className, halo, children }: { label: string;
     <span className="relative flex flex-col items-center gap-2">
       {halo ? <span aria-hidden className="absolute top-0 size-[68px] rounded-full bg-[#25D366]/40 motion-safe:animate-ping [animation-duration:1.6s]" /> : null}
       <button type="button" onClick={onClick} aria-label={label} className={cx("relative size-[68px] rounded-full text-white border-0 cursor-pointer flex items-center justify-center shadow-lg", className)}>{children}</button>
-      <span className="text-[12.5px] text-white/80">{label}</span>
+      <span className="text-[12.5px] text-[#0B141A]/70">{label}</span>
     </span>
   );
 }

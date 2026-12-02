@@ -51,7 +51,7 @@ export function validateLibrary(list = scenarios()): Validation {
   for (const s of list) {
     perCategory[s.category] = (perCategory[s.category] ?? 0) + 1;
     if (ids.has(s.id)) problems.push(`${s.id}: duplicate id`); ids.add(s.id);
-    const k = normalise(s.turns.join(" | "));
+    const k = normalise(s.turns.join(" | "), true);   // as authored: "Haan" and "Haan ji" are different scenarios even though the engine hears the same answer
     if (k.replace(/[|\s]/g, "") && seen.has(k)) duplicates.push(`${s.id} = ${seen.get(k)}`); else seen.set(k, s.id);
     if (!Object.keys(s.expect).length) problems.push(`${s.id}: no expectation`);
     for (const key of Object.keys(s.expect)) if (!KEYS.has(key)) problems.push(`${s.id}: unknown expectation ${key}`);
