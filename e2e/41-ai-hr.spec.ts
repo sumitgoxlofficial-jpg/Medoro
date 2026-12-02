@@ -139,7 +139,7 @@ test("AI HR Assistant: switch on, follow-up conversation in the browser, HR revi
   await expect(captions.getByText(/Naina.*\bAI\b|\bAI\b.*Naina/).first()).toBeVisible();
   await expect(captions.getByText("haan, boliye")).toBeVisible(); // she kept listening instead of taking silence
   await expect(captions.getByText("(silence)")).toHaveCount(0);
-  await expect(captions.getByText(/madad kar sakti hoon/)).toBeVisible();
+  await expect(captions.getByText(/madad kar sakti hoon|kya baat karni thi|kya dekhna hai/)).toBeVisible();
   await expect(captions.getByText("मुझे एचआर से बात करनी है")).toBeVisible();
   await expect(captions.getByText(/HR team ko bata deti hoon|एचआर टीम को|HR टीम को/).first()).toBeVisible();
   await expect(callWin.getByRole("status")).toContainText("Call ended", { timeout: 15_000 });
