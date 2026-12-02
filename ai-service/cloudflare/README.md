@@ -5,7 +5,11 @@ The language model (Workers AI), speech recognition (Nova-3) and voice (Azure Sp
 
 Only the AI service moves. The Medoro app, HRMS and PostgreSQL stay where they are (Vercel + Supabase, or your own host).
 
-## Deploy (from this folder, on a machine with Docker running)
+## Deploy from GitHub (no local Docker needed)
+1. Repo Settings > Secrets and variables > Actions > add: `CLOUDFLARE_API_TOKEN` (permissions: Workers Scripts Edit, Containers Edit, Workers AI Read, Workers Subdomain Read), `CLOUDFLARE_ACCOUNT_ID`, `MEDORO_AI_TOKEN` (`openssl rand -hex 32`), and `AZURE_SPEECH_KEY` (optional for a first deploy).
+2. Actions tab > "Deploy AI service to Cloudflare" > Run workflow. It type-checks the Worker, builds the image on the GitHub runner, deploys, sets the runtime secrets, then calls `/health` through the Worker and prints the app settings in the run summary. It never runs on push.
+
+## Deploy from your machine (Docker running)
 ```bash
 npm install
 npx wrangler login                       # or set CLOUDFLARE_API_TOKEN with Workers + Containers permissions for the deploy
