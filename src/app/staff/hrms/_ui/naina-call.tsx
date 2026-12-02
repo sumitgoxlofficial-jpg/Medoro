@@ -5,7 +5,8 @@ import { browserSpeechSupported, deviceVoiceKind, prepareRecognition, recognise,
 import { listenOnce, nativeRecognitionSupported } from "./speech/native-recognition";
 import { connectedTone, endTone, ringback, unlockTones } from "./speech/call-tones";
 import { cx } from "./kit";
-import { NainaAvatar, type AvatarState, type Emotion } from "./naina-avatar";
+import { type AvatarState, type Emotion } from "./naina-avatar";
+import { NainaPoseAvatar as NainaAvatar } from "./naina-poses";
 import { useLocalStorage } from "@/lib/react-state";
 
 /**
