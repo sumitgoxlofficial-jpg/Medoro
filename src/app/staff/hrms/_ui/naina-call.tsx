@@ -5,7 +5,7 @@ import { browserSpeechSupported, deviceVoiceKind, prepareRecognition, recognise,
 import { listenOnce, nativeRecognitionSupported } from "./speech/native-recognition";
 import { connectedTone, endTone, ringback, unlockTones } from "./speech/call-tones";
 import { cx } from "./kit";
-import { NainaAvatar, type AvatarState } from "./naina-avatar";
+import { NainaAvatar, type AvatarState, type Emotion } from "./naina-avatar";
 import { useLocalStorage } from "@/lib/react-state";
 
 /**
@@ -250,6 +250,7 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
 
 
   const talking = phase === "speaking", ear = phase === "listening" || phase === "hearing";
+  const emotion: Emotion = phase === "ended" ? "wave" : onCall && secs < 2 ? "happy" : "neutral";   // a happy hello when she picks up, a wave when it ends
   const avatarState: AvatarState = phase === "ended" ? "ended" : talking ? "speaking" : phase === "hearing" ? "hearing" : phase === "thinking" ? "thinking" : phase === "listening" || phase === "muted" || phase === "typing" ? "listening" : "calling";
   const status = phase === "calling" ? "Calling…" : phase === "ringing" ? "Ringing…" : phase === "connecting" ? "Connecting…" : phase === "ended" ? `Call ended${secs ? ` · ${mmss(secs)}` : ""}` : mmss(secs);
   const activity = phase === "preparing" && pct ? `${ACTIVITY.preparing} ${pct}%` : !cfg.voice && phase === "typing" ? "Type your answer below" : ACTIVITY[phase];
@@ -259,50 +260,47 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
   return (
     <CallScreen label="Call with Naina" role="dialog">
       <div className="flex flex-col items-center pt-[max(20px,env(safe-area-inset-top))] px-5 gap-1 text-center">
-        <div className="flex items-center gap-1.5 text-[12px] text-white/60"><Icon.Lock /> Medoro · in-app voice call</div>
+        <div className="flex items-center gap-1.5 text-[12px] text-[#0B141A]/55"><Icon.Lock /> Medoro · in-app voice call</div>
         <div className="mt-3 text-[26px] font-semibold leading-tight tracking-[-.01em]">Naina</div>
-        <div className="text-[15px] text-white/80 tabular-nums" role="status" aria-live="polite">{status}</div>
+        <div className="text-[15px] text-[#0B141A]/70 tabular-nums" role="status" aria-live="polite">{status}</div>
       </div>
 
       <div className={cx("flex-1 min-h-0 flex flex-col items-center px-4", showCaps ? "justify-start pt-4 gap-3" : "justify-center")}>
-        <button type="button" onClick={tapFace} aria-label={talking ? "Interrupt Naina" : canTalk ? "Tap to talk" : "Naina"} className="relative rounded-[28px] border-0 bg-transparent p-0 cursor-pointer flex-none">
-          {talking ? <span aria-hidden className="absolute -inset-2 rounded-[34px] border-2 border-[#25D366]/50 motion-safe:animate-pulse" /> : null}
-          {phase === "ringing" || phase === "calling" ? <span aria-hidden className="absolute -inset-3 rounded-[38px] border border-white/25 motion-safe:animate-ping [animation-duration:2s]" /> : null}
-          {ear ? <span aria-hidden className="absolute rounded-[34px] border-[3px] border-white/40 transition-all duration-100" style={{ inset: `${-6 - Math.max(0, level) * 14}px` }} /> : null}
-          <span aria-hidden className={cx("relative block overflow-hidden rounded-[28px] bg-gradient-to-b from-[#2F5D69] via-[#234854] to-[#16323C] shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)] transition-all duration-300", showCaps ? "w-[120px] h-[140px]" : "w-[236px] h-[276px]")}>
-            <span className="absolute inset-0 bg-[radial-gradient(70%_50%_at_50%_30%,rgba(255,255,255,.14),transparent_70%)]" />
-            <NainaAvatar state={avatarState} className="absolute bottom-0 left-1/2 h-[98%] w-auto -translate-x-1/2" />
-            <span className="absolute left-2.5 top-2.5 rounded-full bg-black/35 px-2 py-0.5 text-[10.5px] font-medium tracking-wide text-white/85 backdrop-blur-sm">AI assistant</span>
-          </span>
+        <button type="button" onClick={tapFace} aria-label={talking ? "Interrupt Naina" : canTalk ? "Tap to talk" : "Naina"} className={cx("relative border-0 bg-transparent p-0 cursor-pointer flex-none transition-all duration-300", showCaps ? "w-[190px]" : "w-[min(330px,86vw)]")}>
+          {talking ? <span aria-hidden className="absolute inset-x-6 bottom-0 h-5 rounded-[50%] bg-[#25D366]/30 blur-md motion-safe:animate-pulse" /> : null}
+          {phase === "ringing" || phase === "calling" ? <span aria-hidden className="absolute inset-x-4 -bottom-1 h-6 rounded-[50%] border border-[#0B141A]/15 motion-safe:animate-ping [animation-duration:2s]" /> : null}
+          {ear ? <span aria-hidden className="absolute inset-x-8 bottom-0 h-5 rounded-[50%] bg-[#0B141A]/10 blur-md transition-all duration-100" style={{ opacity: 0.4 + Math.max(0, level) }} /> : null}
+          <NainaAvatar state={avatarState} emotion={emotion} className="w-full" />
+          <span className="absolute left-0 top-0 rounded-full bg-[#0B141A]/[.07] px-2 py-0.5 text-[10.5px] font-medium tracking-wide text-[#0B141A]/70">AI assistant</span>
         </button>
-        {onCall && phase !== "ended" && activity ? <div className="text-[13px] text-white/70 text-center min-h-[18px]" aria-live="polite">{activity}</div> : null}
+        {onCall && phase !== "ended" && activity ? <div className="text-[13px] text-[#0B141A]/60 text-center min-h-[18px]" aria-live="polite">{activity}</div> : null}
 
-        {showCaps ? <div ref={capRef} className="w-full flex-1 min-h-[96px] overflow-y-auto rounded-2xl bg-white/[.06] px-3 py-2.5 flex flex-col gap-1.5 text-[14px] leading-[1.45] [scrollbar-width:thin]" aria-label="Captions">
-          {!lines.length && !live ? <div className="m-auto text-[12.5px] text-white/50">Captions appear here</div> : null}
-          {lines.map((l, i) => <div key={i} className={cx("max-w-[86%] rounded-[10px] px-3 py-1.5", l.who === "ai" ? "self-start bg-[#202C33] rounded-tl-[3px]" : "self-end bg-[#005C4B] rounded-tr-[3px]")}>{l.text || <em className="opacity-70">(silence)</em>}</div>)}
-          {live ? <div className="self-end max-w-[86%] rounded-[10px] rounded-tr-[3px] px-3 py-1.5 bg-[#005C4B]/60 italic">{live}</div> : null}
+        {showCaps ? <div ref={capRef} className="w-full flex-1 min-h-[96px] overflow-y-auto rounded-2xl bg-[#0B141A]/[.045] px-3 py-2.5 flex flex-col gap-1.5 text-[14px] leading-[1.45] [scrollbar-width:thin]" aria-label="Captions">
+          {!lines.length && !live ? <div className="m-auto text-[12.5px] text-[#0B141A]/45">Captions appear here</div> : null}
+          {lines.map((l, i) => <div key={i} className={cx("max-w-[86%] rounded-[10px] px-3 py-1.5", l.who === "ai" ? "self-start bg-[#F0F2F5] text-[#0B141A] rounded-tl-[3px]" : "self-end bg-[#D9FDD3] text-[#0B141A] rounded-tr-[3px]")}>{l.text || <em className="opacity-70">(silence)</em>}</div>)}
+          {live ? <div className="self-end max-w-[86%] rounded-[10px] rounded-tr-[3px] px-3 py-1.5 bg-[#D9FDD3]/70 text-[#0B141A] italic">{live}</div> : null}
         </div> : null}
       </div>
 
       <div className="flex flex-col gap-2 px-4 pt-3">
         {hint && !err ? <div role="status" className="text-[12.5px] bg-[#FEF3C7] text-[#78350F] rounded-xl px-3 py-2">{hint}</div> : null}
-        {err ? <div role="alert" className="text-[12.5px] bg-[#7F1D1D]/70 rounded-xl px-3 py-2">{err}</div> : null}
-        {voiceNote && speaker && phase !== "ended" ? <div className="text-[11.5px] text-white/70 bg-white/[.06] rounded-xl px-3 py-1.5">{voiceNote}</div> : null}
-        {canTalk ? <button type="button" onClick={tapToTalk} className="self-center flex items-center gap-2 rounded-full bg-white text-[#0B141A] font-semibold px-5 py-2.5 text-[14px] border-0 cursor-pointer shadow-lg"><Icon.Mic /> Tap to talk</button> : null}
+        {err ? <div role="alert" className="text-[12.5px] bg-[#FDECEA] text-[#7A1A12] rounded-xl px-3 py-2">{err}</div> : null}
+        {voiceNote && speaker && phase !== "ended" ? <div className="text-[11.5px] text-[#0B141A]/60 bg-[#0B141A]/[.045] rounded-xl px-3 py-1.5">{voiceNote}</div> : null}
+        {canTalk ? <button type="button" onClick={tapToTalk} className="self-center flex items-center gap-2 rounded-full bg-[#0B141A] text-white font-semibold px-5 py-2.5 text-[14px] border-0 cursor-pointer shadow-lg"><Icon.Mic /> Tap to talk</button> : null}
         {showInput ? <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); sendTyped(); }}>
-          <input className="flex-1 min-w-0 rounded-full bg-[#2A3942] text-white placeholder:text-white/45 px-4 py-2.5 text-[14px] outline-none border-0 focus:ring-2 focus:ring-[#25D366]/40" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type instead (Hindi, English or Hinglish)" aria-label="Type instead" />
+          <input className="flex-1 min-w-0 rounded-full bg-[#F0F2F5] text-[#0B141A] placeholder:text-[#0B141A]/45 px-4 py-2.5 text-[14px] outline-none border-0 focus:ring-2 focus:ring-[#25D366]/40" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type instead (Hindi, English or Hinglish)" aria-label="Type instead" />
           <button className="flex-none size-[42px] rounded-full bg-[#25D366] text-[#0B141A] border-0 font-bold disabled:opacity-40 flex items-center justify-center" aria-label="Send" disabled={!typed.trim() || phase === "thinking"}>➤</button>
         </form> : null}
       </div>
 
-      <div className="mt-3 mx-3 mb-[max(12px,env(safe-area-inset-bottom))] rounded-[28px] bg-[#1F2C34] px-3 py-3.5 flex items-center justify-around">
+      <div className="mt-3 mx-3 mb-[max(12px,env(safe-area-inset-bottom))] rounded-[28px] bg-[#F0F2F5] px-3 py-3.5 flex items-center justify-around">
         <TrayBtn label="Live captions" on={caps} onClick={toggleCaps} disabled={phase === "ended"}><Icon.Captions /></TrayBtn>
         <TrayBtn label="Type" on={kb} onClick={() => setKb((k) => !k)} disabled={phase === "ended"}><Icon.Keyboard /></TrayBtn>
         <TrayBtn label={speaker ? "Speaker on" : "Speaker off"} on={speaker && cfg.tts} onClick={toggleSpeaker} disabled={!cfg.tts || phase === "ended"}>{speaker ? <Icon.Speaker /> : <Icon.SpeakerOff />}</TrayBtn>
         <TrayBtn label={muted ? "Unmute" : "Mute"} on={muted} onClick={toggleMute} disabled={phase === "ended"}>{muted ? <Icon.MicOff /> : <Icon.Mic />}</TrayBtn>
         <button type="button" onClick={hangUp} aria-label={phase === "ended" ? "Close" : "End call"} title={phase === "ended" ? "Close" : "End call"} className="size-[58px] rounded-full bg-[#EA0038] hover:bg-[#C8002F] text-white border-0 cursor-pointer flex items-center justify-center shadow-lg"><Icon.HangUp /></button>
       </div>
-      <div className="px-5 pb-[max(10px,env(safe-area-inset-bottom))] text-center text-[10.5px] text-white/45">Naina is an AI. Say “HR se baat karni hai” for a person, or “call mat karo” to stop her calls.{browser && cfg.recognizer === "device" && nativeRecognitionSupported() ? " Your browser’s speech service turns your voice into text; Medoro keeps only the text." : " Your voice is never stored."}</div>
+      <div className="px-5 pb-[max(10px,env(safe-area-inset-bottom))] text-center text-[10.5px] text-[#0B141A]/45">Naina is an AI. Say “HR se baat karni hai” for a person, or “call mat karo” to stop her calls.{browser && cfg.recognizer === "device" && nativeRecognitionSupported() ? " Your browser’s speech service turns your voice into text; Medoro keeps only the text." : " Your voice is never stored."}</div>
     </CallScreen>
   );
 }
@@ -311,8 +309,8 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
 export function CallScreen({ label, role, children }: { label: string; role: "dialog" | "alertdialog"; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-[2px] sm:p-6">
-      <div role={role} aria-modal="true" aria-label={label} className="relative w-full h-[100dvh] sm:h-[min(780px,100%)] sm:max-w-[400px] sm:rounded-[32px] overflow-hidden text-white flex flex-col bg-[#0B141A] shadow-[0_30px_80px_-20px_rgba(0,0,0,.7)]">
-        <div aria-hidden className="absolute inset-0 pointer-events-none bg-[radial-gradient(120%_60%_at_50%_0%,rgba(196,181,253,.28),transparent_60%),radial-gradient(90%_50%_at_50%_100%,rgba(14,124,119,.35),transparent_70%)]" />
+      <div role={role} aria-modal="true" aria-label={label} className="relative w-full h-[100dvh] sm:h-[min(780px,100%)] sm:max-w-[400px] sm:rounded-[32px] overflow-hidden text-[#0B141A] flex flex-col bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,.35)]">
+        <div aria-hidden className="absolute inset-0 pointer-events-none bg-[radial-gradient(120%_50%_at_50%_0%,rgba(14,124,119,.07),transparent_65%)]" />
         <div className="relative flex flex-col flex-1 min-h-0">{children}</div>
       </div>
     </div>
@@ -322,7 +320,7 @@ export function CallScreen({ label, role, children }: { label: string; role: "di
 export function TrayBtn({ label, on, onClick, disabled, children }: { label: string; on?: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={label} aria-pressed={on} title={label}
-      className={cx("size-[50px] rounded-full flex items-center justify-center border-0 cursor-pointer disabled:opacity-35 disabled:cursor-default transition-colors", on ? "bg-white text-[#0B141A]" : "bg-transparent text-white hover:bg-white/10")}>
+      className={cx("size-[50px] rounded-full flex items-center justify-center border-0 cursor-pointer disabled:opacity-35 disabled:cursor-default transition-colors", on ? "bg-[#0B141A] text-white" : "bg-transparent text-[#0B141A] hover:bg-black/5")}>
       {children}
     </button>
   );
