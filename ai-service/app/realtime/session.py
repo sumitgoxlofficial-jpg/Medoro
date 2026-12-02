@@ -24,6 +24,7 @@ import struct
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
 from . import lang as langmod
@@ -37,6 +38,7 @@ from .tools import ToolError, is_consequential, validate_call
 from .tts_stream import RATE, TTS, split_sentences
 
 log = logging.getLogger("medoro.realtime")
+IST = timezone(timedelta(hours=5, minutes=30))   # the greeting follows India time
 from .vad import FRAME, Endpointer
 
 HEADER = struct.Struct("<4sIHH")      # b"MAUD", generation, sequence, flags (bit0: first chunk of a sentence)
@@ -111,7 +113,25 @@ class Session:
     async def start(self) -> None:
         await self.send(type="ready", session=self.id, sample_rate_in=self.s.sample_rate_in, sample_rate_out=RATE, gen=self.gen, vad=getattr(self.ep.vad, "name", "?"))
         await self.send(type="state", state="listening", gen=self.gen)
+        if self.s.open_hello:
+            await self._hello()
         self.idle_task = asyncio.get_running_loop().create_task(self._idle_loop())
+
+    async def _hello(self) -> None:
+        """She speaks first, like a person picking up: a hello for the hour, who she is (an AI assistant, said plainly) and 'go ahead'."""
+        hour = datetime.now(IST).hour
+        act = "open_call_morning" if hour < 12 else "open_call_day" if hour < 17 else "open_call_evening"
+        name = (self.mem.name or "").strip()
+        text = phrases.say(act, self.mem.lang, self.rng, name_ji=f"{name} ji" if name else "")
+        self.gen += 1
+        self.q = asyncio.Queue()
+        self.sent, self.speak_t0 = [], 0.0
+        gen = self.gen
+        self.speaker_task = asyncio.get_running_loop().create_task(self._speaker(gen, self.q))
+        self.log.append(("assistant", text))
+        self.mem.add("assistant", text)
+        await self.q.put((text, self.mem.lang))
+        await self.q.put(None)
 
     async def close(self, reason: str = "ended") -> None:
         if self.closed:

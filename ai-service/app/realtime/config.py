@@ -19,6 +19,7 @@ class Settings:
     max_session_s: int = field(default_factory=lambda: int(_f("RT_MAX_SESSION_S", 1800)))
     idle_close_s: int = field(default_factory=lambda: int(_f("RT_IDLE_CLOSE_S", 300)))
     silence_checkin_s: float = field(default_factory=lambda: _f("RT_SILENCE_CHECKIN_S", 25))
+    open_hello: bool = field(default_factory=lambda: _f("RT_OPEN_HELLO", 1) >= 1)      # she speaks first, like picking up the phone; 0 = wait silently
     ticket_ttl_s: int = field(default_factory=lambda: int(_f("RT_TICKET_TTL_S", 90)))
     max_utterance_s: float = field(default_factory=lambda: _f("RT_MAX_UTTERANCE_S", 15))
     # endpointing / barge-in

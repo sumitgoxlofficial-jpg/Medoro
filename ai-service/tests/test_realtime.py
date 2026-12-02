@@ -4,6 +4,7 @@ ASR, TTS and VAD models are replaced by test doubles (no model is downloaded or 
 code: endpointing on real PCM frames, the session state machine, generation ids and cancellation, the NLU and policy.
 """
 import json
+import re
 import signal
 import struct
 import time
@@ -26,6 +27,7 @@ QUIET = bytes(1024)
 
 
 def make(lines, tts=None, **kw):
+    kw.setdefault("open_hello", False)          # the older tests count messages; the greeting has its own tests below
     s = Settings(**kw)
     eng = Engine(ScriptedASR(lines), tts or FakeTTS(), TOKEN, s, vad_factory=EnergyVAD)
     app = FastAPI()
@@ -457,3 +459,42 @@ def test_client_barge_in_after_the_server_thinks_it_is_done_still_keeps_generati
     utter(ws)
     seen = collect(ws, lambda m: m.get("type") == "audio", tools={"get_leave_balance": {"casual_left": 4, "sick_left": 2}})
     assert seen[-1]["gen"] >= 1
+
+
+def test_she_speaks_first_with_a_short_hello_that_says_she_is_an_ai_and_uses_the_name():
+    eng, c = make([], open_hello=True)
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": ticket()}))
+        msgs = collect(ws, lambda m: m.get("type") == "assistant_text")
+    said = next(m["text"] for m in msgs if m.get("type") == "assistant_text")
+    assert "Asha" in said or "आशा" in said or "Asha" in said.title()
+    assert re.search(r"\bAI\b", said) and re.search(r"Naina|नैना", said)
+    assert said.count("?") <= 1 and len(said) < 140
+
+
+def test_no_hello_when_switched_off():
+    eng, c = make([], open_hello=False)
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": ticket()}))
+        first = [ws.receive_json() for _ in range(2)]
+    assert [m["type"] for m in first] == ["ready", "state"]
+
+
+def test_a_feeling_is_understood_as_a_feeling_and_a_real_request_is_not():
+    for text, kind in [("bahut stress ho raha hai", "stress"), ("mann udaas hai aaj", "sad"), ("main bahut thak gaya hoon", "tired"), ("mujhe bahut gussa aa raha hai", "angry"), ("main aaj bahut khush hoon", "happy"), ("मैं बहुत परेशान हूँ", "stress")]:
+        u = _nlu.parse(text)
+        assert (u.act, u.intent) == ("feeling", f"feeling_{kind}"), text
+    for text in ("mera leave balance batao", "kal ki attendance kya thi", "thank you", "hello"):
+        assert _nlu.parse(text).act != "feeling", text
+
+
+def test_a_feeling_gets_a_warm_reply_and_never_an_hr_data_answer():
+    import random
+    from app.realtime import phrases
+    rng = random.Random(5)
+    for kind in ("stress", "sad", "tired", "angry", "happy"):
+        for profile in ("hinglish", "hindi", "english", "roman_hindi"):
+            seen = {phrases.say(f"feeling_{kind}", profile, rng) for _ in range(40)}
+            assert len(seen) >= 4, (kind, profile)                       # four different replies per feeling
+            for line in seen:
+                assert "{{" not in line and "<" not in line and line.count("?") <= 1

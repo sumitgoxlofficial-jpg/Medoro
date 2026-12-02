@@ -94,6 +94,8 @@ class Policy:
             if u.intent == "thanks":
                 return await io.say("welcome" if io.rng.random() < 0.6 else "closing")
             return await io.say("closing")
+        if u.act == "feeling":
+            return await io.say(u.intent)          # feeling_stress / sad / tired / angry / happy: a human reply, the pending question stays open
         if u.act == "greeting":
             if re.search(r"kaise|how are|kaisi|din kaisa|mausam", u.text.lower()):
                 return await io.say("smalltalk_reply")
