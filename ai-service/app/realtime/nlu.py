@@ -175,6 +175,14 @@ LATER = r"baad mein|बाद में|\blater\b|abhi nahi|अभी नही�
 THANKS = r"thank|thanks|shukriya|शुक्रिया|dhanyavaad|धन्यवाद|that.?s all|bas itna|बस इतना|ho gaya|हो गया"
 BYE = r"\bbye\b|alvida|अलविदा|baad mein baat|बाद में बात|talk later|chalta hoon|चलता हूँ|chalo bye|chalo, baad|take care"
 GREET = r"^(?:hi|hello|hey|hii|namaste|नमस्ते|namaskar|good (?:morning|evening|afternoon)|suprabhat|सुप्रभात|hello medoro|hi medoro|hey medoro|हैलो|हेलो)\b|kaise ho|how are you|aap kaisi|आप कैसी|din kaisa|how.?s your day|mausam"
+# How the person says they feel. Matched only when they ask nothing about HR/work data (a feeling, not a request).
+FEEL = {
+    "stress": r"stress|tension|pareshan|परेशान|dabaav|दबाव|kaam ka load|bahut kaam|काम का लोड|burn.?out|ghabra|घबरा|anxious|anxiety|overwhelm",
+    "sad": r"udaas|उदास|dukhi|दुखी|feeling low|low feel|achha nahi lag|अच्छा नहीं लग|depress|akela|अकेला|\bsad\b|mann nahi|मन नहीं",
+    "tired": r"thak|थक|\btired\b|exhaust|neend|नींद",
+    "angry": r"gussa|गुस्सा|irritat|chidh|चिढ़|frustrat|naraz|नाराज़|annoy",
+    "happy": r"khush|खुश|\bhappy\b|bahut achha din|great day|mazaa|मज़ा",
+}
 REPAIR = r"mera matlab|मेरा मतलब|i meant|i mean|nahi nahi|नहीं नहीं|no no|no wait|actually nahi|arey nahi|अरे नहीं|not (?:that|the|\w+),|sorry,? (?:mera|i)|\bwait\b|\bruko\b|ruk jao|रुकिए|रुको|hold on|instead|ke liye tha|वाला था|wala tha|nahi,? (?:mera|wo|woh|vo)|chahiye,? nahi|वाला चाहिए"
 
 
@@ -317,6 +325,10 @@ def parse(text: str, ctx: Ctx | None = None) -> Understanding:
         if _has(t, LATER):
             u.act, u.confirm, u.intent, u.confidence = "closing", "later", "later", 0.6
             return u
+        for kind, pat in FEEL.items():
+            if _has(t, pat):
+                u.act, u.intent, u.confidence = "feeling", f"feeling_{kind}", 0.7
+                return u
         if _has(t, GREET):
             u.act, u.intent, u.confidence = "greeting", "smalltalk", 0.8
             return u

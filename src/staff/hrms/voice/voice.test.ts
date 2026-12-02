@@ -63,3 +63,18 @@ describe("session ticket", () => {
   });
   it("rejects a short service token", () => expect(() => signTicket("short", { staffId: "a", firstName: "A" })).toThrow());
 });
+
+describe("the profile tool (work basics about the caller)", () => {
+  it("is in the schema, takes no arguments and refuses identity arguments", () => {
+    expect(TOOLS.get_my_profile).toBeDefined();
+    expect(TOOLS.get_my_profile.params).toEqual({});
+    expect(TOOLS.get_my_profile.consequential).toBe(false);
+    expect(validateCall("get_my_profile", {})).toEqual({ name: "get_my_profile", args: {} });
+    expect(() => validateCall("get_my_profile", { employee_id: "e1" })).toThrow(VoiceToolError);
+  });
+  it("never offers salary, bank, medical, ID or contact details", () => {
+    const words = TOOLS.get_my_profile.result.flatMap((f) => f.toLowerCase().split("_"));
+    for (const bad of ["salary", "pay", "bank", "medical", "aadhaar", "pan", "phone", "email", "address"]) expect(words).not.toContain(bad);
+    expect(TOOLS.get_my_profile.result).toEqual(expect.arrayContaining(["designation", "department", "manager_first_name", "years_with_company", "today_status", "special_day"]));
+  });
+});

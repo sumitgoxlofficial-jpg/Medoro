@@ -98,6 +98,12 @@
       "params": {},
       "result": ["pending_courses", "next_course_title", "next_course_due"],
       "consequential": false
+    },
+    "get_my_profile": {
+      "description": "Work basics about the signed-in employee: role, department, manager's first name, time with the company, today's shift and check-in status, and whether today is their birthday or work anniversary. Never salary, medical details, ID documents or anything about other people.",
+      "params": {},
+      "result": ["designation", "department", "manager_first_name", "years_with_company", "shift_start", "shift_end", "today_status", "special_day", "anniversary_years"],
+      "consequential": false
     }
   }
 }
