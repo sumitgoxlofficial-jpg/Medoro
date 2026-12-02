@@ -6,7 +6,7 @@
 // a stress test: it is scored with the same checks the scenario library uses (right outcome, one question at a time, AI disclosure,
 // no repeated question, language match...). These are NOT real conversations and must never be presented as such.
 //
-// Run: pnpm tsx scripts/ai-hr/synthetic-calls.ts --count 1000000 --out /tmp/naina-calls.jsonl [--seed 1] [--report report.json] [--sample sample.jsonl --sample-size 2000]
+// Run: pnpm tsx scripts/ai-hr/synthetic-calls.ts --count 1000000 --out out/naina-calls.jsonl [--seed 1] [--report report.json] [--sample sample.jsonl --sample-size 2000]
 import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
 import { EVAL_TIME, runScenario } from "../../src/staff/hrms/ai-hr/evaluate";
@@ -77,7 +77,7 @@ export function makeRecord(list: Scenario[], seed: number, i: number): CallRecor
 
 function main() {
   const arg = (k: string, d: string) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-  const count = Number(arg("count", "10000")), seed = Number(arg("seed", "1")), out = arg("out", "/tmp/naina-calls.jsonl");
+  const count = Number(arg("count", "10000")), seed = Number(arg("seed", "1")), out = arg("out", "out/naina-calls.jsonl");
   const report = arg("report", ""), sample = arg("sample", ""), sampleSize = Number(arg("sample-size", "2000"));
   const list = scenarios();
   mkdirSync(dirname(out), { recursive: true });

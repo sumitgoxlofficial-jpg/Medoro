@@ -25,7 +25,7 @@ The first 20,000 passed at 98.33%. The data showed: her re-ask asked two questio
 
 ## Regenerate
 ```bash
-pnpm tsx scripts/ai-hr/synthetic-calls.ts --count 1000000 --seed 20261202 --out /tmp/naina-calls.jsonl \
+pnpm tsx scripts/ai-hr/synthetic-calls.ts --count 1000000 --seed 20261202 --out out/naina-calls.jsonl \
   --report voice-engine/reports/naina_calls_synthetic_report.json --sample voice-engine/reports/naina_calls_synthetic_sample.jsonl --sample-size 3000
 ```
 About 900 MB, 7 minutes. The full file is not in git; `naina_calls_synthetic_sample.jsonl` holds 3,000 of the conversations, and `naina_calls_synthetic_report.json` the statistics. Each line is one JSON record: `{id, synthetic, scenario, category, reason, persona{name}, call{date, time, part}, aug, turns[{who, text}], outcome, pass, failed[]}`.
