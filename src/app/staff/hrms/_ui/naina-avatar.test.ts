@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMOTIONS, MOUTHS, blendExpr, computePose, limbPose, expressionFor, mouthArt, mouthPath } from "./naina-avatar";
+import { EMOTIONS, MOUTHS, blendExpr, computePose, limbPose, GESTURES, expressionFor, mouthArt, mouthPath } from "./naina-avatar";
 
 const finite = (o: object) => Object.values(o).every((v) => typeof v !== "number" || Number.isFinite(v));
 
@@ -85,8 +85,8 @@ describe("limbPose: the hands and tail follow the scene", () => {
     expect(loud).toBeGreaterThan(14);
   });
   it("lifts a hand to think and to her heart, and lets both droop when she is sad", () => {
-    expect(limbPose("thinking", "neutral", 1).hand).toBeGreaterThan(10);
-    expect(limbPose("listening", "caring", 1).hand).toBeGreaterThan(10);
+    expect(limbPose("thinking", "neutral", 1).rarm).toBeGreaterThan(40);
+    expect(limbPose("listening", "caring", 1).rarm).toBeGreaterThan(15);
     const sad = limbPose("listening", "sad", 1);
     expect(sad.arm).toBeGreaterThan(0); expect(limbPose("calling", "neutral", 1).wrist).not.toBe(limbPose("calling", "neutral", 1).fore); expect(sad.hand).toBeLessThan(2);
   });
@@ -95,4 +95,20 @@ describe("limbPose: the hands and tail follow the scene", () => {
       const l = limbPose(st, e, 3.3, 0.5); expect(Object.values(l).every(Number.isFinite)).toBe(true);
     }
   });
+  it("puts both palms together at her chest for a Namaste, and bows a little to say thanks", () => {
+    const n = limbPose("listening", "namaste", 1), th = limbPose("listening", "thanks", 1);
+    expect(n.armK).toBeGreaterThan(1.4); expect(n.rk).toBeGreaterThan(1.4);      // both arms reach across
+    expect(n.bow).toBe(0); expect(th.bow).toBe(1);
+    expect(GESTURES.namaste.arm).toBeLessThan(-150);                             // the left arm sweeps down across her body, not up over her face
+  });
+  it("waves bye-bye with a raised arm that swings, a beat of delay between the forearm and the hand", () => {
+    const span = (f: (t: number) => number) => { const v = Array.from({ length: 200 }, (_, i) => f(i * 0.05)); return Math.max(...v) - Math.min(...v); };
+    expect(span((t) => limbPose("listening", "bye", t).fore)).toBeGreaterThan(35);
+    expect(span((t) => limbPose("listening", "bye", t).wrist)).toBeGreaterThan(20);
+    expect(limbPose("listening", "bye", 0.3).arm).toBeGreaterThan(10);           // lifted
+  });
+  it("keeps the right arm at rest for the wide gestures, so nothing is left uncovered", () => {
+    expect(GESTURES.welcome.rarm ?? 0).toBe(0); expect(GESTURES.shrug.rarm ?? 0).toBe(0);
+  });
 });
+

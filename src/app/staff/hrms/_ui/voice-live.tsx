@@ -208,7 +208,7 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
   const status = state === "error" ? STATE_LABEL.error : state === "ended" ? STATE_LABEL.ended : !answered ? (state === "reconnecting" ? STATE_LABEL.reconnecting : "Calling…") : state === "reconnecting" ? `${STATE_LABEL.reconnecting} · ${mmss}` : mmss;
   const activity = answered && state !== "ended" && state !== "error" && state !== "reconnecting" ? (STATE_LABEL[state] ?? "") : "";
   const ended = state === "ended";
-  const emotion: Emotion = feeling !== "neutral" ? feeling : ended ? "wave" : answered && secs < 2 ? "happy" : "neutral";   // a happy hello when she picks up, a wave when it ends
+  const emotion: Emotion = feeling !== "neutral" ? feeling : ended ? "bye" : answered && secs < 3 ? "namaste" : "neutral";   // a Namaste when she picks up, a bye-bye wave when it ends
   const avState: AvatarState = ended || state === "error" ? "ended" : !answered ? "calling" : speaking ? "speaking" : hearing ? "hearing" : state === "thinking" ? "thinking" : "listening";
 
   return (
