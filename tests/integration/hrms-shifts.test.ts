@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Enterprise HRMS Phase 6: shifts and the roster (newest entry wins, history kept), lateness from the rostered shift,
 // overtime from real check-ins, and payroll readiness before a run.
@@ -50,7 +50,10 @@ describe("HRMS shifts and workforce operations (Phase 6)", () => {
     expect(await db.hrShift.findUniqueOrThrow({ where: { id: night } })).toMatchObject({ overnight: true, workMin: 450 });
   });
 
+  // A roster may start at most 31 days back from the real today, so the roster dates below only work while the clock is near them: pin it.
+  afterEach(() => { vi.useRealTimers(); });
   it("the newest roster entry covering a day wins; older entries are cut short and kept", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-12T05:00:00Z"));
     await assignShift(hr, { staffIds: [a.id], shiftId: night, from: "2026-11-01" });
     await assignShift(hr, { staffIds: [a.id], shiftId: day, from: "2026-11-10" });
     expect((await shiftOn(a.id, "2026-11-05"))?.name).toBe("Night");
