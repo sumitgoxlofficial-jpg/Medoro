@@ -126,6 +126,20 @@ export async function runVoiceTool(me: Me, rawName: unknown, rawArgs: unknown): 
       need(r.items.length ? r : null, "No KPIs apply to you.");
       return { kpi_total: r.total ?? "none yet", kpi_count: r.items.length };
     }
+    case "get_my_profile": {
+      // Work basics only: role, department, manager's first name, time with the company, today's shift and check-in, a birthday or anniversary today.
+      // Never salary, medical, ID documents or other people's data. The assistant loads this once when a call starts.
+      const p = await db.hrProfile.findUnique({ where: { staffId: me.id }, select: { managerId: true, joinDate: true, dob: true } });
+      const mgr = p?.managerId ? await db.staffUser.findUnique({ where: { id: p.managerId }, select: { name: true } }) : null;
+      const sh = await shiftOn(me.id, today);
+      const cell = (await monthFor(me.id, today.slice(0, 7), s)).cells.find((x) => x.day === today);
+      const md = today.slice(5), join = p?.joinDate?.toISOString().slice(0, 10) ?? "", dob = p?.dob?.toISOString().slice(5, 10) ?? "";
+      const years = join ? Math.max(0, Math.floor((Date.parse(today) - Date.parse(join)) / (365.25 * 86_400_000))) : 0;
+      const off = cell && ["leave", "holiday", "weekend"].includes(cell.kind) ? (cell.kind === "weekend" ? "weekly_off" : cell.kind === "leave" ? "on_leave" : "holiday") : "";
+      const status = cell?.inAt ? "checked_in" : off || (sh ? "not_checked_in" : "no_shift");
+      const special = dob && dob === md ? "birthday" : join && join.slice(5) === md && years >= 1 ? "work_anniversary" : "";
+      return { designation: me.designation || "", department: me.dept || "", manager_first_name: (mgr?.name ?? "").trim().split(/\s+/)[0] ?? "", years_with_company: years, shift_start: sh?.start ?? "", shift_end: sh?.end ?? "", today_status: status, special_day: special, anniversary_years: special === "work_anniversary" ? years : 0 };
+    }
     case "get_my_courses": {
       const c = (await myLearning(me)).filter((x) => !x.completedAt);
       return { pending_courses: c.length, next_course_title: c[0]?.title ?? "none", next_course_due: c[0]?.dueOn ?? "no due date" };

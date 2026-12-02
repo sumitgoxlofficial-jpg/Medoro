@@ -27,6 +27,7 @@ QUIET = bytes(1024)
 
 
 def make(lines, tts=None, **kw):
+    kw.setdefault("load_profile", False)
     kw.setdefault("open_hello", False)          # the older tests count messages; the greeting has its own tests below
     s = Settings(**kw)
     eng = Engine(ScriptedASR(lines), tts or FakeTTS(), TOKEN, s, vad_factory=EnergyVAD)
@@ -498,3 +499,45 @@ def test_a_feeling_gets_a_warm_reply_and_never_an_hr_data_answer():
             assert len(seen) >= 4, (kind, profile)                       # four different replies per feeling
             for line in seen:
                 assert "{{" not in line and "<" not in line and line.count("?") <= 1
+
+
+def _hello_text(profile):
+    eng, c = make([], open_hello=True, load_profile=True)
+    with c.websocket_connect("/realtime") as ws:
+        ws.send_text(json.dumps({"type": "hello", "ticket": ticket()}))
+        msgs = collect(ws, lambda m: m.get("type") == "assistant_text", tools={"get_my_profile": profile} if profile is not None else {})
+    return next(m["text"] for m in msgs if m.get("type") == "assistant_text"), msgs
+
+
+def test_she_wishes_a_happy_birthday_and_a_work_anniversary_when_it_is_that_day():
+    text, msgs = _hello_text({"designation": "Sales Executive", "department": "Sales", "manager_first_name": "Rahul", "years_with_company": 2, "shift_start": "10:00", "shift_end": "19:00", "today_status": "checked_in", "special_day": "birthday", "anniversary_years": 0})
+    assert any(m.get("type") == "tool_request" and m["name"] == "get_my_profile" for m in msgs)
+    assert re.search(r"birthday|जन्मदिन|janmadin", text, re.I) and re.search(r"\bAI\b", text)
+    text2, _ = _hello_text({"designation": "", "department": "", "manager_first_name": "", "years_with_company": 3, "shift_start": "", "shift_end": "", "today_status": "no_shift", "special_day": "work_anniversary", "anniversary_years": 3})
+    assert re.search(r"3|तीन|three", text2) and re.search(r"anniversary|एनिवर्सरी|saal|साल|years", text2, re.I) and "<" not in text2 and "{" not in text2
+
+
+def test_an_ordinary_day_gets_the_ordinary_hello_and_a_failed_lookup_never_blocks_it():
+    text, _ = _hello_text({"special_day": "", "years_with_company": 1})
+    assert not re.search(r"birthday|anniversary|जन्मदिन|janmadin", text, re.I)
+    text2, _ = _hello_text(None)                 # the browser cannot answer the lookup: she still says hello (after a short wait)
+    assert re.search(r"Naina|नैना", text2) and re.search(r"\bAI\b", text2)
+
+
+def test_what_she_knows_about_the_caller_goes_to_the_model_as_work_basics_only():
+    from app.realtime.memory import Memory
+    m = Memory(8, "Asha")
+    assert "caller:" not in m.prompt_context()                       # nothing known yet beyond the first name
+    m.facts["get_my_profile"] = {"designation": "Sales Executive", "department": "Sales", "manager_first_name": "Rahul", "years_with_company": 2, "shift_start": "10:00", "shift_end": "19:00", "today_status": "checked_in", "special_day": "", "anniversary_years": 0, "salary": 99999}
+    ctx = m.prompt_context()
+    assert "role=Sales Executive" in ctx and "manager=Rahul" in ctx and "today=checked_in" in ctx and "shift_today=10:00-19:00" in ctx
+    assert "99999" not in ctx and "salary" not in ctx
+
+
+def test_the_profile_tool_is_in_the_schema_takes_no_arguments_and_refuses_identity_arguments():
+    from app.realtime.tools import TOOLS, ToolError, validate_call
+    assert "get_my_profile" in TOOLS and TOOLS["get_my_profile"]["params"] == {} and not TOOLS["get_my_profile"]["consequential"]
+    assert validate_call("get_my_profile", {}) == {}
+    with pytest.raises(ToolError):
+        validate_call("get_my_profile", {"employee_id": "x"})
+    assert not {"salary", "bank", "aadhaar", "pan", "medical"} & set(TOOLS["get_my_profile"]["result"])

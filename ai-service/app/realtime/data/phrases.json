@@ -1483,6 +1483,54 @@
     "Mujhe bhi khushi hui sunkar! Bataiye, aur kuch madad chahiye?",
     "Bahut achha! Aise hi khush rahiye."
    ]
+  },
+  "open_call_birthday": {
+   "hinglish": [
+    "Happy birthday <name_ji>! Main Naina, Medoro HR ki AI assistant. Aapka din bahut achha jaaye. Bataiye, kya madad karoon?",
+    "Janmadin mubarak ho <name_ji>! Main Naina hoon, HR team ki AI assistant. Kahiye, aaj kya dekhna hai?",
+    "Hello <name_ji>, aaj toh aapka birthday hai, bahut bahut badhai! Main Naina, Medoro ki AI assistant. Boliye, kya madad karoon?",
+    "Namaste <name_ji>, happy birthday! Naina bol rahi hoon, Medoro ki HR AI assistant. Bataiye, main kaise madad karoon?"
+   ],
+   "hindi": [
+    "हैप्पी बर्थडे <name_ji>! मैं नैना, मेडोरो HR की AI असिस्टेंट। आपका दिन बहुत अच्छा जाए। बताइए, क्या मदद करूँ?",
+    "जन्मदिन मुबारक हो <name_ji>! मैं नैना हूँ, HR टीम की AI असिस्टेंट। कहिए, आज क्या देखना है?",
+    "हैलो <name_ji>, आज तो आपका बर्थडे है, बहुत बहुत बधाई! मैं नैना, मेडोरो की AI असिस्टेंट। बोलिए, क्या मदद करूँ?",
+    "नमस्ते <name_ji>, हैप्पी बर्थडे! नैना बोल रही हूँ, मेडोरो की HR AI असिस्टेंट। बताइए, मैं कैसे मदद करूँ?"
+   ],
+   "english": [
+    "Happy birthday <name_ji>! I'm Naina, Medoro HR's AI assistant. I hope you have a wonderful day. How can I help?",
+    "Many happy returns <name_ji>! I'm Naina, the HR team's AI assistant. What can I look into for you today?",
+    "Hello <name_ji>, it's your birthday, congratulations! I'm Naina, Medoro's AI assistant. Go ahead, I'm listening.",
+    "Hi <name_ji>, happy birthday! Naina here, Medoro's HR AI assistant. How can I help?"
+   ],
+   "roman_hindi": [
+    "Happy birthday <name_ji>! Main Naina, Medoro HR ki AI assistant. Aapka din bahut achha jaaye. Bataiye, kya madad karoon?",
+    "Janmadin mubarak ho <name_ji>! Main Naina hoon, HR team ki AI assistant. Kahiye, aaj kya dekhna hai?",
+    "Hello <name_ji>, aaj toh aapka birthday hai, bahut bahut badhai! Main Naina, Medoro ki AI assistant. Boliye, kya madad karoon?",
+    "Namaste <name_ji>, happy birthday! Naina bol rahi hoon, Medoro ki HR AI assistant. Bataiye, main kaise madad karoon?"
+   ]
+  },
+  "open_call_anniversary": {
+   "hinglish": [
+    "Namaste <name_ji>! Aaj aapko Medoro mein <years> saal ho gaye, bahut badhai! Main Naina, HR team ki AI assistant. Bataiye, kya madad karoon?",
+    "Hello <name_ji>, work anniversary mubarak ho, <years> saal ka saath! Main Naina, Medoro ki AI assistant. Kahiye, aaj kya dekhna hai?",
+    "Hi <name_ji>! Aaj aapki <years> saal ki work anniversary hai, shukriya aapke saath ke liye. Main Naina, Medoro HR ki AI assistant. Boliye, kya madad karoon?"
+   ],
+   "hindi": [
+    "नमस्ते <name_ji>! आज आपको मेडोरो में <years> साल हो गए, बहुत बधाई! मैं नैना, HR टीम की AI असिस्टेंट। बताइए, क्या मदद करूँ?",
+    "हैलो <name_ji>, वर्क एनिवर्सरी मुबारक हो, <years> साल का साथ! मैं नैना, मेडोरो की AI असिस्टेंट। कहिए, आज क्या देखना है?",
+    "हाय <name_ji>! आज आपकी <years> साल की वर्क एनिवर्सरी है, आपके साथ के लिए शुक्रिया। मैं नैना, मेडोरो HR की AI असिस्टेंट। बोलिए, क्या मदद करूँ?"
+   ],
+   "english": [
+    "Hello <name_ji>! It's your <years>-year work anniversary at Medoro today, congratulations! I'm Naina, the HR team's AI assistant. How can I help?",
+    "Hi <name_ji>, happy work anniversary, <years> years with us! I'm Naina, Medoro's AI assistant. What can I look into for you today?",
+    "Hello <name_ji>! Today marks <years> years with Medoro, and thank you for being here. I'm Naina, Medoro HR's AI assistant. Go ahead, I'm listening."
+   ],
+   "roman_hindi": [
+    "Namaste <name_ji>! Aaj aapko Medoro mein <years> saal ho gaye, bahut badhai! Main Naina, HR team ki AI assistant. Bataiye, kya madad karoon?",
+    "Hello <name_ji>, work anniversary mubarak ho, <years> saal ka saath! Main Naina, Medoro ki AI assistant. Kahiye, aaj kya dekhna hai?",
+    "Hi <name_ji>! Aaj aapki <years> saal ki work anniversary hai, shukriya aapke saath ke liye. Main Naina, Medoro HR ki AI assistant. Boliye, kya madad karoon?"
+   ]
   }
  },
  "simple_explain": {

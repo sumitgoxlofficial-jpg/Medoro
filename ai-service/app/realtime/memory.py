@@ -73,10 +73,33 @@ class Memory:
         self.pending = None
         self.asked.clear()
 
+    def profile_line(self) -> str:
+        """What she knows about the caller from their work basics (role, department, manager, tenure, today's shift): short, never salary or personal documents."""
+        f = self.facts.get("get_my_profile")
+        if not f:
+            return ""
+        bits = []
+        if f.get("designation"):
+            bits.append(f"role={f['designation']}")
+        if f.get("department"):
+            bits.append(f"department={f['department']}")
+        if f.get("manager_first_name"):
+            bits.append(f"manager={f['manager_first_name']}")
+        if f.get("years_with_company"):
+            bits.append(f"years_with_company={f['years_with_company']}")
+        if f.get("shift_start"):
+            bits.append(f"shift_today={f['shift_start']}-{f.get('shift_end', '')}")
+        if f.get("today_status"):
+            bits.append(f"today={f['today_status']}")
+        return ("caller:" + ",".join(bits)) if bits else ""
+
     def prompt_context(self) -> str:
         """The compact context a local model gets (never the whole history)."""
         t = self.topic
         parts = [f"language={self.lang}", f"verbosity={self.verbosity}"]
+        who = self.profile_line()
+        if who:
+            parts.append(who)
         if t:
             parts.append(f"topic={t.intent} {t.slots}")
         if self.summary:

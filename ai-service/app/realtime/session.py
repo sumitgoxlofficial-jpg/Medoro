@@ -114,15 +114,31 @@ class Session:
         await self.send(type="ready", session=self.id, sample_rate_in=self.s.sample_rate_in, sample_rate_out=RATE, gen=self.gen, vad=getattr(self.ep.vad, "name", "?"))
         await self.send(type="state", state="listening", gen=self.gen)
         if self.s.open_hello:
-            await self._hello()
+            # In the background: the profile lookup needs the browser's answer, which this connection's receive loop (started after start() returns) delivers.
+            self.hello_task = asyncio.get_running_loop().create_task(self._hello())
         self.idle_task = asyncio.get_running_loop().create_task(self._idle_loop())
 
+    async def _load_profile(self) -> dict:
+        """Her knowing who is calling: the caller's work basics, fetched once through their own session. Short timeout: a slow lookup never delays the hello for long."""
+        try:
+            data = await asyncio.wait_for(_IO(self, self.gen).tool("get_my_profile", {}), 2.5)
+        except Exception:  # noqa: BLE001 - she simply does not know more than the first name
+            return {}
+        self.mem.facts["get_my_profile"] = data
+        return data
+
     async def _hello(self) -> None:
-        """She speaks first, like a person picking up: a hello for the hour, who she is (an AI assistant, said plainly) and 'go ahead'."""
+        """She speaks first, like a person picking up: a hello for the hour (a birthday or work-anniversary wish when it is that day), who she is (an AI assistant, said plainly) and 'go ahead'."""
+        profile = await self._load_profile() if self.s.load_profile else {}
         hour = datetime.now(IST).hour
         act = "open_call_morning" if hour < 12 else "open_call_day" if hour < 17 else "open_call_evening"
+        special = str(profile.get("special_day") or "")
+        if special == "birthday":
+            act = "open_call_birthday"
+        elif special == "work_anniversary":
+            act = "open_call_anniversary"
         name = (self.mem.name or "").strip()
-        text = phrases.say(act, self.mem.lang, self.rng, name_ji=f"{name} ji" if name else "")
+        text = phrases.say(act, self.mem.lang, self.rng, name_ji=f"{name} ji" if name else "", years=str(profile.get("anniversary_years") or ""))
         self.gen += 1
         self.q = asyncio.Queue()
         self.sent, self.speak_t0 = [], 0.0
@@ -136,7 +152,7 @@ class Session:
     async def close(self, reason: str = "ended") -> None:
         if self.closed:
             return
-        for t in [self.gen_task, self.partial_task, self.speaker_task, getattr(self, "idle_task", None), *self.final_tasks]:
+        for t in [self.gen_task, self.partial_task, self.speaker_task, getattr(self, "idle_task", None), getattr(self, "hello_task", None), *self.final_tasks]:
             if t and not t.done():
                 t.cancel()
         for f in self.pending_tools.values():
