@@ -29,7 +29,8 @@ function Linked({ text }: { text: string }) {
 export function NainaFace({ size = 48 }: { size?: number }) {
   return (
     <span className="relative inline-flex flex-none" style={{ width: size, height: size }}>
-      <span aria-hidden className="rounded-full bg-gradient-to-br from-[#F9A8D4] via-[#C4B5FD] to-[#5EEAD4] flex items-center justify-center" style={{ width: size, height: size, fontSize: size * 0.55 }}>👩🏻‍💼</span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static profile picture */}
+      <img src="/naina/naina-dp.webp" alt="" aria-hidden width={size} height={size} draggable={false} className="rounded-full bg-gradient-to-br from-[#CFEFE8] to-[#E8F7F3] object-cover select-none" style={{ width: size, height: size }} />
       <span aria-hidden className="absolute bottom-0 right-0 rounded-full border-2 border-white bg-[#14B8A6]" style={{ width: size * 0.28, height: size * 0.28 }} />
     </span>
   );

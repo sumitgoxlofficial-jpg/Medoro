@@ -250,7 +250,7 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
 
 
   const talking = phase === "speaking", ear = phase === "listening" || phase === "hearing";
-  const emotion: Emotion = phase === "ended" ? "wave" : onCall && secs < 2 ? "happy" : "neutral";   // a happy hello when she picks up, a wave when it ends
+  const emotion: Emotion = phase === "ended" ? "bye" : onCall && secs < 3 ? "namaste" : "neutral";   // a Namaste when she picks up, a bye-bye wave when it ends
   const avatarState: AvatarState = phase === "ended" ? "ended" : talking ? "speaking" : phase === "hearing" ? "hearing" : phase === "thinking" ? "thinking" : phase === "listening" || phase === "muted" || phase === "typing" ? "listening" : "calling";
   const status = phase === "calling" ? "Calling…" : phase === "ringing" ? "Ringing…" : phase === "connecting" ? "Connecting…" : phase === "ended" ? `Call ended${secs ? ` · ${mmss(secs)}` : ""}` : mmss(secs);
   const activity = phase === "preparing" && pct ? `${ACTIVITY.preparing} ${pct}%` : !cfg.voice && phase === "typing" ? "Type your answer below" : ACTIVITY[phase];
