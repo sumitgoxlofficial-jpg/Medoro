@@ -139,7 +139,7 @@ describe("Naina: offline, work updates, missed calls", () => {
     const su = (await callsOf(f.id)).filter((x) => x.reason === "standup");
     expect(su).toHaveLength(1);
     const open = await svc.beginCall(f, su[0].id);
-    expect(open.turns[0].text).toMatch(/Naina, Medoro ki AI assistant/);
+    expect(open.turns[0].text).toMatch(/Naina.*\bAI\b/);
     await svc.sendTurn(f, su[0].id, { text: "haan" });
     await svc.sendTurn(f, su[0].id, { text: "aaj GST return aur vendor reconciliation khatam karni hai" });
     expect((await svc.sendTurn(f, su[0].id, { text: "nahi koi dikkat nahi" })).done).toBe(true);

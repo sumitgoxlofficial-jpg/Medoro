@@ -73,7 +73,7 @@ test("AI HR Assistant: switch on, follow-up conversation in the browser, HR revi
   await e.goto("/staff/hrms/aicall");
   await expect(e.getByText("AI conversations on")).toBeVisible();
   await e.getByRole("button", { name: "Talk now" }).click();
-  await expect(e.getByText(/Main Naina hoon|I'm Naina|this is Naina/).first()).toBeVisible();
+  await expect(e.getByText(/Naina.*\bAI\b|\bAI\b.*Naina/).first()).toBeVisible();
   // Headless Chromium has no installed voices: the employee is told replies are text-only and how to add a Hindi voice.
   await expect(e.getByText(/no Hindi voice installed/)).toBeVisible();
   await e.getByPlaceholder("Type your answer (Hindi, English or Hinglish)").fill("Leave cancel kaise karte hain HRMS mein?");
@@ -136,7 +136,7 @@ test("AI HR Assistant: switch on, follow-up conversation in the browser, HR revi
   await expect(callWin.getByLabel("Captions", { exact: true })).toHaveCount(0);
   await callWin.getByRole("button", { name: "Live captions" }).click();
   const captions = callWin.getByLabel("Captions");
-  await expect(captions.getByText(/Naina hoon|I'm Naina|this is Naina/).first()).toBeVisible();
+  await expect(captions.getByText(/Naina.*\bAI\b|\bAI\b.*Naina/).first()).toBeVisible();
   await expect(captions.getByText("haan, boliye")).toBeVisible(); // she kept listening instead of taking silence
   await expect(captions.getByText("(silence)")).toHaveCount(0);
   await expect(captions.getByText(/madad kar sakti hoon/)).toBeVisible();

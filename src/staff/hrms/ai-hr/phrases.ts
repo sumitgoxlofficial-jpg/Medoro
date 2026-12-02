@@ -5,69 +5,131 @@ import type { Lang } from "./nlu";
 // {placeholders} are filled from facts the server supplied (never invented). Short sentences, one question at a time.
 
 type Variants = Record<Lang, string[]>;
+
+// ── Openings are built from parts so no two people (or days) hear the same script: a greeting for the hour (4 per part of the
+// day), who she is (5 ways, always saying plainly that she is an assistant), then the reason, then one question about timing (5 ways).
+// 3 parts of the day × 4 × 5 × 5 = 300 openings per language, picked per person and per day (engine.seedFor).
+const PARTS = (greets: string[][], ids: string[], asks: string[]): string[] =>
+  greets.flatMap((g) => g.flatMap((gr) => ids.flatMap((id) => asks.map((ask) => `${gr} ${id} {purpose} ${ask}`))));
+export const INTRO_PER_PART = 4 * 5 * 5;
+const INTRO_HINGLISH = PARTS(
+  [["Good morning {name} ji!", "Namaste {name} ji, good morning!", "Suprabhat {name} ji!", "Hello {name} ji, subah subah disturb kar rahi hoon."],
+   ["Namaste {name} ji!", "Hello {name} ji, namaste!", "Hi {name} ji!", "Namaste {name} ji, umeed hai din achha chal raha hai."],
+   ["Good evening {name} ji!", "Namaste {name} ji, shaam ki namaste!", "Hello {name} ji, umeed hai aapka din achha raha.", "Hi {name} ji!"]],
+  ["Main Naina bol rahi hoon, Medoro HR team ki AI assistant.", "Main Naina, Medoro HR team ki taraf se, ek AI assistant.", "Naina bol rahi hoon, Medoro ki HR AI assistant.", "Main Naina hoon, HR team ki AI assistant, Medoro se.", "Main Naina, Medoro HR se bol rahi hoon, aapki AI HR assistant."],
+  ["Kya abhi do minute baat ho sakti hai?", "Aap abhi free hain, do minute baat kar sakte hain?", "Agar abhi theek samay hai toh do minute baat karein?", "Abhi thoda time hai aapke paas?", "Kya main aapke do minute le sakti hoon?"]);
+const INTRO_HI = PARTS(
+  [["गुड मॉर्निंग {name} जी!", "नमस्ते {name} जी, गुड मॉर्निंग!", "सुप्रभात {name} जी!", "हैलो {name} जी, सुबह-सुबह परेशान कर रही हूँ।"],
+   ["नमस्ते {name} जी!", "हैलो {name} जी, नमस्ते!", "हाय {name} जी!", "नमस्ते {name} जी, उम्मीद है दिन अच्छा चल रहा है।"],
+   ["गुड इवनिंग {name} जी!", "नमस्ते {name} जी, शाम की नमस्ते!", "हैलो {name} जी, उम्मीद है आपका दिन अच्छा रहा।", "हाय {name} जी!"]],
+  ["मैं नैना बोल रही हूँ, मेडोरो HR टीम की AI असिस्टेंट।", "मैं नैना, मेडोरो HR टीम की तरफ़ से, एक AI असिस्टेंट।", "नैना बोल रही हूँ, मेडोरो की HR AI असिस्टेंट।", "मैं नैना हूँ, HR टीम की AI असिस्टेंट, मेडोरो से।", "मैं नैना, मेडोरो HR से बोल रही हूँ, आपकी AI HR असिस्टेंट।"],
+  ["क्या अभी दो मिनट बात हो सकती है?", "आप अभी फ़्री हैं, दो मिनट बात कर सकते हैं?", "अगर अभी ठीक समय है तो दो मिनट बात करें?", "अभी थोड़ा समय है आपके पास?", "क्या मैं आपके दो मिनट ले सकती हूँ?"]);
+const INTRO_EN = PARTS(
+  [["Good morning {name}!", "Hello {name}, good morning!", "Hi {name}, good morning!", "Hello {name}, sorry to call so early."],
+   ["Hello {name}!", "Hi {name}, hope you're doing well.", "Hi {name}!", "Hello {name}, I hope your day is going well."],
+   ["Good evening {name}!", "Hello {name}, good evening!", "Hi {name}, hope your day went well.", "Hi {name}!"]],
+  ["This is Naina from the Medoro HR team, an AI assistant.", "I'm Naina, calling from Medoro HR as an AI assistant.", "Naina here, Medoro's HR AI assistant.", "I'm Naina, the HR team's AI assistant at Medoro.", "This is Naina at Medoro HR, your AI HR assistant."],
+  ["Do you have a couple of minutes?", "Is this a good time for a quick chat?", "If now suits you, could we talk for two minutes?", "Have you got a little time right now?", "May I take two minutes of your time?"]);
+
 export const P = {
-  intro: {
-    hinglish: ["Hello {name} ji, namaste! Main Naina, Medoro ki AI assistant bol rahi hoon. {purpose} Kya abhi ek minute baat ho sakti hai?", "Namaste {name} ji! Main Naina, Medoro ki AI assistant. {purpose} Abhi baat karna theek rahega?"],
-    hi: ["हैलो {name} जी, नमस्ते! मैं नैना, मेडोरो की AI असिस्टेंट बोल रही हूँ। {purpose} क्या अभी एक मिनट बात हो सकती है?", "नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। {purpose} अभी बात करना ठीक रहेगा?"],
-    en: ["Hello {name}, this is Naina, Medoro's AI assistant. {purpose} Do you have a minute?", "Hi {name}! I'm Naina, Medoro's AI assistant. {purpose} Is now a good time?"],
-  },
+  intro: { hinglish: INTRO_HINGLISH, hi: INTRO_HI, en: INTRO_EN },
   /** When the employee starts the chat themselves (Chats → Naina): no permission question, just an offer to help. */
   intro_self: {
-    hinglish: ["Namaste {name} ji! Main Naina, Medoro ki AI assistant. Bataiye, kya madad karoon?", "Hello {name} ji! Main Naina, Medoro ki AI assistant. Leave, attendance, payslip ya tasks, kuch bhi poochiye."],
-    hi: ["नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। बताइए, क्या मदद करूँ?", "नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। छुट्टी, हाज़िरी, पे-स्लिप या काम, कुछ भी पूछिए।"],
-    en: ["Hello {name}! I'm Naina, Medoro's AI assistant. How can I help?", "Hi {name}! I'm Naina, Medoro's AI assistant. Ask me about leave, attendance, payslips or your tasks."],
+    hinglish: ["Namaste {name} ji! Main Naina, Medoro HR ki AI assistant. Bataiye, kya madad karoon?", "Hello {name} ji! Naina bol rahi hoon, Medoro ki AI assistant. Kahiye, kya kaam hai?", "Hi {name} ji! Main Naina hoon, HR team ki AI assistant. Leave, attendance, payslip ya tasks, kuch bhi poochiye.", "Namaste {name} ji, main Naina, Medoro ki AI assistant. Aaj main aapki kya madad kar sakti hoon?", "Hello {name} ji! Naina yahan hoon, HR team ki AI assistant. Jo bhi poochna ho, bindaas poochiye."],
+    hi: ["नमस्ते {name} जी! मैं नैना, मेडोरो HR की AI असिस्टेंट। बताइए, क्या मदद करूँ?", "हैलो {name} जी! नैना बोल रही हूँ, मेडोरो की AI असिस्टेंट। कहिए, क्या काम है?", "हाय {name} जी! मैं नैना हूँ, HR टीम की AI असिस्टेंट। छुट्टी, हाज़िरी, पे-स्लिप या काम, कुछ भी पूछिए।", "नमस्ते {name} जी, मैं नैना, मेडोरो की AI असिस्टेंट। आज मैं आपकी क्या मदद कर सकती हूँ?", "हैलो {name} जी! नैना यहाँ हूँ, HR टीम की AI असिस्टेंट। जो भी पूछना हो, बेझिझक पूछिए।"],
+    en: ["Hello {name}! I'm Naina, Medoro HR's AI assistant. How can I help?", "Hi {name}! Naina here, Medoro's AI assistant. What can I do for you?", "Hi {name}! I'm Naina, the HR team's AI assistant. Ask me about leave, attendance, payslips or your tasks.", "Hello {name}, I'm Naina, Medoro's AI assistant. What can I help with today?", "Hi {name}! Naina here, the HR team's AI assistant. Ask me whatever you need."],
   },
-  purpose_late: { hinglish: ["Aapki aaj ki attendance ke baare mein ek chhoti si baat karni thi."], hi: ["आपकी आज की हाज़िरी के बारे में एक छोटी सी बात करनी थी।"], en: ["I wanted to quickly check about your attendance today."] },
-  purpose_absent: { hinglish: ["Aaj ki attendance ke baare mein bas check karna tha ki sab theek hai."], hi: ["आज की हाज़िरी के बारे में बस यह पूछना था कि सब ठीक है।"], en: ["I just wanted to check in about today's attendance and make sure everything is okay."] },
-  purpose_missing_checkout: { hinglish: ["Aaj ke checkout ke baare mein ek chhota sa sawaal tha."], hi: ["आज के चेकआउट के बारे में एक छोटा सा सवाल था।"], en: ["I had a quick question about today's check-out."] },
-  purpose_overtime: { hinglish: ["Aapke manager ki ek overtime request ke baare mein baat karni thi."], hi: ["आपके मैनेजर के एक ओवरटाइम अनुरोध के बारे में बात करनी थी।"], en: ["I'm calling about an overtime request from your manager."] },
-  purpose_offline: { hinglish: ["Bas check karna tha ki sab theek hai, aap kuch der se HRMS mein online nahi dikh rahe."], hi: ["बस यह पूछना था कि सब ठीक है, आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे।"], en: ["I just wanted to check everything's okay, as you haven't been online in the HRMS for a while."] },
-  purpose_work_update: { hinglish: ["Aaj ke kaam ka ek chhota sa update lena tha."], hi: ["आज के काम का एक छोटा सा अपडेट लेना था।"], en: ["I'm calling for a quick update on today's work."] },
-  purpose_standup: { hinglish: ["Aaj ke plan ke liye chhota sa morning check-in tha."], hi: ["आज के प्लान के लिए छोटा सा सुबह का चेक-इन था।"], en: ["This is a quick morning check-in about today's plan."] },
-  purpose_task_followup: { hinglish: ["Aapke ek task \"{task}\" ke baare mein follow-up karna tha."], hi: ["आपके एक काम \"{task}\" के बारे में फॉलो-अप करना था।"], en: ["I'm following up on your task \"{task}\"."] },
-  purpose_manual: { hinglish: ["HR team ne aapse ek follow-up ke liye baat karne ko kaha tha."], hi: ["HR टीम ने आपसे एक फॉलो-अप के लिए बात करने को कहा था।"], en: ["The HR team asked me to follow up with you."] },
+  purpose_late: {
+    hinglish: ["Aapki aaj ki attendance ke baare mein ek chhoti si baat karni thi, bas yeh dekhna tha ki sab theek hai.", "Aaj ki attendance dekhte hue socha ki ek baar seedha aapse baat kar loon, umeed hai sab theek hoga.", "Aaj ki attendance ke silsile mein aapka haal-chaal lena tha, koi pareshani ho toh bata dijiye."],
+    hi: ["आपकी आज की हाज़िरी के बारे में एक छोटी सी बात करनी थी, बस यह देखना था कि सब ठीक है।", "आज की हाज़िरी देखते हुए सोचा कि एक बार सीधे आपसे बात कर लूँ, उम्मीद है सब ठीक होगा।", "आज की हाज़िरी के सिलसिले में आपका हाल-चाल लेना था, कोई परेशानी हो तो बता दीजिए।"],
+    en: ["I wanted to have a quick word about your attendance today, just to make sure all is well.", "I was looking at today's attendance and thought I'd check in with you directly. I hope all is well.", "I wanted to check in about today's attendance, and if anything is troubling you, please do tell me."],
+  },
+  purpose_absent: {
+    hinglish: ["Aaj aapka check-in nahi dikha, toh socha ek baar poochh loon ki sab theek hai.", "Aaj aap system mein nahi dikhe, isliye aapka haal-chaal lena tha.", "Aaj ki attendance mein aapka naam nahi dikha, bas yeh jaanna tha ki aap theek hain."],
+    hi: ["आज आपका चेक-इन नहीं दिखा, तो सोचा एक बार पूछ लूँ कि सब ठीक है।", "आज आप सिस्टम में नहीं दिखे, इसलिए आपका हाल-चाल लेना था।", "आज की हाज़िरी में आपका नाम नहीं दिखा, बस यह जानना था कि आप ठीक हैं।"],
+    en: ["I didn't see your check-in today, so I wanted to make sure you're okay.", "You haven't shown up in the system today, so I wanted to check on you.", "Your name wasn't in today's attendance, and I just wanted to know you're alright."],
+  },
+  purpose_missing_checkout: {
+    hinglish: ["Aaj ke checkout ke baare mein ek chhoti si baat thi, lagta hai shayad reh gaya hoga.", "Aapka aaj ka checkout abhi tak nahi dikha, toh socha yaad dila doon.", "Shift ke baad checkout record nahi hua, bas isi ke liye call kiya."],
+    hi: ["आज के चेकआउट के बारे में एक छोटी सी बात थी, लगता है शायद रह गया होगा।", "आपका आज का चेकआउट अभी तक नहीं दिखा, तो सोचा याद दिला दूँ।", "शिफ्ट के बाद चेकआउट दर्ज नहीं हुआ, बस इसी के लिए कॉल किया।"],
+    en: ["I had a quick note about today's check-out. It may have just been missed.", "Your check-out for today isn't showing yet, so I thought I'd remind you.", "No check-out was recorded after your shift, and that's all I'm calling about."],
+  },
+  purpose_overtime: {
+    hinglish: ["Aapke manager ne ek overtime ki request ki hai, usi ke baare mein aapki raay leni thi.", "Manager ne ek overtime ke liye kaha hai, toh socha pehle aapse poochh loon.", "Overtime ki ek request aayi hai aapke liye, uske baare mein baat karni thi."],
+    hi: ["आपके मैनेजर ने ओवरटाइम की एक रिक्वेस्ट की है, उसी के बारे में आपकी राय लेनी थी।", "मैनेजर ने एक ओवरटाइम के लिए कहा है, तो सोचा पहले आपसे पूछ लूँ।", "ओवरटाइम की एक रिक्वेस्ट आई है आपके लिए, उसके बारे में बात करनी थी।"],
+    en: ["Your manager has made an overtime request, and I wanted your thoughts on it.", "Your manager asked about overtime, so I thought I'd check with you first.", "An overtime request has come in for you, and I wanted to talk it through."],
+  },
+  purpose_offline: {
+    hinglish: ["Bas check karna tha ki sab theek hai, aap kuch der se HRMS mein online nahi dikh rahe.", "Aap thodi der se HRMS par nahi dikhe, toh socha poochh loon ki sab theek hai.", "Kuch der se aapka status offline hai, bas haal-chaal lene ke liye call kiya."],
+    hi: ["बस यह पूछना था कि सब ठीक है, आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे।", "आप थोड़ी देर से HRMS पर नहीं दिखे, तो सोचा पूछ लूँ कि सब ठीक है।", "कुछ देर से आपका स्टेटस ऑफ़लाइन है, बस हाल-चाल लेने के लिए कॉल किया।"],
+    en: ["I just wanted to check everything's okay, as you haven't been online in the HRMS for a while.", "You've been off the HRMS for a little while, so I thought I'd make sure all is well.", "Your status has shown offline for a bit, so I called just to check in."],
+  },
+  purpose_work_update: {
+    hinglish: ["Aaj ke kaam ka ek chhota sa update lena tha.", "Aaj kaam kaisa chal raha hai, bas yahi jaanne ke liye call kiya.", "Aaj ke kaam par ek quick catch-up karna tha."],
+    hi: ["आज के काम का एक छोटा सा अपडेट लेना था।", "आज काम कैसा चल रहा है, बस यही जानने के लिए कॉल किया।", "आज के काम पर एक क्विक कैच-अप करना था।"],
+    en: ["I'm calling for a quick update on today's work.", "I just wanted to hear how the work is going today.", "I wanted a quick catch-up on today's work."],
+  },
+  purpose_standup: {
+    hinglish: ["Aaj ke plan ke liye chhota sa morning check-in tha.", "Din shuru ho gaya hai, toh socha aaj ke plan par ek chhoti baat kar loon.", "Aaj ki planning ke liye ek quick check-in tha."],
+    hi: ["आज के प्लान के लिए छोटा सा सुबह का चेक-इन था।", "दिन शुरू हो गया है, तो सोचा आज के प्लान पर एक छोटी बात कर लूँ।", "आज की प्लानिंग के लिए एक क्विक चेक-इन था।"],
+    en: ["This is a quick morning check-in about today's plan.", "The day has started, so I thought we could talk through today's plan.", "I wanted a quick check-in on today's planning."],
+  },
+  purpose_task_followup: {
+    hinglish: ["Aapke ek task \"{task}\" ke baare mein follow-up karna tha.", "Aapka task \"{task}\" dekh rahi thi, usi par ek chhoti baat karni thi.", "\"{task}\" ke baare mein jaanna tha ki woh kahan tak pahuncha."],
+    hi: ["आपके एक काम \"{task}\" के बारे में फॉलो-अप करना था।", "आपका काम \"{task}\" देख रही थी, उसी पर एक छोटी बात करनी थी।", "\"{task}\" के बारे में जानना था कि वह कहाँ तक पहुँचा।"],
+    en: ["I wanted to follow up on your task \"{task}\".", "I was looking at your task \"{task}\" and wanted a quick word about it.", "I wanted to know how \"{task}\" is coming along."],
+  },
+  purpose_manual: {
+    hinglish: ["HR team ne aapse ek follow-up ke liye baat karne ko kaha tha.", "HR team ki taraf se ek chhoti si baat karni thi aapse.", "HR team ne aapke saath ek quick check-in karne ko kaha tha."],
+    hi: ["HR टीम ने आपसे एक फॉलो-अप के लिए बात करने को कहा था।", "HR टीम की तरफ़ से एक छोटी सी बात करनी थी आपसे।", "HR टीम ने आपके साथ एक क्विक चेक-इन करने को कहा था।"],
+    en: ["The HR team asked me to follow up with you.", "I had a short message from the HR team for you.", "The HR team asked me to do a quick check-in with you."],
+  },
 
   q_late: {
-    hinglish: ["Aaj aapka check-in abhi tak record nahi hua hai{shift}. Kya aap office aa rahe hain?", "Aapka check-in abhi system mein nahi dikh raha{shift}. Aap aaj office aa rahe hain na?"],
-    hi: ["आज आपका चेक-इन अभी तक दर्ज नहीं हुआ है{shift}। क्या आप ऑफिस आ रहे हैं?"],
-    en: ["Your check-in hasn't been recorded yet today{shift}. Are you on your way to the office?"],
+    hinglish: ["Aaj aapka check-in abhi tak record nahi hua{shift}. Kya aap office ke liye nikal chuke hain?", "Abhi tak system mein aapka check-in nahi dikh raha{shift}. Aap raaste mein hain kya?", "Check-in abhi baaki hai{shift}. Koi dikkat toh nahi, aap aa rahe hain na?"],
+    hi: ["आज आपका चेक-इन अभी तक दर्ज नहीं हुआ है{shift}। क्या आप ऑफिस के लिए निकल चुके हैं?", "अभी तक सिस्टम में आपका चेक-इन नहीं दिख रहा{shift}। आप रास्ते में हैं क्या?", "चेक-इन अभी बाकी है{shift}। कोई दिक्कत तो नहीं, आप आ रहे हैं न?"],
+    en: ["Your check-in hasn't been recorded yet today{shift}. Have you set off for the office?", "I don't see your check-in yet{shift}. Are you on your way?", "Your check-in is still pending{shift}. Is everything alright, and are you coming in?"],
   },
   q_absent: {
-    hinglish: ["Aaj aapka check-in record nahi hua hai aur koi approved leave bhi nahi dikh rahi. Kya aap aaj office aa paayenge?", "System mein aaj na check-in hai na approved leave. Aaj office aana ho paayega?"],
-    hi: ["आज आपका चेक-इन नहीं हुआ है और कोई स्वीकृत छुट्टी भी नहीं दिख रही। क्या आप आज ऑफिस आ पाएँगे?"],
-    en: ["There's no check-in or approved leave for you today. Will you be able to come in today?"],
+    hinglish: ["Aaj aapka check-in nahi hua aur koi approved leave bhi nahi dikh rahi. Sab theek hai na, aaj office aana ho paayega?", "System mein aaj na check-in hai na leave. Sab theek toh hai, aaj aana ho paayega?", "Aaj aap dikhe nahi, isliye poochh rahi hoon. Sab theek hai, aur aaj office aa paayenge?"],
+    hi: ["आज आपका चेक-इन नहीं हुआ और कोई स्वीकृत छुट्टी भी नहीं दिख रही। सब ठीक है न, आज ऑफिस आना हो पाएगा?", "सिस्टम में आज न चेक-इन है न छुट्टी। सब ठीक तो है, आज आना हो पाएगा?", "आज आप दिखे नहीं, इसलिए पूछ रही हूँ। सब ठीक है, और आज ऑफिस आ पाएँगे?"],
+    en: ["There's no check-in or approved leave for you today. Is everything okay, and will you be able to come in?", "I see neither a check-in nor leave for today. Is all well, and will you be able to make it in?", "I didn't see you today, so I'm asking. Is everything fine, and will you be coming in?"],
   },
   q_missing_checkout: {
-    hinglish: ["Aapki shift {end} par khatam ho gayi thi, lekin checkout record nahi hua. Kya aap abhi bhi kaam kar rahe hain, ya checkout karna reh gaya?", "Shift {end} tak thi, par checkout abhi tak nahi hua. Aap abhi kaam par hain ya checkout bhool gaye?"],
-    hi: ["आपकी शिफ्ट {end} पर खत्म हो गई थी, लेकिन चेकआउट दर्ज नहीं हुआ। क्या आप अभी भी काम कर रहे हैं, या चेकआउट करना रह गया?"],
-    en: ["Your shift ended at {end}, but no check-out was recorded. Are you still working, or did the check-out get missed?"],
+    hinglish: ["Aapki shift {end} par khatam hui thi, lekin checkout record nahi hua. Kya aap abhi bhi kaam kar rahe hain, ya checkout karna reh gaya?", "Shift {end} tak thi, par checkout abhi nahi hua. Aap abhi bhi kaam par hain, ya bas checkout bhool gaye?", "{end} ke baad checkout nahi dikha. Kaam abhi chal raha hai, ya checkout reh gaya?"],
+    hi: ["आपकी शिफ्ट {end} पर खत्म हुई थी, लेकिन चेकआउट दर्ज नहीं हुआ। क्या आप अभी भी काम कर रहे हैं, या चेकआउट करना रह गया?", "शिफ्ट {end} तक थी, पर चेकआउट अभी नहीं हुआ। आप अभी भी काम पर हैं, या बस चेकआउट भूल गए?", "{end} के बाद चेकआउट नहीं दिखा। काम अभी चल रहा है, या चेकआउट रह गया?"],
+    en: ["Your shift ended at {end}, but no check-out was recorded. Are you still working, or did the check-out get missed?", "Your shift ran until {end}, but there's no check-out yet. Are you still at work, or did you just forget?", "I don't see a check-out after {end}. Is work still going on, or did the check-out slip?"],
   },
   q_overtime: {
-    hinglish: ["Aapke manager ne {date} ko {hours} ghante overtime ki request ki hai{from}{why}. Kya aap available hain?"],
-    hi: ["आपके मैनेजर ने {date} को {hours} घंटे ओवरटाइम का अनुरोध किया है{from}{why}। क्या आप उपलब्ध हैं?"],
-    en: ["Your manager has requested {hours} hours of overtime on {date}{from}{why}. Would you be available?"],
+    hinglish: ["Aapke manager ne {date} ko {hours} ghante overtime ki request ki hai{from}{why}. Kya aap available honge?", "{date} ko {hours} ghante ka overtime manager ne maanga hai{from}{why}. Aapke liye theek rahega?", "Manager chahte hain ki aap {date} ko {hours} ghante overtime karein{from}{why}. Kya yeh ho paayega?"],
+    hi: ["आपके मैनेजर ने {date} को {hours} घंटे ओवरटाइम की रिक्वेस्ट की है{from}{why}। क्या आप उपलब्ध होंगे?", "{date} को {hours} घंटे का ओवरटाइम मैनेजर ने माँगा है{from}{why}। आपके लिए ठीक रहेगा?", "मैनेजर चाहते हैं कि आप {date} को {hours} घंटे ओवरटाइम करें{from}{why}। क्या यह हो पाएगा?"],
+    en: ["Your manager has asked for {hours} hours of overtime on {date}{from}{why}. Would you be available?", "Your manager would like {hours} hours of overtime on {date}{from}{why}. Would that work for you?", "Your manager hopes you can do {hours} hours of overtime on {date}{from}{why}. Will that be possible?"],
   },
   q_offline: {
-    hinglish: ["Aap kuch der se HRMS mein online nahi dikh rahe. Sab theek hai na, abhi aap kis kaam par hain?", "System mein aap kaafi der se offline dikh rahe hain. Abhi kya kaam chal raha hai?"],
-    hi: ["आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे। सब ठीक है न, अभी आप किस काम पर हैं?"],
-    en: ["You haven't been online in the HRMS for a while. Is everything okay, and what are you working on right now?"],
+    hinglish: ["Aap kuch der se HRMS mein online nahi dikh rahe. Sab theek hai na, aur abhi kis kaam mein lage hain?", "Kaafi der se aap offline dikh rahe hain. Sab theek toh hai, aur abhi kya kaam chal raha hai?", "Aapka status kuch der se offline hai. Koi dikkat toh nahi, aur abhi kis cheez par kaam kar rahe hain?"],
+    hi: ["आप कुछ देर से HRMS में ऑनलाइन नहीं दिख रहे। सब ठीक है न, और अभी किस काम में लगे हैं?", "काफ़ी देर से आप ऑफ़लाइन दिख रहे हैं। सब ठीक तो है, और अभी क्या काम चल रहा है?", "आपका स्टेटस कुछ देर से ऑफ़लाइन है। कोई दिक्कत तो नहीं, और अभी किस चीज़ पर काम कर रहे हैं?"],
+    en: ["You haven't been online in the HRMS for a while. Is everything okay, and what are you working on?", "You've looked offline for quite a while. Is all well, and what's keeping you busy?", "Your status has been offline for a bit. No trouble, I hope, and what are you working on right now?"],
   },
   q_work_update: {
-    hinglish: ["Aaj aapne ab tak kya kaam kiya, aur abhi kis kaam par hain?", "Bataiye, aaj kaam kaisa chal raha hai, kis cheez par kaam kar rahe hain?"],
-    hi: ["आज आपने अब तक क्या काम किया, और अभी किस काम पर हैं?"],
-    en: ["What have you worked on today so far, and what are you on right now?"],
+    hinglish: ["Aaj aapne ab tak kya kaam kiya, aur abhi kis kaam par hain?", "Bataiye, aaj kaam kaisa chal raha hai, kis cheez par kaam kar rahe hain?", "Aaj ka din kaisa ja raha hai, ab tak kya kar liya aur abhi kya chal raha hai?"],
+    hi: ["आज आपने अब तक क्या काम किया, और अभी किस काम पर हैं?", "बताइए, आज काम कैसा चल रहा है, किस चीज़ पर काम कर रहे हैं?", "आज का दिन कैसा जा रहा है, अब तक क्या कर लिया और अभी क्या चल रहा है?"],
+    en: ["What have you worked on today so far, and what are you on right now?", "Tell me, how is work going today, and what are you on at the moment?", "How is your day going, what have you got done, and what's on right now?"],
   },
   q_standup: {
-    hinglish: ["Aaj aapka plan kya hai, kaunse kaam poore karne hain?", "Bataiye, aaj kin kaamon par focus rahega?"],
-    hi: ["आज आपका प्लान क्या है, कौन से काम पूरे करने हैं?"],
-    en: ["What's your plan for today, which tasks will you finish?"],
+    hinglish: ["Aaj aapka plan kya hai, kaunse kaam poore karne hain?", "Bataiye, aaj kin kaamon par focus rahega?", "Aaj ke din ke liye aapne kya socha hai, kya-kya poora karna hai?"],
+    hi: ["आज आपका प्लान क्या है, कौन से काम पूरे करने हैं?", "बताइए, आज किन कामों पर फ़ोकस रहेगा?", "आज के दिन के लिए आपने क्या सोचा है, क्या-क्या पूरा करना है?"],
+    en: ["What's your plan for today, which tasks will you finish?", "Tell me, what will you be focusing on today?", "What have you got in mind for today, and what do you want to get done?"],
   },
   q_task: {
-    hinglish: ["Task \"{task}\" ki due date {taskDue} thi. Iska status kya hai, ho gaya ya abhi chal raha hai?"],
-    hi: ["काम \"{task}\" की तय तारीख़ {taskDue} थी। इसकी स्थिति क्या है, हो गया या अभी चल रहा है?"],
-    en: ["The task \"{task}\" was due on {taskDue}. Where is it now, done or still in progress?"],
+    hinglish: ["Task \"{task}\" ki due date {taskDue} thi. Iska status kya hai, ho gaya ya abhi chal raha hai?", "\"{task}\" {taskDue} tak karna tha. Woh ho gaya, ya abhi bhi chal raha hai?", "\"{task}\" ka kya haal hai, {taskDue} tak ka tha, koi rukawat toh nahi aayi?"],
+    hi: ["काम \"{task}\" की तय तारीख़ {taskDue} थी। इसकी स्थिति क्या है, हो गया या अभी चल रहा है?", "\"{task}\" {taskDue} तक करना था। वह हो गया, या अभी भी चल रहा है?", "\"{task}\" का क्या हाल है, {taskDue} तक का था, कोई रुकावट तो नहीं आई?"],
+    en: ["The task \"{task}\" was due on {taskDue}. Where is it now, done or still in progress?", "\"{task}\" was due by {taskDue}. Is it done, or still going?", "How is \"{task}\" coming along, it was due {taskDue}, did anything get in the way?"],
   },
-  q_manual: { hinglish: ["Bataiye, main aapki kis tarah madad kar sakti hoon?"], hi: ["बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?"], en: ["How can I help you today?"] },
+  q_manual: {
+    hinglish: ["Bataiye, main aapki kis tarah madad kar sakti hoon?", "Kahiye, kya baat karni thi aapko?", "Haan ji, bataiye, kya dekhna hai aaj?"],
+    hi: ["बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?", "कहिए, क्या बात करनी थी आपको?", "हाँ जी, बताइए, क्या देखना है आज?"],
+    en: ["How can I help you today?", "Go ahead, what did you want to talk about?", "Yes, tell me, what can I look into for you today?"],
+  },
 
   ask_eta: {
     hinglish: ["Aap approximately kitne baje tak pahunch paayenge?", "Lagbhag kitne baje tak office pahunchna ho jaayega?", "Andaazan kitne baje tak aa jaayenge?"],
@@ -120,13 +182,13 @@ export const P = {
 
   ack: {
     hinglish: ["Achha, koi baat nahi.", "Hmm, theek hai.", "Haan ji, samajh gayi.", "Okay ji.", "Ji, bilkul.", "Achha achha, theek hai."],
-    hi: ["अच्छा, कोई बात नहीं।", "ठीक है।", "हाँ जी, समझ गई।", "जी, बिल्कुल।", "अच्छा अच्छा, ठीक है।"],
-    en: ["Alright.", "Right, got it.", "Okay, sure.", "No problem."],
+    hi: ["अच्छा, कोई बात नहीं।", "ठीक है।", "हाँ जी, समझ गई।", "जी, बिल्कुल।", "जी जी, ठीक है।", "अच्छा अच्छा, ठीक है।"],
+    en: ["Alright, no problem.", "Okay, sure.", "Right, got it.", "Okay.", "Of course.", "Sure thing."],
   },
   empathy: {
-    hinglish: ["Oh, yeh sunkar bura laga.", "Arre, yeh toh bura hua. Aap apna dhyaan rakhiye.", "Samajh sakti hoon, aisa ho jaata hai."],
-    hi: ["ओह, यह सुनकर बुरा लगा।", "आप अपना ध्यान रखिए।"],
-    en: ["Oh, I'm sorry to hear that.", "Please take care of yourself."],
+    hinglish: ["Oh, yeh sunkar bura laga.", "Arre, yeh toh bura hua. Aap apna dhyaan rakhiye.", "Samajh sakti hoon, aisa ho jaata hai.", "Arre, aap pareshan mat hoiye, hum sab sambhal lenge.", "Mujhe sunkar afsos hua. Aap bas aaram kijiye."],
+    hi: ["ओह, यह सुनकर बुरा लगा।", "अरे, यह तो बुरा हुआ। आप अपना ध्यान रखिए।", "समझ सकती हूँ, ऐसा हो जाता है।", "अरे, आप परेशान मत होइए, हम सब संभाल लेंगे।", "मुझे सुनकर अफ़सोस हुआ। आप बस आराम कीजिए।"],
+    en: ["Oh, I'm sorry to hear that.", "Oh no, that's rough. Please take care of yourself.", "I understand, these things happen.", "Please don't worry, we'll sort everything out.", "I'm sorry to hear that. Please rest."],
   },
   angry: {
     hinglish: ["Main samajh sakti hoon ki aapko inconvenience hua hai.", "Maafi chahti hoon agar is call se pareshani hui."],
@@ -143,9 +205,9 @@ export const P = {
   simple_overtime: { hinglish: ["{date} ko {hours} ghante extra ruk paayenge? Haan ya nahi?"], hi: ["{date} को {hours} घंटे ज़्यादा रुक पाएँगे? हाँ या नहीं?"], en: ["Can you stay {hours} extra hours on {date}? Yes or no?"] },
 
   ack_update: {
-    hinglish: ["Theek hai, aapka update note kar liya.", "Achha, samajh gayi, note kar liya."],
-    hi: ["ठीक है, आपका अपडेट नोट कर लिया।"],
-    en: ["Thanks, I've noted your update."],
+    hinglish: ["Theek hai, aapka update note kar liya.", "Achha, samajh gayi, note kar liya.", "Bahut achha, maine yeh note kar liya hai.", "Shukriya, aapka update mil gaya."],
+    hi: ["ठीक है, आपका अपडेट नोट कर लिया।", "अच्छा, समझ गई, नोट कर लिया।", "बहुत अच्छा, मैंने यह नोट कर लिया है।", "शुक्रिया, आपका अपडेट मिल गया।"],
+    en: ["Thanks, I've noted your update.", "Okay, understood, I've noted that down.", "Great, I've made a note of that.", "Thank you, I've got your update."],
   },
   note_update: {
     hinglish: ["Badhiya! Aapka update HR aur manager tak pahunch jaayega.", "Theek hai, sab note ho gaya. Aapka update manager ko dikh jaayega."],
@@ -228,9 +290,9 @@ export const P = {
   silence: { hinglish: ["Hello, lagta hai awaaz nahi aa rahi.", "Hello, mujhe aapki awaaz sunai nahi di."], hi: ["हेलो, लगता है आवाज़ नहीं आ रही।"], en: ["Hello, I can't hear you.", "Sorry, I didn't hear anything."] },
   give_up: { hinglish: ["Lagta hai abhi baat nahi ho pa rahi. Main HR ko note kar deti hoon, woh aapse contact kar lenge. Dhanyavaad!"], hi: ["लगता है अभी बात नहीं हो पा रही। मैं HR को नोट कर देती हूँ, वे आपसे संपर्क कर लेंगे। धन्यवाद!"], en: ["It seems we can't talk right now. I'll let HR know so they can follow up. Thank you!"] },
   close: {
-    hinglish: ["Dhanyavaad {name} ji, aapka din achha rahe!", "Thank you {name} ji. Take care!", "Shukriya, aapka samay dene ke liye."],
-    hi: ["धन्यवाद {name} जी, आपका दिन शुभ हो!", "शुक्रिया, समय देने के लिए।"],
-    en: ["Thank you {name}, have a good day!", "Thanks for your time, {name}."],
+    hinglish: ["Dhanyavaad {name} ji, aapka din achha rahe!", "Thank you {name} ji. Take care!", "Shukriya, aapka samay dene ke liye.", "Chaliye {name} ji, baat karke achha laga. Aapka din shubh rahe!", "Theek hai {name} ji, kuch bhi ho toh bataiyega. Take care!"],
+    hi: ["धन्यवाद {name} जी, आपका दिन शुभ हो!", "थैंक यू {name} जी। अपना ध्यान रखिएगा!", "शुक्रिया, समय देने के लिए।", "चलिए {name} जी, बात करके अच्छा लगा। आपका दिन शुभ हो!", "ठीक है {name} जी, कुछ भी हो तो बताइएगा। अपना ध्यान रखिए!"],
+    en: ["Thank you {name}, have a good day!", "Thanks {name}, take care!", "Thanks for your time, {name}.", "It was nice talking to you, {name}. Have a lovely day!", "All right {name}, tell me if you need anything. Take care!"],
   },
   close_decline: { hinglish: ["Koi baat nahi. Agar aap chahein toh baad mein HRMS se mujhse ya HR se baat kar sakte hain. Dhanyavaad!"], hi: ["कोई बात नहीं। चाहें तो बाद में HRMS से मुझसे या HR से बात कर सकते हैं। धन्यवाद!"], en: ["No problem. You can talk to me or HR later from the HRMS. Thank you!"] },
 } satisfies Record<string, Variants>;

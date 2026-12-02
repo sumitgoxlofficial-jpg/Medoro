@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { converse, start, startSelf, step, type Ctx } from "./engine";
+import { converse, seedFor, start, startSelf, step, type Ctx } from "./engine";
+import { P } from "./phrases";
+import type { CallReason } from "./engine";
 import { understand, parseTime, withLoanwords, normalise, stripNoise } from "./nlu";
 import { buildOutput } from "./output";
 import { Index, kbFrom, productIndex } from "./knowledge";
@@ -61,7 +63,8 @@ describe("AI HR conversation engine", () => {
 
   it("opens with an introduction, AI disclosure, the reason and a permission question", () => {
     const t = start("late", ctx());
-    expect(t.reply).toMatch(/Naina, Medoro ki AI assistant/);
+    expect(t.reply).toMatch(/Naina/);
+    expect(t.reply).toMatch(/\bAI\b/);   // she always says plainly that she is an AI assistant
     expect(t.reply).toMatch(/attendance/);
     expect((t.reply.match(/\?/g) ?? []).length).toBe(1);
   });
@@ -70,7 +73,7 @@ describe("AI HR conversation engine", () => {
     const r = converse("late", ctx(), ["Haan bolo", "Haan, traffic mein hoon", "11 baje"]);
     expect(r.state.slots).toMatchObject({ status: "coming", reason: "traffic", eta: "11:00" });
     expect(r.state.asked.filter((q) => q === "ask_eta")).toHaveLength(1);
-    expect(r.turns.at(-1)!.text).toMatch(/11 baje note/);
+    expect(r.turns.at(-1)!.text).toMatch(/11 baje/);
     expect(out(r, "late")).toMatchObject({ employeeResponse: "coming", expectedArrivalTime: "11:00", reasonCategory: "traffic", humanEscalationRequired: false });
   });
 
@@ -161,7 +164,7 @@ describe("AI HR conversation engine", () => {
     const t2 = step(t1.state, ctx(), "haan");
     const t3 = step(t2.state, ctx(), "kya yeh call record ho rahi hai?");
     expect(t3.reply).toMatch(/audio save nahi/);
-    expect(t3.reply).toMatch(/office aa rahe/);
+    expect(t3.reply).toMatch(/check-in/i);   // the pending question about the check-in comes back
     const t4 = step(t3.state, ctx(), "haan aa raha hoon 11 baje");
     expect(t4.state.slots.eta).toBe("11:00");
   });
@@ -283,11 +286,11 @@ describe("Small talk, answered like a person", () => {
   it("answers 'can you hear me?' and 'how are you?', then goes back to the question", () => {
     const t = startSelf(ctx);
     const a = step(t.state, ctx, "हेलो क्या मुझे तुमसे सुन सकते हो");
-    expect(a.reply).toMatch(/^Ji haan, main aapko achhi tarah sun pa rahi hoon\. Bataiye/);
-    expect(a.speech).toMatch(/सुन पा रही हूँ/);
+    expect(a.reply).toMatch(/^(Ji haan, main aapko achhi tarah sun pa rahi hoon|Haan ji, aapki aawaz bilkul saaf aa rahi hai)\. Bataiye/);
+    expect(a.speech).toMatch(/सुन पा रही हूँ|आवाज़ बिल्कुल साफ़/);
     expect(step(a.state, ctx, "kaise ho").reply).toMatch(/^Main bilkul theek hoon/);
     const late = start("late", ctx);
-    expect(step(late.state, ctx, "hello, awaaz aa rahi hai?").reply).toMatch(/sun pa rahi hoon.*office aa rahe/);
+    expect(step(late.state, ctx, "hello, awaaz aa rahi hai?").reply).toMatch(/(sun pa rahi hoon|aawaz bilkul saaf).*check-in/i);
   });
   it("doesn't mistake other things for small talk", () => {
     const t = startSelf(ctx);
@@ -298,3 +301,56 @@ describe("Small talk, answered like a person", () => {
   });
 });
 
+
+describe("Openings and phrasing feel personal, not scripted", () => {
+  const people = ["Asha", "Ravi", "Neha", "Imran", "Priya", "Sandeep", "Meera", "Karan", "Divya", "Farhan", "Anjali", "Vikram", "Pooja", "Rohit", "Sunita", "Arjun", "Kavya", "Manoj", "Ritu", "Dev"];
+  const open = (name: string, today = "2026-12-02", nowMin = 700, reason: CallReason = "late") => start(reason, { name, nowMin, today }).reply;
+
+  it("every opening says her name, says plainly that she is an AI, gives the reason and asks exactly one question", () => {
+    for (const lang of ["hinglish", "hi", "en"] as const) {
+      for (const line of P.intro[lang]) {
+        expect(line).toMatch(/Naina|नैना/);
+        expect(line).toMatch(/\bAI\b/);
+        expect(line).toContain("{purpose}");
+        expect(line.match(/\?/g) ?? []).toHaveLength(1);
+      }
+    }
+  });
+  it("different people hear different openings; the same person on the same day hears the same one", () => {
+    const lines = people.map((n) => open(n));
+    expect(new Set(lines).size).toBeGreaterThanOrEqual(15);          // 20 people, hardly any two alike
+    expect(open("Asha")).toBe(open("Asha"));                           // a retried call says the same words
+    const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"].map((d) => open("Asha", d));
+    expect(new Set(days).size).toBeGreaterThanOrEqual(4);              // and not the same words every day
+  });
+  it("the greeting fits the hour", () => {
+    const am = people.map((n) => open(n, "2026-12-02", 560)).join(" "), pm = people.map((n) => open(n, "2026-12-02", 1100)).join(" ");
+    expect(am).toMatch(/good morning|Suprabhat|subah/i);
+    expect(am).not.toMatch(/good evening|shaam/i);
+    expect(pm).toMatch(/good evening|shaam|din achha raha/i);
+    expect(pm).not.toMatch(/good morning|Suprabhat/i);
+  });
+  it("the reason for the call is phrased differently for different people, and is never an accusation", () => {
+    const purposes = new Set(people.map((n) => P[`purpose_late`].hinglish[seedFor({ name: n, nowMin: 700, today: "2026-12-02" }, "late") % 3]));
+    expect(purposes.size).toBe(3);
+    for (const k of ["late", "absent", "missing_checkout", "overtime", "offline", "work_update", "standup", "task_followup", "manual"] as const) {
+      for (const lang of ["hinglish", "hi", "en"] as const) expect(P[`purpose_${k}`][lang]).toHaveLength(3);
+    }
+  });
+  it("she asks one question at a time, in every phrasing of every question", () => {
+    for (const k of Object.keys(P).filter((x) => x.startsWith("q_")) as (keyof typeof P)[]) {
+      for (const lang of ["hinglish", "hi", "en"] as const) for (const line of P[k][lang]) expect((line.match(/\?/g) ?? []).length, `${k}/${lang}: ${line}`).toBeLessThanOrEqual(1);
+    }
+  });
+  it("the Hindi voice text and the English text line up with the on-screen text, phrase for phrase", () => {
+    for (const k of ["intro", "intro_self", "ack", "empathy", "ack_update", "close", "q_late", "q_absent", "q_missing_checkout", "q_overtime", "q_offline", "q_work_update", "q_standup", "q_task", "q_manual", "purpose_late", "purpose_absent", "purpose_missing_checkout", "purpose_overtime", "purpose_offline", "purpose_work_update", "purpose_standup", "purpose_task_followup", "purpose_manual"] as const) {
+      expect(P[k].hi.length, k).toBe(P[k].hinglish.length);
+      expect(P[k].en.length, k).toBe(P[k].hinglish.length);
+    }
+  });
+  it("within one call she never repeats a phrasing she has already used", () => {
+    const r = converse("late", ctx(), ["haan", "pata nahi", "kuch nahi", "ok", "theek hai"]);
+    const used = r.state.used, unique = new Set(used);
+    expect(unique.size).toBe(used.length);
+  });
+});
