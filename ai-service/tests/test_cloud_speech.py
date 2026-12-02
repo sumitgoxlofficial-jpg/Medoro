@@ -136,3 +136,18 @@ def test_tts_failure_without_fallback_returns_silence_not_an_exception():
 
 def test_tts_unconfigured_never_raises():
     assert len(asyncio.run(AzureTTS("", "").synth("x", "english"))) > 0
+
+
+def test_tts_ssml_has_short_breathing_pauses_and_a_calm_pace():
+    seen = {}
+
+    def h(req):
+        seen["b"] = req.content.decode()
+        return httpx.Response(200, content=bytes(100))
+    t = tts(h)
+    asyncio.run(t.synth("Hello Rahul ji, namaste. I am Naina, an AI assistant. Do you have a minute?", "english"))
+    b = seen["b"]
+    assert "<break time='260ms'/>" in b and "<break time='100ms'/>" in b      # after sentences and after the comma
+    assert "rate='-4%'" in b
+    assert "Do you have a minute?" in b and b.count("<break") == 4          # two commas + two sentence ends; none after the last sentence
+    assert t._paced("It costs 9.5 rupees") == "It costs 9.5 rupees"

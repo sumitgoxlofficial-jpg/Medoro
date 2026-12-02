@@ -7,8 +7,8 @@ import type { Lang } from "./nlu";
 type Variants = Record<Lang, string[]>;
 export const P = {
   intro: {
-    hinglish: ["Namaste {name} ji, main Naina, Medoro ki AI assistant. {purpose} Kya abhi ek minute baat kar sakte hain?", "Hello {name} ji! Main Naina, Medoro ki AI assistant. {purpose} Kya abhi baat karna theek rahega?"],
-    hi: ["नमस्ते {name} जी, मैं नैना, मेडोरो की AI असिस्टेंट। {purpose} क्या अभी एक मिनट बात कर सकते हैं?", "हैलो {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। {purpose} क्या अभी बात करना ठीक रहेगा?"],
+    hinglish: ["Hello {name} ji, namaste! Main Naina, Medoro ki AI assistant bol rahi hoon. {purpose} Kya abhi ek minute baat ho sakti hai?", "Namaste {name} ji! Main Naina, Medoro ki AI assistant. {purpose} Abhi baat karna theek rahega?"],
+    hi: ["हैलो {name} जी, नमस्ते! मैं नैना, मेडोरो की AI असिस्टेंट बोल रही हूँ। {purpose} क्या अभी एक मिनट बात हो सकती है?", "नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। {purpose} अभी बात करना ठीक रहेगा?"],
     en: ["Hello {name}, this is Naina, Medoro's AI assistant. {purpose} Do you have a minute?", "Hi {name}! I'm Naina, Medoro's AI assistant. {purpose} Is now a good time?"],
   },
   /** When the employee starts the chat themselves (Chats → Naina): no permission question, just an offer to help. */
@@ -119,12 +119,12 @@ export const P = {
   },
 
   ack: {
-    hinglish: ["Achha, koi baat nahi.", "Theek hai.", "Samajh gayi.", "Okay ji.", "Ji, bilkul."],
-    hi: ["अच्छा, कोई बात नहीं।", "ठीक है।", "समझ गई।", "जी, बिल्कुल।"],
-    en: ["Alright.", "Got it.", "Okay.", "No problem."],
+    hinglish: ["Achha, koi baat nahi.", "Hmm, theek hai.", "Haan ji, samajh gayi.", "Okay ji.", "Ji, bilkul.", "Achha achha, theek hai."],
+    hi: ["अच्छा, कोई बात नहीं।", "ठीक है।", "हाँ जी, समझ गई।", "जी, बिल्कुल।", "अच्छा अच्छा, ठीक है।"],
+    en: ["Alright.", "Right, got it.", "Okay, sure.", "No problem."],
   },
   empathy: {
-    hinglish: ["Oh, yeh sunkar bura laga.", "Arre, aap apna dhyaan rakhiye.", "Samajh sakti hoon, aisa ho jaata hai."],
+    hinglish: ["Oh, yeh sunkar bura laga.", "Arre, yeh toh bura hua. Aap apna dhyaan rakhiye.", "Samajh sakti hoon, aisa ho jaata hai."],
     hi: ["ओह, यह सुनकर बुरा लगा।", "आप अपना ध्यान रखिए।"],
     en: ["Oh, I'm sorry to hear that.", "Please take care of yourself."],
   },

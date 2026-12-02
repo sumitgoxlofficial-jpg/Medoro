@@ -17,6 +17,7 @@ import base64
 import io
 import logging
 import os
+import re
 import time
 import wave
 from collections import OrderedDict, deque
@@ -140,7 +141,9 @@ class AzureTTS:
         self.region = (region if region is not None else os.environ.get("AZURE_SPEECH_REGION", "centralindia")).strip()
         self.voice_hi = os.environ.get("AZURE_TTS_VOICE_HI", "hi-IN-SwaraNeural")
         self.voice_en = os.environ.get("AZURE_TTS_VOICE_EN", "en-IN-NeerjaNeural")
-        self.rate = os.environ.get("AZURE_TTS_RATE", "0%")
+        self.rate = os.environ.get("AZURE_TTS_RATE", "-4%")                  # a touch slower than default: calmer, more conversational
+        self.pause_sentence_ms = int(os.environ.get("AZURE_TTS_PAUSE_SENTENCE_MS", "260"))   # a short breath between sentences
+        self.pause_comma_ms = int(os.environ.get("AZURE_TTS_PAUSE_COMMA_MS", "100"))        # and a smaller one at commas; 0 turns either off
         self.free_chars = float(os.environ.get("AZURE_TTS_MONTHLY_CHARS", "500000"))   # F0 free tier
         self.timeout_s = float(os.environ.get("AZURE_TTS_TIMEOUT_S", "6"))
         self.fallback = fallback
@@ -167,9 +170,21 @@ class AzureTTS:
                 "failures": self.failures, "cache_hits": self.cache_hits, "fallbacks": self.fallbacks, "chars_this_month": self.chars,
                 "free_chars": self.free_chars, "free_used_pct": round(100 * self.chars / self.free_chars, 1) if self.free_chars else None, "ms": {"p50": _pct(self.ms, .5), "p95": _pct(self.ms, .95)}}
 
+    _SENT = re.compile(r"([।.?!]+)(\s+)")
+    _COMMA = re.compile(r"([,:])(\s+)")
+
+    def _paced(self, text: str) -> str:
+        """Escaped text with short breathing pauses after sentences and commas, so she sounds like a person talking, not reading."""
+        out = escape(text)
+        if self.pause_sentence_ms > 0:
+            out = self._SENT.sub(lambda m: f"{m.group(1)}<break time='{self.pause_sentence_ms}ms'/>{m.group(2)}", out)
+        if self.pause_comma_ms > 0:
+            out = self._COMMA.sub(lambda m: f"{m.group(1)}<break time='{self.pause_comma_ms}ms'/>{m.group(2)}", out)
+        return out
+
     def _ssml(self, text: str, hindi: bool) -> str:
         voice, loc = (self.voice_hi, "hi-IN") if hindi else (self.voice_en, "en-IN")
-        return f"<speak version='1.0' xml:lang='{loc}'><voice name='{voice}'><prosody rate='{self.rate}'>{escape(text)}</prosody></voice></speak>"
+        return f"<speak version='1.0' xml:lang='{loc}'><voice name='{voice}'><prosody rate='{self.rate}'>{self._paced(text)}</prosody></voice></speak>"
 
     async def synth(self, text: str, lang: str) -> bytes:
         hindi = lang in self.HINDI_LANGS
