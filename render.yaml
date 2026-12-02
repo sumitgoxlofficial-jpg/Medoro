@@ -1,0 +1,29 @@
+# Medoro AI service on Render's free tier (no Cloudflare Containers / no paid plan).
+# Render dashboard > New > Blueprint > pick this repo. It builds ai-service/Dockerfile.cloud.
+# The language model and speech recognition still use Cloudflare Workers AI (free allowance, needs only an API token);
+# the voice is Azure Speech. Set the secrets below in the Render dashboard; none are stored in Git.
+# Free instances sleep after ~15 minutes without traffic; the first call after that waits for a cold start.
+services:
+  - type: web
+    name: medoro-ai
+    runtime: docker
+    plan: free
+    region: singapore            # closest to India
+    dockerContext: ./ai-service
+    dockerfilePath: ./ai-service/Dockerfile.cloud
+    autoDeploy: false
+    envVars:
+      - key: PORT
+        value: "8090"            # the image listens on 8090
+      - key: AZURE_SPEECH_REGION
+        value: centralindia
+      - key: CF_ASR_LANGUAGE
+        value: multi
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false              # asks for the value in the dashboard
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false              # Workers AI: Read only is enough here
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: MEDORO_AI_TOKEN
+        sync: false
