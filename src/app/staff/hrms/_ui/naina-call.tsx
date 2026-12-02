@@ -313,7 +313,7 @@ export function CallScreen({ label, role, children }: { label: string; role: "di
   );
 }
 
-function TrayBtn({ label, on, onClick, disabled, children }: { label: string; on?: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+export function TrayBtn({ label, on, onClick, disabled, children }: { label: string; on?: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={label} aria-pressed={on} title={label}
       className={cx("size-[50px] rounded-full flex items-center justify-center border-0 cursor-pointer disabled:opacity-35 disabled:cursor-default transition-colors", on ? "bg-white text-[#0B141A]" : "bg-transparent text-white hover:bg-white/10")}>
