@@ -2,11 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FRAME_SAMPLES, Framer, GenGate, MIC_RATE, STATE_LABEL, parseAudioFrame, resample, rms, type CallState } from "./speech/live-protocol";
 import { cx } from "./kit";
+import { CallScreen, Icon, TrayBtn } from "./naina-call";
+import { connectedTone, endTone, ringback, unlockTones } from "./speech/call-tones";
+import { useLocalStorage } from "@/lib/react-state";
 
 /**
- * A live, hands-free call with Medoro AI inside the HRMS. No push-to-talk: the microphone stays open, the server listens
- * for you to finish, and you can talk over it at any time. The screen is a conversation, not a control panel: who is
- * speaking, what was said, and one button to hang up (plus mute).
+ * A live, hands-free call with Naina inside the HRMS, styled like a WhatsApp voice call: her photo, "Calling…" with a ringback
+ * tone, a running timer once she picks up, a control tray (captions, mute, red end button). No push-to-talk: the microphone
+ * stays open, the server listens for you to finish, and you can talk over it at any time. Captions are a tap away.
  *
  * Audio in: microphone -> AudioWorklet -> 16 kHz PCM16 -> WebSocket. Audio out: WebSocket -> sentence-sized PCM16 chunks
  * scheduled back to back; `clear_audio` (and the browser's own barge-in detection) drops everything not yet played.
@@ -21,9 +24,11 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
   const [partial, setPartial] = useState("");
   const [err, setErr] = useState("");
   const [muted, setMuted] = useState(false);
-  const [secs, setSecs] = useState(0);
+  const [secs, setSecs] = useState(0), [answered, setAnswered] = useState(false);
+  const [capsPref, setCapsPref] = useLocalStorage("hrms.naina.captions"), caps = capsPref === "on";
+  const stopRing = useRef<() => void>(() => {});
   const ws = useRef<WebSocket | null>(null), ctx = useRef<AudioContext | null>(null), stream = useRef<MediaStream | null>(null);
-  const gate = useRef(new GenGate()), mutedRef = useRef(false), ending = useRef(false), tries = useRef(0), startedAt = useRef(0);
+  const answeredRef = useRef(false), gate = useRef(new GenGate()), mutedRef = useRef(false), ending = useRef(false), tries = useRef(0), startedAt = useRef(0);
   const playing = useRef<AudioBufferSourceNode[]>([]), nextAt = useRef(0), playStart = useRef(0), curGen = useRef(0), loud = useRef(0);
   const logRef = useRef<HTMLDivElement | null>(null), connectRef = useRef<() => Promise<void>>(async () => {});
 
@@ -68,7 +73,7 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
     let m: Record<string, unknown>;
     try { m = JSON.parse(String(ev.data)); } catch { return; }
     switch (m.type) {
-      case "ready": startedAt.current = Date.now(); tries.current = 0; setErr(""); break;
+      case "ready": startedAt.current = Date.now(); tries.current = 0; setErr(""); stopRing.current(); if (!answeredRef.current) { answeredRef.current = true; setAnswered(true); connectedTone(); } break;
       case "state": setState(m.state as CallState); break;
       case "transcript":
         if (m.partial) setPartial(String(m.text)); else { setPartial(""); setLines((l) => [...l, { who: "me", text: String(m.text) }]); }
@@ -147,11 +152,12 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
 
   useEffect(() => {
     ending.current = false;
+    unlockTones(); stopRing.current = ringback();   // "Calling…" until she picks up (the server says "ready")
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the call starts when the screen opens: it is an external system (microphone, socket)
     void start();
     const t = setInterval(() => { if (startedAt.current && !ending.current) setSecs(Math.floor((Date.now() - startedAt.current) / 1000)); }, 500);
     return () => {
-      ending.current = true; clearInterval(t); stopPlayback();
+      ending.current = true; clearInterval(t); stopPlayback(); stopRing.current();
       try { ws.current?.send(JSON.stringify({ type: "end" })); ws.current?.close(); } catch { /* closed */ }
       stream.current?.getTracks().forEach((x) => x.stop());
       void ctx.current?.close().catch(() => {});
@@ -159,48 +165,65 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [lines, partial]);
+  useEffect(() => { if (state === "error" || state === "ended") stopRing.current(); }, [state]);
   useEffect(() => { if (state === "ended") { const t = setTimeout(onClose, 1500); return () => clearTimeout(t); } }, [state, onClose]);
 
   const toggleMute = () => { mutedRef.current = !mutedRef.current; setMuted(mutedRef.current); stream.current?.getAudioTracks().forEach((t) => (t.enabled = !mutedRef.current)); };
-  const hangUp = () => { ending.current = true; try { ws.current?.send(JSON.stringify({ type: "end" })); } catch { /* closed */ } setState("ended"); };
+  const hangUp = () => { ending.current = true; stopRing.current(); endTone(); try { ws.current?.send(JSON.stringify({ type: "end" })); } catch { /* closed */ } setState("ended"); };
   const retry = () => { tries.current = 0; setErr(""); ending.current = false; const micLive = stream.current?.getAudioTracks().some((t) => t.readyState === "live");
     if (micLive && ctx.current) void connect();
     else { stream.current?.getTracks().forEach((t) => t.stop()); void ctx.current?.close().catch(() => {}); void start(); }
   };
   const mmss = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   const speaking = state === "speaking", hearing = state === "hearing";
+  // WhatsApp-style: "Calling…" until she picks up, then the running timer; what she is doing sits under her photo.
+  const status = state === "error" ? STATE_LABEL.error : state === "ended" ? STATE_LABEL.ended : !answered ? (state === "reconnecting" ? STATE_LABEL.reconnecting : "Calling…") : state === "reconnecting" ? `${STATE_LABEL.reconnecting} · ${mmss}` : mmss;
+  const activity = answered && state !== "ended" && state !== "error" && state !== "reconnecting" ? (STATE_LABEL[state] ?? "") : "";
+  const ended = state === "ended";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Live voice call with Medoro AI" className="fixed inset-0 z-[80] flex flex-col bg-gradient-to-b from-[#0B3B3A] to-[#0B5E5B] text-white">
-      <div className="flex-none pt-[max(1.5rem,env(safe-area-inset-top))] pb-3 text-center px-4">
-        <div className="mx-auto relative size-[104px] max-[420px]:size-[84px]">
-          <span aria-hidden className={cx("absolute inset-0 rounded-full bg-white/15 transition-transform duration-300", speaking && "scale-125 animate-pulse", hearing && "scale-110")} />
-          <span aria-hidden className="relative flex size-full items-center justify-center rounded-full bg-gradient-to-br from-[#F9A8D4] via-[#C4B5FD] to-[#5EEAD4] text-[46px]">👩🏻‍💼</span>
+    <CallScreen label="Live voice call with Naina" role="dialog">
+      <div className="flex flex-col items-center pt-[max(20px,env(safe-area-inset-top))] px-5 gap-1 text-center">
+        <div className="flex items-center gap-1.5 text-[12px] text-white/60"><Icon.Lock /> Medoro · in-app voice call</div>
+        <div className="mt-3 text-[26px] font-semibold leading-tight tracking-[-.01em]">Naina</div>
+        <div className="text-[15px] text-white/80 tabular-nums" role="status" aria-live="polite">{status}</div>
+      </div>
+
+      <div className={cx("flex-1 min-h-0 flex flex-col items-center px-4", caps ? "justify-start pt-4 gap-3" : "justify-center gap-3")}>
+        <div className="relative rounded-full flex-none">
+          {speaking ? <><span aria-hidden className="absolute inset-0 rounded-full bg-[#25D366]/25 motion-safe:animate-ping" /><span aria-hidden className="absolute -inset-4 rounded-full border-2 border-[#25D366]/30 motion-safe:animate-pulse" /></> : null}
+          {!answered && state !== "error" && !ended ? <span aria-hidden className="absolute -inset-3 rounded-full border border-white/25 motion-safe:animate-ping [animation-duration:2s]" /> : null}
+          {hearing ? <span aria-hidden className="absolute -inset-2 rounded-full border-[3px] border-white/50 motion-safe:animate-pulse" /> : null}
+          <span aria-hidden className={cx("relative rounded-full bg-gradient-to-br from-[#F9A8D4] via-[#C4B5FD] to-[#5EEAD4] flex items-center justify-center shadow-[0_12px_40px_-8px_rgba(0,0,0,.6)] transition-all duration-300", caps ? "size-[88px] text-[46px]" : "size-[148px] text-[82px]")}>👩🏻‍💼</span>
         </div>
-        <h2 className="mt-3 text-[20px] font-semibold">Medoro AI</h2>
-        <p className="text-[13px] text-white/75">AI assistant · your HR data only</p>
-        <p role="status" aria-live="polite" className="mt-1 text-[14px] font-medium">{STATE_LABEL[state]}{secs > 0 && state !== "ended" && state !== "error" ? ` · ${mmss}` : ""}</p>
-      </div>
-      <div ref={logRef} className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 max-w-[640px] w-full mx-auto flex flex-col gap-2 [scrollbar-width:thin]" aria-live="polite" aria-label="Conversation transcript">
-        {!lines.length && !partial && state === "listening" ? <p className="m-auto text-center text-white/70 text-[14px]">Just talk, as you would on a phone call.<br />Try “mera leave balance batao”, then “aur sick leave?”.</p> : null}
-        {lines.map((l, i) => (
-          <div key={i} className={cx("max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-snug", l.who === "ai" ? "self-start bg-white/15" : "self-end bg-white text-[#0B3B3A]")}>
-            {l.text}{l.cut ? <span className="opacity-60"> …</span> : null}
+        {activity ? <div className="text-[13px] text-white/70 text-center min-h-[18px]" aria-live="polite">{activity}</div> : null}
+
+        {caps ? (
+          <div ref={logRef} className="w-full flex-1 min-h-[96px] overflow-y-auto rounded-2xl bg-white/[.06] px-3 py-2.5 flex flex-col gap-1.5 text-[14px] leading-[1.45] [scrollbar-width:thin]" aria-label="Captions">
+            {!lines.length && !partial ? <div className="m-auto text-[12.5px] text-white/50">Captions appear here</div> : null}
+            {lines.map((l, i) => (
+              <div key={i} className={cx("max-w-[86%] rounded-[10px] px-3 py-1.5", l.who === "ai" ? "self-start bg-[#202C33] rounded-tl-[3px]" : "self-end bg-[#005C4B] rounded-tr-[3px]")}>
+                {l.text}{l.cut ? <span className="opacity-60"> …</span> : null}
+              </div>
+            ))}
+            {partial ? <div className="self-end max-w-[86%] rounded-[10px] rounded-tr-[3px] px-3 py-1.5 bg-[#005C4B]/60 italic">{partial}…</div> : null}
           </div>
-        ))}
-        {partial ? <div className="self-end max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] bg-white/70 text-[#0B3B3A] italic">{partial}…</div> : null}
+        ) : null}
       </div>
+
       {err ? (
-        <div role="alert" className="mx-auto mb-2 max-w-[560px] rounded-xl bg-[#FDECEA] text-[#7A1A12] px-4 py-2 text-[13.5px] flex items-center gap-3">
+        <div role="alert" className="mx-4 mt-3 text-[12.5px] bg-[#7F1D1D]/70 rounded-xl px-3 py-2 flex items-center gap-3">
           <span className="flex-1">{err}</span>
           {state === "error" ? <button className="font-semibold underline bg-transparent border-0 cursor-pointer text-inherit" onClick={retry}>Try again</button> : null}
         </div>
       ) : null}
-      <div className="flex-none flex items-center justify-center gap-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <button onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "Unmute microphone" : "Mute microphone"} className={cx("size-14 rounded-full border-0 cursor-pointer text-[22px] flex items-center justify-center", muted ? "bg-white text-[#0B3B3A]" : "bg-white/20 text-white")}>{muted ? "🔇" : "🎙️"}</button>
-        <button onClick={hangUp} aria-label="End call" className="size-16 rounded-full border-0 cursor-pointer bg-[#E5484D] text-white text-[26px] flex items-center justify-center">⏻</button>
+
+      <div className="mt-3 mx-3 mb-[max(12px,env(safe-area-inset-bottom))] rounded-[28px] bg-[#1F2C34] px-3 py-3.5 flex items-center justify-around">
+        <TrayBtn label="Live captions" on={caps} onClick={() => setCapsPref(caps ? "off" : "on")} disabled={ended}><Icon.Captions /></TrayBtn>
+        <TrayBtn label={muted ? "Unmute microphone" : "Mute microphone"} on={muted} onClick={toggleMute} disabled={ended}>{muted ? <Icon.MicOff /> : <Icon.Mic />}</TrayBtn>
+        <button type="button" onClick={ended ? onClose : hangUp} aria-label={ended ? "Close" : "End call"} title={ended ? "Close" : "End call"} className="size-[58px] rounded-full bg-[#EA0038] hover:bg-[#C8002F] text-white border-0 cursor-pointer flex items-center justify-center shadow-lg"><Icon.HangUp /></button>
       </div>
-      <p className="sr-only">Hands-free call. Speak any time; talking over the assistant interrupts it.</p>
-    </div>
+      <div className="px-5 pb-[max(10px,env(safe-area-inset-bottom))] text-center text-[10.5px] text-white/45">Naina is an AI assistant · your HR data only. Just talk: speak any time, and talking over her interrupts.</div>
+    </CallScreen>
   );
 }
