@@ -1,5 +1,5 @@
 import { type CustomWord, ROUTINE_MEDICAL, normalise, stripNoise, clock, parseCallback, parseTime, toMin, understand, type Intent, type Lang, type Nlu, type ReasonCategory } from "./nlu";
-import { P, fill, type PhraseKey } from "./phrases";
+import { INTRO_PER_PART, P, fill, type PhraseKey } from "./phrases";
 
 // The conversation engine: a small state machine per call reason with slot memory. It decides what to ask next from
 // what is already known, so an answered question is never asked again, asks one question at a time, adapts to the
@@ -54,6 +54,8 @@ export type State = {
   /** Questions asked fresh (not repeats after a clarification), to check nothing answered is asked again. */
   asked: string[];
   lastQ?: PhraseKey;
+  /** Per person, per day: which of several phrasings she starts from, so two people (or two days) never hear the same script. */
+  seed?: number;
   ended: boolean;
   endReason?: EndReason;
 };
@@ -81,8 +83,12 @@ export function speakTime(hhmm: string, lang: Lang): string {
 let REC: { key: PhraseKey; i: number; extra: Record<string, string> }[] | null = null;
 function pick(st: State, key: PhraseKey, extra: Record<string, string> = {}): string {
   const list = (P[key] as Record<Lang, string[]>)[st.lang] ?? (P[key] as Record<Lang, string[]>).hinglish;
-  let i = list.findIndex((_, n) => !st.used.includes(`${key}:${st.lang}:${n}`));
-  if (i < 0) i = st.turns % list.length;
+  // Start from this person's own offset into the list and take the first phrasing not yet used in this call: no repeats within
+  // a call, and a different starting point for every person and every day.
+  const off = (st.seed ?? 0) % list.length;
+  let i = -1;
+  for (let k = 0; k < list.length; k++) { const j = (off + k) % list.length; if (!st.used.includes(`${key}:${st.lang}:${j}`)) { i = j; break; } }
+  if (i < 0) i = (off + st.turns) % list.length;
   st.used.push(`${key}:${st.lang}:${i}`);
   REC?.push({ key, i, extra });
   return list[i];
@@ -107,7 +113,7 @@ export function speechFor(parts: { key: PhraseKey; i: number; extra: Record<stri
     const list = (P[key] as Record<Lang, string[]>)[L];
     const x = { ...extra };
     if (key === "why_call") x.purpose_text = WHY[st.reason][L];
-    if (key === "intro" && purpose) x.purpose = fill((P[`purpose_${purpose}` as PhraseKey] as Record<Lang, string[]>)[L][0], v);
+    if (key === "intro" && purpose) { const pl = (P[`purpose_${purpose}` as PhraseKey] as Record<Lang, string[]>)[L]; x.purpose = fill(pl[Number(x.pi ?? 0) % pl.length], v); }
     return fill(list[i % list.length], { ...v, ...x });
   }).join(" ");
 }
@@ -145,13 +151,28 @@ export function newState(reason: CallReason, lang: Lang = "hinglish"): State {
   return { reason, lang, goal: "permission", turns: 0, silences: 0, unclear: 0, angry: 0, slots: {}, flags: { escalate: false, urgent: false, stop: false, callback: false, followup: [] }, said: [], intents: [], tones: [], confidences: [], used: [], asked: [], ended: false };
 }
 
-/** The opening line: introduction, AI disclosure, reason for calling, permission to continue. */
+/** A stable number for this person on this day for this kind of call (FNV-1a): the same person gets the same words if the call is retried, a different person or day gets different ones. */
+export function seedFor(ctx: Ctx, reason: CallReason): number {
+  let h = 2166136261;
+  for (const c of `${ctx.name}|${ctx.today ?? ""}|${reason}`) { h ^= c.codePointAt(0)!; h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+/** Morning, afternoon or evening in India time, so the greeting fits the hour she is calling at. */
+const dayPart = (nowMin: number) => (nowMin < 12 * 60 ? 0 : nowMin < 16 * 60 + 30 ? 1 : 2);
+
+/** The opening line: a greeting for the hour, who she is (an assistant, said plainly), the reason for calling, one question about timing. */
 export function start(reason: CallReason, ctx: Ctx, lang: Lang = "hinglish"): Turn {
   const st = newState(reason, lang);
+  st.seed = seedFor(ctx, reason);
   const v = vars(st, ctx);
   REC = [];
   const purpose = fill(pick(st, `purpose_${reason}` as PhraseKey), v);
-  const reply = fill(pick(st, "intro"), { ...v, purpose });
+  const pi = REC.find((p) => p.key === `purpose_${reason}`)?.i ?? 0;
+  const list = (P.intro as Record<Lang, string[]>)[lang] ?? P.intro.hinglish;
+  const i = dayPart(ctx.nowMin) * INTRO_PER_PART + (st.seed % INTRO_PER_PART);
+  st.used.push(`intro:${st.lang}:${i}`);
+  REC.push({ key: "intro", i, extra: { pi: String(pi) } });
+  const reply = fill(list[i], { ...v, purpose });
   const parts = REC.filter((p) => p.key === "intro");
   REC = null;
   return { state: st, reply, speech: speechFor(parts, st, ctx, reason), done: false };
@@ -163,7 +184,7 @@ export function start(reason: CallReason, ctx: Ctx, lang: Lang = "hinglish"): Tu
  */
 export function startSelf(ctx: Ctx, lang: Lang = "hinglish"): Turn {
   const after = step(start("manual", ctx, lang).state, ctx, "haan");
-  const st: State = { ...after.state, turns: 0 };
+  const st: State = { ...after.state, turns: 0, seed: seedFor(ctx, "manual") };
   REC = [];
   const reply = fill(pick(st, "intro_self"), vars(st, ctx));
   const parts = REC.filter((p) => p.key === "intro_self");

@@ -2,23 +2,23 @@
  "assist": {
   "greet": {
    "hinglish": [
-    "Namaste, main Medoro AI hoon. {Bataiye|Boliye}, kaise madad karoon?",
-    "Hello! Main Medoro AI hoon, aapki HR assistant. Kya dekhna hai?",
+    "Namaste, main Naina, Medoro ki AI assistant. {Bataiye|Boliye}, kaise madad karoon?",
+    "Hello! Main Naina, Medoro ki AI assistant. Kya dekhna hai?",
     "Haan ji, bataiye."
    ],
    "hindi": [
-    "नमस्ते, मैं Medoro AI हूँ। बताइए, कैसे मदद करूँ?",
-    "हैलो! मैं Medoro AI हूँ, आपकी HR असिस्टेंट। क्या देखना है?",
+    "नमस्ते, मैं नैना, Medoro की AI असिस्टेंट। बताइए, कैसे मदद करूँ?",
+    "हैलो! मैं नैना, Medoro की AI असिस्टेंट। क्या देखना है?",
     "हाँ जी, बताइए।"
    ],
    "english": [
-    "Hello, this is Medoro AI. How can I help?",
-    "Hi! I'm Medoro AI, your HR assistant. What do you need?",
+    "Hello, this is Naina, Medoro's AI assistant. How can I help?",
+    "Hi! I'm Naina, Medoro's AI assistant. What do you need?",
     "Yes, go ahead."
    ],
    "roman_hindi": [
-    "Namaste, main Medoro AI hoon. Bataiye, kaise madad karoon?",
-    "Hello! Main Medoro AI hoon, aapki HR assistant. Kya dekhna hai?",
+    "Namaste, main Naina, Medoro ki AI assistant. Bataiye, kaise madad karoon?",
+    "Hello! Main Naina, Medoro ki AI assistant. Kya dekhna hai?",
     "Haan ji, bataiye."
    ]
   },

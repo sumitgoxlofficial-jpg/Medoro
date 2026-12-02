@@ -81,7 +81,7 @@ describe("Naina: offline, work updates, missed calls", () => {
     expect(call).toMatchObject({ reason: "offline", status: "in_progress", createdBy: "callback" });
     await svc.sendTurn(a, id, { text: "haan" });
     const r1 = await svc.sendTurn(a, id, { text: "client visit par thi, abhi office wapas aa rahi hoon" });
-    expect(r1.reply).toMatch(/dikkat|rukawat/);
+    expect(r1.reply).toMatch(/dikkat|rukawat|problem ya blocker/);
     expect((await svc.sendTurn(a, id, { text: "nahi sab theek hai" })).done).toBe(true);
     const row = await db.aiHrCall.findUniqueOrThrow({ where: { id }, include: { response: true } });
     expect(row.response).toMatchObject({ employeeResponse: "work_update" });
@@ -139,7 +139,7 @@ describe("Naina: offline, work updates, missed calls", () => {
     const su = (await callsOf(f.id)).filter((x) => x.reason === "standup");
     expect(su).toHaveLength(1);
     const open = await svc.beginCall(f, su[0].id);
-    expect(open.turns[0].text).toMatch(/HR, manager aur team lead/);
+    expect(open.turns[0].text).toMatch(/Naina.*\bAI\b/);
     await svc.sendTurn(f, su[0].id, { text: "haan" });
     await svc.sendTurn(f, su[0].id, { text: "aaj GST return aur vendor reconciliation khatam karni hai" });
     expect((await svc.sendTurn(f, su[0].id, { text: "nahi koi dikkat nahi" })).done).toBe(true);

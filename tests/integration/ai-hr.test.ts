@@ -118,7 +118,7 @@ describe("AI HR Assistant (integration)", () => {
     at(ist("17:50"));
     const call = (await callsOf(c.id)).find((x) => x.reason === "missing_checkout")!;
     const open = await svc.beginCall(c, call.id);
-    expect(open.turns[0].text).toMatch(/Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead/);
+    expect(open.turns[0].text).toMatch(/Naina.*\bAI\b/);
     expect(open.audio).toBeNull(); // no AI service configured: voice is off, text works
     await expect(svc.sendTurn(c, call.id, { audio: new Blob([new Uint8Array(5000)]) })).rejects.toThrow(/type your answer/);
     await svc.sendTurn(c, call.id, { text: "haan" });
@@ -392,7 +392,7 @@ describe("AI HR Assistant (integration)", () => {
     const chat1 = thread.find((t) => t.id === r1.callId)!;
     expect(chat1).toMatchObject({ self: true, status: "in_progress" });
     expect(chat1.turns.map((t) => t.who)).toEqual(["ai"]);
-    expect(chat1.turns[0].text).toMatch(/Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead/);
+    expect(chat1.turns[0].text).toMatch(/Naina.*\bAI\b/);
     // A question in the same chat is answered from approved knowledge.
     const r2 = await svc.nainaSend(dv, "Leave cancel kaise karte hain HRMS mein?");
     expect(r2.callId).toBe(r1.callId);
