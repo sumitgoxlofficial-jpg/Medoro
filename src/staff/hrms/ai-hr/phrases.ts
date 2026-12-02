@@ -7,15 +7,15 @@ import type { Lang } from "./nlu";
 type Variants = Record<Lang, string[]>;
 export const P = {
   intro: {
-    hinglish: ["Hello {name} ji, namaste! Main Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead, sab ek mein. {purpose} Kya abhi ek minute baat kar sakte hain?", "Namaste {name} ji! Main Naina, Medoro ki AI assistant bol rahi hoon, HR, manager aur team lead ki taraf se. {purpose} Kya abhi baat karna theek rahega?"],
-    hi: ["नमस्ते {name} जी! मैं नैना हूँ, मेडोरो की AI असिस्टेंट: आपकी HR, मैनेजर और टीम लीड, सब एक में। {purpose} क्या अभी एक मिनट बात कर सकते हैं?", "नमस्ते {name} जी, मैं नैना, मेडोरो की AI असिस्टेंट, HR, मैनेजर और टीम लीड की ओर से बोल रही हूँ। {purpose} क्या अभी बात करना ठीक रहेगा?"],
-    en: ["Hello {name}, this is Naina, Medoro's AI assistant: your HR, manager and team lead in one. {purpose} Is this a good time to talk for a minute?", "Hi {name}! I'm Naina, Medoro's AI assistant for HR, your manager and team lead. {purpose} Do you have a minute right now?"],
+    hinglish: ["Namaste {name} ji, main Naina, Medoro ki AI assistant. {purpose} Kya abhi ek minute baat kar sakte hain?", "Hello {name} ji! Main Naina, Medoro ki AI assistant. {purpose} Kya abhi baat karna theek rahega?"],
+    hi: ["नमस्ते {name} जी, मैं नैना, मेडोरो की AI असिस्टेंट। {purpose} क्या अभी एक मिनट बात कर सकते हैं?", "हैलो {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। {purpose} क्या अभी बात करना ठीक रहेगा?"],
+    en: ["Hello {name}, this is Naina, Medoro's AI assistant. {purpose} Do you have a minute?", "Hi {name}! I'm Naina, Medoro's AI assistant. {purpose} Is now a good time?"],
   },
   /** When the employee starts the chat themselves (Chats → Naina): no permission question, just an offer to help. */
   intro_self: {
-    hinglish: ["Namaste {name} ji! Main Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead, sab ek mein. Bataiye, main aapki kis tarah madad kar sakti hoon?", "Hello {name} ji! Main Naina, Medoro ki AI assistant. Leave, attendance, payslip, aapke tasks ya HRMS ke baare mein kuch bhi poochiye."],
-    hi: ["नमस्ते {name} जी! मैं नैना हूँ, मेडोरो की AI असिस्टेंट: आपकी HR, मैनेजर और टीम लीड, सब एक में। बताइए, मैं आपकी किस तरह मदद कर सकती हूँ?", "नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। छुट्टी, हाज़िरी, पे-स्लिप, आपके काम या HRMS के बारे में कुछ भी पूछिए।"],
-    en: ["Hello {name}! I'm Naina, Medoro's AI assistant: your HR, manager and team lead in one. How can I help you today?", "Hi {name}! I'm Naina, Medoro's AI assistant. Ask me anything about leave, attendance, payslips, your tasks or the HRMS."],
+    hinglish: ["Namaste {name} ji! Main Naina, Medoro ki AI assistant. Bataiye, kya madad karoon?", "Hello {name} ji! Main Naina, Medoro ki AI assistant. Leave, attendance, payslip ya tasks, kuch bhi poochiye."],
+    hi: ["नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। बताइए, क्या मदद करूँ?", "नमस्ते {name} जी! मैं नैना, मेडोरो की AI असिस्टेंट। छुट्टी, हाज़िरी, पे-स्लिप या काम, कुछ भी पूछिए।"],
+    en: ["Hello {name}! I'm Naina, Medoro's AI assistant. How can I help?", "Hi {name}! I'm Naina, Medoro's AI assistant. Ask me about leave, attendance, payslips or your tasks."],
   },
   purpose_late: { hinglish: ["Aapki aaj ki attendance ke baare mein ek chhoti si baat karni thi."], hi: ["आपकी आज की हाज़िरी के बारे में एक छोटी सी बात करनी थी।"], en: ["I wanted to quickly check about your attendance today."] },
   purpose_absent: { hinglish: ["Aaj ki attendance ke baare mein bas check karna tha ki sab theek hai."], hi: ["आज की हाज़िरी के बारे में बस यह पूछना था कि सब ठीक है।"], en: ["I just wanted to check in about today's attendance and make sure everything is okay."] },

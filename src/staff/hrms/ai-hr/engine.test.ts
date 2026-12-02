@@ -61,7 +61,7 @@ describe("AI HR conversation engine", () => {
 
   it("opens with an introduction, AI disclosure, the reason and a permission question", () => {
     const t = start("late", ctx());
-    expect(t.reply).toMatch(/Naina hoon, Medoro ki AI assistant: aapki HR, manager aur team lead/);
+    expect(t.reply).toMatch(/Naina, Medoro ki AI assistant/);
     expect(t.reply).toMatch(/attendance/);
     expect((t.reply.match(/\?/g) ?? []).length).toBe(1);
   });

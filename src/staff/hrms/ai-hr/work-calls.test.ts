@@ -104,9 +104,9 @@ describe("manager and team lead", () => {
     const o = out(converse("task_followup", tctx(), ["haan", "pata nahi"]), "task_followup");
     expect(o.recommended.map((x) => x.kind)).toContain("task_eta_unknown");
   });
-  it("introduces herself as HR, manager and team lead; morning stand-up records the plan", () => {
+  it("introduces herself briefly as Naina, Medoro's AI assistant; morning stand-up records the plan", () => {
     const r = converse("standup", ctx(), ["haan", "aaj 5 invoices aur stock audit complete karna hai", "nahi"]);
-    expect(r.turns[0].text).toMatch(/HR, manager aur team lead/);
+    expect(r.turns[0].text).toMatch(/Naina, Medoro ki AI assistant/);
     expect(r.state.slots.update).toMatch(/stock audit/);
     expect(r.state.ended).toBe(true);
   });
