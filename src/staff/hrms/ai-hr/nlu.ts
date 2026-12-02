@@ -45,7 +45,7 @@ const INFORMAL: [RegExp, string][] = [
   [/\bgyi\b/g, "gayi"], [/\btk\b/g, "tak"], [/\baa ra\b/g, "aa raha"], [/\baa ri\b/g, "aa rahi"], [/\bomw\b/g, "on my way"],
   [/\bthk\b/g, "theek"], [/\bbhul\b/g, "bhool"], [/\bplz\b|\bpls\b/g, "please"], [/\bmins\b/g, "minutes"],
 ];
-export function normalise(raw: string): string {
+export function normalise(raw: string, keepFillers = false): string {
   let t = stripNoise(raw).toLowerCase();
   for (const [re, to] of INFORMAL) t = t.replace(re, to);
   t = t.replace(/[०-९]/g, (d) => String(DEV_DIGITS.indexOf(d)));
@@ -53,7 +53,19 @@ export function normalise(raw: string): string {
   t = t.replace(/\.{2,}|…/g, " ");
   t = t.replace(/[’‘`]/g, "'").replace(/[“”]/g, '"');
   t = t.replace(/[^\p{L}\p{M}\p{N}:.'?!\s-]/gu, " ").replace(/\s+/g, " ").trim();
-  return t;
+  return keepFillers ? t : dropFillers(t);
+}
+/**
+ * People start with "arre, ...", "achha, ...", "dekhiye, ..." and end with "... ji", "... sir", "... yaar". Those words say nothing about the
+ * answer, but they stand in front of a yes/no ("arre, nahi ji") and hide it from the rules. They are dropped from the front and the end, and
+ * only when something is left: a lone "ji" or "achha" is still an answer.
+ */
+const LEAD = /^(?:(?:arre|are|achha|accha|acha|umm+|um|hmm+|dekhiye|dekhiye|dekhie|actually|toh|to|wo|woh|matlab|अरे|अच्छा|देखिए|वो|मतलब)[,.\s]+)+/u;
+const TRAIL = /(?:[,.\s]+(?:ji|sir|mam|madam|yaar|bas|जी|सर|मैम|यार|बस))+$/u;
+function dropFillers(t: string): string {
+  const a = t.replace(LEAD, "").trim();
+  const b = a.replace(TRAIL, "").trim();
+  return b || a || t;
 }
 /**
  * English words people say in Hindi sentences, as speech recognition writes them in Devanagari ("चेकआउट", "पेस्लिप").
