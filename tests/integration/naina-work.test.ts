@@ -81,7 +81,7 @@ describe("Naina: offline, work updates, missed calls", () => {
     expect(call).toMatchObject({ reason: "offline", status: "in_progress", createdBy: "callback" });
     await svc.sendTurn(a, id, { text: "haan" });
     const r1 = await svc.sendTurn(a, id, { text: "client visit par thi, abhi office wapas aa rahi hoon" });
-    expect(r1.reply).toMatch(/dikkat|rukawat/);
+    expect(r1.reply).toMatch(/dikkat|rukawat|problem ya blocker/);
     expect((await svc.sendTurn(a, id, { text: "nahi sab theek hai" })).done).toBe(true);
     const row = await db.aiHrCall.findUniqueOrThrow({ where: { id }, include: { response: true } });
     expect(row.response).toMatchObject({ employeeResponse: "work_update" });

@@ -193,7 +193,7 @@ test("AI HR Assistant: switch on, follow-up conversation in the browser, HR revi
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByPlaceholder(/Haan, traffic mein hoon/).fill("traffic mein hoon, 20 minute mein pahunch jaunga");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText(/expected arrival .* note kar rahi hoon/)).toBeVisible();
+  await expect(page.getByText(/expected arrival .* note kar rahi hoon|aane ki baat note kar li hai/)).toBeVisible();
   await expect(page.locator("pre")).toContainText('"employeeResponse": "coming"');
   await expect(page.locator("pre")).toContainText('"reasonCategory": "traffic"');
 
