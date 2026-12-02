@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FRAME_SAMPLES, Framer, GenGate, MIC_RATE, STATE_LABEL, parseAudioFrame, resample, rms, type CallState } from "./speech/live-protocol";
 import { cx } from "./kit";
 import { CallScreen, Icon, TrayBtn } from "./naina-call";
+import { NainaAvatar, type AvatarState } from "./naina-avatar";
 import { connectedTone, endTone, ringback, unlockTones } from "./speech/call-tones";
 import { useLocalStorage } from "@/lib/react-state";
 
@@ -26,6 +27,8 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
   const [muted, setMuted] = useState(false);
   const [secs, setSecs] = useState(0), [answered, setAnswered] = useState(false);
   const [capsPref, setCapsPref] = useLocalStorage("hrms.naina.captions"), caps = capsPref === "on";
+  const [speakerOn, setSpeakerOn] = useState(true);
+  const analyser = useRef<AnalyserNode | null>(null), outBus = useRef<GainNode | null>(null), levelBuf = useRef<Float32Array<ArrayBuffer> | null>(null), micLevel = useRef(0), speakerRef = useRef(true);
   const stopRing = useRef<() => void>(() => {});
   const ws = useRef<WebSocket | null>(null), ctx = useRef<AudioContext | null>(null), stream = useRef<MediaStream | null>(null);
   const answeredRef = useRef(false), gate = useRef(new GenGate()), mutedRef = useRef(false), ending = useRef(false), tries = useRef(0), startedAt = useRef(0);
@@ -44,7 +47,7 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
     const buf = c.createBuffer(1, pcm.length, OUT_RATE), ch = buf.getChannelData(0);
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
     const src = c.createBufferSource();
-    src.buffer = buf; src.connect(c.destination);
+    src.buffer = buf; src.connect(analyser.current ?? c.destination);
     const t = Math.max(c.currentTime + 0.03, nextAt.current);
     if (!playStart.current) playStart.current = t;
     src.start(t); nextAt.current = t + buf.duration;
@@ -126,6 +129,11 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
     const c = new AC({ latencyHint: "interactive" });
     ctx.current = c;
     await c.resume();
+    // Her voice goes through an analyser (the avatar's lips follow its loudness) and then a gain that the speaker button switches.
+    const an = c.createAnalyser(), bus = c.createGain();
+    an.fftSize = 512; bus.gain.value = speakerRef.current ? 1 : 0;
+    an.connect(bus); bus.connect(c.destination);
+    analyser.current = an; outBus.current = bus;
     // ScriptProcessorNode, not an AudioWorklet: the page's CSP (script-src with strict-dynamic, no blob:) forbids loading a worklet module.
     const src = c.createMediaStreamSource(stream.current), framer = new Framer();
     const node = c.createScriptProcessor(2048, 1, 1);
@@ -135,6 +143,7 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
       const sock = ws.current;
       if (!sock || sock.readyState !== WebSocket.OPEN || mutedRef.current) return;
       const x = resample(new Float32Array(e.inputBuffer.getChannelData(0)), c.sampleRate, MIC_RATE);
+      micLevel.current = mutedRef.current ? 0 : rms(x);
       // The browser's own barge-in: sustained loud input while we are playing audio stops playback at once, then tells the server.
       if (playing.current.length) {
         loud.current = rms(x) > 0.06 ? loud.current + x.length : 0;
@@ -174,12 +183,24 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
     if (micLive && ctx.current) void connect();
     else { stream.current?.getTracks().forEach((t) => t.stop()); void ctx.current?.close().catch(() => {}); void start(); }
   };
+  useEffect(() => { speakerRef.current = speakerOn; if (outBus.current) outBus.current.gain.value = speakerOn ? 1 : 0; }, [speakerOn]);
+  const getLevel = useCallback(() => {
+    const an = analyser.current;
+    if (!an) return 0;
+    const b = (levelBuf.current ??= new Float32Array(an.fftSize));
+    an.getFloatTimeDomainData(b);
+    let sum = 0;
+    for (let i = 0; i < b.length; i++) sum += b[i] * b[i];
+    return Math.sqrt(sum / b.length);
+  }, []);
+  const getMic = useCallback(() => micLevel.current, []);
   const mmss = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   const speaking = state === "speaking", hearing = state === "hearing";
   // WhatsApp-style: "Calling…" until she picks up, then the running timer; what she is doing sits under her photo.
   const status = state === "error" ? STATE_LABEL.error : state === "ended" ? STATE_LABEL.ended : !answered ? (state === "reconnecting" ? STATE_LABEL.reconnecting : "Calling…") : state === "reconnecting" ? `${STATE_LABEL.reconnecting} · ${mmss}` : mmss;
   const activity = answered && state !== "ended" && state !== "error" && state !== "reconnecting" ? (STATE_LABEL[state] ?? "") : "";
   const ended = state === "ended";
+  const avState: AvatarState = ended || state === "error" ? "ended" : !answered ? "calling" : speaking ? "speaking" : hearing ? "hearing" : state === "thinking" ? "thinking" : "listening";
 
   return (
     <CallScreen label="Live voice call with Naina" role="dialog">
@@ -190,11 +211,15 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
       </div>
 
       <div className={cx("flex-1 min-h-0 flex flex-col items-center px-4", caps ? "justify-start pt-4 gap-3" : "justify-center gap-3")}>
-        <div className="relative rounded-full flex-none">
-          {speaking ? <><span aria-hidden className="absolute inset-0 rounded-full bg-[#25D366]/25 motion-safe:animate-ping" /><span aria-hidden className="absolute -inset-4 rounded-full border-2 border-[#25D366]/30 motion-safe:animate-pulse" /></> : null}
-          {!answered && state !== "error" && !ended ? <span aria-hidden className="absolute -inset-3 rounded-full border border-white/25 motion-safe:animate-ping [animation-duration:2s]" /> : null}
-          {hearing ? <span aria-hidden className="absolute -inset-2 rounded-full border-[3px] border-white/50 motion-safe:animate-pulse" /> : null}
-          <span aria-hidden className={cx("relative rounded-full bg-gradient-to-br from-[#F9A8D4] via-[#C4B5FD] to-[#5EEAD4] flex items-center justify-center shadow-[0_12px_40px_-8px_rgba(0,0,0,.6)] transition-all duration-300", caps ? "size-[88px] text-[46px]" : "size-[148px] text-[82px]")}>👩🏻‍💼</span>
+        <div className="relative flex-none">
+          {speaking ? <span aria-hidden className="absolute -inset-2 rounded-[34px] border-2 border-[#25D366]/50 motion-safe:animate-pulse" /> : null}
+          {!answered && state !== "error" && !ended ? <span aria-hidden className="absolute -inset-3 rounded-[38px] border border-white/25 motion-safe:animate-ping [animation-duration:2s]" /> : null}
+          {hearing ? <span aria-hidden className="absolute -inset-2 rounded-[34px] border-[3px] border-white/40 motion-safe:animate-pulse" /> : null}
+          <div className={cx("relative overflow-hidden rounded-[28px] bg-gradient-to-b from-[#2F5D69] via-[#234854] to-[#16323C] shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)] transition-all duration-300", caps ? "w-[120px] h-[140px]" : "w-[236px] h-[276px]")}>
+            <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_50%_at_50%_30%,rgba(255,255,255,.14),transparent_70%)]" />
+            <NainaAvatar state={avState} getLevel={getLevel} getMic={getMic} className="absolute bottom-0 left-1/2 h-[98%] w-auto -translate-x-1/2" />
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-black/35 px-2 py-0.5 text-[10.5px] font-medium tracking-wide text-white/85 backdrop-blur-sm">AI assistant</span>
+          </div>
         </div>
         {activity ? <div className="text-[13px] text-white/70 text-center min-h-[18px]" aria-live="polite">{activity}</div> : null}
 
@@ -220,6 +245,7 @@ export function VoiceLiveCall({ onClose, lang = "hinglish" }: { onClose: () => v
 
       <div className="mt-3 mx-3 mb-[max(12px,env(safe-area-inset-bottom))] rounded-[28px] bg-[#1F2C34] px-3 py-3.5 flex items-center justify-around">
         <TrayBtn label="Live captions" on={caps} onClick={() => setCapsPref(caps ? "off" : "on")} disabled={ended}><Icon.Captions /></TrayBtn>
+        <TrayBtn label={speakerOn ? "Speaker on" : "Speaker off"} on={!speakerOn} onClick={() => setSpeakerOn((v) => !v)} disabled={ended}>{speakerOn ? <Icon.Speaker /> : <Icon.SpeakerOff />}</TrayBtn>
         <TrayBtn label={muted ? "Unmute microphone" : "Mute microphone"} on={muted} onClick={toggleMute} disabled={ended}>{muted ? <Icon.MicOff /> : <Icon.Mic />}</TrayBtn>
         <button type="button" onClick={ended ? onClose : hangUp} aria-label={ended ? "Close" : "End call"} title={ended ? "Close" : "End call"} className="size-[58px] rounded-full bg-[#EA0038] hover:bg-[#C8002F] text-white border-0 cursor-pointer flex items-center justify-center shadow-lg"><Icon.HangUp /></button>
       </div>

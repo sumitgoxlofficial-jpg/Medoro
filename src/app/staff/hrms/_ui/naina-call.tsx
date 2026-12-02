@@ -5,6 +5,7 @@ import { browserSpeechSupported, deviceVoiceKind, prepareRecognition, recognise,
 import { listenOnce, nativeRecognitionSupported } from "./speech/native-recognition";
 import { connectedTone, endTone, ringback, unlockTones } from "./speech/call-tones";
 import { cx } from "./kit";
+import { NainaAvatar, type AvatarState } from "./naina-avatar";
 import { useLocalStorage } from "@/lib/react-state";
 
 /**
@@ -249,6 +250,7 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
 
 
   const talking = phase === "speaking", ear = phase === "listening" || phase === "hearing";
+  const avatarState: AvatarState = phase === "ended" ? "ended" : talking ? "speaking" : phase === "hearing" ? "hearing" : phase === "thinking" ? "thinking" : phase === "listening" || phase === "muted" || phase === "typing" ? "listening" : "calling";
   const status = phase === "calling" ? "Calling…" : phase === "ringing" ? "Ringing…" : phase === "connecting" ? "Connecting…" : phase === "ended" ? `Call ended${secs ? ` · ${mmss(secs)}` : ""}` : mmss(secs);
   const activity = phase === "preparing" && pct ? `${ACTIVITY.preparing} ${pct}%` : !cfg.voice && phase === "typing" ? "Type your answer below" : ACTIVITY[phase];
   const showInput = phase !== "ended" && (kb || phase === "typing"), showCaps = caps || showInput;
@@ -263,11 +265,15 @@ export function NainaVoiceCall({ id, cfg, outgoing = false, onClose }: { id: str
       </div>
 
       <div className={cx("flex-1 min-h-0 flex flex-col items-center px-4", showCaps ? "justify-start pt-4 gap-3" : "justify-center")}>
-        <button type="button" onClick={tapFace} aria-label={talking ? "Interrupt Naina" : canTalk ? "Tap to talk" : "Naina"} className="relative rounded-full border-0 bg-transparent p-0 cursor-pointer flex-none">
-          {talking ? <><span aria-hidden className="absolute inset-0 rounded-full bg-[#25D366]/25 motion-safe:animate-ping" /><span aria-hidden className="absolute -inset-4 rounded-full border-2 border-[#25D366]/30 motion-safe:animate-pulse" /></> : null}
-          {phase === "ringing" || phase === "calling" ? <span aria-hidden className="absolute -inset-3 rounded-full border border-white/25 motion-safe:animate-ping [animation-duration:2s]" /> : null}
-          {ear ? <span aria-hidden className="absolute rounded-full border-[3px] border-white/50 transition-all duration-100" style={{ inset: `${-6 - Math.max(0, level) * 18}px` }} /> : null}
-          <span aria-hidden className={cx("relative rounded-full bg-gradient-to-br from-[#F9A8D4] via-[#C4B5FD] to-[#5EEAD4] flex items-center justify-center shadow-[0_12px_40px_-8px_rgba(0,0,0,.6)] transition-all duration-300", showCaps ? "size-[88px] text-[46px]" : "size-[148px] text-[82px]")}>👩🏻‍💼</span>
+        <button type="button" onClick={tapFace} aria-label={talking ? "Interrupt Naina" : canTalk ? "Tap to talk" : "Naina"} className="relative rounded-[28px] border-0 bg-transparent p-0 cursor-pointer flex-none">
+          {talking ? <span aria-hidden className="absolute -inset-2 rounded-[34px] border-2 border-[#25D366]/50 motion-safe:animate-pulse" /> : null}
+          {phase === "ringing" || phase === "calling" ? <span aria-hidden className="absolute -inset-3 rounded-[38px] border border-white/25 motion-safe:animate-ping [animation-duration:2s]" /> : null}
+          {ear ? <span aria-hidden className="absolute rounded-[34px] border-[3px] border-white/40 transition-all duration-100" style={{ inset: `${-6 - Math.max(0, level) * 14}px` }} /> : null}
+          <span aria-hidden className={cx("relative block overflow-hidden rounded-[28px] bg-gradient-to-b from-[#2F5D69] via-[#234854] to-[#16323C] shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)] transition-all duration-300", showCaps ? "w-[120px] h-[140px]" : "w-[236px] h-[276px]")}>
+            <span className="absolute inset-0 bg-[radial-gradient(70%_50%_at_50%_30%,rgba(255,255,255,.14),transparent_70%)]" />
+            <NainaAvatar state={avatarState} className="absolute bottom-0 left-1/2 h-[98%] w-auto -translate-x-1/2" />
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-black/35 px-2 py-0.5 text-[10.5px] font-medium tracking-wide text-white/85 backdrop-blur-sm">AI assistant</span>
+          </span>
         </button>
         {onCall && phase !== "ended" && activity ? <div className="text-[13px] text-white/70 text-center min-h-[18px]" aria-live="polite">{activity}</div> : null}
 
