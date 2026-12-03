@@ -1,98 +1,179 @@
-import Link from "next/link";
-import {
-  Activity,
-  BedDouble,
-  Building2,
-  CalendarClock,
-  ClipboardList,
-  FlaskConical,
-  HeartPulse,
-  Monitor,
-  Pill,
-  Receipt,
-  ScanLine,
-  ShieldCheck,
-  Stethoscope,
-  UserRound,
-  Users,
-  Wrench,
-} from "lucide-react";
 import { requireHmsCtx } from "@/domain/hms/next-context";
 import { getOrgForTenant } from "@/domain/hms/context";
 import { db } from "@/server/db";
-import { ToastProvider } from "@/components/ui/toast";
-import { Badge } from "@/components/ui/badge";
+import { HmsShell, type HmsNavItem } from "@/components/hms/hms-shell";
 
 export const dynamic = "force-dynamic";
 
 export default async function HmsLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireHmsCtx();
-  const org = await getOrgForTenant(db, ctx.tenantId);
+  const [org, user, hospitalCount] = await Promise.all([
+    getOrgForTenant(db, ctx.tenantId),
+    db.user.findUnique({ where: { id: ctx.userId }, select: { email: true } }),
+    db.hospital.count({ where: { tenantId: ctx.tenantId, active: true } }),
+  ]);
 
-  const navItems = [
-    { href: "/hms", label: "Overview", icon: HeartPulse, show: true },
-    { href: "/hms/opd", label: "OPD & Queue", icon: CalendarClock, show: ctx.hmsPerms.has("hms.opd.view") },
-    { href: "/hms/opd/display", label: "Queue Display", icon: Monitor, show: ctx.hmsPerms.has("hms.opd.view") },
-    { href: "/hms/doctor-desk", label: "Doctor Desk", icon: ClipboardList, show: ctx.hmsPerms.has("hms.encounter.write") || ctx.hmsPerms.has("hms.opd.view") },
-    { href: "/hms/lis", label: "Lab (LIS)", icon: FlaskConical, show: ctx.hmsPerms.has("hms.lis.view") },
-    { href: "/hms/pharmacy", label: "Pharmacy", icon: Pill, show: ctx.hmsPerms.has("hms.pharmacy.view") },
-    { href: "/hms/ipd", label: "IPD & ER", icon: BedDouble, show: ctx.hmsPerms.has("hms.ipd.view") },
-    { href: "/hms/clinical-ops", label: "RIS / OT / Blood", icon: ScanLine, show: ctx.hmsPerms.has("hms.ris.view") || ctx.hmsPerms.has("hms.ot.view") || ctx.hmsPerms.has("hms.bloodbank.view") },
-    { href: "/hms/billing", label: "Billing & Beneficiaries", icon: Receipt, show: ctx.hmsPerms.has("hms.billing.view") || ctx.hmsPerms.has("hms.beneficiary.manage") },
-    { href: "/hms/services", label: "Stores & Services", icon: Wrench, show: ctx.hmsPerms.has("hms.services.manage") || ctx.hmsPerms.has("hms.stores.manage") || ctx.hmsPerms.has("hms.grievance.manage") },
-    { href: "/hms/command-centre", label: "Command Centre & AI", icon: Activity, show: ctx.hmsPerms.has("hms.command.view") || ctx.hmsPerms.has("hms.ai.use") || ctx.hmsPerms.has("hms.sync.manage") },
-    { href: "/hms/patients", label: "Patients & EHR", icon: Users, show: ctx.hmsPerms.has("hms.patient.view") },
-    { href: "/hms/doctors", label: "Doctors", icon: Stethoscope, show: ctx.hmsPerms.has("hms.doctor.view") },
-    { href: "/hms/admin", label: "Admin & IAM", icon: ShieldCheck, show: ctx.hmsPerms.has("hms.hospital.manage") || ctx.hmsPerms.has("hms.audit.view") },
-    { href: "/hms/portal/patient", label: "Patient Portal", icon: UserRound, show: true },
-  ].filter((x) => x.show);
+  const candidates: (HmsNavItem & { show: boolean })[] = [
+    {
+      id: "overview",
+      href: "/hms",
+      label: "Hospital Overview",
+      abbr: "Home",
+      group: "Clinical",
+      sub: "Units, capacity & clinical summary",
+      show: true,
+    },
+    {
+      id: "patients",
+      href: "/hms/patients",
+      label: "Patients & EHR",
+      abbr: "Patients",
+      group: "Clinical",
+      sub: "UHID, duplicate merge, QR & consents",
+      show: ctx.hmsPerms.has("hms.patient.view"),
+    },
+    {
+      id: "opd",
+      href: "/hms/opd",
+      label: "OPD & Queue",
+      abbr: "OPD",
+      group: "Clinical",
+      sub: "Appointments, tokens & priority queue",
+      show: ctx.hmsPerms.has("hms.opd.view"),
+    },
+    {
+      id: "opd_display",
+      href: "/hms/opd/display",
+      label: "Queue Display",
+      abbr: "Board",
+      group: "Clinical",
+      sub: "Waiting room TV display board",
+      show: ctx.hmsPerms.has("hms.opd.view"),
+    },
+    {
+      id: "doctor_desk",
+      href: "/hms/doctor-desk",
+      label: "Doctor Desk",
+      abbr: "Desk",
+      group: "Clinical",
+      sub: "SOAP notes, diagnoses, e-Rx & orders",
+      show: ctx.hmsPerms.has("hms.encounter.write") || ctx.hmsPerms.has("hms.opd.view"),
+    },
+    {
+      id: "ipd",
+      href: "/hms/ipd",
+      label: "IPD, ICU & ER",
+      abbr: "IPD/ER",
+      group: "Clinical",
+      sub: "Beds, emergency MLC, vitals & MAR",
+      show: ctx.hmsPerms.has("hms.ipd.view"),
+    },
+    {
+      id: "lis",
+      href: "/hms/lis",
+      label: "Lab (LIS)",
+      abbr: "LIS",
+      group: "Diagnostics & Rx",
+      sub: "Sample barcodes, QC & verified reports",
+      show: ctx.hmsPerms.has("hms.lis.view"),
+    },
+    {
+      id: "clinical_ops",
+      href: "/hms/clinical-ops",
+      label: "RIS / OT / Blood",
+      abbr: "OT/RIS",
+      group: "Diagnostics & Rx",
+      sub: "DICOM PACS, surgery checklist & blood",
+      show: ctx.hmsPerms.has("hms.ris.view") || ctx.hmsPerms.has("hms.ot.view") || ctx.hmsPerms.has("hms.bloodbank.view"),
+    },
+    {
+      id: "pharmacy",
+      href: "/hms/pharmacy",
+      label: "Hospital Pharmacy",
+      abbr: "Pharma",
+      group: "Diagnostics & Rx",
+      sub: "Rx queue, FEFO batches & H1 register",
+      show: ctx.hmsPerms.has("hms.pharmacy.view"),
+    },
+    {
+      id: "billing",
+      href: "/hms/billing",
+      label: "Billing & Beneficiaries",
+      abbr: "Billing",
+      group: "Operations & Finance",
+      sub: "Invoices, tariffs, TPA & employee cover",
+      show: ctx.hmsPerms.has("hms.billing.view") || ctx.hmsPerms.has("hms.beneficiary.manage"),
+    },
+    {
+      id: "services",
+      href: "/hms/services",
+      label: "Stores, HRMS & Support",
+      abbr: "Stores",
+      group: "Operations & Finance",
+      sub: "Non-pharma stock, CSSD, BMW & MRD",
+      show: ctx.hmsPerms.has("hms.services.manage") || ctx.hmsPerms.has("hms.stores.manage") || ctx.hmsPerms.has("hms.grievance.manage"),
+    },
+    {
+      id: "command_centre",
+      href: "/hms/command-centre",
+      label: "Command Centre & AI",
+      abbr: "Command",
+      group: "Operations & Finance",
+      sub: "Live metrics, draft AI & hybrid sync",
+      show: ctx.hmsPerms.has("hms.command.view") || ctx.hmsPerms.has("hms.ai.use") || ctx.hmsPerms.has("hms.sync.manage"),
+    },
+    {
+      id: "doctors",
+      href: "/hms/doctors",
+      label: "Doctors Directory",
+      abbr: "Doctors",
+      group: "Governance & Portals",
+      sub: "NMC credentials & OPD schedules",
+      show: ctx.hmsPerms.has("hms.doctor.view"),
+    },
+    {
+      id: "admin",
+      href: "/hms/admin",
+      label: "Admin & IAM",
+      abbr: "Admin",
+      group: "Governance & Portals",
+      sub: "Hospitals, ABAC scopes & break-glass",
+      show: ctx.hmsPerms.has("hms.hospital.manage") || ctx.hmsPerms.has("hms.audit.view"),
+    },
+    {
+      id: "patient_portal",
+      href: "/hms/portal/patient",
+      label: "Patient Portal",
+      abbr: "Patient",
+      group: "Governance & Portals",
+      sub: "Self-service UHID QR & health records",
+      show: true,
+    },
+  ];
+
+  const navItems: HmsNavItem[] = candidates
+    .filter((x) => x.show)
+    .map((item) => ({
+      id: item.id,
+      href: item.href,
+      label: item.label,
+      abbr: item.abbr,
+      group: item.group,
+      sub: item.sub,
+    }));
 
   return (
-    <ToastProvider>
-      <div className="min-h-dvh bg-bg text-ink flex flex-col">
-        <header className="bg-[#0B5E5B] text-white border-b border-white/10">
-          <div className="max-w-[1440px] mx-auto px-4 h-14 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="size-8 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center flex-none">
-                <Building2 size={18} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold tracking-tight truncate">
-                  {org ? `${org.name} · Medoro HMS` : "Medoro HMS"}
-                </div>
-                <div className="text-[11px] text-white/70 truncate">
-                  {ctx.userName} ({ctx.role})
-                </div>
-              </div>
-            </div>
-            <nav className="flex items-center gap-1 overflow-x-auto">
-              {navItems.map((n) => {
-                const Icon = n.icon;
-                return (
-                  <Link
-                    key={n.href}
-                    href={n.href}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-white/85 hover:text-white hover:bg-white/10 whitespace-nowrap no-underline"
-                  >
-                    <Icon size={15} />
-                    <span>{n.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="flex items-center gap-2 flex-none">
-              <Badge tone="teal">Phase 1–13</Badge>
-              <Link
-                href="/app"
-                className="text-[12.5px] px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white no-underline whitespace-nowrap"
-              >
-                Pharmacy App
-              </Link>
-            </div>
-          </div>
-        </header>
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 py-6">{children}</main>
-      </div>
-    </ToastProvider>
+    <HmsShell
+      orgName={org?.name ?? ctx.tenantName}
+      hospitalCount={hospitalCount}
+      userName={ctx.userName}
+      userEmail={user?.email ?? ""}
+      role={ctx.role}
+      navItems={navItems}
+      canUseAi={ctx.hmsPerms.has("hms.ai.use") || ctx.hmsPerms.has("hms.command.view")}
+      canViewPatients={ctx.hmsPerms.has("hms.patient.view")}
+    >
+      {children}
+    </HmsShell>
   );
 }
