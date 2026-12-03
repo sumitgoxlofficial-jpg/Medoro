@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, CloudOff, Database, FileCheck, Flag, Handshake, HeartPulse, IndianRupee, Languages, Layers, Lock, Mail,
+  ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, CloudOff, Database, FileCheck, Flag, FlaskConical, Handshake, HeartPulse, Hospital, IndianRupee, Languages, Layers, Lock, Mail,
   MessageCircle, PlayCircle, Plus, ReceiptIndianRupee, ScanBarcode, ShieldCheck, Sparkles, Stethoscope, Store, Truck, UserCheck, Warehouse,
 } from "lucide-react";
 import { cookies } from "next/headers";
@@ -17,12 +17,12 @@ import { HeroVideo } from "@/components/site/hero-video";
 import { ProductTours } from "@/components/site/product-tours";
 
 /**
- * The main Medoro page, about the company: who Medoro is, its two products (each with its own landing page, /pharmacy
- * and /distribution, where features and prices live), why businesses choose it, who it serves, and how to reach it.
+ * The main Medoro page, about the company: who Medoro is, its three products (each with its own landing page:
+ * /pharmacy, /distribution and /hospital), why businesses and hospitals choose it, who it serves, and how to reach it.
  */
-const TITLE = "Medoro — Business Software for India’s Pharma Trade";
-const DESC = "Medoro is an Indian software company building business software only for the pharma trade: Medoro Pharmacy for medical stores and chains, and Medoro Distribution for distributors, stockists and C&F agents. Made in India, GST-ready, in English and हिंदी.";
-const KEYWORDS = ["Medoro", "Medoro software", "Indian pharma software", "pharmacy software india", "pharma distribution software", "medical store software", "pharma ERP india", "Medoro Pharmacy", "Medoro Distribution"];
+const TITLE = "Medoro — Business & Clinical Software for India’s Pharma Trade and Hospitals";
+const DESC = "Medoro is an Indian software company building specialized software for healthcare and pharma: Medoro Pharmacy for medical stores, Medoro Distribution for wholesalers and stockists, and Medoro HMS for multi-specialty hospitals and clinics. Made in India, in English and हिंदी.";
+const KEYWORDS = ["Medoro", "Medoro software", "Indian pharma software", "pharmacy software india", "pharma distribution software", "hospital management software india", "Medoro Pharmacy", "Medoro Distribution", "Medoro HMS"];
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** The two products, told at company level: who each is for and what it runs. Details and prices live on their own pages. */
+/** The three products, told at company level: who each is for and what it runs. Details live on their own pages. */
 const PRODUCTS_LIST = [
   { id: "pharmacy", Icon: ScanBarcode, name: "Medoro Pharmacy", for: "For medical stores, pharmacy chains and hospital pharmacies", href: "/pharmacy",
     line: "Billing, batch stock, purchases, GST and accounts for the pharmacy counter.",
@@ -48,6 +48,9 @@ const PRODUCTS_LIST = [
   { id: "distribution", Icon: Warehouse, name: "Medoro Distribution", for: "For distributors, stockists, super stockists and C&F agents", href: "/distribution",
     line: "Order to cash for pharma wholesale, from the chemist’s order to the collection.",
     points: ["Orders, credit control and schemes", "Godowns, picking, dispatch and delivery", "Expiry claims, collections and a chemist portal"] },
+  { id: "hms", Icon: Hospital, name: "Medoro HMS", for: "For multi-specialty hospitals, clinics, nursing homes and labs", href: "/hospital",
+    line: "Unified clinical and hospital ERP from patient UHID and OPD to IPD, LIS, OT and TPA billing.",
+    points: ["UHID & EHR, OPD queues, Doctor Desk and IPD/ICU care", "LIS barcoded lab, Radiology (RIS/PACS), OT and Blood Bank", "Hospital billing, TPA insurance, ABAC and on-premise sync"] },
 ] as const;
 
 /** The promises the company makes, shown right under the hero. */
@@ -57,8 +60,8 @@ const TRUST: [typeof Check, string][] = [
 
 /** Medoro in three facts, each true of the product today. */
 const FACTS: [string, string][] = [
-  ["2", "products, one for each side of the pharma trade"],
-  ["1", "focus: Indian pharma, and nothing else"],
+  ["3", "products across pharmacy, distribution and hospital care"],
+  ["1", "focus: Indian pharma & healthcare workflows"],
   ["0", "invoices, stock or patient records kept on our servers"],
 ];
 
@@ -90,6 +93,9 @@ const SERVE: [typeof Check, string, string, string][] = [
   [Warehouse, "Distributors and wholesalers", "Medoro Distribution", "/distribution"],
   [Boxes, "Stockists and super stockists", "Medoro Distribution", "/distribution"],
   [Truck, "C&F agents", "Medoro Distribution", "/distribution"],
+  [Hospital, "Multi-specialty hospitals & nursing homes", "Medoro HMS", "/hospital"],
+  [HeartPulse, "OPD polyclinics & doctor desks", "Medoro HMS", "/hospital"],
+  [FlaskConical, "Diagnostic & pathology labs", "Medoro HMS", "/hospital"],
 ];
 
 const WORKS_WITH = ["GST and e-invoice", "Tally", "WhatsApp Business API", "UPI", "Google Drive", "Excel and CSV", "80 mm thermal printers", "Barcode scanners", "Windows", "macOS", "Linux", "Android"];
@@ -118,11 +124,11 @@ const pageLd = {
 };
 
 const FAQ: [string, string][] = [
-  ["What is Medoro?", "Medoro is an Indian software company that builds business software only for the pharma trade: Medoro Pharmacy for medical stores, chains and hospital pharmacies, and Medoro Distribution for distributors, stockists and C&F agents."],
-  ["What is the difference between Medoro Pharmacy and Medoro Distribution?", "Medoro Pharmacy is for retail: medical stores, chains and hospital pharmacies that sell to patients at a counter. Medoro Distribution is for wholesale: distributors, stockists and C&F agents that sell to chemists on credit, with orders, picking, dispatch, schemes and collections. They are separate products with separate plans."],
-  ["Is Medoro made in India?", "Yes. Medoro is designed and built in India, only for the Indian pharma trade: GST, drug schedules, batch and expiry rules, PTR and PTS, distributor schemes, UPI and Hindi are part of the product, not settings you add later."],
-  ["Where is my business data kept?", "On infrastructure you control: a PC in your shop, your own server or your own cloud account. Medoro’s servers keep your account, plan and licence, never your invoices, stock or patient records. You can export everything, any time."],
-  ["How do I get started?", "Pick the product that fits your business and start its 7-day free trial, or book a demo on WhatsApp and we’ll walk you through it with your own workflow."],
+  ["What is Medoro?", "Medoro is an Indian software company building software for India’s pharma and healthcare ecosystem: Medoro Pharmacy for medical stores, chains and hospital pharmacies, Medoro Distribution for distributors, stockists and C&F agents, and Medoro HMS for multi-specialty hospitals, clinics and diagnostic centers."],
+  ["What is the difference between Medoro Pharmacy, Distribution and HMS?", "Medoro Pharmacy is for retail stores selling to patients at a counter. Medoro Distribution is for pharma wholesale on credit with orders, picking, dispatch, schemes and collections. Medoro HMS is a full Hospital Management System covering UHID & EHR, OPD queues, Doctor Desk, LIS lab, IPD/ICU wards, RIS/OT/Blood Bank and hospital billing."],
+  ["Is Medoro made in India?", "Yes. Medoro is designed and built in India, only for the Indian pharma and hospital trade: GST, drug schedules, batch and expiry rules, PTR and PTS, distributor schemes, ABAC hospital workflows, UPI and Hindi are built into the core platform."],
+  ["Where is my business data kept?", "On infrastructure you control: a PC in your shop, your own hospital server or your own cloud account. Medoro’s servers keep your account, plan and licence, never your invoices, stock or patient records. You can export everything, any time."],
+  ["How do I get started?", "Pick the product that fits your business and start its 7-day free trial or open Medoro HMS directly, or book a demo on WhatsApp and we’ll walk you through it with your own workflow."],
 ];
 const faqLd = faqSchema(FAQ);
 
@@ -203,24 +209,25 @@ export default async function Home() {
             <div className="grid grid-cols-12 gap-x-6 gap-y-5 items-end">
               <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-5">
                 <span className={eyebrow}>{t("Our products")}</span>
-                <h2 id="products-title" className={h2}>{t("Two products. One for each side of the trade.")}</h2>
+                <h2 id="products-title" className={h2}>{t("Three products across pharma and hospital care.")}</h2>
               </div>
-              <p data-reveal className={`${lead} col-span-12 min-[1000px]:col-span-5`}>{t("Each product has its own page with features, plans and a free trial.")}</p>
+              <p data-reveal className={`${lead} col-span-12 min-[1000px]:col-span-5`}>{t("Each software has its own dedicated page with features, motion previews and deployment options.")}</p>
             </div>
-            <div className="grid gap-5 min-[900px]:grid-cols-2">
+            <div className="grid gap-5 min-[1000px]:grid-cols-3">
               {PRODUCTS_LIST.map((f, i) => {
                 const dark = i === 1;
+                const hms = i === 2;
                 return (
-                  <article key={f.id} data-reveal style={{ ["--d" as string]: i }} className={`site-lift relative overflow-hidden rounded-2xl p-[clamp(24px,3.4vw,40px)] flex flex-col gap-5 ${dark ? "site-dark bg-[var(--s-dark)] text-white" : "bg-white border border-[var(--s-line)]"}`}>
+                  <article key={f.id} data-reveal style={{ ["--d" as string]: i }} className={`site-lift relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,36px)] flex flex-col gap-5 ${dark ? "site-dark bg-[var(--s-dark)] text-white" : hms ? "bg-[#F2F9F8] border border-[#B7DCD7]" : "bg-white border border-[var(--s-line)]"}`}>
                     {dark ? <div aria-hidden className="absolute inset-0"><Aurora dark /></div> : null}
-                    <span className={`relative size-14 rounded-xl flex items-center justify-center ${dark ? "bg-white/10 text-[#8FD3C6]" : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"}`}><f.Icon size={28} aria-hidden /></span>
+                    <span className={`relative size-14 rounded-xl flex items-center justify-center ${dark ? "bg-white/10 text-[#8FD3C6]" : hms ? "bg-[var(--s-brand)] text-white" : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"}`}><f.Icon size={28} aria-hidden /></span>
                     <div className="relative flex flex-col gap-1.5">
-                      <h3 className="m-0 text-[28px] font-semibold tracking-[-.01em]">{t(f.name)}</h3>
+                      <h3 className="m-0 text-[26px] font-semibold tracking-[-.01em]">{t(f.name)}</h3>
                       <span className={`text-[15.5px] ${dark ? "text-[#B5C7C3]" : "text-[var(--s-muted)]"}`}>{t(f.for)}</span>
                     </div>
-                    <p className={`relative m-0 text-[18px] ${dark ? "text-[#E2ECEA]" : "text-[var(--s-ink)]"}`}>{t(f.line)}</p>
+                    <p className={`relative m-0 text-[17.5px] ${dark ? "text-[#E2ECEA]" : "text-[var(--s-ink)]"}`}>{t(f.line)}</p>
                     <ul className="relative m-0 p-0 list-none flex flex-col gap-2.5">
-                      {f.points.map((x) => <li key={x} className={`flex gap-2.5 items-start text-[16px] ${dark ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}><Check size={17} aria-hidden className={`${dark ? "text-[#4ADE80]" : "text-[var(--s-brand)]"} mt-[4px] flex-none`} />{t(x)}</li>)}
+                      {f.points.map((x) => <li key={x} className={`flex gap-2.5 items-start text-[15.5px] ${dark ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}><Check size={17} aria-hidden className={`${dark ? "text-[#4ADE80]" : "text-[var(--s-brand)]"} mt-[4px] flex-none`} />{t(x)}</li>)}
                     </ul>
                     <a href={f.href} className={`relative mt-auto self-start site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg text-[15.5px] font-semibold transition-colors ${dark ? "bg-white text-[var(--s-ink)] hover:text-[var(--s-ink)]" : "bg-[var(--s-brand)] text-white hover:bg-[var(--s-brand-ink)] hover:text-white"}`}>{t("Explore {name}", { name: f.name })}<ArrowRight size={18} aria-hidden /></a>
                   </article>

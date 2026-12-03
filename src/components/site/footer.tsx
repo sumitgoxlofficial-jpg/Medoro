@@ -26,7 +26,7 @@ const MATRIX: FootCol[] = [
 ];
 
 const FOOT: FootCol[] = [
-  { t: "Product", icon: Boxes, links: [["Medoro Pharmacy", "/pharmacy"], ["Medoro Distribution", "/distribution"], ["Video tours", "/#videos"], ["Medoro Pharmacy videos", "/videos"], ["Medoro Distribution videos", "/videos/distribution"], ["Medoro Medical Billing SaaS", "/medical-billing-saas"], ["Medoro Pharmacy Billing Software", "/pharmacy-billing-software"], ["Medoro Pharmacy Stock Software", "/medical-store-stock-management-software"], ["Medoro GST Billing", "/features/gst-billing"], ["Medoro Batch & Expiry Management", "/features/expiry-management"], ["Medoro Pricing", "/pharmacy#pricing"]] },
+  { t: "Product", icon: Boxes, links: [["Medoro Pharmacy", "/pharmacy"], ["Medoro Distribution", "/distribution"], ["Medoro HMS", "/hospital"], ["Open HMS Workspace", "/hms"], ["Video tours", "/#videos"], ["Medoro Pharmacy videos", "/videos"], ["Medoro Distribution videos", "/videos/distribution"], ["Medoro Medical Billing SaaS", "/medical-billing-saas"], ["Medoro Pharmacy Billing Software", "/pharmacy-billing-software"], ["Medoro Pharmacy Stock Software", "/medical-store-stock-management-software"], ["Medoro GST Billing", "/features/gst-billing"], ["Medoro Batch & Expiry Management", "/features/expiry-management"], ["Medoro Pricing", "/pharmacy#pricing"]] },
   { t: "Pharmacy software", icon: Store, links: LANDING_LINKS },
   { t: "Company", icon: Building2, links: [["About Medoro", "/about-medoro"], ["Blog", "/blog"], ["Become a reference partner", "/partners"], ["Careers", "/careers"], ["Switching to Medoro", "/pharmacy#switching"], ["Security & data", "/pharmacy#security"], ["FAQ", "/#faq"], ["Help & setup", "/legal#help"], ["Backup & recovery", "/legal#backup"], ["Contact", "/legal#contact"]] },
   { t: "Sign in", icon: LogIn, links: [["Log in", "/signin"], ["Staff login", "/signin?view=employee"], ["Medoro employee login", "/staff/employee"], ["Start 7-day free trial", "/trial"]] },
@@ -65,7 +65,7 @@ export function SiteFooter() {
         <div className="grid gap-x-8 gap-y-10 grid-cols-2 min-[720px]:grid-cols-3 min-[1040px]:grid-cols-5">
           <div className="flex flex-col gap-4 col-span-full">
             <Link href="/" aria-label={t("Medoro home")} className="site-logo self-start"><Wordmark size={20} /></Link>
-            <p className="m-0 text-[15px] text-[var(--s-muted)] max-w-[320px]">{t("Medoro builds business software for India’s pharma trade: Medoro Pharmacy for medical stores and chains, and Medoro Distribution for distributors and stockists.")}</p>
+            <p className="m-0 text-[15px] text-[var(--s-muted)] max-w-[340px]">{t("Medoro builds business and clinical software for India’s pharma and healthcare ecosystem: Medoro Pharmacy, Medoro Distribution and Medoro HMS.")}</p>
             <div className="flex flex-col gap-1.5 text-[15px]">
               <a href={WA_DEMO} className="group text-[var(--s-ink)] flex gap-2.5 items-center hover:text-[var(--s-brand)]">
                 <span className="relative size-8 rounded-lg bg-[#DCF2E7] flex items-center justify-center"><MessageCircle size={16} aria-hidden className="site-nav-ico text-[#146C43]" /><span aria-hidden className="site-ping absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#22A06B]" /></span>WhatsApp +91 73200 01062
