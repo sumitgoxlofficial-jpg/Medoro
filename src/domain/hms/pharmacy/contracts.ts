@@ -45,3 +45,11 @@ export const dispensePrescriptionSchema = z.object({
 
 export type UpsertInteractionRuleInput = z.infer<typeof upsertInteractionRuleSchema>;
 export type DispensePrescriptionInput = z.infer<typeof dispensePrescriptionSchema>;
+
+export type InteractionMatch = {
+  ingredientA: string;
+  ingredientB: string;
+  severity: "contraindicated" | "major" | "moderate" | "minor" | string;
+  description: string;
+  management: string | null;
+};

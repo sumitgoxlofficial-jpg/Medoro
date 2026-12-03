@@ -9,15 +9,9 @@ import { writeAudit } from "@/server/audit";
 import type { Ctx } from "@/server/context";
 import { db } from "@/server/db";
 import { nextSeq, pad } from "@/server/sequence";
-import { dispensePrescriptionSchema, upsertInteractionRuleSchema } from "./contracts";
+import { dispensePrescriptionSchema, upsertInteractionRuleSchema, type InteractionMatch } from "./contracts";
 
-export type InteractionMatch = {
-  ingredientA: string;
-  ingredientB: string;
-  severity: "contraindicated" | "major" | "moderate" | "minor" | string;
-  description: string;
-  management: string | null;
-};
+export type { InteractionMatch };
 
 /** Built-in baseline clinical interaction pairs evaluated alongside tenant-configured rules. */
 const BASELINE_INTERACTIONS: readonly InteractionMatch[] = [

@@ -11,8 +11,7 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field"
 import { Modal } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
-import { INTERACTION_SEVERITIES } from "@/domain/hms/pharmacy/contracts";
-import type { InteractionMatch } from "@/domain/hms/pharmacy/service";
+import { INTERACTION_SEVERITIES, type InteractionMatch } from "@/domain/hms/pharmacy/contracts";
 import { dispensePrescriptionAction, upsertInteractionRuleAction } from "../actions";
 
 type MedicineOption = {
@@ -118,7 +117,9 @@ function makeIdempotencyKey() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `HMSPH_${crypto.randomUUID().replace(/[^A-Za-z0-9_-]/g, "")}`;
   }
-  return `HMSPH_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return `HMSPH_${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function HospitalPharmacyView({

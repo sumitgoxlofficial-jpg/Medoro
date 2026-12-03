@@ -1,39 +1,9 @@
-import { z } from "zod";
-import { zId } from "@/lib/id";
 import { db } from "@/server/db";
 import { authorizeHms, authorizeHospitalScope, logPatientAccess, type HmsCtx } from "../context";
 import { classifyGrievanceSuggestion } from "../operations/service";
+import { AI_CLINICAL_DISCLAIMER, aiAssistRequestSchema, type AiAssistResponse } from "./contracts";
 
-export const AI_CLINICAL_DISCLAIMER =
-  "AI ASSISTANCE DRAFT ONLY — AI cannot diagnose, prescribe, approve surgery, release laboratory reports, or make discharge decisions. Requires authorized human review.";
-
-export const aiAssistRequestSchema = z.object({
-  hospitalId: zId().optional().nullable(),
-  patientId: zId().optional().nullable(),
-  capability: z.enum([
-    "clinical_summary",
-    "soap_draft",
-    "grievance_triage",
-    "opd_wait_forecast",
-    "stock_forecast",
-    "bed_forecast",
-    "voice_structure",
-  ]),
-  providerPreference: z.enum(["auto", "local_heuristic", "ollama_local", "cloud_gateway"]).default("auto"),
-  inputText: z.string().trim().max(4000).optional().default(""),
-  language: z.string().trim().max(24).optional().default("en"),
-});
-
-export type AiAssistResponse = {
-  logId: string;
-  isDraft: true;
-  clinicalDisclaimer: string;
-  provider: string;
-  modelName: string;
-  capability: string;
-  draftText: string;
-  structuredData: Record<string, unknown>;
-};
+export { AI_CLINICAL_DISCLAIMER, aiAssistRequestSchema, type AiAssistResponse };
 
 async function tryLocalOllama(prompt: string): Promise<{ text: string; model: string } | null> {
   const endpoint = process.env.MEDORO_LOCAL_AI_URL?.trim();

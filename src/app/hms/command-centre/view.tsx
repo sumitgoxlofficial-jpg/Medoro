@@ -9,7 +9,7 @@ import { Card, CardHead } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
-import { AI_CLINICAL_DISCLAIMER, type AiAssistResponse } from "@/domain/hms/ai/service";
+import { AI_CLINICAL_DISCLAIMER, type AiAssistResponse } from "@/domain/hms/ai/contracts";
 import { registerSyncNodeAction, runHmsAiAssistAction } from "../actions";
 
 function inr(p: bigint | number) {

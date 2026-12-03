@@ -22,7 +22,7 @@ export const options = {
 const BASE_URL = __ENV.BASE_URL || "http://localhost:3000";
 const COOKIE = __ENV.SESSION_COOKIE || "";
 
-export default function () {
+export default function medoroHmsLoadTest() {
   const params = {
     headers: {
       "Content-Type": "application/json",
