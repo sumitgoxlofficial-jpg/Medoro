@@ -3,6 +3,18 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Cpu, RefreshCw, Sparkles } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
@@ -111,19 +123,71 @@ export function CommandCentreView({
 
       {tab === "command" && metrics && (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Registered Patients</div><div className="text-[22px] font-bold">{metrics.kpis.totalRegisteredPatients}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">OPD Visits</div><div className="text-[22px] font-bold">{metrics.kpis.opdAppointmentCount}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">IPD Active</div><div className="text-[22px] font-bold">{metrics.kpis.ipdActiveCount}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Emergency Active</div><div className="text-[22px] font-bold text-bad">{metrics.kpis.emergencyActiveCount}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Beds Avail / Total</div><div className="text-[22px] font-bold">{metrics.kpis.availableBeds} / {metrics.kpis.totalBeds}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">ICU Occupied / Total</div><div className="text-[22px] font-bold">{metrics.kpis.icuOccupiedBeds} / {metrics.kpis.icuTotalBeds}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Active Doctors</div><div className="text-[22px] font-bold">{metrics.kpis.doctorsActive}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Pending Labs / TAT</div><div className="text-[22px] font-bold">{metrics.kpis.pendingLabOrders} ({metrics.kpis.avgLabTatMinutes}m)</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Pharmacy Queue</div><div className="text-[22px] font-bold">{metrics.kpis.pendingPharmacyRx}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">OT Cases / Pending D/C</div><div className="text-[22px] font-bold">{metrics.kpis.otActiveOrScheduled} / {metrics.kpis.pendingDischarges}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Billed / Collected</div><div className="text-[17px] font-bold font-mono">{inr(metrics.kpis.billedPaise)} / {inr(metrics.kpis.collectedPaise)}</div></Card>
-            <Card className="p-3.5"><div className="text-[11.5px] text-mute">Low Stock / Grievances</div><div className="text-[22px] font-bold">{metrics.kpis.lowStockAlertCount} / {metrics.kpis.openGrievances}</div></Card>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 bg-white border border-line rounded-xl shadow-[0_1px_2px_rgba(16,24,40,.04)] overflow-hidden">
+            <div style={{ ["--d" as string]: 0 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Registered Patients</div><div className="text-[22px] font-bold tnum">{metrics.kpis.totalRegisteredPatients}</div></div>
+            <div style={{ ["--d" as string]: 1 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">OPD Visits</div><div className="text-[22px] font-bold tnum">{metrics.kpis.opdAppointmentCount}</div></div>
+            <div style={{ ["--d" as string]: 2 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">IPD Active</div><div className="text-[22px] font-bold tnum">{metrics.kpis.ipdActiveCount}</div></div>
+            <div style={{ ["--d" as string]: 3, ["--accent" as string]: "#C0362C" }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Emergency Active</div><div className="text-[22px] font-bold text-bad tnum">{metrics.kpis.emergencyActiveCount}</div></div>
+            <div style={{ ["--d" as string]: 4 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Beds Avail / Total</div><div className="text-[22px] font-bold tnum">{metrics.kpis.availableBeds} / {metrics.kpis.totalBeds}</div></div>
+            <div style={{ ["--d" as string]: 5, ["--accent" as string]: "#2459C9" }} className="app-up app-tile app-kpi p-3.5 border-b border-line-soft"><div className="text-[11.5px] text-mute">ICU Occupied / Total</div><div className="text-[22px] font-bold tnum">{metrics.kpis.icuOccupiedBeds} / {metrics.kpis.icuTotalBeds}</div></div>
+            <div style={{ ["--d" as string]: 6 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Active Doctors</div><div className="text-[22px] font-bold tnum">{metrics.kpis.doctorsActive}</div></div>
+            <div style={{ ["--d" as string]: 7 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Pending Labs / TAT</div><div className="text-[22px] font-bold tnum">{metrics.kpis.pendingLabOrders} ({metrics.kpis.avgLabTatMinutes}m)</div></div>
+            <div style={{ ["--d" as string]: 8 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Pharmacy Queue</div><div className="text-[22px] font-bold tnum">{metrics.kpis.pendingPharmacyRx}</div></div>
+            <div style={{ ["--d" as string]: 9 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">OT Cases / Pending D/C</div><div className="text-[22px] font-bold tnum">{metrics.kpis.otActiveOrScheduled} / {metrics.kpis.pendingDischarges}</div></div>
+            <div style={{ ["--d" as string]: 10 }} className="app-up app-tile app-kpi p-3.5 border-r border-b border-line-soft"><div className="text-[11.5px] text-mute">Billed / Collected</div><div className="text-[17px] font-bold font-mono">{inr(metrics.kpis.billedPaise)} / {inr(metrics.kpis.collectedPaise)}</div></div>
+            <div style={{ ["--d" as string]: 11 }} className="app-up app-tile app-kpi p-3.5 border-b border-line-soft"><div className="text-[11.5px] text-mute">Low Stock / Grievances</div><div className="text-[22px] font-bold tnum">{metrics.kpis.lowStockAlertCount} / {metrics.kpis.openGrievances}</div></div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <Card className="app-up app-card p-4 lg:col-span-2 [--d:2]">
+              <CardHead title="Department OPD vs IPD Load" sub="Live department transaction volume across selected filters" />
+              <div className="h-[220px] w-full mt-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={metrics.departmentWorkload.map((d) => ({ name: d.code, OPD: d.opdVisits, IPD: d.activeInpatients, Grievances: d.openGrievances }))} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAE9" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#4B535B" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 12, fill: "#6B737B" }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #D5DBDA", fontSize: 12.5 }} />
+                    <Bar dataKey="OPD" fill="#14B8A6" radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="IPD" fill="#0B5E5B" radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="Grievances" fill="#C0362C" radius={[5, 5, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+
+            <Card className="app-up app-card p-4 [--d:3]">
+              <CardHead title="Bed & ICU Utilization" sub={`${metrics.kpis.occupiedBeds} occupied · ${metrics.kpis.availableBeds} available`} />
+              <div className="h-[190px] w-full mt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: "Available", value: Math.max(0, metrics.kpis.availableBeds), color: "#8FD3C6" },
+                        { name: "Ward Occupied", value: Math.max(0, metrics.kpis.occupiedBeds - metrics.kpis.icuOccupiedBeds), color: "#0B5E5B" },
+                        { name: "ICU Occupied", value: Math.max(0, metrics.kpis.icuOccupiedBeds), color: "#C0362C" },
+                      ].filter((x) => x.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={50}
+                      outerRadius={74}
+                      paddingAngle={3}
+                    >
+                      {[
+                        { name: "Available", value: Math.max(0, metrics.kpis.availableBeds), color: "#8FD3C6" },
+                        { name: "Ward Occupied", value: Math.max(0, metrics.kpis.occupiedBeds - metrics.kpis.icuOccupiedBeds), color: "#0B5E5B" },
+                        { name: "ICU Occupied", value: Math.max(0, metrics.kpis.icuOccupiedBeds), color: "#C0362C" },
+                      ]
+                        .filter((x) => x.value > 0)
+                        .map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                    </Pie>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #D5DBDA", fontSize: 12.5 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
           </div>
 
           <Card className="p-4">
