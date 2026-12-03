@@ -1,0 +1,63 @@
+# Medoro HMS — On-Premise Hospital Server & Hybrid Sync
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: medoro_hms
+      POSTGRES_USER: medoro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-hospital-env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  minio-pacs:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-medoropacs}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-change-me-in-hospital-env}
+    volumes:
+      - pacsdata:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  ollama-local-ai:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollamadata:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  hms-server:
+    image: node:22-alpine
+    working_dir: /app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://medoro:${POSTGRES_PASSWORD:-change-me-in-hospital-env}@postgres:5432/medoro_hms
+      MEDORO_LOCAL_AI_URL: http://ollama-local-ai:11434
+      MEDORO_SYNC_NODE_CODE: ${SYNC_NODE_CODE:-ONPREM-HOSP-01}
+      MEDORO_CLOUD_HUB_URL: ${CLOUD_HUB_URL:-}
+    ports:
+      - "3000:3000"
+    command: sh -c "npx prisma migrate deploy && npm run start"
+
+volumes:
+  pgdata:
+  pacsdata:
+  ollamadata:

@@ -1,0 +1,27 @@
+name: medoro_hms_app
+description: Medoro Hospital Management System — Unified Role-Based Android App (Patient, Doctor, Nurse, Staff)
+publish_to: none
+version: 2.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  sqflite_sqlcipher: ^3.1.0
+  path: ^1.9.0
+  crypto: ^3.0.6
+  local_auth: ^2.3.0
+  mobile_scanner: ^6.0.2
+  qr_flutter: ^4.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
