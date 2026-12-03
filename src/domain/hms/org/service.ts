@@ -376,17 +376,17 @@ export async function requestBreakGlassAccess(ctx: HmsCtx, raw: unknown) {
   const i = breakGlassRequestSchema.parse(raw);
 
   return db.$transaction(async (tx) => {
-    const [hospital, patient, access] = await Promise.all([
+    const [hospital, patient, breakGlassAccess] = await Promise.all([
       tx.hospital.findFirst({ where: { id: i.hospitalId, tenantId: ctx.tenantId } }),
       tx.patient.findFirst({ where: { id: i.patientId, tenantId: ctx.tenantId } }),
       tx.userHospitalAccess.findFirst({
-        where: { tenantId: ctx.tenantId, userId: ctx.userId, hospitalId: i.hospitalId, active: true },
+        where: { tenantId: ctx.tenantId, userId: ctx.userId, canBreakGlass: true, active: true },
       }),
     ]);
     if (!hospital) throw new UserError("Hospital not found.");
     if (!patient) throw new UserError("Patient not found.");
     const isOrgAdmin = ctx.hmsPerms.has("hms.org.manage") || (ctx.realRole === "Owner" && ctx.role === "Owner");
-    if (!isOrgAdmin && !access?.canBreakGlass) {
+    if (!isOrgAdmin && !breakGlassAccess) {
       throw new UserError("Your profile is not authorized to invoke emergency break-glass access at this hospital.");
     }
 

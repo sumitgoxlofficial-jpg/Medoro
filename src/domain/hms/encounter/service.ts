@@ -4,6 +4,7 @@ import { writeAudit } from "@/server/audit";
 import { nextSeq, pad } from "@/server/sequence";
 import { UserError } from "@/server/action";
 import { todayISO } from "@/lib/dates";
+import { HmsForbiddenError } from "../permissions";
 import {
   authorizeHms,
   authorizeHospitalScope,
@@ -331,8 +332,13 @@ export async function addDiagnosis(ctx: HmsCtx, raw: unknown) {
 }
 
 export async function createPrescription(ctx: HmsCtx, raw: unknown) {
+  authorizeHms(ctx, "hms.encounter.write", { write: true });
   const i = createPrescriptionSchema.parse(raw);
-  if (i.signNow) authorizeHms(ctx, "hms.encounter.sign", { write: true });
+  const canSign = ctx.hmsPerms.has("hms.encounter.sign");
+  const shouldSign = i.signNow;
+  if (shouldSign && !canSign) {
+    throw new HmsForbiddenError("hms.encounter.sign");
+  }
 
   return db.$transaction(async (tx) => {
     const enc = await tx.clinicalEncounter.findFirst({ where: { id: i.encounterId, hospitalId: i.hospitalId, tenantId: ctx.tenantId } });

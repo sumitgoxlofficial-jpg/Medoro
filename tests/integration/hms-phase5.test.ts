@@ -116,7 +116,7 @@ describe("Medoro HMS Phase 5 Hospital Pharmacy PostgreSQL integration", () => {
     const rx = await createPrescription(ownerHms, {
       hospitalId,
       encounterId: encounter.id,
-      signAndSend: true,
+      signNow: true,
       lines: [
         {
           medicineId: medAzithroId,
