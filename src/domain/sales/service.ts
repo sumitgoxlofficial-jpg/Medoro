@@ -157,7 +157,20 @@ async function commitTx(tx: Tx, ctx: Ctx, input: SaleInput, at?: Date, note?: st
     pay.credit = due;
   } else {
     if (m === "cash" && input.pay.tenderedPaise && input.pay.tenderedPaise < due) throw new UserError("Cash tendered is less than the total.");
-    pay[m] = due;
+    switch (m) {
+      case "cash":
+        pay.cash = due;
+        break;
+      case "upi":
+        pay.upi = due;
+        break;
+      case "card":
+        pay.card = due;
+        break;
+      case "cod":
+        pay.cod = due;
+        break;
+    }
   }
 
   const branch = await tx.branch.findUniqueOrThrow({ where: { id: ctx.branchId } });

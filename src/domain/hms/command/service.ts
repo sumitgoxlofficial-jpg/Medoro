@@ -104,7 +104,7 @@ export async function getCommandCentreMetrics(ctx: HmsCtx, filters: CommandCentr
         tenantId: ctx.tenantId,
         ...hospitalWhere,
         verifiedAt: { gte: from, lte: to },
-        sample: { collectedAt: { not: undefined } },
+        sample: { isNot: null },
       },
       select: { verifiedAt: true, sample: { select: { collectedAt: true } } },
       take: 200,

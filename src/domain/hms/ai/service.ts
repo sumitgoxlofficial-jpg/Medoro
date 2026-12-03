@@ -33,6 +33,48 @@ export function predictOpdWaitMinutes(waitingCount: number, activeDoctors: numbe
   return Math.round((waitingCount / slots) * avgSlotMinutes);
 }
 
+async function loadAuthorizedPatientRag(ctx: HmsCtx, hospitalId: string, patientId: string) {
+  await authorizeHospitalScope(db, ctx, {
+    perm: "hms.patient.view",
+    hospitalId,
+    patientId,
+    write: false,
+  });
+
+  const pat = await db.patient.findFirstOrThrow({
+    where: { id: patientId, tenantId: ctx.tenantId },
+    include: {
+      allergies: { where: { active: true }, select: { allergenName: true, severity: true } },
+      medicalHistories: { orderBy: { recordedAt: "desc" }, take: 5, select: { entryType: true, title: true } },
+      prescriptions: {
+        orderBy: { createdAt: "desc" },
+        take: 3,
+        include: { lines: { select: { medicineName: true, dosage: true, frequency: true } } },
+      },
+      labResults: {
+        orderBy: { enteredAt: "desc" },
+        take: 3,
+        include: { items: { select: { parameterName: true, valueNumeric: true, valueText: true, unit: true, flag: true } } },
+      },
+    },
+  });
+
+  await logPatientAccess(db, {
+    tenantId: ctx.tenantId,
+    hospitalId,
+    patientId: pat.id,
+    userId: ctx.userId,
+    userName: ctx.userName,
+    accessType: "ai_assist",
+    resource: "patient_chart",
+    resourceId: pat.id,
+    reason: "AI draft generation",
+    ip: ctx.ip,
+  });
+
+  return pat;
+}
+
 /**
  * Runs an ABAC-enforced AI orchestration request with local/cloud abstraction and deterministic safety fallback.
  */
@@ -43,49 +85,11 @@ export async function runHmsAiAssist(ctx: HmsCtx, raw: unknown): Promise<AiAssis
   let patientContextSummary = "";
   const structuredData: Record<string, unknown> = {};
 
-  // Strict ABAC patient-level RAG gate: never retrieve patient chart unless authorized for that hospital & patient
-  if (i.patientId) {
-    if (!i.hospitalId) {
-      throw new Error("hospitalId is required when querying patient-specific AI RAG context.");
-    }
-    await authorizeHospitalScope(db, ctx, {
-      perm: "hms.patient.view",
-      hospitalId: i.hospitalId,
-      patientId: i.patientId,
-      write: false,
-    });
-
-    const pat = await db.patient.findFirstOrThrow({
-      where: { id: i.patientId, tenantId: ctx.tenantId },
-      include: {
-        allergies: { where: { active: true }, select: { allergenName: true, severity: true } },
-        medicalHistories: { orderBy: { recordedAt: "desc" }, take: 5, select: { entryType: true, title: true } },
-        prescriptions: {
-          orderBy: { createdAt: "desc" },
-          take: 3,
-          include: { lines: { select: { medicineName: true, dosage: true, frequency: true } } },
-        },
-        labResults: {
-          orderBy: { enteredAt: "desc" },
-          take: 3,
-          include: { items: { select: { parameterName: true, valueNumeric: true, valueText: true, unit: true, flag: true } } },
-        },
-      },
-    });
-
-    await logPatientAccess(db, {
-      tenantId: ctx.tenantId,
-      hospitalId: i.hospitalId,
-      patientId: pat.id,
-      userId: ctx.userId,
-      userName: ctx.userName,
-      accessType: "ai_assist",
-      resource: "patient_chart",
-      resourceId: pat.id,
-      reason: `AI ${i.capability} draft generation`,
-      ip: ctx.ip,
-    });
-
+  const pat = i.patientId && i.hospitalId ? await loadAuthorizedPatientRag(ctx, i.hospitalId, i.patientId) : null;
+  if (i.patientId && !i.hospitalId) {
+    throw new Error("hospitalId is required when querying patient-specific AI RAG context.");
+  }
+  if (pat) {
     const allergyTxt = pat.allergies.length > 0 ? pat.allergies.map((a) => `${a.allergenName} (${a.severity})`).join(", ") : "None recorded";
     const historyTxt = pat.medicalHistories.map((h) => `[${h.entryType}] ${h.title}`).join("; ") || "None";
     const rxTxt =
