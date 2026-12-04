@@ -87,6 +87,7 @@ export function SiteHeader() {
             <UserRound size={17} aria-hidden className="site-nav-ico text-[var(--s-brand)]" /><span className="max-[1999px]:sr-only">{t("Medoro employee login")}</span>
           </Link>
           <Link href="/signin" className="group max-[419px]:hidden flex items-center gap-1.5 h-11 px-4 max-[400px]:px-3 rounded-lg border border-[#C9D1CF] text-[15px] font-semibold text-[var(--s-ink)] whitespace-nowrap transition-colors hover:border-[var(--s-ink)] hover:text-[var(--s-ink)]"><LogIn size={16} aria-hidden className="site-nav-ico max-[640px]:hidden" />{t("Log in")}</Link>
+          <Link href="/signin?next=/hms" title={t("Sign in to HMS")} className="group max-[639px]:hidden min-[1180px]:max-[1279px]:hidden flex items-center gap-1.5 h-11 px-3.5 rounded-lg border border-[#B7DCD7] bg-[#F2F9F8] text-[14.5px] font-semibold text-[var(--s-brand)] whitespace-nowrap transition-colors hover:border-[var(--s-brand)] hover:bg-[#E7F2F0] hover:text-[var(--s-brand-ink)]"><Hospital size={16} aria-hidden className="site-nav-ico" />{t("HMS login", { ctx: "site" })}</Link>
           <a href="/trial" className="site-cta group relative overflow-hidden flex items-center gap-1.5 h-11 px-4 max-[400px]:px-3 rounded-lg bg-[var(--s-brand)] text-white text-[15px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--s-brand-ink)] hover:text-white"><Sparkles size={16} aria-hidden className="site-sparkle max-[400px]:hidden" /><span className="max-[520px]:hidden min-[1180px]:max-[1499px]:hidden">{t("Start 7-day free trial")}</span><span className="min-[521px]:max-[1179px]:hidden min-[1500px]:hidden">{t("Free trial")}</span></a>
           <button type="button" onClick={() => setOpen((x) => !x)} aria-label={open ? t("Close menu") : t("Open menu")} aria-expanded={open} aria-controls="site-menu"
             className="min-[1180px]:hidden size-11 rounded-lg border border-[var(--s-line)] bg-white flex items-center justify-center cursor-pointer text-[var(--s-ink)]">
@@ -100,7 +101,9 @@ export function SiteHeader() {
             const Icon = NAV_ICONS[i];
             return <a key={h} href={h} onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]"><span className="size-8 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center"><Icon size={17} aria-hidden className="text-[var(--s-brand)]" /></span>{t(l, { ctx: "site" })}</a>;
           })}
-          <Link href="/signin" className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Log in")}</Link>
+          <Link href="/signin" onClick={() => setOpen(false)} className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Log in")}</Link>
+          <Link href="/signin?next=/hms" onClick={() => setOpen(false)} className="text-[var(--s-brand)] text-[16px] font-semibold py-3.5 border-b border-[var(--s-line-2)]">{t("Sign in to HMS")}</Link>
+          <Link href="/hospital-signup" onClick={() => setOpen(false)} className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Create hospital workspace")}</Link>
           <a href="/trial" className="text-[var(--s-brand)] text-[16px] font-semibold py-3.5 border-b border-[var(--s-line-2)]">{t("Start 7-day free trial")}</a>
           <Link href="/staff/employee" className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Medoro employee login")}</Link>
           <Link href="/signin?view=employee" className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Staff login")}</Link>
