@@ -547,4 +547,90 @@ export const hi: Record<string, string> = {
   "What is the pricing of Medoro pharmacy billing and stock software?": "Medoro फ़ार्मेसी बिलिंग और स्टॉक सॉफ़्टवेयर की कीमत क्या है?",
   "Medoro starts at ₹999 a month for one store on the Starter plan. Professional is ₹2,499 a month and Multi-branch is ₹4,499 a month for up to 5 branches. Every plan starts with a 7-day free trial with no card needed, and plans never renew on their own.":
     "Medoro एक स्टोर के लिए Starter प्लान पर ₹999 महीने से शुरू होता है। Professional ₹2,499 महीना है और 5 ब्रांच तक के लिए Multi-branch ₹4,499 महीना। हर प्लान 7 दिन के मुफ़्त ट्रायल से शुरू होता है, कार्ड की ज़रूरत नहीं, और प्लान अपने आप रिन्यू नहीं होते।",
+
+  // Home + Navigation + Footer additions for Medoro HMS
+  "HMS@site": "HMS",
+  "Medoro HMS@site": "Medoro HMS",
+  "Open HMS Workspace@site": "HMS वर्कस्पेस खोलें",
+  "Open HMS Workspace": "HMS वर्कस्पेस खोलें",
+  "See Medoro Pharmacy": "Medoro Pharmacy देखें",
+  "Three products across pharma and hospital care.": "फ़ार्मा और हॉस्पिटल केयर के लिए तीन उत्पाद।",
+  "Each software has its own dedicated page with features, motion previews and deployment options.": "हर सॉफ़्टवेयर का अपना अलग पेज है, जहाँ फ़ीचर, मोशन प्रीव्यू और डिप्लॉयमेंट विकल्प मिलते हैं।",
+  "Medoro builds business and clinical software for India’s pharma and healthcare ecosystem: Medoro Pharmacy, Medoro Distribution and Medoro HMS.":
+    "Medoro भारत के फ़ार्मा और हेल्थकेयर इकोसिस्टम के लिए बिज़नेस और क्लिनिकल सॉफ़्टवेयर बनाता है: Medoro Pharmacy, Medoro Distribution और Medoro HMS।",
+
+  // Medoro HMS (/hospital) landing page + Hero & Feature tabs
+  "Medoro HMS: multi-hospital management system": "Medoro HMS: मल्टी-हॉस्पिटल मैनेजमेंट सिस्टम",
+  "Run every ward, lab": "हर वार्ड, लैब और",
+  "and doctor desk as one.": "डॉक्टर डेस्क को एक साथ चलाएँ।",
+  "UHID & EHR, live OPD queues, Doctor Desk e-Rx, LIS barcoded labs, Hospital Pharmacy, IPD/ICU & ER triage, Radiology, OT, Blood Bank, Billing & TPA insurance—with ABAC governance and on-premise Docker sync.":
+    "UHID और EHR, लाइव OPD कतार, डॉक्टर डेस्क ई-पर्चा, बारकोड वाली LIS लैब, हॉस्पिटल फ़ार्मेसी, IPD/ICU व इमरजेंसी ट्राइएज, रेडियोलॉजी, OT, ब्लड बैंक, बिलिंग और TPA इंश्योरेंस — ABAC सुरक्षा और ऑन-प्रिमाइस Docker सिंक के साथ।",
+  "Book a hospital demo on WhatsApp": "WhatsApp पर हॉस्पिटल डेमो बुक करें",
+  "Cloud or hospital on-premise Docker · 14 clinical & operational modules.":
+    "क्लाउड या हॉस्पिटल के लोकल सर्वर (Docker) पर · 14 क्लिनिकल और ऑपरेशनल मॉड्यूल।",
+  "Explore all 14 HMS modules": "सभी 14 HMS मॉड्यूल देखें",
+  "Medoro HMS Command Centre · Bokaro General Hospital": "Medoro HMS कमांड सेंटर · बोकारो जनरल हॉस्पिटल",
+  "OPD Token #A-14 · Cardiology": "OPD टोकन #A-14 · कार्डियोलॉजी",
+  "LIS verified · HbA1c released": "LIS सत्यापित · HbA1c रिपोर्ट जारी",
+  "412 / 500 beds live · Sync OK": "412 / 500 बेड लाइव · सिंक ठीक",
+  "Today’s OPD": "आज की OPD",
+  "Beds Occupied": "भरे हुए बेड",
+  "LIS Pending": "लैब पेंडिंग",
+  "2 urgent": "2 अर्जेंट",
+  "e-Rx Queue": "ई-पर्चा कतार",
+  "Command Centre": "कमांड सेंटर",
+  "OPD Queue": "OPD कतार",
+  "Doctor Desk": "डॉक्टर डेस्क",
+  "LIS Lab": "LIS लैब",
+  "IPD & ICU": "IPD और ICU",
+  "RIS & OT": "RIS और OT",
+  "Billing & TPA": "बिलिंग और TPA",
+  "Bokaro General Hospital · MAIN Campus": "बोकारो जनरल हॉस्पिटल · MAIN कैंपस",
+  "ABAC Multi-Hospital · 48 Ward & ICU Beds Live": "ABAC मल्टी-हॉस्पिटल · 48 वार्ड व ICU बेड लाइव",
+  "Department Patient Flow": "विभागवार मरीज़ प्रवाह",
+  "Ward & ICU Split": "वार्ड और ICU स्थिति",
+  "General Wards · 344": "जनरल वार्ड · 344",
+  "ICU / NICU · 68": "ICU / NICU · 68",
+  "Ready Beds · 88": "उपलब्ध बेड · 88",
+  "Token #A-14 · Cardiology": "टोकन #A-14 · कार्डियोलॉजी",
+  "e-Rx & Report Ready": "ई-पर्चा और रिपोर्ट तैयार",
+  "Medoro HMS modules": "Medoro HMS मॉड्यूल",
+  "Why hospitals switch": "हॉस्पिटल Medoro क्यों चुनते हैं",
+  "Where a hospital quietly loses time and revenue.": "हॉस्पिटल का समय और रेवेन्यू चुपचाप कहाँ बर्बाद होता है।",
+  "When OPD, labs, pharmacy, wards and TPA insurance run in disconnected tools, clinicians wait on paper and unbilled consumables leak every day.":
+    "जब OPD, लैब, फ़ार्मेसी, वार्ड और TPA बीमा अलग-अलग सिस्टम में चलते हैं, तो डॉक्टर कागज़ का इंतज़ार करते हैं और अनबिल्ड दवाइयाँ व सामान रोज़ छूटते हैं।",
+  "The platform": "प्लेटफ़ॉर्म",
+  "Every department connected on one hospital chart.": "हर विभाग एक ही हॉस्पिटल चार्ट से जुड़ा हुआ।",
+  "Pick a clinical or operational module to see how UHID, orders, inventory and folios stay synchronized.":
+    "UHID, ऑर्डर, स्टॉक और मरीज़ के बिल कैसे जुड़े रहते हैं, यह देखने के लिए कोई मॉड्यूल चुनें।",
+  "Record / Unit": "रिकॉर्ड / यूनिट",
+  "Clinical Workflow": "क्लिनिकल कार्यप्रवाह",
+  "Verification": "सत्यापन",
+  "Status": "स्थिति",
+  "Medoro HMS in numbers": "अंकों में Medoro HMS",
+  "Admission to discharge": "भर्ती से डिस्चार्ज तक",
+  "One patient UHID followed across every department.": "एक मरीज़ का UHID हर विभाग में साथ चलता है।",
+  "Every clinical order updates labs, wards, pharmacy stock and the patient folio in real time—never re-entered.":
+    "हर क्लिनिकल ऑर्डर लैब, वार्ड, फ़ार्मेसी स्टॉक और मरीज़ के खाते को तुरंत अपडेट करता है — दोबारा एंट्री नहीं।",
+  "Portals and live screens": "पोर्टल और लाइव स्क्रीन",
+  "Built for doctors, nurses, counters and patients.": "डॉक्टर, नर्स, काउंटर और मरीज़ — सबके लिए बना।",
+  "Open dedicated worklists for doctors, digital QR cards for patients, waiting-room TV queues and the executive Command Centre.":
+    "डॉक्टरों के लिए कार्यसूची, मरीज़ों के लिए डिजिटल QR कार्ड, वेटिंग-रूम टीवी कतार और मेडिकल सुपरिंटेंडेंट कमांड सेंटर।",
+  "Deployment options": "डिप्लॉयमेंट विकल्प",
+  "Start with one clinic or roll out across hospital campuses.": "एक क्लिनिक से शुरू करें या पूरे हॉस्पिटल समूह में लागू करें।",
+  "Run Medoro HMS in the cloud or deploy our Docker campus stack on your own hospital server with hybrid cloud sync.":
+    "Medoro HMS को क्लाउड पर चलाएँ या हाइब्रिड सिंक के साथ अपने हॉस्पिटल के लोकल Docker सर्वर पर लगाएँ।",
+  "Full hospital stack": "पूरा हॉस्पिटल स्टैक",
+  "Request custom quote on WhatsApp": "WhatsApp पर कस्टम कोटेशन माँगें",
+  "Architecture and security": "आर्किटेक्चर और सुरक्षा",
+  "ABAC governance and hybrid hospital control.": "ABAC नियंत्रण और हाइब्रिड हॉस्पिटल सुरक्षा।",
+  "Deploy Medoro HMS in the cloud or inside your hospital server room via Docker with local PostgreSQL, encrypted hybrid sync and strict ABAC audit logs.":
+    "Medoro HMS को क्लाउड या अपने हॉस्पिटल के सर्वर रूम में स्थानीय PostgreSQL, एन्क्रिप्टेड हाइब्रिड सिंक और ABAC ऑडिट लॉग के साथ चलाएँ।",
+  "Architecture diagram showing terminals, Medoro HMS server, PostgreSQL database, analyzers, ABAC audit logs and hybrid sync.":
+    "टर्मिनल, Medoro HMS सर्वर, PostgreSQL डेटाबेस, एनालाइज़र, ABAC ऑडिट लॉग और हाइब्रिड सिंक दिखाने वाला आर्किटेक्चर चित्र।",
+  "Your hospital stack": "आपका हॉस्पिटल स्टैक",
+  "Questions hospitals ask us.": "हॉस्पिटलों द्वारा पूछे जाने वाले सवाल।",
+  "See Medoro HMS live with your hospital workflows.": "अपने हॉस्पिटल के कामकाज के साथ Medoro HMS लाइव देखें।",
+  "Initialize your hospital organization on Medoro HMS or book a WhatsApp walkthrough across OPD, LIS, IPD and TPA billing.":
+    "Medoro HMS पर अपना हॉस्पिटल संगठन शुरू करें या OPD, LIS, IPD और TPA बिलिंग का WhatsApp डेमो बुक करें।",
 };

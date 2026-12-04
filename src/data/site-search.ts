@@ -13,6 +13,8 @@ import { TOOLS } from "./tools";
 export type SearchHit = { name: string; path: string; description: string; kind: string };
 
 const STATIC: SearchHit[] = [
+  { kind: "Product", name: "Medoro Distribution — Pharma Wholesale ERP", path: "/distribution", description: "Orders with credit control, batch stock across godowns, schemes, dispatch, expiry claims, collections and chemist portal." },
+  { kind: "Product", name: "Medoro HMS — Hospital Management System", path: "/hospital", description: "UHID & EHR, OPD queues, Doctor Desk, LIS lab, Hospital Pharmacy, IPD/ICU wards, RIS/OT/Blood Bank, Billing & TPA insurance, ABAC and on-premise sync." },
   { kind: "Company", name: "About Medoro", path: "/about-medoro", description: "What Medoro (medoro.in) is, its mission, product suite, security and company details." },
   { kind: "Pricing", name: "Medoro pricing and plans", path: "/pharmacy#pricing", description: "Starter, Professional and Multi-branch plans in rupees, with a 7-day free trial." },
   { kind: "Company", name: "Become a reference partner", path: "/partners", description: "Refer pharmacies to Medoro and earn on every plan they buy." },
