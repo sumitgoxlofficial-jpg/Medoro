@@ -633,4 +633,6 @@ export const hi: Record<string, string> = {
   "See Medoro HMS live with your hospital workflows.": "अपने हॉस्पिटल के कामकाज के साथ Medoro HMS लाइव देखें।",
   "Initialize your hospital organization on Medoro HMS or book a WhatsApp walkthrough across OPD, LIS, IPD and TPA billing.":
     "Medoro HMS पर अपना हॉस्पिटल संगठन शुरू करें या OPD, LIS, IPD और TPA बिलिंग का WhatsApp डेमो बुक करें।",
+  "HMS login": "HMS लॉग इन",
+  "HMS login@site": "HMS लॉग इन",
 };

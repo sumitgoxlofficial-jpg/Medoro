@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, CloudOff, Database, FileCheck, Flag, FlaskConical, Handshake, HeartPulse, Hospital, IndianRupee, Languages, Layers, Lock, Mail,
+  ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, CloudOff, Database, FileCheck, Flag, FlaskConical, Handshake, HeartPulse, Hospital, IndianRupee, Languages, Layers, Lock, LogIn, Mail,
   MessageCircle, PlayCircle, Plus, ReceiptIndianRupee, ScanBarcode, ShieldCheck, Sparkles, Stethoscope, Store, Truck, UserCheck, Warehouse,
 } from "lucide-react";
 import { cookies } from "next/headers";
@@ -229,7 +229,20 @@ export default async function Home() {
                     <ul className="relative m-0 p-0 list-none flex flex-col gap-2.5">
                       {f.points.map((x) => <li key={x} className={`flex gap-2.5 items-start text-[15.5px] ${dark ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}><Check size={17} aria-hidden className={`${dark ? "text-[#4ADE80]" : "text-[var(--s-brand)]"} mt-[4px] flex-none`} />{t(x)}</li>)}
                     </ul>
-                    <a href={f.href} className={`relative mt-auto self-start site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg text-[15.5px] font-semibold transition-colors ${dark ? "bg-white text-[var(--s-ink)] hover:text-[var(--s-ink)]" : "bg-[var(--s-brand)] text-white hover:bg-[var(--s-brand-ink)] hover:text-white"}`}>{t("Explore {name}", { name: f.name })}<ArrowRight size={18} aria-hidden /></a>
+                    <div className="relative mt-auto flex flex-col gap-2.5 pt-1">
+                      <a href={f.href} className={`self-start site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg text-[15.5px] font-semibold transition-colors ${dark ? "bg-white text-[var(--s-ink)] hover:text-[var(--s-ink)]" : "bg-[var(--s-brand)] text-white hover:bg-[var(--s-brand-ink)] hover:text-white"}`}>{t("Explore {name}", { name: f.name })}<ArrowRight size={18} aria-hidden /></a>
+                      {hms ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a href="/signin?next=/hms" className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#B7DCD7] bg-white text-[var(--s-ink)] text-[14px] font-semibold transition-colors hover:border-[var(--s-brand)] hover:text-[var(--s-brand)]">
+                            <LogIn size={15} aria-hidden className="text-[var(--s-brand)]" />
+                            {t("Sign in to HMS")}
+                          </a>
+                          <a href="/hospital-signup" className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-[14px] font-semibold text-[var(--s-brand)] hover:text-[var(--s-brand-ink)] hover:underline underline-offset-4">
+                            {t("Create hospital workspace")}
+                          </a>
+                        </div>
+                      ) : null}
+                    </div>
                   </article>
                 );
               })}
