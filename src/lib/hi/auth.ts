@@ -587,7 +587,6 @@ export const hi: Record<string, string> = {
   "Hospital registration / CEA / Drug licence *": "हॉस्पिटल रजिस्ट्रेशन / CEA / ड्रग लाइसेंस *",
   "Hospital registration number": "हॉस्पिटल रजिस्ट्रेशन नंबर",
   "GSTIN (optional)": "GSTIN (वैकल्पिक)",
-  City: "शहर",
   State: "राज्य",
   "Street address & PIN": "सड़क का पता और पिन कोड",
   "Organization & UHID prefix": "संगठन और UHID प्रीफ़िक्स",
