@@ -70,7 +70,7 @@ function Owner({ google, notice, linkEmail, nextPath, onEmployee, onForgot }: { 
         ) : null}
         {linkEmail ? <div role="status" className="text-[13px] bg-teal-soft border border-teal-line rounded-lg p-3">{t("Google confirmed")} <strong>{linkEmail}</strong>. {t("Enter your Medoro password once to connect Google sign-in to this account.")}</div>
           : notice && GOOGLE_NOTICE[notice] ? <div role="status" className="text-[13px] bg-chip rounded-lg p-3">{t(GOOGLE_NOTICE[notice])}</div> : null}
-        <AuthLabel label="Email"><input className={authInput} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@pharmacy.in" autoComplete="username" autoFocus={!linkEmail} /></AuthLabel>
+        <AuthLabel label="Email"><input className={authInput} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={isHms ? "admin@hospital.in" : "you@pharmacy.in"} autoComplete="username" autoFocus={!linkEmail} /></AuthLabel>
         <AuthLabel label="Password"><PasswordInput className={authInput} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="current-password" autoFocus={!!linkEmail} /></AuthLabel>
         <button type="button" onClick={onForgot} className="self-end -mt-1.5 min-h-10 inline-flex items-center text-[13px] text-teal cursor-pointer">{t("Forgot password?")}</button>
         <AuthError>{err}</AuthError>
@@ -86,9 +86,15 @@ function Owner({ google, notice, linkEmail, nextPath, onEmployee, onForgot }: { 
       <button onClick={onEmployee} className="flex items-center justify-center gap-2 border border-input bg-white rounded-[10px] py-[11px] text-[14px] font-semibold text-ink cursor-pointer hover:border-teal hover:text-teal">
         <IdCard size={16} />{t("Staff login (PIN)")}
       </button>
-      <p className="m-0 text-[13px] text-muted text-center">
-        {t("New to Medoro?")} <a href="/trial" className="text-teal font-semibold">{t("Pharmacy trial")}</a> · <a href="/distributor-signup" className="text-teal font-semibold">{t("Distribution trial")}</a> · <a href="/hospital-signup" className="text-teal font-semibold">{t("Hospital HMS")}</a>
-      </p>
+      {isHms ? (
+        <p className="m-0 text-[13px] text-muted text-center">
+          {t("New hospital?")} <a href="/hospital-signup" className="text-teal font-semibold">{t("Create hospital workspace")}</a> · <a href="/hospital" className="text-teal font-semibold">{t("About Medoro HMS")}</a>
+        </p>
+      ) : (
+        <p className="m-0 text-[13px] text-muted text-center">
+          {t("New to Medoro?")} <a href="/trial" className="text-teal font-semibold">{t("Pharmacy trial")}</a> · <a href="/distributor-signup" className="text-teal font-semibold">{t("Distribution trial")}</a> · <a href="/hospital-signup" className="text-teal font-semibold">{t("Hospital HMS")}</a>
+        </p>
+      )}
       <p className="m-0 text-[12px] text-fainter text-center">{t("Trouble signing in?")} <a href={WA} target="_blank" rel="noreferrer" className="text-teal font-medium">{t("WhatsApp Medoro support")}</a></p>
     </AuthCard>
   );
@@ -97,6 +103,7 @@ function Owner({ google, notice, linkEmail, nextPath, onEmployee, onForgot }: { 
 function Employee({ nextPath, onOwner, onJoin, prefill }: { nextPath: string | null; onOwner: () => void; onJoin: () => void; prefill: { code: string; emp: string } | null }) {
   const router = useRouter();
   const t = useT();
+  const isHms = !!nextPath && nextPath.startsWith("/hms");
   const [code, setCode] = useState(prefill?.code ?? ""), [emp, setEmp] = useState(prefill?.emp ?? ""), [pin, setPin] = useState("");
   const [counters, setCounters] = useState<{ id: string; name: string; branch: string }[]>([]);
   const [counter, setCounter] = useState("");
@@ -123,9 +130,9 @@ function Employee({ nextPath, onOwner, onJoin, prefill }: { nextPath: string | n
       <form onSubmit={submit} className="flex flex-col gap-3.5">
         <div className="flex gap-2.5 items-center">
           <span className="size-9 rounded-[9px] bg-teal-tint text-teal flex items-center justify-center flex-none"><IdCard size={18} /></span>
-          <div className="flex flex-col leading-tight"><h1 className="m-0 text-[20px] font-semibold">{t("Staff login")}</h1><span className="text-[13px] text-muted">{t("For pharmacists, cashiers and accountants")}</span></div>
+          <div className="flex flex-col leading-tight"><h1 className="m-0 text-[20px] font-semibold">{t("Staff login")}</h1><span className="text-[13px] text-muted">{isHms ? t("For hospital doctors, nurses, lab and billing staff") : t("For pharmacists, cashiers and accountants")}</span></div>
         </div>
-        <AuthLabel label="Business code"><input className={cn(authInput, authMono)} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="SANJ-PUNE" autoFocus={!prefill} /></AuthLabel>
+        <AuthLabel label="Business code"><input className={cn(authInput, authMono)} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={isHms ? "BGH-MAIN" : "SANJ-PUNE"} autoFocus={!prefill} /></AuthLabel>
         <AuthLabel label="Employee ID"><input className={cn(authInput, authMono)} value={emp} onChange={(e) => setEmp(e.target.value.toUpperCase())} placeholder="E-104" /></AuthLabel>
         <AuthLabel label="4-digit PIN"><PasswordInput className={cn(authInput, "font-mono tracking-[.3em]")} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="••••" autoFocus={!!prefill} autoComplete="off" /></AuthLabel>
         <div className="flex flex-col gap-1.5">
