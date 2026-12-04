@@ -31,6 +31,8 @@ function providerFailed(provider: string, detail: string): never {
   throw new UserError("Couldn’t send the email, try again.");
 }
 
+const safeLog = (s: string) => s.replace(/[\r\n\x00-\x1f\x7f]/g, " ");
+
 export async function sendMail(m: Mail, env: Env = process.env) {
   const p = providerOf(env), from = env.MAIL_FROM ?? "";
   const att = m.attachments?.length ? m.attachments : null;
@@ -40,7 +42,7 @@ export async function sendMail(m: Mail, env: Env = process.env) {
   switch (p) {
     case "console":
       if (env.NODE_ENV === "production") providerFailed(p, "the console provider is for local development only");
-      console.info(`[mail] to ${m.to} · ${m.subject}\n${m.text}${att ? `\n[attachments] ${att.map((a) => a.filename).join(", ")}` : ""}`);
+      console.info(`[mail] to ${safeLog(m.to)} · ${safeLog(m.subject)} · ${safeLog(m.text)}${att ? ` [attachments] ${safeLog(att.map((a) => a.filename).join(", "))}` : ""}`);
       return;
     case "resend":
       need("RESEND_API_KEY", "MAIL_FROM");
