@@ -11,7 +11,7 @@ import { resetMfaWithCode, sendMfaResetCode, signOut, verifyMfa } from "../../ac
 type Mode = "totp" | "recovery" | "lost";
 const codeInput = "w-full border border-input rounded-lg py-3 text-center font-mono text-[24px] tracking-[.4em] outline-none focus:border-teal focus:ring-2 focus:ring-teal/15";
 
-export function MfaForm({ enrol, name, reset }: { enrol: { qr: string; secret: string } | null; name: string; reset: ResetOption | null }) {
+export function MfaForm({ enrol, name, reset, nextPath = null }: { enrol: { qr: string; secret: string } | null; name: string; reset: ResetOption | null; nextPath?: string | null }) {
   const router = useRouter();
   const t = useT();
   const [mode, setMode] = useState<Mode>("totp");
@@ -35,7 +35,7 @@ export function MfaForm({ enrol, name, reset }: { enrol: { qr: string; secret: s
         switchTo("totp");
         return router.refresh();
       }
-      const r = await verifyMfa(code, trust);
+      const r = await verifyMfa(code, trust, nextPath);
       if (!r.ok) { setCode(""); return setErr(r.error); }
       const d = r.data!;
       if (d.recoveryCodes || d.remaining !== undefined) return setAfter({ next: d.next, codes: d.recoveryCodes, remaining: d.remaining });

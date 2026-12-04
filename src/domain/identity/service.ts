@@ -44,7 +44,7 @@ export async function nextEmployeeNo(tx: Tx, tenantId: string) {
  * First-run setup allows only one pharmacy per installation; `signup` (self-service sign-up on a
  * hosted multi-pharmacy server) allows more, as long as the code and the owner's sign-in are free.
  */
-export async function createPharmacy(raw: SetupInput, opts: { signup?: boolean; product?: "pharmacy" | "distribution" } = {}) {
+export async function createPharmacy(raw: SetupInput, opts: { signup?: boolean; product?: "pharmacy" | "distribution" | "hospital" } = {}) {
   try {
     return await create(raw, opts);
   } catch (e) {
@@ -53,8 +53,9 @@ export async function createPharmacy(raw: SetupInput, opts: { signup?: boolean; 
   }
 }
 
-async function create(raw: SetupInput, { signup = false, product = "pharmacy" }: { signup?: boolean; product?: "pharmacy" | "distribution" }) {
+async function create(raw: SetupInput, { signup = false, product = "pharmacy" }: { signup?: boolean; product?: "pharmacy" | "distribution" | "hospital" }) {
   const dist = product === "distribution";
+  const hosp = product === "hospital";
   const input = setupSchema.parse(raw);
   const mismatch = deploymentMismatch(input.deployment, process.env.DATABASE_URL);
   if (mismatch) throw new UserError(mismatch);
@@ -122,8 +123,8 @@ async function create(raw: SetupInput, { signup = false, product = "pharmacy" }:
       });
       created.push({ contact: inv.contact, role: inv.roleName, code: inv.code });
     }
-    await tx.subscriptionMeta.create({ data: { tenantId: tenant.id, plan: dist ? "Distribution Professional" : input.branches.length > 1 ? "Multi-branch" : "Professional", addons: [], status: "trial", renewsAt: new Date(Date.now() + TRIAL_DAYS * 86400_000) } });
-    await writeAudit(tx, { tenantId: tenant.id, userId: owner.id, userName: owner.name, action: dist ? "Distributor set up" : "Pharmacy set up", entity: "tenant", entityId: tenant.id, detail: `${branches.length} branch(es) · ${created.length} invite(s) · ${input.deployment}${signup ? " · self sign-up" : ""}` });
+    await tx.subscriptionMeta.create({ data: { tenantId: tenant.id, plan: hosp ? "HMS Enterprise" : dist ? "Distribution Professional" : input.branches.length > 1 ? "Multi-branch" : "Professional", addons: [], status: "trial", renewsAt: new Date(Date.now() + TRIAL_DAYS * 86400_000) } });
+    await writeAudit(tx, { tenantId: tenant.id, userId: owner.id, userName: owner.name, action: hosp ? "Hospital set up" : dist ? "Distributor set up" : "Pharmacy set up", entity: "tenant", entityId: tenant.id, detail: `${branches.length} branch(es) · ${created.length} invite(s) · ${input.deployment}${signup ? " · self sign-up" : ""}` });
     return { tenantCode: tenant.code, ownerId: owner.id, invites: created };
   });
 }

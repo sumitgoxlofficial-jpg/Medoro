@@ -2,6 +2,7 @@ import { getCtx } from "@/server/context";
 import { readSession } from "@/server/auth";
 import { beginGoogle, googleLogin } from "@/server/google-oidc";
 import { careersPath } from "@/server/applicant";
+import { safeAuthNext } from "@/lib/auth-next";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,13 @@ export async function GET(req: Request) {
   }
   if (!g) return to("/signin?google=off");
   const intent = asked === "link" ? "link" : "signin";
+  const rawNext = new URL(req.url).searchParams.get("next");
+  const safeNext = safeAuthNext(rawNext);
   if (intent === "link") {
     const ctx = await getCtx();
     if (!ctx || ctx.readOnly) return to("/signin");
-  } else if (await readSession()) return to("/app");
-  // From distributor sign-up (?next=dist): a new Google account comes back to /distributor-signup, not /signup.
-  const next = intent === "signin" && new URL(req.url).searchParams.get("next") === "dist" ? "dist" : "";
+  } else if (await readSession()) return to(safeNext ?? "/app");
+  // Preserve distributor ("dist"), hospital ("hms"), or a safe internal workspace path (e.g. "/hms").
+  const next = intent === "signin" ? (rawNext === "dist" ? "dist" : rawNext === "hms" ? "hms" : (safeNext ?? "")) : "";
   return Response.redirect(await beginGoogle(intent, next), 302);
 }

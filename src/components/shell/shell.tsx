@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
   ChevronDown, ChevronRight, Search, Bell, ShieldCheck, Ellipsis, CircleUser, CreditCard, Languages,
-  Keyboard, LifeBuoy, LogOut, MapPin, UserRoundCog, Monitor, Sparkles, KeyRound, Menu, X,
+  Keyboard, LifeBuoy, LogOut, MapPin, UserRoundCog, Monitor, Sparkles, KeyRound, Menu, X, HeartPulse,
 } from "lucide-react";
 import { AiDrawer, type AiShell } from "./ai-drawer";
 import { useLive } from "./use-live";
@@ -190,8 +190,11 @@ function ShellInner(p: ShellProps) {
             );
           })}
         </nav>
+        <Link href="/hms" title={t("Open Medoro HMS (Hospital Management)")} className={cn("mb-1.5 flex items-center gap-2 rounded-xl bg-white/10 border border-white/15 text-[12px] text-white/90 no-underline transition-colors hover:bg-white/[.18] hover:text-white", rail ? "mx-1.5 h-9 justify-center" : "mx-2.5 h-9 px-2.5")}>
+          <HeartPulse size={15} className="text-[#5EEAD4] flex-none" />{!rail ? <span className="truncate font-medium">{t("Medoro HMS Portal")}</span> : null}
+        </Link>
         {!rail ? (
-          <Link href={p.perms.includes("users") ? "/app/privacy" : "/app/sync"} title={p.strict ? t("Strict mode on: your live database runs on infrastructure you control. Medoro only holds licence data.") : t("Strict mode is off. Open Privacy to see what leaves your server.")} className="mx-2.5 mb-2 mt-1 flex items-center gap-2 h-9 px-2.5 rounded-xl bg-white/10 border border-white/15 text-[12px] text-white/85 no-underline transition-colors hover:bg-white/[.14] hover:text-white">
+          <Link href={p.perms.includes("users") ? "/app/privacy" : "/app/sync"} title={p.strict ? t("Strict mode on: your live database runs on infrastructure you control. Medoro only holds licence data.") : t("Strict mode is off. Open Privacy to see what leaves your server.")} className="mx-2.5 mb-2 mt-0.5 flex items-center gap-2 h-9 px-2.5 rounded-xl bg-white/10 border border-white/15 text-[12px] text-white/85 no-underline transition-colors hover:bg-white/[.14] hover:text-white">
             <ShieldCheck size={14} style={{ color: p.strict ? "#5EEAD4" : "#FCD34D" }} /><span className="truncate">{p.strict ? t("Strict mode on · data stays with you") : t("Strict mode off · see Privacy")}</span>
           </Link>
         ) : null}

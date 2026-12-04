@@ -27,25 +27,26 @@ const GOOGLE_NOTICE: Record<string, string> = {
   off: "Google sign-in isn’t set up on this server.",
 };
 
-export function SignIn({ google, recovery, notice, linkEmail, initialView }: { google: boolean; recovery: Recovery; notice: string | null; linkEmail: string | null; initialView: View }) {
+export function SignIn({ google, recovery, notice, linkEmail, nextPath = null, initialView }: { google: boolean; recovery: Recovery; notice: string | null; linkEmail: string | null; nextPath?: string | null; initialView: View }) {
   const [view, setView] = useState<View>(initialView);
   const [prefill, setPrefill] = useState<{ code: string; emp: string } | null>(null);
-  if (view === "employee") return <Employee onOwner={() => setView("signin")} onJoin={() => setView("join")} prefill={prefill} />;
+  if (view === "employee") return <Employee nextPath={nextPath} onOwner={() => setView("signin")} onJoin={() => setView("join")} prefill={prefill} />;
   if (view === "join") return <Join onDone={(code, emp) => { setPrefill({ code, emp }); setView("employee"); }} onBack={() => setView("employee")} />;
   if (view === "forgot") return <Forgot recovery={recovery} onBack={() => setView("signin")} />;
-  return <Owner google={google} notice={notice} linkEmail={linkEmail} onEmployee={() => setView("employee")} onForgot={() => setView("forgot")} />;
+  return <Owner google={google} notice={notice} linkEmail={linkEmail} nextPath={nextPath} onEmployee={() => setView("employee")} onForgot={() => setView("forgot")} />;
 }
 
-function Owner({ google, notice, linkEmail, onEmployee, onForgot }: { google: boolean; notice: string | null; linkEmail: string | null; onEmployee: () => void; onForgot: () => void }) {
+function Owner({ google, notice, linkEmail, nextPath, onEmployee, onForgot }: { google: boolean; notice: string | null; linkEmail: string | null; nextPath: string | null; onEmployee: () => void; onForgot: () => void }) {
   const router = useRouter();
   const t = useT();
   const [email, setEmail] = useState(linkEmail ?? ""), [pwd, setPwd] = useState("");
   const [err, setErr] = useState(""), [pending, start] = useTransition();
+  const isHms = !!nextPath && nextPath.startsWith("/hms");
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setErr("");
     start(async () => {
-      const r = await passwordSignIn(email, pwd);
+      const r = await passwordSignIn(email, pwd, nextPath);
       if (!r.ok) return setErr(r.error);
       router.replace(r.data!);
     });
@@ -54,7 +55,19 @@ function Owner({ google, notice, linkEmail, onEmployee, onForgot }: { google: bo
   return (
     <AuthCard>
       <form onSubmit={submit} className="flex flex-col gap-3.5">
-        <h1 className="m-0 text-[22px] font-semibold">{t("Sign in")}</h1>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h1 className="m-0 text-[22px] font-semibold">{isHms ? t("Hospital HMS Sign in") : t("Sign in")}</h1>
+          {isHms ? (
+            <span className="inline-flex items-center rounded-full bg-teal-tint text-teal px-2.5 py-0.5 text-[11.5px] font-semibold">
+              Medoro HMS
+            </span>
+          ) : null}
+        </div>
+        {isHms ? (
+          <div className="text-[12.5px] text-ink-2 bg-teal-soft border border-teal-line rounded-lg px-3 py-2">
+            {t("Sign in to open the Hospital Management workspace (/hms).")}
+          </div>
+        ) : null}
         {linkEmail ? <div role="status" className="text-[13px] bg-teal-soft border border-teal-line rounded-lg p-3">{t("Google confirmed")} <strong>{linkEmail}</strong>. {t("Enter your Medoro password once to connect Google sign-in to this account.")}</div>
           : notice && GOOGLE_NOTICE[notice] ? <div role="status" className="text-[13px] bg-chip rounded-lg p-3">{t(GOOGLE_NOTICE[notice])}</div> : null}
         <AuthLabel label="Email"><input className={authInput} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@pharmacy.in" autoComplete="username" autoFocus={!linkEmail} /></AuthLabel>
@@ -66,20 +79,22 @@ function Owner({ google, notice, linkEmail, onEmployee, onForgot }: { google: bo
         </AuthButton>
       </form>
       {google ? (
-        <a href="/api/auth/google/start" className="flex items-center justify-center gap-2.5 border border-input bg-white rounded-[10px] py-[11px] text-[14px] font-semibold text-ink no-underline cursor-pointer hover:border-teal hover:text-ink">
+        <a href={nextPath ? `/api/auth/google/start?next=${encodeURIComponent(nextPath)}` : "/api/auth/google/start"} className="flex items-center justify-center gap-2.5 border border-input bg-white rounded-[10px] py-[11px] text-[14px] font-semibold text-ink no-underline cursor-pointer hover:border-teal hover:text-ink">
           <GoogleG />{t("Continue with Google")}
         </a>
       ) : null}
       <button onClick={onEmployee} className="flex items-center justify-center gap-2 border border-input bg-white rounded-[10px] py-[11px] text-[14px] font-semibold text-ink cursor-pointer hover:border-teal hover:text-teal">
         <IdCard size={16} />{t("Staff login (PIN)")}
       </button>
-      <p className="m-0 text-[13px] text-muted text-center">{t("New to Medoro?")} <a href="/trial" className="text-teal font-semibold">{t("Start a free trial")}</a> · {t("Distributor?")} <a href="/distributor-signup" className="text-teal font-semibold">{t("Distribution trial")}</a></p>
+      <p className="m-0 text-[13px] text-muted text-center">
+        {t("New to Medoro?")} <a href="/trial" className="text-teal font-semibold">{t("Pharmacy trial")}</a> · <a href="/distributor-signup" className="text-teal font-semibold">{t("Distribution trial")}</a> · <a href="/hospital-signup" className="text-teal font-semibold">{t("Hospital HMS")}</a>
+      </p>
       <p className="m-0 text-[12px] text-fainter text-center">{t("Trouble signing in?")} <a href={WA} target="_blank" rel="noreferrer" className="text-teal font-medium">{t("WhatsApp Medoro support")}</a></p>
     </AuthCard>
   );
 }
 
-function Employee({ onOwner, onJoin, prefill }: { onOwner: () => void; onJoin: () => void; prefill: { code: string; emp: string } | null }) {
+function Employee({ nextPath, onOwner, onJoin, prefill }: { nextPath: string | null; onOwner: () => void; onJoin: () => void; prefill: { code: string; emp: string } | null }) {
   const router = useRouter();
   const t = useT();
   const [code, setCode] = useState(prefill?.code ?? ""), [emp, setEmp] = useState(prefill?.emp ?? ""), [pin, setPin] = useState("");
@@ -97,7 +112,7 @@ function Employee({ onOwner, onJoin, prefill }: { onOwner: () => void; onJoin: (
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setErr("");
     start(async () => {
-      const r = await employeeSignIn({ code, employeeNo: emp, pin, counterId: counter });
+      const r = await employeeSignIn({ code, employeeNo: emp, pin, counterId: counter, nextPath });
       if (!r.ok) { setPin(""); return setErr(r.error); }
       router.replace(r.data!);
     });

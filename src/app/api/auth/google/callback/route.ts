@@ -2,6 +2,7 @@ import { exchangeCode, googleLogin, safeEqual, takeFlow, verifyIdToken, type Goo
 import { googleSignIn, linkGoogleToSession } from "@/domain/identity/google";
 import { partnerFromGoogle } from "@/staff/people";
 import { careersPath, setApplicant } from "@/server/applicant";
+import { safeAuthNext } from "@/lib/auth-next";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export async function GET(req: Request) {
     await setApplicant({ email: claims.email, name: claims.name ?? "", via: "google" });
     return to(careers);
   }
-  const dest = await googleSignIn(claims);
-  return to(flow.next === "dist" && dest.startsWith("/signup") ? "/distributor-signup" : dest);
+  const dest = await googleSignIn(claims, safeAuthNext(flow.next));
+  if (flow.next === "dist" && dest.startsWith("/signup")) return to("/distributor-signup");
+  if (flow.next === "hms" && dest.startsWith("/signup")) return to("/hospital-signup");
+  return to(dest);
 }
