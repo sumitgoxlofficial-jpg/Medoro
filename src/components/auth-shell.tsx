@@ -1,23 +1,51 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { Mark, Wordmark } from "@/components/brand";
 import { LangSwitch } from "@/components/lang-switch";
 import { MotivationArt } from "@/components/site/motivation-art";
+import { HospitalCampusArt } from "@/components/site/hms-decor";
 import { SideIcons } from "@/app/staff/employee/art";
 import { WhiteDecor } from "@/components/site/decor";
 
+type ShellProps = {
+  children: React.ReactNode;
+  lines: string[];
+  points: [string, string][];
+  hmsLines?: string[];
+  hmsPoints?: [string, string][];
+};
+
 /**
- * Frame for the pharmacy auth pages. Sign-in gets the split design (teal panel with the pharmacy illustration on the
- * left, the form on a soft animated background on the right); signup, setup and pay keep the plain centred column.
- * Motion stops with reduced motion (.hr-motion rule).
+ * Frame for the auth pages. Sign-in gets the split design (teal panel with product illustration on the left,
+ * the form on a soft animated background on the right); signup, setup and pay keep the plain centred column.
+ * When signing in to `/hms` or creating a hospital workspace, switches left branding to Medoro HMS.
  */
-export function AuthShell({ children, lines, points }: { children: React.ReactNode; lines: string[]; points: [string, string][] }) {
+export function AuthShell(props: ShellProps) {
+  return (
+    <Suspense fallback={<AuthShellFrame {...props} hms={false} />}>
+      <AuthShellResolved {...props} />
+    </Suspense>
+  );
+}
+
+function AuthShellResolved(props: ShellProps) {
+  const path = usePathname() ?? "";
+  const search = useSearchParams();
+  const isHospitalRoute = path === "/hospital-signup" || path.startsWith("/hospital-signup/");
+  const isHmsNext = (path === "/signin" || path.startsWith("/signin/")) && !!search?.get("next")?.startsWith("/hms");
+  return <AuthShellFrame {...props} hms={isHospitalRoute || isHmsNext} />;
+}
+
+function AuthShellFrame({ children, lines, points, hmsLines, hmsPoints, hms }: ShellProps & { hms: boolean }) {
   const path = usePathname() ?? "";
   const split = path === "/signin" || path.startsWith("/signin/");
+  const activeLines = hms && hmsLines?.length ? hmsLines : lines;
+  const activePoints = hms && hmsPoints?.length ? hmsPoints : points;
   const brand = (
-    <Link href="/" className="relative flex items-center gap-2.5 no-underline hr-up">
+    <Link href={hms ? "/hospital" : "/"} className="relative flex items-center gap-2.5 no-underline hr-up">
       <span className="hr-breathe"><Mark size={36} /></span>
       <Wordmark size={22} />
     </Link>
@@ -41,11 +69,17 @@ export function AuthShell({ children, lines, points }: { children: React.ReactNo
           <div className="site-blob site-blob-b bg-[#F5C451]/15" />
         </div>
         <h2 className="relative hr-up [--d:1] m-0 text-[clamp(30px,2.8vw,42px)] leading-[1.12] font-bold">
-          {lines.map((l, i) => <span key={l} className={`block ${i === 1 ? "hr-shine" : ""}`}>{l}</span>)}
+          {activeLines.map((l, i) => <span key={l} className={`block ${i === 1 ? "hr-shine" : ""}`}>{l}</span>)}
         </h2>
-        <div className="relative hr-up [--d:2] max-w-[460px] w-full"><MotivationArt className="w-full h-auto drop-shadow-[0_24px_40px_rgba(0,0,0,.28)]" /></div>
+        <div className="relative hr-up [--d:2] max-w-[460px] w-full">
+          {hms ? (
+            <HospitalCampusArt className="w-full h-auto drop-shadow-[0_24px_40px_rgba(0,0,0,.28)]" />
+          ) : (
+            <MotivationArt className="w-full h-auto drop-shadow-[0_24px_40px_rgba(0,0,0,.28)]" />
+          )}
+        </div>
         <ul className="relative m-0 p-0 list-none grid grid-cols-2 gap-x-6 gap-y-3 max-w-[520px]">
-          {points.map(([name, d], i) => (
+          {activePoints.map(([name, d], i) => (
             <li key={name} className="hr-up flex items-start gap-2.5 text-[14px]" style={{ ["--d" as string]: 3 + i }}>
               <span className="size-6 mt-0.5 rounded-full bg-white/10 border border-white/15 flex items-center justify-center flex-none"><Check size={13} strokeWidth={3} aria-hidden className="text-[#5EEAD4]" /></span>
               <span className="flex flex-col leading-tight"><strong className="font-semibold">{name}</strong><span className="text-white/65 text-[13px]">{d}</span></span>
