@@ -274,18 +274,24 @@ export default async function HospitalHome() {
               </p>
               <div className="site-up flex gap-3 flex-wrap pt-1 [--d:3]">
                 <Link
-                  href="/hms"
+                  href="/hospital-signup"
                   className="site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[16px] font-semibold hover:text-[var(--s-ink)]"
                 >
-                  {t("Open HMS Workspace")}
+                  {t("Create hospital workspace")}
                   <ArrowRight size={18} aria-hidden />
+                </Link>
+                <Link
+                  href="/signin?next=/hms"
+                  className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[16px] font-semibold hover:border-white hover:text-white"
+                >
+                  {t("Sign in to HMS")}
                 </Link>
                 <a
                   href={WA_HMS}
-                  className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[16px] font-semibold hover:border-white hover:text-white"
+                  className="inline-flex items-center gap-2 h-12 px-4 rounded-lg text-[#8FD3C6] text-[15.5px] font-semibold hover:text-white"
                 >
                   <MessageCircle size={18} aria-hidden />
-                  {t("Book a hospital demo on WhatsApp")}
+                  {t("Book a demo on WhatsApp")}
                 </a>
               </div>
               <p className="site-up m-0 text-[14px] text-[#9FB5B1] [--d:4]">
@@ -530,14 +536,14 @@ export default async function HospitalHome() {
                 </ul>
                 <div className="mt-auto pt-3 flex flex-col gap-2">
                   <Link
-                    href="/hms"
+                    href="/hospital-signup"
                     className={`site-link-arrow flex items-center justify-center gap-2 h-12 rounded-lg text-[15.5px] font-semibold no-underline transition-colors ${
                       ed.rec
                         ? "site-cta relative overflow-hidden bg-[var(--s-brand)] text-white hover:bg-[var(--s-brand-ink)] hover:text-white"
                         : "border border-[#C9D1CF] text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-brand)]"
                     }`}
                   >
-                    {t("Open HMS Workspace")}
+                    {t("Create hospital workspace")}
                     <ArrowRight size={16} aria-hidden />
                   </Link>
                   <a
@@ -669,11 +675,17 @@ export default async function HospitalHome() {
             </p>
             <div className="relative flex gap-3 flex-wrap justify-center">
               <Link
-                href="/hms"
+                href="/hospital-signup"
                 className="site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[16px] font-semibold hover:text-[var(--s-ink)]"
               >
-                {t("Open HMS Workspace")}
+                {t("Create hospital workspace")}
                 <ArrowRight size={18} aria-hidden />
+              </Link>
+              <Link
+                href="/signin?next=/hms"
+                className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[16px] font-semibold hover:border-white hover:text-white"
+              >
+                {t("Sign in to HMS")}
               </Link>
               <a
                 href={WA_DEMO}

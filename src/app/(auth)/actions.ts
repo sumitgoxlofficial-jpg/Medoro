@@ -23,6 +23,7 @@ import { sendSignupCode, verifySignupCode } from "@/domain/identity/signup-email
 import { mailEnabled } from "@/server/mail";
 import { adoptSetupDrive } from "@/server/setup-drive";
 import { MOBILE_RE, inviteContact, passwordSchema, pinSchema, type SetupInput } from "@/domain/identity/contracts";
+import { defaultHomeForProduct, safeAuthNext } from "@/lib/auth-next";
 import { ZodError } from "zod";
 import { log } from "@/server/log";
 
@@ -96,8 +97,8 @@ export async function signupAction(input: Omit<SetupInput, "deployment"> & { agr
 }
 
 /** Sign-up with email, step 1: send a 6-digit code to the address. */
-export async function sendSignupEmailCode(email: string, product: "pharmacy" | "distribution" = "pharmacy"): Promise<R> {
-  try { if (!signupOpen()) return fail("Sign-up is not open on this server."); await sendSignupCode(email, "pharmacy", product === "distribution" ? "distribution" : "pharmacy"); return { ok: true }; } catch (e) { return fail(errMsg(e)); }
+export async function sendSignupEmailCode(email: string, product: "pharmacy" | "distribution" | "hospital" = "pharmacy"): Promise<R> {
+  try { if (!signupOpen()) return fail("Sign-up is not open on this server."); await sendSignupCode(email, "pharmacy", product); return { ok: true }; } catch (e) { return fail(errMsg(e)); }
 }
 /** Step 2: the code matches; the pharmacy form opens with this email. */
 export async function verifySignupEmailCode(email: string, code: string): Promise<R> {
@@ -120,7 +121,7 @@ export async function testDatabase(): Promise<R<string>> {
 
 // ───────────── Owner / manager sign-in ─────────────
 
-export async function passwordSignIn(email: string, password: string): Promise<R<string>> {
+export async function passwordSignIn(email: string, password: string, nextPath?: string | null): Promise<R<string>> {
   const e = email.trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(e)) return fail("Enter a valid email.");
   if (password.length < 10) return fail("Password must be at least 10 characters.");
@@ -140,7 +141,7 @@ export async function passwordSignIn(email: string, password: string): Promise<R
   }
   await clearFailures(keys);
   await confirmPendingLink(user.id);
-  return { ok: true, data: await finishSignIn(user, "password", "Email and password") };
+  return { ok: true, data: await finishSignIn(user, "password", "Email and password", { nextPath }) };
 }
 
 // ───────────── MFA ─────────────
@@ -148,7 +149,7 @@ export async function passwordSignIn(email: string, password: string): Promise<R
 type MfaDone = { next: string; recoveryCodes?: string[]; remaining?: number };
 
 /** Accepts an authenticator code, or (once enrolled) one of the user's recovery codes. */
-export async function verifyMfa(code: string, trust: boolean): Promise<R<MfaDone>> {
+export async function verifyMfa(code: string, trust: boolean, nextPath?: string | null): Promise<R<MfaDone>> {
   const s = await readSession(true);
   if (!s) return fail("Your sign-in has expired. Start again.");
   const u = s.user;
@@ -178,7 +179,9 @@ export async function verifyMfa(code: string, trust: boolean): Promise<R<MfaDone
     return codes;
   });
   if (trust) await setTrustedDevice(u.id, u.tokenVersion);
-  return { ok: true, data: { next: "/app", recoveryCodes, remaining: recovery ? remaining! : undefined } };
+  const tenant = await db.tenant.findUnique({ where: { id: u.tenantId }, select: { product: true } });
+  const next = safeAuthNext(nextPath) ?? defaultHomeForProduct(tenant?.product);
+  return { ok: true, data: { next, recoveryCodes, remaining: recovery ? remaining! : undefined } };
 }
 
 /** Lost authenticator: sends a code to the email or mobile on the account. Returns the masked destination. */
@@ -233,7 +236,7 @@ export async function countersFor(code: string, employeeNo = ""): Promise<{ id: 
   return allowed.flatMap((b) => cs.filter((c) => c.branchId === b.id).map((c) => ({ id: c.id, name: c.name, branch: b.name })));
 }
 
-export async function employeeSignIn(input: { code: string; employeeNo: string; pin: string; counterId: string }): Promise<R<string>> {
+export async function employeeSignIn(input: { code: string; employeeNo: string; pin: string; counterId: string; nextPath?: string | null }): Promise<R<string>> {
   const code = input.code.trim().toUpperCase(), no = input.employeeNo.trim().toUpperCase();
   if (code.length < 4) return fail("Enter your business code. Your manager can find it in Users.");
   if (!/^\d{4}$/.test(input.pin)) return fail("Enter your 4-digit PIN.");
@@ -252,7 +255,7 @@ export async function employeeSignIn(input: { code: string; employeeNo: string; 
   if (user.branchIds.length && !user.branchIds.includes(counter.branchId)) return fail("You are not assigned to that branch.");
   if (user.mfaRequired) return fail("Owners and managers sign in with email and password.");
   await clearFailures(keys);
-  const next = await finishSignIn(user, "pin", `Employee PIN · ${counter.name}`, { counterId: counter.id, device: counter.name });
+  const next = await finishSignIn(user, "pin", `Employee PIN · ${counter.name}`, { counterId: counter.id, device: counter.name, nextPath: input.nextPath });
   return { ok: true, data: next };
 }
 

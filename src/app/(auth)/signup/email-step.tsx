@@ -8,8 +8,8 @@ import { sendSignupEmailCode, verifySignupEmailCode } from "../actions";
 
 const inp = "border border-input rounded-[10px] px-3.5 py-3 text-[15px] text-ink outline-none focus:border-teal bg-white w-full";
 
-/** Sign-up with email: confirm the address with a 6-digit code, then the pharmacy form opens. */
-export function EmailStep({ back, then = "Then you add your pharmacy details.", product = "pharmacy" }: { back: string | null; then?: string; product?: "pharmacy" | "distribution" }) {
+/** Sign-up with email: confirm the address with a 6-digit code, then the registration form opens. */
+export function EmailStep({ back, then = "Then you add your pharmacy details.", product = "pharmacy" }: { back: string | null; then?: string; product?: "pharmacy" | "distribution" | "hospital" }) {
   const router = useRouter();
   const t = useT();
   const [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false);

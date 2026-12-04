@@ -16,7 +16,7 @@ import { signupOpen } from "@/server/setup-gate";
  * - No account with that email: on a server with self sign-up, the person goes on to create their pharmacy with
  *   this Google identity; otherwise they're told no account is connected.
  */
-export async function googleSignIn(c: GoogleClaims) {
+export async function googleSignIn(c: GoogleClaims, nextPath?: string | null) {
   const { ip } = await clientInfo();
   const u = await db.user.findUnique({ where: { googleSub: c.sub } });
   if (u) {
@@ -25,7 +25,7 @@ export async function googleSignIn(c: GoogleClaims) {
       return "/signin?google=inactive";
     }
     if (await checkLock(["acct:" + (u.email ?? u.id)])) return "/signin?google=locked";
-    return finishSignIn(u, "google", "Google");
+    return finishSignIn(u, "google", "Google", { nextPath });
   }
   // One email can have accounts in more than one pharmacy: Google opens the owner account when there is exactly one.
   const all = await db.user.findMany({ where: { email: c.email, active: true, isSupport: false, passwordHash: { not: null }, googleSub: null }, take: 10, select: { id: true, role: { select: { name: true } } } });
@@ -33,7 +33,7 @@ export async function googleSignIn(c: GoogleClaims) {
   const matches = all.length === 1 ? all : owners.length === 1 ? owners : all.slice(0, 2);
   if (matches.length === 1) {
     await setPendingLink({ userId: matches[0].id, sub: c.sub, email: c.email });
-    return "/signin?google=link";
+    return nextPath ? `/signin?google=link&next=${encodeURIComponent(nextPath)}` : "/signin?google=link";
   }
   if (matches.length === 0 && signupOpen() && !(await db.user.findFirst({ where: { email: c.email }, select: { id: true } }))) {
     await setPendingSignup({ sub: c.sub, email: c.email, name: c.name });

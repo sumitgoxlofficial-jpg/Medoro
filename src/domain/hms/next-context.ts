@@ -1,6 +1,7 @@
 import "server-only";
+import { redirect } from "next/navigation";
 import { ZodError } from "zod";
-import { getCtx, requireCtx, type Ctx } from "@/server/context";
+import { getCtx, type Ctx } from "@/server/context";
 import { clientInfo } from "@/server/auth";
 import { db } from "@/server/db";
 import { UserError, type ActionResult } from "@/server/action";
@@ -25,7 +26,8 @@ export async function getHmsCtx(): Promise<HmsCtx | null> {
 }
 
 export async function requireHmsCtx(): Promise<HmsCtx> {
-  const ctx = await requireCtx();
+  const ctx = await getCtx();
+  if (!ctx) redirect("/signin?next=/hms");
   return enrichHmsCtx(ctx);
 }
 
