@@ -42,6 +42,22 @@ export const ownerSchema = z.object({
 });
 
 export const ROLE_OPTIONS = ["Manager", "Pharmacist", "Cashier", "Accountant", "Delivery"] as const;
+export const HMS_ROLE_OPTIONS = [
+  "MedicalSuperintendent",
+  "HospitalAdmin",
+  "Doctor",
+  "Nurse",
+  "Receptionist",
+  "Radiologist",
+  "BloodBankOfficer",
+  "BillingClerk",
+  "LabTechnician",
+  "Pathologist",
+  "MedicalRecordsOfficer",
+  "Pharmacist",
+] as const;
+export const PASSWORD_LOGIN_ROLES = ["Owner", "Manager", "MedicalSuperintendent", "HospitalAdmin"] as const;
+export const isPasswordLoginRole = (role: string) => (PASSWORD_LOGIN_ROLES as readonly string[]).includes(role);
 
 export const setupSchema = z.object({
   pharmacy: pharmacySchema,

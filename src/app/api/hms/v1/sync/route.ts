@@ -1,9 +1,16 @@
-import { getSyncOverview, pushSyncBatch, registerSyncNode } from "@/domain/hms/sync/service";
+import { getSyncOverview, pullSyncDelta, pushSyncBatch, registerSyncNode } from "@/domain/hms/sync/service";
 import { hmsApi } from "../_lib";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const sp = new URL(req.url).searchParams;
+  if (sp.get("mode") === "pull") {
+    const nodeCode = sp.get("nodeCode") ?? "";
+    const sinceIso = sp.get("sinceIso") ?? undefined;
+    const limit = sp.get("limit") ? Number(sp.get("limit")) : undefined;
+    return hmsApi(req, (ctx) => pullSyncDelta(ctx, { nodeCode, sinceIso, limit }));
+  }
   return hmsApi(req, (ctx) => getSyncOverview(ctx));
 }
 

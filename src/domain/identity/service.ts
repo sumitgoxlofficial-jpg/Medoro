@@ -6,12 +6,38 @@ import { writeAudit } from "@/server/audit";
 import { hashPassword } from "@/server/auth";
 import { fingerprint, seal } from "@/server/vault";
 import { UserError } from "@/server/action";
-import { DEFAULT_GRANTS, ROLE_NAMES } from "./permissions";
+import { DEFAULT_GRANTS, PERMS, ROLE_NAMES } from "./permissions";
 import { inviteContact, setupSchema, type SetupInput } from "./contracts";
 import { deploymentMismatch } from "./deployment";
 import { TRIAL_DAYS } from "@/domain/system/subscription";
 import { DIST_GRANTS, DIST_ROLES } from "@/domain/distribution/perms";
 import { DIST_DEFAULT_SETTINGS } from "@/domain/distribution/settings-shape";
+import { HMS_PERMS, HMS_ROLE_DEFAULTS } from "@/domain/hms/permissions";
+
+/** Permissions stored in `Role.permissions` for a hospital role (including core Medoro rights needed by admins/pharmacists). */
+export function hospitalRolePermissions(name: string): string[] {
+  const hms = [...(HMS_ROLE_DEFAULTS[name] ?? [])];
+  if (name === "Owner") return [...PERMS, ...HMS_PERMS];
+  if (name === "MedicalSuperintendent" || name === "HospitalAdmin") return [...hms, "users", "reports"];
+  if (name === "Pharmacist") return [...hms, "sale"];
+  if (name === "MedicalRecordsOfficer") return [...hms, "reports"];
+  return hms;
+}
+
+/** Ensures all 13 standard HMS roles exist for a hospital tenant (backwards-compatible with older tenants). */
+export async function ensureHmsRolesForTenant(tx: Tx, tenantId: string): Promise<Record<string, string>> {
+  const existing = await tx.role.findMany({ where: { tenantId }, select: { id: true, name: true } });
+  const map: Record<string, string> = Object.fromEntries(existing.map((r) => [r.name, r.id]));
+  for (const name of Object.keys(HMS_ROLE_DEFAULTS)) {
+    if (!map[name]) {
+      const created = await tx.role.create({
+        data: { tenantId, name, permissions: hospitalRolePermissions(name), locked: name === "Owner" },
+      });
+      map[name] = created.id;
+    }
+  }
+  return map;
+}
 
 export const isSetupDone = async () => (await db.tenant.count()) > 0;
 
@@ -100,8 +126,12 @@ async function create(raw: SetupInput, { signup = false, product = "pharmacy" }:
       branches.push(br);
     }
     const roles: Record<string, string> = {};
-    // A distributor gets the distribution roles (src/domain/distribution/perms.ts) instead of the pharmacy ones.
-    const roleSet: [string, readonly string[]][] = dist ? DIST_ROLES.map((n) => [n, DIST_GRANTS[n]]) : ROLE_NAMES.map((n) => [n, DEFAULT_GRANTS[n]]);
+    // Choose role set by product: Distribution roles, 13 Hospital HMS roles, or Retail Pharmacy roles.
+    const roleSet: [string, readonly string[]][] = hosp
+      ? Object.keys(HMS_ROLE_DEFAULTS).map((n) => [n, hospitalRolePermissions(n)])
+      : dist
+        ? DIST_ROLES.map((n) => [n, DIST_GRANTS[n]])
+        : ROLE_NAMES.map((n) => [n, DEFAULT_GRANTS[n]]);
     for (const [name, permissions] of roleSet) {
       const r = await tx.role.create({ data: { tenantId: tenant.id, name, permissions: [...permissions], locked: name === "Owner" } });
       roles[name] = r.id;

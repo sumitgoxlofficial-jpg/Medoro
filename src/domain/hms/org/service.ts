@@ -2,6 +2,9 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
 import { writeAudit } from "@/server/audit";
 import { UserError } from "@/server/action";
+import { inviteContact, isPasswordLoginRole } from "@/domain/identity/contracts";
+import { ensureHmsRolesForTenant, hospitalRolePermissions, newInviteCode } from "@/domain/identity/service";
+import { HmsForbiddenError } from "../permissions";
 import {
   authorizeHms,
   authorizeHospitalScope,
@@ -18,7 +21,11 @@ import {
   createDepartmentSchema,
   createHospitalSchema,
   grantHospitalAccessSchema,
+  inviteHmsStaffSchema,
+  setHmsUserPermSchema,
   updateHospitalSchema,
+  updateHmsStaffSchema,
+  upsertCustomHmsRoleSchema,
 } from "./contracts";
 
 function mapUniqueErr(e: unknown, msg: string): never {
@@ -29,7 +36,9 @@ function mapUniqueErr(e: unknown, msg: string): never {
 }
 
 export async function getHmsOverview(ctx: HmsCtx) {
-  authorizeHms(ctx, "hms.doctor.view");
+  if (ctx.hmsPerms.size === 0) {
+    throw new HmsForbiddenError("hms.org.manage", "Access denied to Medoro HMS workspace.");
+  }
   const org = await getOrgForTenant(db, ctx.tenantId);
   if (!org) return { initialized: false as const, org: null, hospitals: [] };
   const hospitals = await db.hospital.findMany({
@@ -125,7 +134,9 @@ export async function bootstrapHospitalOrg(ctx: HmsCtx, raw: unknown) {
 }
 
 export async function listHospitals(ctx: HmsCtx) {
-  authorizeHms(ctx, "hms.doctor.view");
+  if (ctx.hmsPerms.size === 0) {
+    throw new HmsForbiddenError("hms.org.manage", "Access denied to Medoro HMS hospitals.");
+  }
   const org = await getOrgForTenant(db, ctx.tenantId);
   if (!org) return [];
   return db.hospital.findMany({
@@ -295,7 +306,9 @@ export async function createDepartment(ctx: HmsCtx, raw: unknown) {
 }
 
 export async function listDepartments(ctx: HmsCtx, hospitalId?: string) {
-  authorizeHms(ctx, "hms.doctor.view");
+  if (ctx.hmsPerms.size === 0) {
+    throw new HmsForbiddenError("hms.org.manage", "Access denied to Medoro HMS departments.");
+  }
   return db.hospitalDepartment.findMany({
     where: { tenantId: ctx.tenantId, ...(hospitalId ? { hospitalId } : {}), active: true },
     include: { hospital: { select: { id: true, code: true, name: true } }, building: { select: { id: true, code: true, name: true } } },
@@ -488,5 +501,329 @@ export async function listHmsAuditEvents(ctx: HmsCtx, take = 100) {
     where: { tenantId: ctx.tenantId },
     orderBy: { id: "desc" },
     take: Math.min(Math.max(take, 1), 500),
+  });
+}
+
+export async function listHmsStaffTeam(ctx: HmsCtx) {
+  authorizeHms(ctx, "hms.hospital.manage");
+  const now = new Date();
+  const [users, invites, roles, accesses] = await Promise.all([
+    db.user.findMany({
+      where: { tenantId: ctx.tenantId, isSupport: false },
+      include: { role: true },
+      orderBy: [{ active: "desc" }, { name: "asc" }],
+    }),
+    db.invite.findMany({
+      where: { tenantId: ctx.tenantId, usedAt: null, expiresAt: { gt: now } },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.role.findMany({
+      where: { tenantId: ctx.tenantId },
+      orderBy: [{ locked: "desc" }, { name: "asc" }],
+    }),
+    db.userHospitalAccess.findMany({
+      where: { tenantId: ctx.tenantId, active: true },
+      include: { hospital: { select: { id: true, code: true, name: true } } },
+    }),
+  ]);
+
+  return {
+    staff: users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone,
+      employeeNo: u.employeeNo,
+      active: u.active,
+      mfaEnabled: u.mfaEnabled,
+      mfaRequired: u.mfaRequired,
+      roleName: u.role.name,
+      rolePerms: u.role.permissions,
+      permGrants: u.permGrants,
+      permRevokes: u.permRevokes,
+      isMe: u.id === ctx.userId,
+      hospitalAccesses: accesses
+        .filter((a) => a.userId === u.id)
+        .map((a) => ({
+          id: a.id,
+          hospitalId: a.hospitalId,
+          hospitalCode: a.hospital.code,
+          hospitalName: a.hospital.name,
+          scopeType: a.scopeType,
+          departmentIds: a.departmentIds,
+        })),
+    })),
+    invites: invites.map((inv) => ({
+      id: inv.id,
+      code: inv.code,
+      name: inv.name,
+      contact: inv.contact,
+      roleName: inv.roleName,
+      expiresAt: inv.expiresAt.toISOString(),
+      isReset: Boolean(inv.userId),
+    })),
+    roles: roles.map((r) => ({
+      id: r.id,
+      name: r.name,
+      permissions: r.permissions,
+      locked: r.locked,
+    })),
+  };
+}
+
+export async function inviteHmsStaff(ctx: HmsCtx, raw: unknown) {
+  authorizeHms(ctx, "hms.hospital.manage", { write: true });
+  const i = inviteHmsStaffSchema.parse(raw);
+  const c = inviteContact(i.contact);
+  if (!c) throw new UserError("Enter a valid email address or 10-digit mobile number.");
+  if (isPasswordLoginRole(i.roleName) && !c.email) {
+    throw new UserError(`${i.roleName} accounts require an email address for password + 2FA login.`);
+  }
+
+  return db.$transaction(async (tx) => {
+    await ensureHmsRolesForTenant(tx, ctx.tenantId);
+    const taken = await tx.user.findFirst({
+      where: {
+        tenantId: ctx.tenantId,
+        OR: [c.phone ? { phone: c.phone } : { email: c.email }],
+      },
+    });
+    if (taken) throw new UserError("A staff member already uses this email or mobile number.");
+
+    if (i.hospitalId) {
+      const h = await tx.hospital.findFirst({ where: { id: i.hospitalId, tenantId: ctx.tenantId } });
+      if (!h) throw new UserError("Hospital not found.");
+    }
+
+    const contactKey = c.phone ?? c.email!;
+    await tx.invite.updateMany({
+      where: { tenantId: ctx.tenantId, contact: contactKey, usedAt: null },
+      data: { expiresAt: new Date() },
+    });
+
+    const inv = await tx.invite.create({
+      data: {
+        tenantId: ctx.tenantId,
+        code: newInviteCode(),
+        name: i.name,
+        contact: contactKey,
+        roleName: i.roleName,
+        createdBy: ctx.userId,
+        expiresAt: new Date(Date.now() + 48 * 3600_000),
+      },
+    });
+
+    const t = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId }, select: { code: true } });
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: "HMS staff invited",
+      entity: "invite",
+      entityId: inv.id,
+      detail: `${i.name} · ${i.roleName} · ${contactKey}`,
+      ip: ctx.ip ?? null,
+    });
+
+    return {
+      inviteCode: inv.code,
+      tenantCode: t.code,
+      name: i.name,
+      roleName: i.roleName,
+      loginMode: isPasswordLoginRole(i.roleName) ? "email_password" : "employee_pin",
+      expiresAt: inv.expiresAt.toISOString(),
+    };
+  });
+}
+
+export async function issueHmsStaffReset(ctx: HmsCtx, userId: string) {
+  authorizeHms(ctx, "hms.hospital.manage", { write: true });
+  return db.$transaction(async (tx) => {
+    const u = await tx.user.findFirst({
+      where: { id: userId, tenantId: ctx.tenantId, isSupport: false },
+      include: { role: true },
+    });
+    if (!u) throw new UserError("Staff user not found.");
+    if (u.role.name === "Owner") throw new UserError("Owners reset their password from the sign-in screen.");
+
+    const pwdRole = isPasswordLoginRole(u.role.name);
+    const contact = pwdRole ? u.email : u.phone ?? u.email;
+    if (!contact) throw new UserError("This staff account has no email or mobile number on file.");
+
+    const inv = await tx.invite.create({
+      data: {
+        tenantId: ctx.tenantId,
+        code: newInviteCode(),
+        name: u.name,
+        contact,
+        roleName: u.role.name,
+        createdBy: ctx.userId,
+        expiresAt: new Date(Date.now() + 48 * 3600_000),
+        userId: u.id,
+      },
+    });
+    await tx.user.update({ where: { id: u.id }, data: { tokenVersion: { increment: 1 } } });
+    const t = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId }, select: { code: true } });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: pwdRole ? "HMS password reset issued" : "HMS PIN reset issued",
+      entity: "user",
+      entityId: u.id,
+      detail: `${u.name} · active sessions invalidated`,
+      ip: ctx.ip ?? null,
+    });
+
+    return { inviteCode: inv.code, tenantCode: t.code, name: u.name };
+  });
+}
+
+export async function updateHmsStaffMember(ctx: HmsCtx, raw: unknown) {
+  authorizeHms(ctx, "hms.hospital.manage", { write: true });
+  const i = updateHmsStaffSchema.parse(raw);
+
+  return db.$transaction(async (tx) => {
+    const u = await tx.user.findFirst({
+      where: { id: i.userId, tenantId: ctx.tenantId, isSupport: false },
+      include: { role: true },
+    });
+    if (!u) throw new UserError("Staff user not found.");
+    if (u.role.name === "Owner") throw new UserError("The organization owner account cannot be modified here.");
+    if (u.id === ctx.userId && i.active === false) {
+      throw new UserError("You cannot deactivate your own account.");
+    }
+
+    const data: Prisma.UserUpdateInput = {};
+    const changes: string[] = [];
+
+    if (i.roleName && i.roleName !== u.role.name) {
+      if (i.roleName === "Owner") throw new UserError("Owner role cannot be assigned.");
+      if ((i.roleName === "MedicalSuperintendent" || i.roleName === "HospitalAdmin") && !u.email) {
+        throw new UserError(`${i.roleName} requires an email address on the account.`);
+      }
+      await ensureHmsRolesForTenant(tx, ctx.tenantId);
+      const role = await tx.role.findFirst({ where: { tenantId: ctx.tenantId, name: i.roleName } });
+      if (!role) throw new UserError(`Role "${i.roleName}" was not found.`);
+      if (isPasswordLoginRole(i.roleName) && !ctx.hmsPerms.has("hms.org.manage")) {
+        throw new HmsForbiddenError("hms.org.manage", "Only org administrators can assign executive HMS roles.");
+      }
+      data.role = { connect: { id: role.id } };
+      data.mfaRequired = isPasswordLoginRole(i.roleName);
+      changes.push(`role ${u.role.name} -> ${role.name}`);
+    }
+
+    if (typeof i.active === "boolean" && i.active !== u.active) {
+      data.active = i.active;
+      changes.push(i.active ? "reactivated" : "suspended");
+    }
+
+    if (changes.length > 0 || i.revokeSessions) {
+      data.tokenVersion = { increment: 1 };
+      if (i.revokeSessions) changes.push("sessions revoked");
+    }
+
+    const updated = await tx.user.update({
+      where: { id: u.id },
+      data,
+      include: { role: { select: { name: true } } },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: "HMS staff member updated",
+      entity: "user",
+      entityId: u.id,
+      detail: `${u.name}: ${changes.join(", ") || "session refresh"}`,
+      ip: ctx.ip ?? null,
+    });
+
+    return updated;
+  });
+}
+
+const PRIVILEGED_HMS_PERMS = new Set<string>([
+  "hms.org.manage",
+  "hms.audit.view",
+  "hms.breakglass.review",
+  "hms.sync.manage",
+]);
+
+export async function setHmsUserPermission(ctx: HmsCtx, raw: unknown) {
+  authorizeHms(ctx, "hms.hospital.manage", { write: true });
+  const i = setHmsUserPermSchema.parse(raw);
+  if (PRIVILEGED_HMS_PERMS.has(i.perm) && !ctx.hmsPerms.has("hms.org.manage")) {
+    throw new HmsForbiddenError("hms.org.manage", "Modifying governance permissions requires organization admin rights.");
+  }
+
+  return db.$transaction(async (tx) => {
+    const u = await tx.user.findFirst({
+      where: { id: i.userId, tenantId: ctx.tenantId, isSupport: false },
+      include: { role: true },
+    });
+    if (!u) throw new UserError("Staff user not found.");
+    if (u.role.name === "Owner") throw new UserError("The organization owner always holds full permissions.");
+
+    const grants = u.permGrants.filter((p) => p !== i.perm);
+    const revokes = u.permRevokes.filter((p) => p !== i.perm);
+    if (i.mode === "grant") grants.push(i.perm);
+    if (i.mode === "revoke") revokes.push(i.perm);
+
+    const updated = await tx.user.update({
+      where: { id: u.id },
+      data: {
+        permGrants: grants,
+        permRevokes: revokes,
+        tokenVersion: { increment: 1 },
+      },
+      select: { id: true, name: true, permGrants: true, permRevokes: true },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: "HMS user permission modified",
+      entity: "user",
+      entityId: u.id,
+      detail: `${u.name}: ${i.perm} -> ${i.mode}`,
+      ip: ctx.ip ?? null,
+    });
+
+    return updated;
+  });
+}
+
+export async function upsertCustomHmsRole(ctx: HmsCtx, raw: unknown) {
+  authorizeHms(ctx, "hms.org.manage", { write: true });
+  const i = upsertCustomHmsRoleSchema.parse(raw);
+  if (i.roleName === "Owner") throw new UserError("Owner role cannot be overwritten.");
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.role.findFirst({ where: { tenantId: ctx.tenantId, name: i.roleName } });
+    const baseExtra = existing
+      ? existing.permissions.filter((p) => !p.startsWith("hms."))
+      : hospitalRolePermissions(i.roleName).filter((p) => !p.startsWith("hms."));
+    const mergedPerms = Array.from(new Set([...baseExtra, ...i.permissions]));
+
+    const role = existing
+      ? await tx.role.update({ where: { id: existing.id }, data: { permissions: mergedPerms } })
+      : await tx.role.create({ data: { tenantId: ctx.tenantId, name: i.roleName, permissions: mergedPerms, locked: false } });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: existing ? "HMS role permissions updated" : "HMS custom role created",
+      entity: "role",
+      entityId: role.id,
+      detail: `${role.name} (${mergedPerms.length} permissions)`,
+      ip: ctx.ip ?? null,
+    });
+
+    return role;
   });
 }

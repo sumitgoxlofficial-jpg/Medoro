@@ -3,6 +3,7 @@ import { writeAudit } from "@/server/audit";
 import { nextSeq, pad } from "@/server/sequence";
 import { UserError } from "@/server/action";
 import { todayISO } from "@/lib/dates";
+import { dispatchNotificationSafe, queueHmsPatientNotification } from "../notifications";
 import {
   authorizeHms,
   authorizeHospitalScope,
@@ -59,25 +60,13 @@ async function queueNotification(
     tenantId: string;
     hospitalId: string;
     patientId: string;
-    recipient: string | null;
+    email?: string | null;
+    phone?: string | null;
     eventType: "appointment_booked" | "token_called" | "appointment_cancelled" | "follow_up_reminder";
     message: string;
   },
 ) {
-  if (!input.recipient) return null;
-  const configured = Boolean(process.env.SMS_PROVIDER || process.env.OTP_PROVIDER);
-  return tx.hmsNotification.create({
-    data: {
-      tenantId: input.tenantId,
-      hospitalId: input.hospitalId,
-      patientId: input.patientId,
-      channel: "sms",
-      recipient: input.recipient,
-      eventType: input.eventType,
-      message: input.message,
-      status: configured ? "queued" : "not_configured",
-    },
-  });
+  return queueHmsPatientNotification(tx, input);
 }
 
 async function issueQueueTokenTx(
@@ -180,7 +169,8 @@ export async function bookAppointment(ctx: HmsCtx, raw: unknown) {
   const dateObj = new Date(`${i.appointmentDate}T00:00:00.000Z`);
   const checkInNow = i.autoCheckIn ?? i.bookingSource === "walk_in";
 
-  return db.$transaction(async (tx) => {
+  let notifId: string | null = null;
+  const res = await db.$transaction(async (tx) => {
     const org = await requireOrgForTenant(tx, ctx.tenantId);
     const [dept, doc, pat] = await Promise.all([
       tx.hospitalDepartment.findFirst({ where: { id: i.departmentId, hospitalId: i.hospitalId, tenantId: ctx.tenantId, active: true } }),
@@ -248,16 +238,18 @@ export async function bookAppointment(ctx: HmsCtx, raw: unknown) {
         })
       : null;
 
-    await queueNotification(tx, {
+    const notif = await queueNotification(tx, {
       tenantId: ctx.tenantId,
       hospitalId: i.hospitalId,
       patientId: pat.id,
-      recipient: pat.phone,
+      email: pat.email,
+      phone: pat.phone,
       eventType: "appointment_booked",
       message: token
         ? `OPD Token ${token.tokenNo} issued for Dr ${doc.fullName} on ${i.appointmentDate}. Est wait ${token.estimatedWaitMinutes}m.`
         : `Appointment ${appointmentNo} confirmed with Dr ${doc.fullName} on ${i.appointmentDate}${i.slotStartTime ? ` at ${i.slotStartTime}` : ""}.`,
     });
+    notifId = notif?.id ?? null;
 
     await logPatientAccess(tx, {
       tenantId: ctx.tenantId,
@@ -285,6 +277,8 @@ export async function bookAppointment(ctx: HmsCtx, raw: unknown) {
 
     return { appointment, token };
   });
+  await dispatchNotificationSafe(notifId);
+  return res;
 }
 
 export async function checkInAppointment(ctx: HmsCtx, appointmentId: string, hospitalId: string) {
@@ -337,7 +331,7 @@ export async function rescheduleAppointment(ctx: HmsCtx, raw: unknown) {
   await authorizeHospitalScope(db, ctx, { perm: "hms.opd.manage", hospitalId: i.hospitalId, write: true });
   const dateObj = new Date(`${i.appointmentDate}T00:00:00.000Z`);
 
-  return db.$transaction(async (tx) => {
+  const res = await db.$transaction(async (tx) => {
     const existing = await tx.opdAppointment.findFirst({
       where: { id: i.appointmentId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
       include: { token: true },
@@ -386,13 +380,15 @@ export async function rescheduleAppointment(ctx: HmsCtx, raw: unknown) {
     });
     return tx.opdAppointment.findUniqueOrThrow({ where: { id: existing.id } });
   });
+  return res;
 }
 
 export async function cancelAppointment(ctx: HmsCtx, raw: unknown) {
   const i = cancelAppointmentSchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.opd.manage", hospitalId: i.hospitalId, write: true });
 
-  return db.$transaction(async (tx) => {
+  let notifId: string | null = null;
+  const res = await db.$transaction(async (tx) => {
     const existing = await tx.opdAppointment.findFirst({
       where: { id: i.appointmentId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
       include: { patient: true, token: true },
@@ -409,14 +405,16 @@ export async function cancelAppointment(ctx: HmsCtx, raw: unknown) {
     if (existing.token) {
       await tx.opdQueueToken.update({ where: { id: existing.token.id }, data: { status: "cancelled" } });
     }
-    await queueNotification(tx, {
+    const notif = await queueNotification(tx, {
       tenantId: ctx.tenantId,
       hospitalId: i.hospitalId,
       patientId: existing.patientId,
-      recipient: existing.patient.phone,
+      email: existing.patient.email,
+      phone: existing.patient.phone,
       eventType: "appointment_cancelled",
       message: `Appointment ${existing.appointmentNo} has been cancelled (${i.reason}).`,
     });
+    notifId = notif?.id ?? null;
     await writeAudit(tx, {
       tenantId: ctx.tenantId,
       userId: ctx.userId,
@@ -429,13 +427,16 @@ export async function cancelAppointment(ctx: HmsCtx, raw: unknown) {
     });
     return { cancelled: true };
   });
+  await dispatchNotificationSafe(notifId);
+  return res;
 }
 
 export async function updateQueueTokenStatus(ctx: HmsCtx, raw: unknown) {
   const i = updateTokenStatusSchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.opd.manage", hospitalId: i.hospitalId, write: true });
 
-  return db.$transaction(async (tx) => {
+  let notifId: string | null = null;
+  const res = await db.$transaction(async (tx) => {
     const tok = await tx.opdQueueToken.findFirst({
       where: { id: i.tokenId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
       include: { patient: true, doctor: true },
@@ -470,14 +471,16 @@ export async function updateQueueTokenStatus(ctx: HmsCtx, raw: unknown) {
     }
 
     if (i.status === "called") {
-      await queueNotification(tx, {
+      const notif = await queueNotification(tx, {
         tenantId: ctx.tenantId,
         hospitalId: i.hospitalId,
         patientId: tok.patientId,
-        recipient: tok.patient.phone,
+        email: tok.patient.email,
+        phone: tok.patient.phone,
         eventType: "token_called",
         message: `Token ${tok.tokenNo} is now called for Dr ${tok.doctor.fullName}${updated.roomNo ? ` (${updated.roomNo})` : ""}.`,
       });
+      notifId = notif?.id ?? null;
     }
 
     await writeAudit(tx, {
@@ -492,6 +495,8 @@ export async function updateQueueTokenStatus(ctx: HmsCtx, raw: unknown) {
     });
     return updated;
   });
+  await dispatchNotificationSafe(notifId);
+  return res;
 }
 
 export async function listOpdQueue(

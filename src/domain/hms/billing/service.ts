@@ -3,6 +3,7 @@ import { writeAudit } from "@/server/audit";
 import { nextSeq, pad } from "@/server/sequence";
 import { UserError } from "@/server/action";
 import { dateOnly, todayISO } from "@/lib/dates";
+import { razorpayEnabled, rzpConfirm, rzpKeyId, rzpOrder, type RzpPayment } from "@/domain/system/razorpay";
 import { authorizeHms, authorizeHospitalScope, requireOrgForTenant, type HmsCtx } from "../context";
 import {
   createBeneficiaryRuleSchema,
@@ -161,21 +162,34 @@ export async function issueReferralAuthorization(ctx: HmsCtx, raw: unknown) {
   const i = issueReferralAuthSchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.beneficiary.manage", hospitalId: i.hospitalId, patientId: i.patientId, write: true });
 
-  const year = todayISO().slice(0, 4);
-  const seq = await nextSeq(db, ctx.tenantId, `REFAUTH:${year}`);
-  return db.referralAuthorization.create({
-    data: {
+  return db.$transaction(async (tx) => {
+    const year = todayISO().slice(0, 4);
+    const seq = await nextSeq(tx, ctx.tenantId, `REFAUTH:${year}`);
+    const ref = await tx.referralAuthorization.create({
+      data: {
+        tenantId: ctx.tenantId,
+        hospitalId: i.hospitalId,
+        beneficiaryId: i.beneficiaryId,
+        patientId: i.patientId,
+        authNo: `REFA-${year}-${pad(seq, 5)}`,
+        referredHospitalName: i.referredHospitalName,
+        reason: i.reason,
+        approvedLimitPaise: BigInt(Math.round(i.approvedLimitRupees * 100)),
+        validUntil: dateOnly(i.validUntil),
+        approvedBy: ctx.userName,
+      },
+    });
+    await writeAudit(tx, {
       tenantId: ctx.tenantId,
-      hospitalId: i.hospitalId,
-      beneficiaryId: i.beneficiaryId,
-      patientId: i.patientId,
-      authNo: `REFA-${year}-${pad(seq, 5)}`,
-      referredHospitalName: i.referredHospitalName,
-      reason: i.reason,
-      approvedLimitPaise: BigInt(Math.round(i.approvedLimitRupees * 100)),
-      validUntil: dateOnly(i.validUntil),
-      approvedBy: ctx.userName,
-    },
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: "Referral authorization issued",
+      entity: "referral_authorization",
+      entityId: ref.id,
+      detail: `${ref.authNo} · ${i.referredHospitalName} · ₹${i.approvedLimitRupees.toFixed(2)}`,
+      ip: ctx.ip ?? null,
+    });
+    return ref;
   });
 }
 
@@ -295,10 +309,15 @@ export async function recordHospitalPayment(ctx: HmsCtx, raw: unknown) {
   });
 
   return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT id FROM "HospitalInvoice" WHERE id = ${i.invoiceId} AND "tenantId" = ${ctx.tenantId} FOR UPDATE`;
+
     const inv = await tx.hospitalInvoice.findFirst({
       where: { id: i.invoiceId, tenantId: ctx.tenantId, hospitalId: i.hospitalId },
     });
     if (!inv) throw new UserError("Hospital invoice not found.");
+    if (inv.status === "cancelled") {
+      throw new UserError("Cannot post payments or refunds against a cancelled invoice.");
+    }
 
     const amountPaise = BigInt(Math.round(i.amountRupees * 100));
     if (i.kind === "payment" && amountPaise > inv.duePaise) {
@@ -334,6 +353,17 @@ export async function recordHospitalPayment(ctx: HmsCtx, raw: unknown) {
     await tx.hospitalInvoice.update({
       where: { id: inv.id },
       data: { paidPaise: nextPaid, duePaise: nextDue, status: nextStatus },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: i.kind === "refund" ? "Hospital refund posted" : "Hospital payment collected",
+      entity: "hospital_payment",
+      entityId: payment.id,
+      detail: `${receiptNo} · ${inv.invoiceNo} · ₹${(Number(amountPaise) / 100).toFixed(2)} via ${i.mode}`,
+      ip: ctx.ip ?? null,
     });
 
     return payment;
@@ -381,16 +411,189 @@ export async function updateInsuranceClaimStatus(ctx: HmsCtx, raw: unknown) {
   const i = updateClaimStatusSchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.insurance.manage", hospitalId: i.hospitalId, write: true });
 
-  return db.insuranceClaim.update({
-    where: { id: i.claimId },
-    data: {
-      status: i.status,
-      approvedAmountPaise: i.approvedAmountRupees !== undefined ? BigInt(Math.round(i.approvedAmountRupees * 100)) : undefined,
-      settledAmountPaise: i.settledAmountRupees !== undefined ? BigInt(Math.round(i.settledAmountRupees * 100)) : undefined,
-      rejectionReason: i.rejectionReason ?? null,
-      settledAt: i.status === "settled" ? new Date() : undefined,
+  return db.$transaction(async (tx) => {
+    const claim = await tx.insuranceClaim.findFirst({
+      where: { id: i.claimId, tenantId: ctx.tenantId, hospitalId: i.hospitalId },
+    });
+    if (!claim) throw new UserError("Insurance claim not found in this hospital.");
+
+    const updated = await tx.insuranceClaim.update({
+      where: { id: claim.id },
+      data: {
+        status: i.status,
+        approvedAmountPaise: i.approvedAmountRupees !== undefined ? BigInt(Math.round(i.approvedAmountRupees * 100)) : undefined,
+        settledAmountPaise: i.settledAmountRupees !== undefined ? BigInt(Math.round(i.settledAmountRupees * 100)) : undefined,
+        rejectionReason: i.rejectionReason ?? null,
+        settledAt: i.status === "settled" ? new Date() : undefined,
+      },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      userName: ctx.userName,
+      action: "Insurance claim status updated",
+      entity: "insurance_claim",
+      entityId: claim.id,
+      detail: `${claim.claimNo}: ${claim.status} -> ${i.status}`,
+      ip: ctx.ip ?? null,
+    });
+
+    return updated;
+  });
+}
+
+export async function getHospitalInvoiceDetail(ctx: HmsCtx, invoiceId: string) {
+  const inv = await db.hospitalInvoice.findFirst({
+    where: { id: invoiceId, tenantId: ctx.tenantId },
+    include: {
+      hospital: { select: { id: true, code: true, name: true, address: true, city: true, state: true, phone: true } },
+      organization: { select: { code: true, name: true, legalName: true } },
+      patient: { select: { id: true, uhid: true, fullName: true, phone: true, gender: true } },
+      lines: { orderBy: { id: "asc" } },
+      payments: { orderBy: { paidAt: "asc" } },
+      tariffPlan: { select: { code: true, name: true, discountPct: true } },
     },
   });
+  if (!inv) throw new UserError("Hospital invoice not found.");
+  await authorizeHospitalScope(db, ctx, { perm: "hms.billing.view", hospitalId: inv.hospitalId, patientId: inv.patientId });
+  return inv;
+}
+
+export async function createHospitalRazorpayOrder(ctx: HmsCtx, hospitalId: string, invoiceId: string) {
+  await authorizeHospitalScope(db, ctx, { perm: "hms.billing.manage", hospitalId, write: true });
+  if (!razorpayEnabled()) {
+    throw new UserError("Online payment gateway (Razorpay) is not configured on this server.");
+  }
+  const inv = await db.hospitalInvoice.findFirst({
+    where: { id: invoiceId, tenantId: ctx.tenantId, hospitalId },
+    include: { patient: { select: { uhid: true, fullName: true, phone: true, email: true } }, hospital: { select: { name: true } } },
+  });
+  if (!inv) throw new UserError("Hospital invoice not found.");
+  if (inv.status === "cancelled") throw new UserError("Cannot pay a cancelled invoice.");
+  if (inv.duePaise <= 0n) throw new UserError("This invoice has no pending balance due.");
+
+  const amountPaise = Number(inv.duePaise);
+  const orderId = await rzpOrder(amountPaise, inv.invoiceNo, {
+    hmsInvoiceId: inv.id,
+    tenantId: inv.tenantId,
+    hospitalId: inv.hospitalId,
+    uhid: inv.patient.uhid,
+  });
+
+  return {
+    keyId: rzpKeyId(),
+    orderId,
+    amountPaise,
+    currency: "INR",
+    invoiceNo: inv.invoiceNo,
+    hospitalName: inv.hospital.name,
+    patientName: inv.patient.fullName,
+    patientContact: inv.patient.phone ?? "",
+    patientEmail: inv.patient.email ?? "",
+  };
+}
+
+async function applyGatewayPaymentToInvoice(params: {
+  invoiceId: string;
+  paymentId: string;
+  amountPaise: bigint;
+  actorId: string | null;
+  actorName: string;
+  ip?: string | null;
+}) {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT id FROM "HospitalInvoice" WHERE id = ${params.invoiceId} FOR UPDATE`;
+    const inv = await tx.hospitalInvoice.findUnique({ where: { id: params.invoiceId } });
+    if (!inv) return null;
+    if (inv.status === "cancelled") throw new UserError("Cannot settle payment against a cancelled invoice.");
+
+    const existing = await tx.hospitalPayment.findFirst({
+      where: { invoiceId: inv.id, referenceNo: params.paymentId },
+    });
+    if (existing) return existing;
+
+    if (params.amountPaise > inv.duePaise) {
+      throw new UserError("Gateway payment exceeds remaining invoice due.");
+    }
+
+    const year = todayISO().slice(0, 4);
+    const seq = await nextSeq(tx, inv.tenantId, `HRCT:${year}`);
+    const receiptNo = `HRCT-${year}-${pad(seq, 6)}`;
+
+    const payment = await tx.hospitalPayment.create({
+      data: {
+        tenantId: inv.tenantId,
+        hospitalId: inv.hospitalId,
+        invoiceId: inv.id,
+        receiptNo,
+        kind: "payment",
+        mode: "upi",
+        amountPaise: params.amountPaise,
+        referenceNo: params.paymentId,
+        cashierId: params.actorId ?? "razorpay",
+        cashierName: params.actorName,
+      },
+    });
+
+    const nextPaid = inv.paidPaise + params.amountPaise;
+    const nextDue = inv.patientSharePaise > nextPaid ? inv.patientSharePaise - nextPaid : 0n;
+    const nextStatus = nextDue === 0n ? "paid" : "partially_paid";
+
+    await tx.hospitalInvoice.update({
+      where: { id: inv.id },
+      data: { paidPaise: nextPaid, duePaise: nextDue, status: nextStatus },
+    });
+
+    await writeAudit(tx, {
+      tenantId: inv.tenantId,
+      userId: params.actorId,
+      userName: params.actorName,
+      action: "Hospital Razorpay payment settled",
+      entity: "hospital_payment",
+      entityId: payment.id,
+      detail: `${receiptNo} · ${inv.invoiceNo} · ${params.paymentId} · ₹${(Number(params.amountPaise) / 100).toFixed(2)}`,
+      ip: params.ip ?? null,
+    });
+
+    return payment;
+  });
+}
+
+export async function confirmHospitalRazorpayPayment(
+  ctx: HmsCtx,
+  input: { hospitalId: string; invoiceId: string; orderId: string; paymentId: string; signature: string },
+) {
+  await authorizeHospitalScope(db, ctx, { perm: "hms.billing.manage", hospitalId: input.hospitalId, write: true });
+  const inv = await db.hospitalInvoice.findFirst({
+    where: { id: input.invoiceId, tenantId: ctx.tenantId, hospitalId: input.hospitalId },
+  });
+  if (!inv) throw new UserError("Hospital invoice not found.");
+  if (inv.duePaise <= 0n) throw new UserError("Invoice is already paid.");
+
+  const verifiedId = await rzpConfirm(input.orderId, input.paymentId, input.signature, Number(inv.duePaise));
+  return applyGatewayPaymentToInvoice({
+    invoiceId: inv.id,
+    paymentId: verifiedId,
+    amountPaise: inv.duePaise,
+    actorId: ctx.userId,
+    actorName: ctx.userName,
+    ip: ctx.ip ?? null,
+  });
+}
+
+export async function handleHospitalRazorpayWebhook(pay: RzpPayment, event: string): Promise<string | null> {
+  const invoiceId = pay.notes?.hmsInvoiceId;
+  if (!invoiceId) return null;
+  if (event === "payment.failed" || pay.status !== "captured") return "hospital invoice webhook ignored";
+  const applied = await applyGatewayPaymentToInvoice({
+    invoiceId,
+    paymentId: pay.id,
+    amountPaise: BigInt(pay.amount),
+    actorId: null,
+    actorName: "Razorpay",
+  });
+  return applied ? "hospital invoice paid" : "unknown hospital invoice";
 }
 
 export async function getBillingAndBeneficiariesOverview(ctx: HmsCtx, hospitalId?: string) {
@@ -409,6 +612,7 @@ export async function getBillingAndBeneficiariesOverview(ctx: HmsCtx, hospitalId
       services: [],
       rules: [],
       beneficiaries: [],
+      referrals: [],
       invoices: [],
       claims: [],
       providers: [],
@@ -416,7 +620,7 @@ export async function getBillingAndBeneficiariesOverview(ctx: HmsCtx, hospitalId
     };
   }
 
-  const [plans, services, rules, beneficiaries, invoices, claims, providers, patients] = await Promise.all([
+  const [plans, services, rules, beneficiaries, referrals, invoices, claims, providers, patients] = await Promise.all([
     db.hospitalTariffPlan.findMany({ where: { tenantId: ctx.tenantId, active: true }, orderBy: { code: "asc" } }),
     db.hospitalServiceItem.findMany({ where: { tenantId: ctx.tenantId, active: true }, orderBy: { code: "asc" } }),
     db.beneficiaryCategoryRule.findMany({ where: { tenantId: ctx.tenantId, active: true }, orderBy: { code: "asc" } }),
@@ -425,6 +629,15 @@ export async function getBillingAndBeneficiariesOverview(ctx: HmsCtx, hospitalId
       orderBy: { createdAt: "desc" },
       take: 60,
       include: { categoryRule: { select: { code: true, name: true, coPayPct: true, roomEntitlement: true } } },
+    }),
+    db.referralAuthorization.findMany({
+      where: { tenantId: ctx.tenantId, hospitalId: activeHospitalId },
+      orderBy: { createdAt: "desc" },
+      take: 40,
+      include: {
+        patient: { select: { uhid: true, fullName: true } },
+        beneficiary: { select: { employeeHealthId: true } },
+      },
     }),
     db.hospitalInvoice.findMany({
       where: { tenantId: ctx.tenantId, hospitalId: activeHospitalId },
@@ -453,5 +666,5 @@ export async function getBillingAndBeneficiariesOverview(ctx: HmsCtx, hospitalId
     }),
   ]);
 
-  return { hospitals, activeHospitalId, plans, services, rules, beneficiaries, invoices, claims, providers, patients };
+  return { hospitals, activeHospitalId, plans, services, rules, beneficiaries, referrals, invoices, claims, providers, patients };
 }

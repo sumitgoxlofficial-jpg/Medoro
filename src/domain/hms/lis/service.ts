@@ -12,6 +12,7 @@ import {
   requireOrgForTenant,
   type HmsCtx,
 } from "../context";
+import { dispatchNotificationSafe, queueHmsPatientNotification } from "../notifications";
 import { parseAnalyzerMessage } from "./analyzer-adapter";
 import {
   acknowledgeCriticalAlertSchema,
@@ -569,10 +570,11 @@ export async function verifyAndReleaseLabResult(ctx: HmsCtx, raw: unknown) {
   const i = verifyLabResultSchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.lis.verify", hospitalId: i.hospitalId, write: true });
 
-  return db.$transaction(async (tx) => {
+  let notifId: string | null = null;
+  const verifiedOut = await db.$transaction(async (tx) => {
     const rv = await tx.labResultVersion.findFirst({
       where: { id: i.resultVersionId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
-      include: { items: true, labOrder: true, patient: { select: { id: true, uhid: true, phone: true } } },
+      include: { items: true, labOrder: true, patient: { select: { id: true, uhid: true, phone: true, email: true } } },
     });
     if (!rv) throw new UserError("Lab result version not found.");
     if (rv.status === "verified") throw new UserError("Lab report is already verified and released.");
@@ -612,21 +614,16 @@ export async function verifyAndReleaseLabResult(ctx: HmsCtx, raw: unknown) {
       await tx.labSample.update({ where: { id: rv.sampleId }, data: { status: "completed" } });
     }
 
-    if (rv.patient.phone) {
-      const configured = Boolean(process.env.SMS_PROVIDER || process.env.OTP_PROVIDER);
-      await tx.hmsNotification.create({
-        data: {
-          tenantId: ctx.tenantId,
-          hospitalId: rv.hospitalId,
-          patientId: rv.patientId,
-          channel: "sms",
-          recipient: rv.patient.phone,
-          eventType: "lab_report_ready",
-          message: `Lab report for ${rv.labOrder.testName} (${rv.labOrder.orderNo} v${rv.version}) is verified and ready.`,
-          status: configured ? "queued" : "not_configured",
-        },
-      });
-    }
+    const notif = await queueHmsPatientNotification(tx, {
+      tenantId: ctx.tenantId,
+      hospitalId: rv.hospitalId,
+      patientId: rv.patientId,
+      email: rv.patient.email,
+      phone: rv.patient.phone,
+      eventType: "lab_report_ready",
+      message: `Lab report for ${rv.labOrder.testName} (${rv.labOrder.orderNo} v${rv.version}) is verified and ready.`,
+    });
+    notifId = notif?.id ?? null;
 
     await logPatientAccess(tx, {
       tenantId: ctx.tenantId,
@@ -654,6 +651,8 @@ export async function verifyAndReleaseLabResult(ctx: HmsCtx, raw: unknown) {
 
     return verified;
   });
+  await dispatchNotificationSafe(notifId);
+  return verifiedOut;
 }
 
 export async function acknowledgeCriticalAlert(ctx: HmsCtx, raw: unknown) {

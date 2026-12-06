@@ -9,6 +9,7 @@ import { WA } from "@/components/site/brand";
 import { AuthButton, AuthCard, AuthError, AuthLabel, Steps, authInput, authMono } from "@/components/auth-ui";
 import { hardNavigate } from "@/lib/hard-nav";
 import { useOnChange } from "@/lib/react-state";
+import { isPasswordLoginRole } from "@/domain/identity/contracts";
 import {
   checkInviteContact, completeInvite, countersFor, employeeSignIn, findInvite, forgotPassword, passwordSignIn, resetPassword,
 } from "../actions";
@@ -175,7 +176,7 @@ function Join({ onDone, onBack }: { onDone: (code: string, emp: string) => void;
   const [done, setDone] = useState<{ employeeNo: string; tenantCode: string; manager: boolean } | null>(null);
   const [err, setErr] = useState(""), [pending, start] = useTransition();
   const t = useT();
-  const manager = info?.role === "Manager";
+  const manager = info ? isPasswordLoginRole(info.role) : false;
 
   const next = () => {
     setErr("");

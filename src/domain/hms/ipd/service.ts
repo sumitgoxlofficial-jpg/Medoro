@@ -4,6 +4,7 @@ import { nextSeq, pad } from "@/server/sequence";
 import { UserError } from "@/server/action";
 import { todayISO } from "@/lib/dates";
 import { authorizeHms, authorizeHospitalScope, logPatientAccess, requireOrgForTenant, type HmsCtx } from "../context";
+import { dispatchNotificationSafe, queueHmsPatientNotification } from "../notifications";
 import {
   admitPatientSchema,
   createWardSchema,
@@ -170,7 +171,8 @@ export async function admitIpdPatient(ctx: HmsCtx, raw: unknown) {
     write: true,
   });
 
-  return db.$transaction(async (tx) => {
+  let admitNotifId: string | null = null;
+  const admissionResult = await db.$transaction(async (tx) => {
     const org = await requireOrgForTenant(tx, ctx.tenantId);
 
     // Atomic bed lock prevents double-booking a bed concurrently
@@ -253,6 +255,15 @@ export async function admitIpdPatient(ctx: HmsCtx, raw: unknown) {
       ip: ctx.ip,
     });
 
+    const admitNotif = await queueHmsPatientNotification(tx, {
+      tenantId: ctx.tenantId,
+      hospitalId: i.hospitalId,
+      patientId: i.patientId,
+      eventType: "ipd_admitted",
+      message: `IPD admission ${ipdNo} confirmed in ${bed.ward.name} (${bed.bedCode}).`,
+    });
+    admitNotifId = admitNotif?.id ?? null;
+
     await writeAudit(tx, {
       tenantId: ctx.tenantId,
       userId: ctx.userId,
@@ -265,6 +276,8 @@ export async function admitIpdPatient(ctx: HmsCtx, raw: unknown) {
 
     return admission;
   });
+  await dispatchNotificationSafe(admitNotifId);
+  return admissionResult;
 }
 
 export async function transferIpdBed(ctx: HmsCtx, raw: unknown) {
@@ -413,7 +426,8 @@ export async function dischargeIpdPatient(ctx: HmsCtx, raw: unknown) {
   const i = dischargePatientSchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.ipd.discharge", hospitalId: i.hospitalId, write: true });
 
-  return db.$transaction(async (tx) => {
+  let dischargeNotifId: string | null = null;
+  const dischargedResult = await db.$transaction(async (tx) => {
     const admission = await tx.ipdAdmission.findFirst({
       where: { id: i.admissionId, tenantId: ctx.tenantId, hospitalId: i.hospitalId },
     });
@@ -452,6 +466,15 @@ export async function dischargeIpdPatient(ctx: HmsCtx, raw: unknown) {
       },
     });
 
+    const notif = await queueHmsPatientNotification(tx, {
+      tenantId: ctx.tenantId,
+      hospitalId: i.hospitalId,
+      patientId: admission.patientId,
+      eventType: "ipd_discharged",
+      message: `IPD admission ${admission.ipdNo} status updated to ${nextStatus}. Discharge summary is available in your Medoro Patient Portal.`,
+    });
+    dischargeNotifId = notif?.id ?? null;
+
     await writeAudit(tx, {
       tenantId: ctx.tenantId,
       userId: ctx.userId,
@@ -464,6 +487,8 @@ export async function dischargeIpdPatient(ctx: HmsCtx, raw: unknown) {
 
     return discharged;
   });
+  await dispatchNotificationSafe(dischargeNotifId);
+  return dischargedResult;
 }
 
 export async function updateBedStatus(ctx: HmsCtx, hospitalId: string, bedId: string, status: "available" | "cleaning" | "maintenance" | "reserved" | "isolated") {

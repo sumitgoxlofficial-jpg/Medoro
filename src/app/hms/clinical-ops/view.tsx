@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Droplet, Plus, ScanLine, Scissors } from "lucide-react";
@@ -170,7 +171,13 @@ export function ClinicalOpsView({
                     <td className="py-2 pr-3">{s.patient.fullName} ({s.patient.uhid})</td>
                     <td className="py-2 pr-3 font-mono text-[11.5px] text-mute">{s.studyUid}</td>
                     <td className="py-2 pr-3"><Badge tone={s.status === "verified" ? "green" : "amber"}>{s.status}</Badge></td>
-                    <td className="py-2">
+                    <td className="py-2 flex items-center gap-2 flex-wrap">
+                      <Link
+                        href={`/hms/clinical-ops/pacs/${s.id}`}
+                        className="inline-flex items-center px-2.5 py-1 rounded-md border border-line text-[12px] font-medium hover:bg-subtle"
+                      >
+                        Open PACS
+                      </Link>
                       {canRisVerify && s.status !== "verified" ? (
                         <Button size="sm" variant="soft" onClick={() => setReportModal(s.id)}>Report & Verify</Button>
                       ) : (

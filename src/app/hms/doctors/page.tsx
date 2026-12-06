@@ -3,6 +3,7 @@ import { Stethoscope } from "lucide-react";
 import { requireHmsCtx } from "@/domain/hms/next-context";
 import { listClinicalDoctors } from "@/domain/hms/doctor/service";
 import { listDepartments, listHospitals } from "@/domain/hms/org/service";
+import { db } from "@/server/db";
 import { PageHead } from "@/components/page-head";
 import { HmsDoctorsView } from "./view";
 
@@ -16,11 +17,19 @@ export default async function HmsDoctorsPage({
   const ctx = await requireHmsCtx();
   if (!ctx.hmsPerms.has("hms.doctor.view")) redirect("/hms");
   const sp = await searchParams;
+  const canManage = ctx.hmsPerms.has("hms.doctor.manage");
 
-  const [doctors, hospitals, departments] = await Promise.all([
+  const [doctors, hospitals, departments, staffUsers] = await Promise.all([
     listClinicalDoctors(ctx, { q: sp.q, hospitalId: sp.hospitalId }),
     listHospitals(ctx),
     listDepartments(ctx),
+    canManage
+      ? db.user.findMany({
+          where: { tenantId: ctx.tenantId, active: true, isSupport: false },
+          select: { id: true, name: true, email: true, role: { select: { name: true } } },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -28,13 +37,14 @@ export default async function HmsDoctorsPage({
       <PageHead
         icon={Stethoscope}
         title="Clinical Doctor Management & OPD Schedules"
-        sub="Medical credentials, NMC/HPR registration, department assignment, fees, and weekly OPD schedules."
+        sub="Medical credentials, NMC/HPR registration, department assignment, fees, user-account binding, and weekly OPD schedules."
       />
       <HmsDoctorsView
         doctors={doctors}
         hospitals={hospitals}
         departments={departments}
-        canManage={ctx.hmsPerms.has("hms.doctor.manage")}
+        staffUsers={staffUsers}
+        canManage={canManage}
       />
     </div>
   );

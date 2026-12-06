@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
+  test("public /hospital landing page & /legal cover HMS without broken CTAs", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+
+    await page.goto("/hospital");
+    await expect(page).toHaveURL(/\/hospital/);
+    await expect(page.getByRole("link", { name: /HMS login/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Start 7-day free trial/i }).first()).toBeVisible();
+
+    await page.goto("/legal");
+    await expect(page.getByText(/Medoro HMS/i).first()).toBeVisible();
+
+    // Unauthenticated HMS REST API must enforce 401
+    const unauthApi = await ctx.request.get("/api/hms/v1/org");
+    expect(unauthApi.status()).toBe(401);
+
+    await ctx.close();
+  });
+
+  test("authenticated Owner loads HMS routes and bootstraps / navigates modules", async ({ page }) => {
+    await page.goto("/hms");
+    await expect(page).toHaveURL(/\/hms/);
+
+    // If the seeded owner tenant has not bootstrapped an HMS org yet, complete org bootstrap first
+    const initBtn = page.getByRole("button", { name: /Initialize Hospital Organization/i });
+    if ((await initBtn.count()) > 0 && (await initBtn.isVisible())) {
+      await page.getByPlaceholder("SAIL-RGH").fill("E2E-HMS");
+      await page.getByPlaceholder("SAIL Ispat General Hospital").fill("Medoro E2E General Hospital");
+      await page.getByPlaceholder("RGH-MAIN").fill("HMS-MAIN");
+      await page.getByPlaceholder("Ispat General Hospital - Main Unit").fill("Medoro E2E Main Campus");
+      await initBtn.click();
+      await expect(page.getByText(/Medoro E2E Main Campus/i).first()).toBeVisible({ timeout: 15_000 });
+    }
+
+    const routes = [
+      "/hms",
+      "/hms/admin",
+      "/hms/doctors",
+      "/hms/patients",
+      "/hms/opd",
+      "/hms/opd/display",
+      "/hms/doctor-desk",
+      "/hms/ipd",
+      "/hms/lis",
+      "/hms/clinical-ops",
+      "/hms/pharmacy",
+      "/hms/billing",
+      "/hms/services",
+      "/hms/command-centre",
+      "/hms/portal/doctor",
+      "/hms/portal/patient",
+    ];
+
+    for (const route of routes) {
+      const res = await page.goto(route);
+      expect(res?.status(), `Route ${route} returned non-2xx`).toBeLessThan(400);
+      await expect(page.locator("body")).not.toContainText(/Application error|Unhandled Runtime Error/i);
+    }
+
+    // Verify Admin Staff & Roles + Audit Trail tabs render
+    await page.goto("/hms/admin");
+    await page.getByRole("button", { name: /Staff & Roles/i }).click();
+    await expect(page.getByText(/Invite HMS Staff Member/i)).toBeVisible();
+    await page.getByRole("button", { name: /Audit Trail/i }).click();
+    await expect(page.getByText(/Immutable Hash-Chained Audit Events/i)).toBeVisible();
+  });
+});

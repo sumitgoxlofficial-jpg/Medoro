@@ -22,7 +22,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
 import { AI_CLINICAL_DISCLAIMER, type AiAssistResponse } from "@/domain/hms/ai/contracts";
-import { registerSyncNodeAction, runHmsAiAssistAction } from "../actions";
+import { flushHmsNotificationsAction, registerSyncNodeAction, runHmsAiAssistAction } from "../actions";
 
 function inr(p: bigint | number) {
   return `₹${(Number(p) / 100).toFixed(2)}`;
@@ -31,11 +31,13 @@ function inr(p: bigint | number) {
 export function CommandCentreView({
   metrics,
   aiLogs,
+  notifications,
   syncNodes,
   syncBatches,
   patients,
   canAi,
   canSync,
+  canCommand,
 }: {
   metrics: {
     hospitals: { id: string; code: string; name: string }[];
@@ -67,16 +69,18 @@ export function CommandCentreView({
     departmentWorkload: { id: string; code: string; name: string; category: string; opdVisits: number; activeInpatients: number; openGrievances: number }[];
   } | null;
   aiLogs: { id: string; capability: string; provider: string; modelName: string; draftOutput: string; isDraft: boolean; createdAt: Date | string }[];
+  notifications: { id: string; channel: string; recipient: string; eventType: string; message: string; status: string; createdAt: Date | string; patient: { uhid: string; fullName: string } | null }[];
   syncNodes: { id: string; nodeCode: string; nodeType: string; softwareVersion: string; lastCursorSeq: bigint; status: string }[];
   syncBatches: { id: string; direction: string; recordCount: number; conflictPolicy: string; payloadSha256: string; status: string; node: { nodeCode: string } }[];
   patients: { id: string; uhid: string; fullName: string }[];
   canAi: boolean;
   canSync: boolean;
+  canCommand: boolean;
 }) {
   const router = useRouter();
   const toastR = useActionToast();
   const [pending, start] = useTransition();
-  const [tab, setTab] = useState<"command" | "ai" | "sync">("command");
+  const [tab, setTab] = useState<"command" | "ai" | "notifications" | "sync">("command");
 
   const [capability, setCapability] = useState("opd_wait_forecast");
   const [patientId, setPatientId] = useState("");
@@ -117,6 +121,7 @@ export function CommandCentreView({
         options={[
           { value: "command", label: "Command Centre KPIs" },
           { value: "ai", label: `AI Intelligence (${aiLogs.length})` },
+          ...(canCommand ? [{ value: "notifications", label: `Notifications (${notifications.length})` }] : []),
           { value: "sync", label: `Hybrid On-Prem / Cloud Sync (${syncNodes.length})` },
         ]}
       />
@@ -283,7 +288,82 @@ export function CommandCentreView({
               )}
             </Card>
           )}
+
+          <Card className="p-4">
+            <CardHead title={`Logged AI Draft History (${aiLogs.length})`} />
+            <div className="flex flex-col gap-2 mt-3 text-[13px]">
+              {aiLogs.length === 0 ? (
+                <div className="text-mute">No AI assistance drafts generated yet.</div>
+              ) : (
+                aiLogs.map((l) => (
+                  <div key={l.id} className="p-3 border border-line rounded-lg">
+                    <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
+                      <span className="font-semibold">{l.capability} · {l.provider} ({l.modelName})</span>
+                      <div className="flex items-center gap-2">
+                        <Badge tone="amber">{l.isDraft ? "Draft Only" : "Verified"}</Badge>
+                        <span className="text-[12px] text-mute">{new Date(l.createdAt).toLocaleString()}</span>
+                      </div>
+                    </div>
+                    <div className="text-mute whitespace-pre-wrap line-clamp-3">{l.draftOutput}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
         </div>
+      )}
+
+      {tab === "notifications" && canCommand && (
+        <Card className="p-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <CardHead title={`Hospital Notification Dispatch Log (${notifications.length})`} className="p-0" />
+            {activeHospitalId ? (
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await flushHmsNotificationsAction(activeHospitalId);
+                    if (toastR(r) && r.ok) router.refresh();
+                  })
+                }
+              >
+                Dispatch Queued Alerts
+              </Button>
+            ) : null}
+          </div>
+          <div className="overflow-x-auto mt-3">
+            <table className="w-full text-[13px] border-collapse">
+              <thead>
+                <tr className="border-b border-line text-left text-mute">
+                  <th className="py-2 pr-3">Channel</th>
+                  <th className="py-2 pr-3">Event</th>
+                  <th className="py-2 pr-3">Patient / Recipient</th>
+                  <th className="py-2 pr-3">Message</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notifications.length === 0 ? (
+                  <tr><td colSpan={6} className="py-6 text-center text-mute">No hospital notifications recorded yet.</td></tr>
+                ) : (
+                  notifications.map((n) => (
+                    <tr key={n.id} className="border-b border-line/60">
+                      <td className="py-2 pr-3 uppercase font-mono text-[12px]">{n.channel}</td>
+                      <td className="py-2 pr-3">{n.eventType}</td>
+                      <td className="py-2 pr-3">{n.patient ? `${n.patient.fullName} (${n.patient.uhid})` : n.recipient} · <span className="text-mute">{n.recipient}</span></td>
+                      <td className="py-2 pr-3 max-w-md truncate" title={n.message}>{n.message}</td>
+                      <td className="py-2 pr-3"><Badge tone={n.status === "sent" ? "green" : n.status === "failed" ? "red" : "amber"}>{n.status}</Badge></td>
+                      <td className="py-2 text-[12px] text-mute whitespace-nowrap">{new Date(n.createdAt).toLocaleString()}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
 
       {tab === "sync" && (

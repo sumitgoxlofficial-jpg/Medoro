@@ -270,14 +270,14 @@ export function HospitalPharmacyView({
           </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/app/pos" className="no-underline">
+          <Link href="/hms/billing" className="no-underline">
             <Button size="sm" variant="outline">
-              <ExternalLink size={14} /> Retail POS Counter
+              <ExternalLink size={14} /> Hospital Billing
             </Button>
           </Link>
-          <Link href="/app/inventory" className="no-underline">
+          <Link href="/hms/services" className="no-underline">
             <Button size="sm" variant="outline">
-              <ExternalLink size={14} /> FEFO Stock & Batches
+              <ExternalLink size={14} /> Hospital Stores
             </Button>
           </Link>
           {canDispense && (

@@ -8,8 +8,14 @@ import {
   createDepartment,
   createHospital,
   grantUserHospitalAccess,
+  inviteHmsStaff,
+  issueHmsStaffReset,
   requestBreakGlassAccess,
   reviewBreakGlassAccess,
+  setHmsUserPermission,
+  updateHospital,
+  updateHmsStaffMember,
+  upsertCustomHmsRole,
 } from "@/domain/hms/org/service";
 import {
   addPatientAllergy,
@@ -38,6 +44,42 @@ export async function bootstrapOrgAction(raw: unknown) {
 export async function createHospitalAction(raw: unknown) {
   const res = await runHms((ctx) => createHospital(ctx, raw), "Hospital created.");
   if (res.ok) revalidatePath("/hms");
+  return res;
+}
+
+export async function updateHospitalAction(hospitalId: string, raw: unknown) {
+  const res = await runHms((ctx) => updateHospital(ctx, hospitalId, raw), "Hospital updated.");
+  if (res.ok) revalidatePath("/hms/admin");
+  return res;
+}
+
+export async function inviteHmsStaffAction(raw: unknown) {
+  const res = await runHms((ctx) => inviteHmsStaff(ctx, raw), "HMS staff invite created.");
+  if (res.ok) revalidatePath("/hms/admin");
+  return res;
+}
+
+export async function issueHmsStaffResetAction(userId: string) {
+  const res = await runHms((ctx) => issueHmsStaffReset(ctx, userId), "Credential reset code issued.");
+  if (res.ok) revalidatePath("/hms/admin");
+  return res;
+}
+
+export async function updateHmsStaffAction(raw: unknown) {
+  const res = await runHms((ctx) => updateHmsStaffMember(ctx, raw), "Staff member updated.");
+  if (res.ok) revalidatePath("/hms/admin");
+  return res;
+}
+
+export async function setHmsUserPermAction(raw: unknown) {
+  const res = await runHms((ctx) => setHmsUserPermission(ctx, raw), "Permission updated.");
+  if (res.ok) revalidatePath("/hms/admin");
+  return res;
+}
+
+export async function upsertCustomHmsRoleAction(raw: unknown) {
+  const res = await runHms((ctx) => upsertCustomHmsRole(ctx, raw), "HMS role saved.");
+  if (res.ok) revalidatePath("/hms/admin");
   return res;
 }
 
@@ -529,8 +571,10 @@ export async function issueBloodUnitAction(raw: unknown) {
 // ───────────── Phase 8: Billing, Insurance & Beneficiaries ─────────────
 
 import {
+  confirmHospitalRazorpayPayment,
   createBeneficiaryCategoryRule,
   createHospitalInvoice,
+  createHospitalRazorpayOrder,
   createOrUpdateInsuranceClaim,
   createServiceItem,
   createTariffPlan,
@@ -581,6 +625,25 @@ export async function createHospitalInvoiceAction(raw: unknown) {
 
 export async function recordHospitalPaymentAction(raw: unknown) {
   const res = await runHms((ctx) => recordHospitalPayment(ctx, raw), "Payment receipt posted.");
+  if (res.ok) {
+    revalidatePath("/hms/billing");
+    revalidatePath("/hms/command-centre");
+  }
+  return res;
+}
+
+export async function createHospitalRzpOrderAction(hospitalId: string, invoiceId: string) {
+  return runHms((ctx) => createHospitalRazorpayOrder(ctx, hospitalId, invoiceId), "Razorpay order created.");
+}
+
+export async function confirmHospitalRzpOrderAction(raw: {
+  hospitalId: string;
+  invoiceId: string;
+  orderId: string;
+  paymentId: string;
+  signature: string;
+}) {
+  const res = await runHms((ctx) => confirmHospitalRazorpayPayment(ctx, raw), "Online payment verified & settled.");
   if (res.ok) {
     revalidatePath("/hms/billing");
     revalidatePath("/hms/command-centre");
@@ -657,10 +720,17 @@ export async function resolveGrievanceAction(hospitalId: string, grievanceId: st
 // ───────────── Phase 10 & 12: AI Orchestration & Hybrid Sync ─────────────
 
 import { runHmsAiAssist } from "@/domain/hms/ai/service";
+import { flushHospitalNotifications } from "@/domain/hms/notifications";
 import { pushSyncBatch, registerSyncNode } from "@/domain/hms/sync/service";
 
 export async function runHmsAiAssistAction(raw: unknown) {
   const res = await runHms((ctx) => runHmsAiAssist(ctx, raw), "AI assistance draft generated (requires clinician verification).");
+  if (res.ok) revalidatePath("/hms/command-centre");
+  return res;
+}
+
+export async function flushHmsNotificationsAction(hospitalId: string) {
+  const res = await runHms((ctx) => flushHospitalNotifications(ctx, hospitalId), "Queued notifications processed.");
   if (res.ok) revalidatePath("/hms/command-centre");
   return res;
 }
