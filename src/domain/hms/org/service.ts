@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
 import { writeAudit } from "@/server/audit";
 import { UserError } from "@/server/action";
-import { inviteContact, isPasswordLoginRole } from "@/domain/identity/contracts";
+import { inviteContact, isPasswordLoginRole, PASSWORD_LOGIN_ROLES } from "@/domain/identity/contracts";
 import { ensureHmsRolesForTenant, hospitalRolePermissions, newInviteCode } from "@/domain/identity/service";
 import { HmsForbiddenError } from "../permissions";
 import {
@@ -691,6 +691,9 @@ export async function updateHmsStaffMember(ctx: HmsCtx, raw: unknown) {
     });
     if (!u) throw new UserError("Staff user not found.");
     if (u.role.name === "Owner") throw new UserError("The organization owner account cannot be modified here.");
+    if (isPasswordLoginRole(u.role.name) && !ctx.hmsPerms.has("hms.org.manage")) {
+      throw new HmsForbiddenError("hms.org.manage", "Only organization administrators can modify executive HMS accounts.");
+    }
     if (u.id === ctx.userId && i.active === false) {
       throw new UserError("You cannot deactivate your own account.");
     }
@@ -700,17 +703,17 @@ export async function updateHmsStaffMember(ctx: HmsCtx, raw: unknown) {
 
     if (i.roleName && i.roleName !== u.role.name) {
       if (i.roleName === "Owner") throw new UserError("Owner role cannot be assigned.");
-      if ((i.roleName === "MedicalSuperintendent" || i.roleName === "HospitalAdmin") && !u.email) {
-        throw new UserError(`${i.roleName} requires an email address on the account.`);
-      }
       await ensureHmsRolesForTenant(tx, ctx.tenantId);
-      const role = await tx.role.findFirst({ where: { tenantId: ctx.tenantId, name: i.roleName } });
-      if (!role) throw new UserError(`Role "${i.roleName}" was not found.`);
-      if (isPasswordLoginRole(i.roleName) && !ctx.hmsPerms.has("hms.org.manage")) {
-        throw new HmsForbiddenError("hms.org.manage", "Only org administrators can assign executive HMS roles.");
+      const roleFilter: Prisma.RoleWhereInput = ctx.hmsPerms.has("hms.org.manage")
+        ? { tenantId: ctx.tenantId, name: i.roleName }
+        : { tenantId: ctx.tenantId, name: i.roleName, NOT: { name: { in: [...PASSWORD_LOGIN_ROLES] } } };
+      const role = await tx.role.findFirst({ where: roleFilter });
+      if (!role) throw new UserError(`Role "${i.roleName}" is unavailable or requires organization administrator privileges.`);
+      if (isPasswordLoginRole(role.name) && !u.email) {
+        throw new UserError(`${role.name} requires an email address on the account.`);
       }
       data.role = { connect: { id: role.id } };
-      data.mfaRequired = isPasswordLoginRole(i.roleName);
+      data.mfaRequired = isPasswordLoginRole(role.name);
       changes.push(`role ${u.role.name} -> ${role.name}`);
     }
 
