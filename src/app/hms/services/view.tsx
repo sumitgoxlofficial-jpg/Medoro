@@ -11,7 +11,9 @@ import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
 import { SERVICE_AREAS, STORE_TYPES } from "@/domain/hms/operations/contracts";
 import {
+  completeCssdCycleAction,
   completeServiceTicketAction,
+  createCssdCycleAction,
   createServiceTicketAction,
   fileGrievanceAction,
   receiveStoreStockAction,
@@ -28,6 +30,9 @@ export function OperationsAndServicesView({
   tickets,
   birthDeathRecords,
   grievances,
+  cssdCycles = [],
+  enquiryWards = [],
+  enquiryInpatients = [],
 }: {
   hospitals: { id: string; code: string; name: string }[];
   activeHospitalId: string | null;
@@ -42,11 +47,57 @@ export function OperationsAndServicesView({
   tickets: { id: string; ticketNo: string; serviceArea: string; summary: string; priority: string; status: string; requestedBy: string }[];
   birthDeathRecords: { id: string; recordNo: string; recordType: string; fullName: string; gender: string; certificateNo: string | null }[];
   grievances: { id: string; grievanceNo: string; category: string; severity: string; description: string; aiSuggestedDept: string | null; status: string }[];
+  cssdCycles?: {
+    id: string;
+    cycleNo: string;
+    autoclaveUnit: string;
+    packSummary: string;
+    temperatureC: number;
+    pressurePsi: number;
+    durationMinutes: number;
+    bioIndicatorPassed: boolean;
+    status: string;
+    operatorName: string;
+    startedAt: Date | string;
+  }[];
+  enquiryWards?: {
+    id: string;
+    code: string;
+    name: string;
+    wardType: string;
+    floor: string | null;
+    totalBeds: number;
+    availableBeds: number;
+    occupiedBeds: number;
+  }[];
+  enquiryInpatients?: {
+    id: string;
+    ipdNo: string;
+    status: string;
+    admittedAt: Date | string;
+    patient: { uhid: string; fullName: string };
+    currentWard: { code: string; name: string; floor: string | null };
+    currentBed: { bedCode: string };
+    attendingDoctor: { fullName: string };
+  }[];
 }) {
   const router = useRouter();
   const toastR = useActionToast();
   const [pending, start] = useTransition();
-  const [tab, setTab] = useState<"tickets" | "stores" | "mrd" | "grievances" | "hrms">("tickets");
+  const [tab, setTab] = useState<"tickets" | "cssd" | "enquiry" | "stores" | "mrd" | "grievances" | "hrms">("tickets");
+
+  const [cssdModal, setCssdModal] = useState(false);
+  const [cssdForm, setCssdForm] = useState({
+    autoclaveUnit: "AUTO-01",
+    packSummary: "General OT Laparotomy Pack x 4",
+    temperatureC: 134,
+    pressurePsi: 30,
+    durationMinutes: 18,
+    bioIndicatorPassed: true,
+  });
+  const [resolveGrvModal, setResolveGrvModal] = useState<string | null>(null);
+  const [resolveGrvNotes, setResolveGrvNotes] = useState("");
+  const [enquiryQuery, setEnquiryQuery] = useState("");
 
   const [ticketModal, setTicketModal] = useState(false);
   const [ticketForm, setTicketForm] = useState({ serviceArea: "cssd", summary: "", priority: "normal", assignedToName: "" });
@@ -97,6 +148,7 @@ export function OperationsAndServicesView({
         )}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={() => setTicketModal(true)}>New Service Ticket</Button>
+          <Button size="sm" variant="outline" onClick={() => setCssdModal(true)}>Start CSSD Autoclave</Button>
           <Button size="sm" variant="outline" onClick={() => setStockModal(true)}>Add Store / Asset</Button>
           <Button size="sm" variant="outline" onClick={() => setMrdModal(true)}>Birth / Death MRD</Button>
           <Button size="sm" variant="outline" onClick={() => setGrvModal(true)}>Log Grievance</Button>
@@ -108,7 +160,9 @@ export function OperationsAndServicesView({
         value={tab}
         onChange={(v) => setTab(v as typeof tab)}
         options={[
-          { value: "tickets", label: `Support & CSSD/BMW (${tickets.length})` },
+          { value: "tickets", label: `Support & BMW (${tickets.length})` },
+          { value: "cssd", label: `CSSD Autoclave (${cssdCycles.length})` },
+          { value: "enquiry", label: `Bed & Patient Enquiry (${enquiryInpatients.length})` },
           { value: "stores", label: `Stores & Assets (${storeStocks.length})` },
           { value: "mrd", label: `Birth & Death MRD (${birthDeathRecords.length})` },
           { value: "grievances", label: `Grievances (${grievances.length})` },
@@ -212,12 +266,10 @@ export function OperationsAndServicesView({
                     size="sm"
                     variant="soft"
                     disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        const r = await resolveGrievanceAction(activeHospitalId, g.id, "Reviewed and addressed with department head.");
-                        if (toastR(r) && r.ok) router.refresh();
-                      })
-                    }
+                    onClick={() => {
+                      setResolveGrvModal(g.id);
+                      setResolveGrvNotes("");
+                    }}
                   >
                     Resolve
                   </Button>
@@ -226,6 +278,147 @@ export function OperationsAndServicesView({
             ))}
           </div>
         </Card>
+      )}
+
+      {tab === "cssd" && (
+        <Card className="p-4">
+          <CardHead title="CSSD Autoclave Sterilization Cycles" sub="Track steam autoclave batch parameters, biological indicators, and sterile release." />
+          <div className="overflow-x-auto mt-3">
+            <table className="w-full text-[13px] border-collapse">
+              <thead>
+                <tr className="border-b border-line text-left text-mute">
+                  <th className="py-2 pr-3">Cycle #</th>
+                  <th className="py-2 pr-3">Autoclave / Load</th>
+                  <th className="py-2 pr-3">Parameters</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cssdCycles.length === 0 ? (
+                  <tr><td colSpan={5} className="py-6 text-center text-mute">No CSSD sterilization cycles logged yet.</td></tr>
+                ) : (
+                  cssdCycles.map((c) => (
+                    <tr key={c.id} className="border-b border-line/60">
+                      <td className="py-2 pr-3 font-mono font-semibold">{c.cycleNo}</td>
+                      <td className="py-2 pr-3">
+                        <div className="font-medium">{c.autoclaveUnit} · {c.packSummary}</div>
+                        <div className="text-[12px] text-mute">Operator: {c.operatorName}</div>
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[12px]">{c.temperatureC}°C · {c.pressurePsi} PSI · {c.durationMinutes}m</td>
+                      <td className="py-2 pr-3">
+                        <Badge tone={c.status === "sterile_released" ? "green" : c.status === "failed" ? "red" : "amber"}>{c.status}</Badge>
+                      </td>
+                      <td className="py-2 text-right">
+                        {activeHospitalId && c.status === "running" && (
+                          <div className="inline-flex gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="soft"
+                              disabled={pending}
+                              onClick={() =>
+                                start(async () => {
+                                  const r = await completeCssdCycleAction({
+                                    hospitalId: activeHospitalId,
+                                    cycleId: c.id,
+                                    status: "sterile_released",
+                                    bioIndicatorPassed: true,
+                                  });
+                                  if (toastR(r) && r.ok) router.refresh();
+                                })
+                              }
+                            >
+                              Release Sterile
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger-outline"
+                              disabled={pending}
+                              onClick={() =>
+                                start(async () => {
+                                  const r = await completeCssdCycleAction({
+                                    hospitalId: activeHospitalId,
+                                    cycleId: c.id,
+                                    status: "failed",
+                                    bioIndicatorPassed: false,
+                                  });
+                                  if (toastR(r) && r.ok) router.refresh();
+                                })
+                              }
+                            >
+                              Mark Failed
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {tab === "enquiry" && (
+        <div className="flex flex-col gap-4">
+          <Card className="p-4">
+            <CardHead title="Live Ward & Bed Vacancy Enquiry" sub="Reception helpdesk occupancy overview." />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+              {enquiryWards.map((w) => (
+                <div key={w.id} className="rounded-lg border border-line p-3 text-[13px]">
+                  <div className="font-semibold">{w.name} ({w.code})</div>
+                  <div className="text-[12px] text-mute">{w.wardType} {w.floor ? `· Floor ${w.floor}` : ""}</div>
+                  <div className="mt-1.5 font-mono text-[12.5px]">
+                    Avail: <strong className="text-teal">{w.availableBeds}</strong> / {w.totalBeds}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <CardHead title="Active Inpatient Location Enquiry" sub="Search admitted patient by Name, UHID, or IPD No for visitor/reception desk." className="p-0" />
+              <Input
+                value={enquiryQuery}
+                onChange={(e) => setEnquiryQuery(e.target.value)}
+                placeholder="Search UHID, name, ward..."
+                className="w-64"
+              />
+            </div>
+            <div className="overflow-x-auto mt-3">
+              <table className="w-full text-[13px] border-collapse">
+                <thead>
+                  <tr className="border-b border-line text-left text-mute">
+                    <th className="py-2 pr-3">IPD #</th>
+                    <th className="py-2 pr-3">Patient</th>
+                    <th className="py-2 pr-3">Ward / Floor / Bed</th>
+                    <th className="py-2">Attending Consultant</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {enquiryInpatients
+                    .filter((row) => {
+                      const q = enquiryQuery.trim().toLowerCase();
+                      if (!q) return true;
+                      return `${row.ipdNo} ${row.patient.uhid} ${row.patient.fullName} ${row.currentWard.name} ${row.currentBed.bedCode}`
+                        .toLowerCase()
+                        .includes(q);
+                    })
+                    .map((row) => (
+                      <tr key={row.id} className="border-b border-line/60">
+                        <td className="py-2 pr-3 font-mono font-medium">{row.ipdNo}</td>
+                        <td className="py-2 pr-3 font-medium">{row.patient.fullName} ({row.patient.uhid})</td>
+                        <td className="py-2 pr-3">{row.currentWard.name} · Bed <Badge tone="blue">{row.currentBed.bedCode}</Badge></td>
+                        <td className="py-2">Dr. {row.attendingDoctor.fullName}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
       )}
 
       {tab === "hrms" && (
@@ -408,6 +601,61 @@ export function OperationsAndServicesView({
             </Field>
           </div>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setRosterModal(false)}>Cancel</Button><Button type="submit" variant="primary" disabled={pending}>Save Roster</Button></div>
+        </form>
+      </Modal>
+
+      <Modal open={cssdModal} onClose={() => setCssdModal(false)} title="Start CSSD Autoclave Sterilization Cycle">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId) return;
+            start(async () => {
+              const r = await createCssdCycleAction({ hospitalId: activeHospitalId, ...cssdForm });
+              if (toastR(r) && r.ok) {
+                setCssdModal(false);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Field label="Autoclave Unit *"><Input required value={cssdForm.autoclaveUnit} onChange={(e) => setCssdForm((p) => ({ ...p, autoclaveUnit: e.target.value }))} /></Field>
+          <Field label="Instrument / Linen Pack Summary *"><Textarea required rows={2} value={cssdForm.packSummary} onChange={(e) => setCssdForm((p) => ({ ...p, packSummary: e.target.value }))} /></Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Temp (°C)"><Input type="number" value={cssdForm.temperatureC} onChange={(e) => setCssdForm((p) => ({ ...p, temperatureC: Number(e.target.value) }))} /></Field>
+            <Field label="Pressure (PSI)"><Input type="number" value={cssdForm.pressurePsi} onChange={(e) => setCssdForm((p) => ({ ...p, pressurePsi: Number(e.target.value) }))} /></Field>
+            <Field label="Duration (min)"><Input type="number" value={cssdForm.durationMinutes} onChange={(e) => setCssdForm((p) => ({ ...p, durationMinutes: Number(e.target.value) }))} /></Field>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setCssdModal(false)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Start Cycle</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(resolveGrvModal)} onClose={() => setResolveGrvModal(null)} title="Resolve Patient Grievance">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !resolveGrvModal || !resolveGrvNotes.trim()) return;
+            start(async () => {
+              const r = await resolveGrievanceAction(activeHospitalId, resolveGrvModal, resolveGrvNotes.trim());
+              if (toastR(r) && r.ok) {
+                setResolveGrvModal(null);
+                setResolveGrvNotes("");
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Field label="Resolution Remarks / Corrective Action *">
+            <Textarea required rows={3} value={resolveGrvNotes} onChange={(e) => setResolveGrvNotes(e.target.value)} placeholder="Describe verified corrective action taken with the department..." />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setResolveGrvModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending || !resolveGrvNotes.trim()}>Confirm Resolution</Button>
+          </div>
         </form>
       </Modal>
     </div>

@@ -30,6 +30,7 @@ export const saveClinicalNoteSchema = z.object({
 export const addDiagnosisSchema = z.object({
   encounterId: zId(),
   hospitalId: zId(),
+  codingSystem: z.enum(["ICD-10", "SNOMED-CT"]).default("ICD-10"),
   icdCode: z.string().trim().max(24).optional().default(""),
   description: z.string().trim().min(2).max(240),
   diagnosisType: z.enum(["provisional", "final", "differential"]).default("provisional"),

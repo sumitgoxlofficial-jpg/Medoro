@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Megaphone, Play, Plus, Stethoscope, UserCheck, XCircle } from "lucide-react";
+import { CalendarClock, Megaphone, Play, Plus, SkipForward, Stethoscope, UserCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHead, Empty } from "@/components/ui/card";
@@ -16,8 +16,10 @@ import {
   bookAppointmentAction,
   cancelAppointmentAction,
   checkInAppointmentAction,
+  convertPreRegistrationAction,
   getDoctorSlotsAction,
   openEncounterAction,
+  rescheduleAppointmentAction,
   updateTokenStatusAction,
 } from "../actions";
 
@@ -50,6 +52,7 @@ type AppointmentRow = {
   visitType: string;
   priority: string;
   status: string;
+  version: number;
   chiefComplaint: string | null;
   patient: { id: string; uhid: string; fullName: string; phone: string | null };
   doctor: { id: string; fullName: string; specialization: string };
@@ -58,10 +61,28 @@ type AppointmentRow = {
   encounter: { id: string; encounterNo: string; status: string } | null;
 };
 
+type PreRegRow = {
+  id: string;
+  hospitalId: string;
+  departmentId: string;
+  doctorId: string | null;
+  preRegNo: string;
+  patientName: string;
+  gender: string;
+  phone: string;
+  preferredDate: Date | string;
+  slotStartTime: string | null;
+  chiefComplaint: string | null;
+  status: string;
+  hospital: { id: string; code: string; name: string };
+  department: { id: string; code: string; name: string };
+};
+
 export function OpdView({
   dateIso,
   appointments,
   liveQueue,
+  preRegistrations = [],
   hospitals,
   departments,
   doctors,
@@ -72,6 +93,7 @@ export function OpdView({
   dateIso: string;
   appointments: AppointmentRow[];
   liveQueue: QueueTokenRow[];
+  preRegistrations?: PreRegRow[];
   hospitals: { id: string; code: string; name: string }[];
   departments: { id: string; hospitalId: string; code: string; name: string }[];
   doctors: { id: string; primaryHospitalId: string; departmentId: string; fullName: string; specialization: string }[];
@@ -82,8 +104,12 @@ export function OpdView({
   const router = useRouter();
   const toastR = useActionToast();
   const [pending, start] = useTransition();
-  const [tab, setTab] = useState<"queue" | "appointments">("queue");
+  const [tab, setTab] = useState<"queue" | "appointments" | "pre_reg">("queue");
   const [bookOpen, setBookOpen] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentRow | null>(null);
+  const [reschedForm, setReschedForm] = useState({ appointmentDate: dateIso, doctorId: "", slotStartTime: "", slotEndTime: "" });
+  const [convertTarget, setConvertTarget] = useState<PreRegRow | null>(null);
+  const [convertForm, setConvertForm] = useState({ doctorId: "", priority: "normal" as string, autoCheckIn: true });
   const [slots, setSlots] = useState<{ startTime: string; endTime: string; available: boolean }[]>([]);
 
   const firstHosp = hospitals[0]?.id ?? "";
@@ -124,6 +150,7 @@ export function OpdView({
           options={[
             { value: "queue", label: `Live Queue (${liveQueue.length})` },
             { value: "appointments", label: `All Appointments (${appointments.length})` },
+            { value: "pre_reg", label: `Pre-Reg Slips (${preRegistrations.length})` },
           ]}
         />
         <div className="flex items-center gap-2">
@@ -199,6 +226,21 @@ export function OpdView({
                             <Megaphone size={13} /> Call
                           </Button>
                         ) : null}
+                        {canManage && ["waiting", "called"].includes(q.status) ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() =>
+                              start(async () => {
+                                const r = await updateTokenStatusAction({ tokenId: q.id, hospitalId: q.hospitalId, status: "skipped" });
+                                if (toastR(r)) router.refresh();
+                              })
+                            }
+                          >
+                            <SkipForward size={13} /> Skip
+                          </Button>
+                        ) : null}
                         {canConsult ? (
                           <Button
                             size="sm"
@@ -230,7 +272,8 @@ export function OpdView({
             <Empty title="No patients waiting in queue" body="Book a walk-in or check in a scheduled appointment to issue a token." />
           )}
         </Card>
-      ) : (
+      ) : null}
+      {tab === "appointments" ? (
         <Card className="overflow-auto">
           <CardHead title={`OPD Appointments · ${dateIso}`} />
           <table className="w-full border-collapse text-[13.5px]">
@@ -294,6 +337,25 @@ export function OpdView({
                       {canManage && ["booked", "checked_in"].includes(a.status) ? (
                         <Button
                           size="sm"
+                          variant="outline"
+                          disabled={pending}
+                          onClick={() => {
+                            setRescheduleTarget(a);
+                            setReschedForm({
+                              appointmentDate: dateIso,
+                              doctorId: a.doctorId,
+                              slotStartTime: a.slotStartTime ?? "",
+                              slotEndTime: "",
+                            });
+                            loadSlots(a.hospitalId, a.doctorId, dateIso);
+                          }}
+                        >
+                          <CalendarClock size={13} /> Reschedule
+                        </Button>
+                      ) : null}
+                      {canManage && ["booked", "checked_in"].includes(a.status) ? (
+                        <Button
+                          size="sm"
                           variant="danger-outline"
                           disabled={pending}
                           onClick={() =>
@@ -317,7 +379,211 @@ export function OpdView({
             </tbody>
           </table>
         </Card>
-      )}
+      ) : null}
+
+      {tab === "pre_reg" ? (
+        <Card className="overflow-auto">
+          <CardHead
+            title={`Online Citizen Pre-Registrations (${preRegistrations.length})`}
+            sub="Submitted via /hospital/preregistration. Verify identity & QR slip at OPD reception to convert into UHID + Queue Token."
+          />
+          {preRegistrations.length > 0 ? (
+            <table className="w-full border-collapse text-[13.5px]">
+              <thead>
+                <tr className="bg-subtle text-left text-[12px] text-muted border-b border-line">
+                  <th className="px-4 py-2.5">Pre-Reg No</th>
+                  <th className="px-4 py-2.5">Citizen</th>
+                  <th className="px-4 py-2.5">Department / Hospital</th>
+                  <th className="px-4 py-2.5">Preferred Slot</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preRegistrations.map((pr) => (
+                  <tr key={pr.id} className="border-b border-row">
+                    <td className="px-4 py-2.5 font-mono font-semibold text-teal">{pr.preRegNo}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="font-medium">{pr.patientName}</div>
+                      <div className="text-[12px] text-muted">{pr.phone} · {pr.gender}</div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div>{pr.department.name}</div>
+                      <div className="text-[12px] text-muted">{pr.hospital.code}</div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div>{new Date(pr.preferredDate).toISOString().slice(0, 10)}</div>
+                      <div className="text-[12px] text-muted">{pr.slotStartTime ?? "Morning OPD"}</div>
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      {canManage ? (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={pending}
+                          onClick={() => {
+                            const fallbackDoc =
+                              pr.doctorId ??
+                              doctors.find((d) => d.primaryHospitalId === pr.hospitalId && d.departmentId === pr.departmentId)?.id ??
+                              doctors[0]?.id ??
+                              "";
+                            setConvertTarget(pr);
+                            setConvertForm({ doctorId: fallbackDoc, priority: "normal", autoCheckIn: true });
+                          }}
+                        >
+                          <UserCheck size={13} /> Convert to OPD
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <Empty title="No pending citizen pre-registrations" body="Citizens can pre-register online at /hospital/preregistration." />
+          )}
+        </Card>
+      ) : null}
+
+      {rescheduleTarget ? (
+        <Modal
+          open
+          width={520}
+          onClose={() => setRescheduleTarget(null)}
+          title={`Reschedule · ${rescheduleTarget.appointmentNo}`}
+          sub={`${rescheduleTarget.patient.fullName} (${rescheduleTarget.patient.uhid})`}
+          footer={
+            <>
+              <Button onClick={() => setRescheduleTarget(null)}>Close</Button>
+              <Button
+                variant="primary"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await rescheduleAppointmentAction({
+                      appointmentId: rescheduleTarget.id,
+                      hospitalId: rescheduleTarget.hospitalId,
+                      appointmentDate: reschedForm.appointmentDate,
+                      doctorId: reschedForm.doctorId || undefined,
+                      slotStartTime: reschedForm.slotStartTime || undefined,
+                      slotEndTime: reschedForm.slotEndTime || undefined,
+                      version: rescheduleTarget.version,
+                    });
+                    if (toastR(r)) {
+                      setRescheduleTarget(null);
+                      router.refresh();
+                    }
+                  })
+                }
+              >
+                Save Reschedule
+              </Button>
+            </>
+          }
+        >
+          <div className="grid grid-cols-1 gap-3">
+            <Field label="New Date *">
+              <Input
+                type="date"
+                value={reschedForm.appointmentDate}
+                onChange={(e) => {
+                  setReschedForm({ ...reschedForm, appointmentDate: e.target.value, slotStartTime: "", slotEndTime: "" });
+                  loadSlots(rescheduleTarget.hospitalId, reschedForm.doctorId || rescheduleTarget.doctorId, e.target.value);
+                }}
+              />
+            </Field>
+            <Field label="Doctor">
+              <Select
+                value={reschedForm.doctorId}
+                onChange={(e) => {
+                  setReschedForm({ ...reschedForm, doctorId: e.target.value, slotStartTime: "", slotEndTime: "" });
+                  loadSlots(rescheduleTarget.hospitalId, e.target.value, reschedForm.appointmentDate);
+                }}
+              >
+                {doctors
+                  .filter((d) => d.primaryHospitalId === rescheduleTarget.hospitalId)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>Dr {d.fullName} ({d.specialization})</option>
+                  ))}
+              </Select>
+            </Field>
+            <Field label="Available Slot">
+              <Select
+                value={reschedForm.slotStartTime}
+                onChange={(e) => {
+                  const chosen = slots.find((s) => s.startTime === e.target.value);
+                  setReschedForm({ ...reschedForm, slotStartTime: e.target.value, slotEndTime: chosen?.endTime ?? "" });
+                }}
+              >
+                <option value="">Keep unslotted / next available</option>
+                {slots.filter((s) => s.available).map((s) => (
+                  <option key={s.startTime} value={s.startTime}>{s.startTime} – {s.endTime}</option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        </Modal>
+      ) : null}
+
+      {convertTarget ? (
+        <Modal
+          open
+          width={520}
+          onClose={() => setConvertTarget(null)}
+          title={`Convert Pre-Registration · ${convertTarget.preRegNo}`}
+          sub={`${convertTarget.patientName} · ${convertTarget.department.name}`}
+          footer={
+            <>
+              <Button onClick={() => setConvertTarget(null)}>Cancel</Button>
+              <Button
+                variant="primary"
+                disabled={pending || !convertForm.doctorId}
+                onClick={() =>
+                  start(async () => {
+                    const r = await convertPreRegistrationAction({
+                      preRegId: convertTarget.id,
+                      hospitalId: convertTarget.hospitalId,
+                      doctorId: convertForm.doctorId,
+                      priority: convertForm.priority,
+                      autoCheckIn: convertForm.autoCheckIn,
+                    });
+                    if (toastR(r)) {
+                      setConvertTarget(null);
+                      router.refresh();
+                    }
+                  })
+                }
+              >
+                Create UHID &amp; Issue Token
+              </Button>
+            </>
+          }
+        >
+          <div className="grid grid-cols-1 gap-3">
+            <Field label="Assign Consultant Doctor *">
+              <Select value={convertForm.doctorId} onChange={(e) => setConvertForm({ ...convertForm, doctorId: e.target.value })}>
+                {doctors
+                  .filter((d) => d.primaryHospitalId === convertTarget.hospitalId)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>Dr {d.fullName} ({d.specialization})</option>
+                  ))}
+              </Select>
+            </Field>
+            <Field label="Queue Priority">
+              <Select value={convertForm.priority} onChange={(e) => setConvertForm({ ...convertForm, priority: e.target.value })}>
+                {OPD_PRIORITIES.map((p) => <option key={p} value={p}>{p.replace("_", " ")}</option>)}
+              </Select>
+            </Field>
+            <label className="flex items-center gap-2 text-[13.5px]">
+              <input
+                type="checkbox"
+                checked={convertForm.autoCheckIn}
+                onChange={(e) => setConvertForm({ ...convertForm, autoCheckIn: e.target.checked })}
+              />
+              Check in immediately and issue OPD Queue Token
+            </label>
+          </div>
+        </Modal>
+      ) : null}
 
       {bookOpen ? (
         <Modal

@@ -251,9 +251,19 @@ export function PatientChartView({
                 <div className="col-span-2"><span className="text-faint block text-[11.5px]">City / State</span>{[patient.city, patient.state].filter(Boolean).join(", ") || "—"}</div>
               </div>
             </div>
-            {canEdit && patient.status !== "merged" ? (
-              <Button size="sm" onClick={() => setEditOpen(true)}><Pencil size={14} /> Edit Demographics</Button>
-            ) : null}
+            <div className="flex items-center gap-2 flex-wrap">
+              <a
+                href={`/api/hms/v1/fhir/r4/patient/${patient.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line bg-white text-[12.5px] font-medium text-ink no-underline hover:bg-page"
+              >
+                <FileText size={13} /> FHIR R4 Export
+              </a>
+              {canEdit && patient.status !== "merged" ? (
+                <Button size="sm" onClick={() => setEditOpen(true)}><Pencil size={14} /> Edit Demographics</Button>
+              ) : null}
+            </div>
           </div>
         </Card>
 

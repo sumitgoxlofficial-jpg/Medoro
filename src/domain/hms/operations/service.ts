@@ -6,6 +6,8 @@ import { UserError } from "@/server/action";
 import { dateOnly, todayISO } from "@/lib/dates";
 import { authorizeHms, authorizeHospitalScope, type HmsCtx } from "../context";
 import {
+  completeCssdCycleSchema,
+  createCssdCycleSchema,
   createRosterEntrySchema,
   createServiceTicketSchema,
   createStoreItemStockSchema,
@@ -243,10 +245,13 @@ export async function getOperationsOverview(ctx: HmsCtx, hospitalId?: string) {
       tickets: [],
       birthDeathRecords: [],
       grievances: [],
+      cssdCycles: [],
+      enquiryWards: [],
+      enquiryInpatients: [],
     };
   }
 
-  const [rosters, storeStocks, tickets, birthDeathRecords, grievances] = await Promise.all([
+  const [rosters, storeStocks, tickets, birthDeathRecords, grievances, cssdCycles, enquiryWards, enquiryInpatients] = await Promise.all([
     db.hmsStaffRoster.findMany({
       where: { tenantId: ctx.tenantId, hospitalId: activeHospitalId },
       orderBy: [{ rosterDate: "desc" }, { staffName: "asc" }],
@@ -278,7 +283,130 @@ export async function getOperationsOverview(ctx: HmsCtx, hospitalId?: string) {
       take: 40,
       include: { patient: { select: { uhid: true, fullName: true } } },
     }),
+    db.cssdSterilizationCycle.findMany({
+      where: { tenantId: ctx.tenantId, hospitalId: activeHospitalId },
+      orderBy: { startedAt: "desc" },
+      take: 40,
+    }),
+    db.hospitalWard.findMany({
+      where: { tenantId: ctx.tenantId, hospitalId: activeHospitalId, active: true },
+      orderBy: { code: "asc" },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        wardType: true,
+        floor: true,
+        beds: { select: { status: true } },
+      },
+    }),
+    db.ipdAdmission.findMany({
+      where: { tenantId: ctx.tenantId, hospitalId: activeHospitalId, status: { in: ["admitted", "icu", "discharge_planned"] } },
+      orderBy: { admittedAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        ipdNo: true,
+        status: true,
+        admittedAt: true,
+        patient: { select: { uhid: true, fullName: true } },
+        currentWard: { select: { code: true, name: true, floor: true } },
+        currentBed: { select: { bedCode: true } },
+        attendingDoctor: { select: { fullName: true } },
+      },
+    }),
   ]);
 
-  return { hospitals, activeHospitalId, rosters, storeStocks, tickets, birthDeathRecords, grievances };
+  return {
+    hospitals,
+    activeHospitalId,
+    rosters,
+    storeStocks,
+    tickets,
+    birthDeathRecords,
+    grievances,
+    cssdCycles,
+    enquiryWards: enquiryWards.map((w) => ({
+      id: w.id,
+      code: w.code,
+      name: w.name,
+      wardType: w.wardType,
+      floor: w.floor,
+      totalBeds: w.beds.length,
+      availableBeds: w.beds.filter((b) => b.status === "available").length,
+      occupiedBeds: w.beds.filter((b) => b.status === "occupied").length,
+    })),
+    enquiryInpatients,
+  };
+}
+
+export async function createCssdCycle(ctx: HmsCtx, raw: unknown) {
+  const i = createCssdCycleSchema.parse(raw);
+  await authorizeHospitalScope(db, ctx, { perm: "hms.services.manage", hospitalId: i.hospitalId, write: true });
+
+  return db.$transaction(async (tx) => {
+    const year = todayISO().slice(0, 4);
+    const seq = await nextSeq(tx, ctx.tenantId, `CSSD:${i.hospitalId}:${year}`);
+    const cycleNo = `CSSD-${year}-${pad(seq, 5)}`;
+
+    const cycle = await tx.cssdSterilizationCycle.create({
+      data: {
+        tenantId: ctx.tenantId,
+        hospitalId: i.hospitalId,
+        cycleNo,
+        autoclaveUnit: i.autoclaveUnit,
+        packSummary: i.packSummary,
+        temperatureC: i.temperatureC,
+        pressurePsi: i.pressurePsi,
+        durationMinutes: i.durationMinutes,
+        bioIndicatorPassed: i.bioIndicatorPassed,
+        status: "running",
+        operatorName: ctx.userName,
+      },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "hms.cssd.cycle.create",
+      entity: "CssdSterilizationCycle",
+      entityId: cycle.id,
+      ip: ctx.ip,
+      after: { cycleNo, autoclaveUnit: i.autoclaveUnit },
+    });
+
+    return cycle;
+  });
+}
+
+export async function completeCssdCycle(ctx: HmsCtx, raw: unknown) {
+  const i = completeCssdCycleSchema.parse(raw);
+  await authorizeHospitalScope(db, ctx, { perm: "hms.services.manage", hospitalId: i.hospitalId, write: true });
+
+  const existing = await db.cssdSterilizationCycle.findFirst({
+    where: { id: i.cycleId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
+  });
+  if (!existing) throw new UserError("CSSD sterilization cycle not found.");
+
+  const finalStatus = i.bioIndicatorPassed ? i.status : "failed";
+  const updated = await db.cssdSterilizationCycle.update({
+    where: { id: existing.id },
+    data: {
+      status: finalStatus,
+      bioIndicatorPassed: i.bioIndicatorPassed,
+      completedAt: new Date(),
+    },
+  });
+
+  await writeAudit(db, {
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "hms.cssd.cycle.complete",
+    entity: "CssdSterilizationCycle",
+    entityId: updated.id,
+    ip: ctx.ip,
+    after: { cycleNo: existing.cycleNo, status: finalStatus, bioIndicatorPassed: i.bioIndicatorPassed },
+  });
+
+  return updated;
 }

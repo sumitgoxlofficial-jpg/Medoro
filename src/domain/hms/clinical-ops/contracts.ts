@@ -58,6 +58,7 @@ export const updateOtProgressSchema = z.object({
   anaesthesiaNotes: z.string().trim().max(1500).optional(),
   operativeNotes: z.string().trim().max(3000).optional(),
   postOpNotes: z.string().trim().max(1500).optional(),
+  implantsUsed: z.string().trim().max(1000).optional(),
   recoveryScore: z.number().int().min(0).max(10).optional().nullable(),
 });
 
@@ -94,4 +95,16 @@ export const issueBloodUnitSchema = z.object({
   patientId: zId(),
   admissionId: zId().optional().nullable(),
   transfusionReaction: z.string().trim().max(400).optional(),
+});
+
+export const REACTION_SEVERITIES = ["none", "mild_febrile", "allergic", "acute_hemolytic", "trali", "taco"] as const;
+
+export const recordTransfusionReactionSchema = z.object({
+  hospitalId: zId(),
+  issueId: zId(),
+  vitalsBefore: z.string().trim().max(240).optional().default(""),
+  vitalsAfter: z.string().trim().max(240).optional().default(""),
+  reactionSeverity: z.enum(REACTION_SEVERITIES).default("none"),
+  symptoms: z.string().trim().max(500).optional().default(""),
+  actionTaken: z.string().trim().min(3, "Record clinical action taken.").max(500),
 });

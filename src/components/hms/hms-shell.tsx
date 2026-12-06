@@ -2,7 +2,67 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+
+const HMS_LANG_KEY = "medoro_hms_lang";
+const langListeners = new Set<() => void>();
+
+function subscribeHmsLang(cb: () => void) {
+  langListeners.add(cb);
+  return () => {
+    langListeners.delete(cb);
+  };
+}
+
+function getHmsLangSnapshot(): "en" | "hi" {
+  if (typeof window === "undefined") return "en";
+  return window.localStorage.getItem(HMS_LANG_KEY) === "hi" ? "hi" : "en";
+}
+
+function getHmsLangServerSnapshot(): "en" | "hi" {
+  return "en";
+}
+
+function toggleHmsLang() {
+  const next = getHmsLangSnapshot() === "hi" ? "en" : "hi";
+  window.localStorage.setItem(HMS_LANG_KEY, next);
+  document.cookie = `medoro_lang=${next}; path=/; max-age=31536000; samesite=lax`;
+  for (const cb of langListeners) cb();
+}
+
+const HMS_HI: Record<string, string> = {
+  Clinical: "क्लिनिकल सेवाएँ",
+  "Diagnostics & Rx": "जाँच व फार्मेसी",
+  "Operations & Finance": "संचालन व बिलिंग",
+  "Governance & Portals": "प्रशासन व पोर्टल",
+  "Hospital Overview": "अस्पताल अवलोकन",
+  "Patients & EHR": "मरीज़ और EHR",
+  "OPD & Queue": "ओपीडी व कतार",
+  "Queue Display": "टोकन डिस्प्ले बोर्ड",
+  "Doctor Desk": "डॉक्टर डेस्क",
+  "IPD, ICU & ER": "आईपीडी, आईसीयू व इमरजेंसी",
+  "Lab (LIS)": "लैब (LIS)",
+  "RIS / OT / Blood": "रेडियोलॉजी / ओटी / ब्लड बैंक",
+  "Hospital Pharmacy": "अस्पताल फार्मेसी",
+  "Billing & Beneficiaries": "बिलिंग व बीमा",
+  "Stores, HRMS & Support": "स्टोर, CSSD व सहायता",
+  "Command Centre & AI": "कमांड सेंटर व AI",
+  "Doctors Directory": "डॉक्टर निर्देशिका",
+  "Admin & IAM": "प्रशासन व सुरक्षा",
+  "Doctor Portal": "डॉक्टर पोर्टल",
+  "Patient Portal": "मरीज़ पोर्टल",
+  "Find a module…": "मॉड्यूल खोजें…",
+  "Search patient UHID / phone…": "UHID या मोबाइल खोजें…",
+  Live: "लाइव",
+  "Pharmacy App": "फार्मेसी ऐप",
+  "HMS AI": "HMS AI",
+  "Open Retail Pharmacy (/app)": "रिटेल फार्मेसी खोलें (/app)",
+  "Sign out": "साइन आउट",
+};
+
+function hmsTr(lang: "en" | "hi", text: string): string {
+  return lang === "hi" ? (HMS_HI[text] ?? text) : text;
+}
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -99,6 +159,7 @@ function HmsShellInner({
   const [find, setFind] = useState("");
   const [menu, setMenu] = useState(false);
   const [, start] = useTransition();
+  const hmsLang = useSyncExternalStore(subscribeHmsLang, getHmsLangSnapshot, getHmsLangServerSnapshot);
 
   const rail = narrow && !phone;
 
@@ -140,7 +201,7 @@ function HmsShellInner({
     navItems.find((n) => n.href === path) ??
     navItems[0];
 
-  const pageTitle = activeItem?.label ?? "Medoro HMS";
+  const pageTitle = activeItem ? hmsTr(hmsLang, activeItem.label) : "Medoro HMS";
   const initials =
     userName
       .split(" ")
@@ -203,7 +264,7 @@ function HmsShellInner({
               <input
                 value={find}
                 onChange={(e) => setFind(e.target.value)}
-                placeholder="Find a module…"
+                placeholder={hmsTr(hmsLang, "Find a module…")}
                 aria-label="Find a module"
                 autoComplete="off"
                 spellCheck={false}
@@ -241,7 +302,7 @@ function HmsShellInner({
                       i === 0 ? "pt-2" : "mt-1.5 pt-3",
                     )}
                   >
-                    <span>{n.group}</span>
+                    <span>{hmsTr(hmsLang, n.group)}</span>
                     {closed[n.group] ? (
                       <ChevronRight size={12} className="opacity-60 group-hover/head:opacity-100" />
                     ) : (
@@ -267,7 +328,7 @@ function HmsShellInner({
                   >
                     <Icon size={17} strokeWidth={active ? 2.1 : 1.8} className="flex-none" />
                     {!rail ? (
-                      <span className="flex-1 truncate">{n.label}</span>
+                      <span className="flex-1 truncate">{hmsTr(hmsLang, n.label)}</span>
                     ) : (
                       <span className="text-[10px] leading-none whitespace-nowrap">{n.abbr}</span>
                     )}
@@ -308,14 +369,14 @@ function HmsShellInner({
                   className="flex items-center gap-2.5 h-[34px] px-2.5 rounded-md text-[13px] text-ink no-underline hover:bg-page"
                 >
                   <ArrowLeftRight size={15} className="text-faint" />
-                  <span>Open Retail Pharmacy (/app)</span>
+                  <span>{hmsTr(hmsLang, "Open Retail Pharmacy (/app)")}</span>
                 </Link>
                 <button
                   onClick={() => start(() => signOut())}
                   className="flex items-center gap-2.5 h-[34px] px-2.5 rounded-md text-[13px] text-bad hover:bg-bad-bg cursor-pointer text-left"
                 >
                   <LogOut size={15} />
-                  <span>Sign out</span>
+                  <span>{hmsTr(hmsLang, "Sign out")}</span>
                 </button>
               </div>
             </>
@@ -385,7 +446,7 @@ function HmsShellInner({
               className="app-search group relative ml-4 mr-auto flex items-center gap-2 w-[min(360px,30vw)] min-w-[140px] h-[34px] px-2.5 border border-line bg-page/90 rounded-lg text-fainter text-[13px] no-underline transition-[border-color,background-color,box-shadow] duration-300 hover:border-teal-border hover:bg-white hover:shadow-[0_0_0_3px_rgba(20,184,166,.12)]"
             >
               <Search size={15} className="transition-transform duration-300 group-hover:scale-110 group-hover:text-teal" />
-              <span className="flex-1 truncate">Search patient UHID / phone…</span>
+              <span className="flex-1 truncate">{hmsTr(hmsLang, "Search patient UHID / phone…")}</span>
               <span className="font-mono text-[11px] border border-[#E3E6E9] bg-white rounded px-[5px] text-faint">F2</span>
             </Link>
           ) : phone ? null : (
@@ -393,15 +454,23 @@ function HmsShellInner({
           )}
 
           <div className="relative flex items-center gap-2 flex-none">
+            <button
+              type="button"
+              onClick={toggleHmsLang}
+              aria-label="Toggle HMS interface language"
+              className="inline-flex items-center h-8 px-2.5 rounded-[7px] border border-line bg-white text-[12px] font-semibold text-ink-2 cursor-pointer hover:bg-page"
+            >
+              {hmsLang === "hi" ? "हिंदी · EN" : "EN · हिंदी"}
+            </button>
             <div className="flex items-center gap-1.5 h-[30px] px-[9px] rounded-[7px] text-[12.5px] font-medium whitespace-nowrap text-ok">
               <span className="size-[7px] rounded-full bg-[#22A06B] shadow-[0_0_0_3px_#DCF2E7] animate-pulse-dot" />
-              {!narrow ? <span>Live</span> : null}
+              {!narrow ? <span>{hmsTr(hmsLang, "Live")}</span> : null}
             </div>
             <Link
               href="/app"
               className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] border border-line bg-white text-[12.5px] font-medium text-ink-2 no-underline hover:bg-page"
             >
-              <ArrowLeftRight size={13} /> Pharmacy App
+              <ArrowLeftRight size={13} /> {hmsTr(hmsLang, "Pharmacy App")}
             </Link>
             {canUseAi ? (
               <Link
@@ -410,7 +479,7 @@ function HmsShellInner({
                 className="app-ai relative overflow-hidden flex items-center gap-1.5 h-9 sm:h-8 px-3 rounded-[7px] bg-teal text-white text-[13px] font-semibold no-underline whitespace-nowrap shadow-[0_1px_2px_rgba(16,24,40,.08)] transition-[filter,transform,box-shadow] duration-300 hover:brightness-110 hover:-translate-y-px"
               >
                 <Sparkles size={14} className="site-sparkle" />
-                {!narrow ? <span>HMS AI</span> : null}
+                {!narrow ? <span>{hmsTr(hmsLang, "HMS AI")}</span> : null}
               </Link>
             ) : null}
           </div>

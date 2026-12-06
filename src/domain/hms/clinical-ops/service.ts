@@ -10,6 +10,7 @@ import {
   createOtRoomSchema,
   createRadiologyDirectOrderSchema,
   issueBloodUnitSchema,
+  recordTransfusionReactionSchema,
   registerDonorSchema,
   reportRadiologyStudySchema,
   scheduleOtSchema,
@@ -241,6 +242,7 @@ export async function updateOtProgress(ctx: HmsCtx, raw: unknown) {
         anaesthesiaNotes: i.anaesthesiaNotes ?? sched.anaesthesiaNotes,
         operativeNotes: i.operativeNotes ?? sched.operativeNotes,
         postOpNotes: i.postOpNotes ?? sched.postOpNotes,
+        implantsUsed: i.implantsUsed ?? sched.implantsUsed,
         recoveryScore: i.recoveryScore !== undefined ? i.recoveryScore : sched.recoveryScore,
       },
     });
@@ -435,6 +437,7 @@ export async function getClinicalOpsOverview(ctx: HmsCtx, hospitalId?: string) {
       include: {
         patient: { select: { uhid: true, fullName: true, bloodGroup: true } },
         unit: { select: { unitNo: true, bloodGroup: true, component: true } },
+        reactions: { orderBy: { reportedAt: "desc" }, take: 3 },
       },
     }),
     db.doctorProfile.findMany({
@@ -481,4 +484,48 @@ export async function getRadiologyStudyDetail(ctx: HmsCtx, studyId: string) {
     ip: ctx.ip ?? null,
   });
   return study;
+}
+
+export async function recordTransfusionReaction(ctx: HmsCtx, raw: unknown) {
+  const i = recordTransfusionReactionSchema.parse(raw);
+  await authorizeHospitalScope(db, ctx, { perm: "hms.bloodbank.manage", hospitalId: i.hospitalId, write: true });
+
+  return db.$transaction(async (tx) => {
+    const issue = await tx.bloodCrossmatchIssue.findFirst({
+      where: { id: i.issueId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
+    });
+    if (!issue) throw new UserError("Crossmatch issue record not found.");
+
+    const reaction = await tx.bloodTransfusionReaction.create({
+      data: {
+        tenantId: ctx.tenantId,
+        hospitalId: i.hospitalId,
+        issueId: issue.id,
+        patientId: issue.patientId,
+        vitalsBefore: i.vitalsBefore || null,
+        vitalsAfter: i.vitalsAfter || null,
+        reactionSeverity: i.reactionSeverity,
+        symptoms: i.symptoms || null,
+        actionTaken: i.actionTaken,
+        reportedBy: ctx.userName,
+      },
+    });
+
+    await tx.bloodCrossmatchIssue.update({
+      where: { id: issue.id },
+      data: { transfusionReaction: `${i.reactionSeverity}: ${i.actionTaken}` },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "hms.bloodbank.reaction",
+      entity: "BloodTransfusionReaction",
+      entityId: reaction.id,
+      ip: ctx.ip,
+      after: { requestNo: issue.requestNo, severity: i.reactionSeverity },
+    });
+
+    return reaction;
+  });
 }

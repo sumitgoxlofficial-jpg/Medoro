@@ -22,7 +22,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
 import { AI_CLINICAL_DISCLAIMER, type AiAssistResponse } from "@/domain/hms/ai/contracts";
-import { flushHmsNotificationsAction, registerSyncNodeAction, runHmsAiAssistAction } from "../actions";
+import { flushHmsNotificationsAction, flushHmsOutboxAction, registerSyncNodeAction, runHmsAiAssistAction } from "../actions";
 
 function inr(p: bigint | number) {
   return `₹${(Number(p) / 100).toFixed(2)}`;
@@ -65,7 +65,9 @@ export function CommandCentreView({
       lowStockAlertCount: number;
       staffOnRosterCount: number;
       openGrievances: number;
+      pendingPreRegs?: number;
     };
+    outboxSummary?: { pending: number; dispatched: number; failed: number };
     departmentWorkload: { id: string; code: string; name: string; category: string; opdVisits: number; activeInpatients: number; openGrievances: number }[];
   } | null;
   aiLogs: { id: string; capability: string; provider: string; modelName: string; draftOutput: string; isDraft: boolean; createdAt: Date | string }[];
@@ -316,21 +318,45 @@ export function CommandCentreView({
       {tab === "notifications" && canCommand && (
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardHead title={`Hospital Notification Dispatch Log (${notifications.length})`} className="p-0" />
+            <div className="flex items-center gap-2 flex-wrap">
+              <CardHead title={`Hospital Notification Dispatch Log (${notifications.length})`} className="p-0" />
+              {metrics?.outboxSummary && (
+                <div className="flex items-center gap-1.5 text-[12px]">
+                  <Badge tone="amber">Outbox Pending: {metrics.outboxSummary.pending}</Badge>
+                  <Badge tone="green">Dispatched: {metrics.outboxSummary.dispatched}</Badge>
+                  {metrics.outboxSummary.failed > 0 && <Badge tone="red">Failed: {metrics.outboxSummary.failed}</Badge>}
+                </div>
+              )}
+            </div>
             {activeHospitalId ? (
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={pending}
-                onClick={() =>
-                  start(async () => {
-                    const r = await flushHmsNotificationsAction(activeHospitalId);
-                    if (toastR(r) && r.ok) router.refresh();
-                  })
-                }
-              >
-                Dispatch Queued Alerts
-              </Button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      const r = await flushHmsOutboxAction();
+                      if (toastR(r) && r.ok) router.refresh();
+                    })
+                  }
+                >
+                  Process Outbox Queue
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      const r = await flushHmsNotificationsAction(activeHospitalId);
+                      if (toastR(r) && r.ok) router.refresh();
+                    })
+                  }
+                >
+                  Dispatch Queued Alerts
+                </Button>
+              </div>
             ) : null}
           </div>
           <div className="overflow-x-auto mt-3">

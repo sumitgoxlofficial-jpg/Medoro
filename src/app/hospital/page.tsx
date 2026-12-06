@@ -286,6 +286,12 @@ export default async function HospitalHome() {
                 >
                   {t("Sign in to HMS")}
                 </Link>
+                <Link
+                  href="/hospital/preregistration"
+                  className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-[#5EEAD4]/60 text-[#8FD3C6] text-[15.5px] font-semibold hover:border-white hover:text-white"
+                >
+                  {t("Online OPD Pre-Registration")}
+                </Link>
                 <a
                   href={WA_HMS}
                   className="inline-flex items-center gap-2 h-12 px-4 rounded-lg text-[#8FD3C6] text-[15.5px] font-semibold hover:text-white"

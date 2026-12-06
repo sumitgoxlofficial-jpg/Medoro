@@ -7,6 +7,9 @@ import { authorizeHms, authorizeHospitalScope, logPatientAccess, requireOrgForTe
 import { dispatchNotificationSafe, queueHmsPatientNotification } from "../notifications";
 import {
   admitPatientSchema,
+  closeEmergencySchema,
+  createDietaryOrderSchema,
+  createShiftHandoverSchema,
   createWardSchema,
   dischargePatientSchema,
   doctorRoundSchema,
@@ -539,6 +542,8 @@ export async function getIpdErOverview(ctx: HmsCtx, hospitalId?: string) {
         currentBed: { select: { id: true, bedCode: true } },
         rounds: { orderBy: { roundedAt: "desc" }, take: 5, include: { doctor: { select: { fullName: true } } } },
         nursingRecords: { orderBy: { recordedAt: "desc" }, take: 10 },
+        dietaryOrders: { orderBy: { createdAt: "desc" }, take: 5 },
+        shiftHandovers: { orderBy: { createdAt: "desc" }, take: 5 },
       },
     }),
     db.emergencyVisit.findMany({
@@ -585,4 +590,129 @@ export async function getIpdErOverview(ctx: HmsCtx, hospitalId?: string) {
     doctors,
     patients,
   };
+}
+
+export async function createDietaryOrder(ctx: HmsCtx, raw: unknown) {
+  const i = createDietaryOrderSchema.parse(raw);
+  await authorizeHospitalScope(db, ctx, { perm: "hms.nursing.write", hospitalId: i.hospitalId, write: true });
+
+  return db.$transaction(async (tx) => {
+    const adm = await tx.ipdAdmission.findFirst({
+      where: { id: i.admissionId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
+    });
+    if (!adm) throw new UserError("IPD admission not found.");
+
+    const order = await tx.ipdDietaryOrder.create({
+      data: {
+        tenantId: ctx.tenantId,
+        hospitalId: i.hospitalId,
+        admissionId: adm.id,
+        patientId: adm.patientId,
+        dietType: i.dietType,
+        caloriesKcal: i.caloriesKcal ?? null,
+        allergiesNote: i.allergiesNote || null,
+        mealSchedule: i.mealSchedule || "morning_noon_evening_night",
+        instructions: i.instructions || null,
+        prescribedBy: ctx.userName,
+      },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "hms.ipd.diet.create",
+      entity: "IpdDietaryOrder",
+      entityId: order.id,
+      ip: ctx.ip,
+      after: { ipdNo: adm.ipdNo, dietType: i.dietType, caloriesKcal: i.caloriesKcal },
+    });
+
+    return order;
+  });
+}
+
+export async function createShiftHandover(ctx: HmsCtx, raw: unknown) {
+  const i = createShiftHandoverSchema.parse(raw);
+  await authorizeHospitalScope(db, ctx, { perm: "hms.nursing.write", hospitalId: i.hospitalId, write: true });
+
+  return db.$transaction(async (tx) => {
+    const adm = await tx.ipdAdmission.findFirst({
+      where: { id: i.admissionId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
+    });
+    if (!adm) throw new UserError("IPD admission not found.");
+
+    const handover = await tx.clinicalShiftHandover.create({
+      data: {
+        tenantId: ctx.tenantId,
+        hospitalId: i.hospitalId,
+        admissionId: adm.id,
+        patientId: adm.patientId,
+        shiftName: i.shiftName,
+        situation: i.situation,
+        background: i.background,
+        assessment: i.assessment,
+        recommendation: i.recommendation,
+        handedOverBy: ctx.userName,
+      },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "hms.ipd.handover.create",
+      entity: "ClinicalShiftHandover",
+      entityId: handover.id,
+      ip: ctx.ip,
+      after: { ipdNo: adm.ipdNo, shiftName: i.shiftName },
+    });
+
+    return handover;
+  });
+}
+
+export async function acceptShiftHandover(ctx: HmsCtx, hospitalId: string, handoverId: string) {
+  await authorizeHospitalScope(db, ctx, { perm: "hms.nursing.write", hospitalId, write: true });
+  const existing = await db.clinicalShiftHandover.findFirst({
+    where: { id: handoverId, hospitalId, tenantId: ctx.tenantId },
+  });
+  if (!existing) throw new UserError("Shift handover record not found.");
+  if (existing.acceptedAt) return existing;
+
+  return db.clinicalShiftHandover.update({
+    where: { id: existing.id },
+    data: { acceptedBy: ctx.userName, acceptedAt: new Date() },
+  });
+}
+
+export async function closeEmergencyVisit(ctx: HmsCtx, raw: unknown) {
+  const i = closeEmergencySchema.parse(raw);
+  await authorizeHospitalScope(db, ctx, { perm: "hms.er.triage", hospitalId: i.hospitalId, write: true });
+
+  return db.$transaction(async (tx) => {
+    const visit = await tx.emergencyVisit.findFirst({
+      where: { id: i.emergencyVisitId, hospitalId: i.hospitalId, tenantId: ctx.tenantId },
+    });
+    if (!visit) throw new UserError("Emergency visit not found.");
+
+    const updated = await tx.emergencyVisit.update({
+      where: { id: visit.id },
+      data: {
+        status: i.status,
+        dispositionNotes: i.dispositionNotes,
+        closedAt: new Date(),
+      },
+    });
+
+    await writeAudit(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "hms.er.close",
+      entity: "EmergencyVisit",
+      entityId: visit.id,
+      ip: ctx.ip,
+      after: { erNo: visit.erNo, status: i.status },
+    });
+
+    return updated;
+  });
 }

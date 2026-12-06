@@ -3,6 +3,7 @@ import { mailEnabled, sendMail } from "@/server/mail";
 import { compose } from "@/server/mail-template";
 import { sendSms, smsEnabled } from "@/server/sms";
 import { authorizeHospitalScope, type HmsCtx } from "./context";
+import { enqueueHmsOutboxEvent } from "./outbox";
 import { log } from "@/server/log";
 
 export type HmsNotificationEvent =
@@ -57,7 +58,7 @@ export async function queueHmsPatientNotification(
   const recipient = canEmail ? email! : canSms ? phone! : (email ?? phone ?? null);
   if (!channel || !recipient) return null;
 
-  return tx.hmsNotification.create({
+  const notif = await tx.hmsNotification.create({
     data: {
       tenantId: input.tenantId,
       hospitalId: input.hospitalId,
@@ -69,6 +70,19 @@ export async function queueHmsPatientNotification(
       status: canEmail || canSms ? "queued" : "not_configured",
     },
   });
+
+  if (canEmail || canSms) {
+    await enqueueHmsOutboxEvent(tx, {
+      tenantId: input.tenantId,
+      hospitalId: input.hospitalId,
+      aggregateType: "HmsNotification",
+      aggregateId: notif.id,
+      eventType: "hms.notification.dispatch",
+      payload: { notificationId: notif.id, channel, eventType: input.eventType },
+    });
+  }
+
+  return notif;
 }
 
 /**

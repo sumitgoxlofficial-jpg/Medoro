@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  acceptShiftHandoverAction,
+  closeEmergencyVisitAction,
+  createDietaryOrderAction,
+  createShiftHandoverAction,
+} from "../actions";
+import { DIET_TYPES } from "@/domain/hms/ipd/contracts";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, AlertTriangle, ArrowLeftRight, BedDouble, ClipboardCheck, HeartPulse, Plus, Siren, Stethoscope } from "lucide-react";
@@ -165,6 +173,15 @@ export function IpdEmergencyNursingView({
 
   const [dischargeModal, setDischargeModal] = useState<string | null>(null);
   const [dischargeForm, setDischargeForm] = useState({ dischargeSummary: "", dischargeCondition: "improved", planDischargeOnly: false });
+
+  const [dietModal, setDietModal] = useState<string | null>(null);
+  const [dietForm, setDietForm] = useState({ dietType: "normal", caloriesKcal: "1800", allergiesNote: "", instructions: "" });
+
+  const [handoverModal, setHandoverModal] = useState<string | null>(null);
+  const [handoverForm, setHandoverForm] = useState({ shiftName: "evening", situation: "", background: "", assessment: "", recommendation: "" });
+
+  const [closeErModal, setCloseErModal] = useState<string | null>(null);
+  const [closeErForm, setCloseErForm] = useState({ status: "discharged", dispositionNotes: "" });
 
   const allBeds = wards.flatMap((w) => w.beds);
   const occupiedCount = allBeds.filter((b) => b.status === "occupied").length;
@@ -440,9 +457,17 @@ export function IpdEmergencyNursingView({
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {canNurse && ["admitted", "icu", "discharge_planned"].includes(a.status) && (
-                    <Button size="sm" variant="soft" onClick={() => setNurseModal(a.id)}>
-                      <HeartPulse size={13} /> Vitals / MAR
-                    </Button>
+                    <>
+                      <Button size="sm" variant="soft" onClick={() => setNurseModal(a.id)}>
+                        <HeartPulse size={13} /> Vitals / MAR
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setDietModal(a.id)}>
+                        Diet
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setHandoverModal(a.id)}>
+                        ISBAR
+                      </Button>
+                    </>
                   )}
                   {canAdmit && ["admitted", "icu", "discharge_planned"].includes(a.status) && (
                     <>
@@ -469,6 +494,48 @@ export function IpdEmergencyNursingView({
                   <strong>Latest Round ({a.rounds[0].doctor.fullName}):</strong> {a.rounds[0].clinicalSummary}
                 </div>
               )}
+              {(() => {
+                const extras = a as unknown as {
+                  dietaryOrders?: { id: string; dietType: string; caloriesKcal: number | null; status: string }[];
+                  shiftHandovers?: { id: string; shiftName: string; situation: string; handedOverBy: string; acceptedBy: string | null }[];
+                };
+                return (
+                  <div className="flex flex-col gap-1.5">
+                    {extras.dietaryOrders && extras.dietaryOrders.length > 0 ? (
+                      <div className="text-[12px] text-mute">
+                        <strong>Therapeutic Diet:</strong>{" "}
+                        <Badge tone="teal">{extras.dietaryOrders[0].dietType}</Badge>{" "}
+                        {extras.dietaryOrders[0].caloriesKcal ? `(${extras.dietaryOrders[0].caloriesKcal} kcal)` : ""}
+                      </div>
+                    ) : null}
+                    {extras.shiftHandovers && extras.shiftHandovers.length > 0 ? (
+                      <div className="text-[12px] bg-subtle rounded-md p-2 border border-line flex items-center justify-between gap-2 flex-wrap">
+                        <span>
+                          <strong>ISBAR ({extras.shiftHandovers[0].shiftName} · {extras.shiftHandovers[0].handedOverBy}):</strong>{" "}
+                          {extras.shiftHandovers[0].situation}
+                        </span>
+                        {extras.shiftHandovers[0].acceptedBy ? (
+                          <Badge tone="green">Accepted: {extras.shiftHandovers[0].acceptedBy}</Badge>
+                        ) : canNurse && activeHospitalId ? (
+                          <Button
+                            size="sm"
+                            variant="soft"
+                            disabled={pending}
+                            onClick={() =>
+                              start(async () => {
+                                const r = await acceptShiftHandoverAction(activeHospitalId, extras.shiftHandovers![0].id);
+                                if (toastR(r) && r.ok) router.refresh();
+                              })
+                            }
+                          >
+                            Accept Handover
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })()}
             </Card>
           ))}
         </div>
@@ -486,7 +553,8 @@ export function IpdEmergencyNursingView({
                   <th className="py-2 pr-3">Patient</th>
                   <th className="py-2 pr-3">Chief Complaint</th>
                   <th className="py-2 pr-3">MLC</th>
-                  <th className="py-2">Status</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -497,7 +565,14 @@ export function IpdEmergencyNursingView({
                     <td className="py-2 pr-3">{ev.patient.fullName} ({ev.patient.uhid})</td>
                     <td className="py-2 pr-3">{ev.chiefComplaint}</td>
                     <td className="py-2 pr-3">{ev.mlcFlag ? <Badge tone="red">MLC {ev.mlcCaseNo ?? "Yes"}</Badge> : "No"}</td>
-                    <td className="py-2"><Badge tone="teal">{ev.status}</Badge></td>
+                    <td className="py-2 pr-3"><Badge tone="teal">{ev.status}</Badge></td>
+                    <td className="py-2 text-right">
+                      {canTriage && ["triaged", "in_resuscitation", "observation"].includes(ev.status) ? (
+                        <Button size="sm" variant="outline" onClick={() => { setCloseErModal(ev.id); setCloseErForm({ status: "discharged", dispositionNotes: "" }); }}>
+                          Close / Disposition
+                        </Button>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -707,6 +782,124 @@ export function IpdEmergencyNursingView({
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDischargeModal(null)}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={pending}>Confirm Discharge</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(dietModal)} onClose={() => setDietModal(null)} title="Prescribe Therapeutic Inpatient Diet">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !dietModal) return;
+            start(async () => {
+              const r = await createDietaryOrderAction({
+                hospitalId: activeHospitalId,
+                admissionId: dietModal,
+                dietType: dietForm.dietType,
+                caloriesKcal: dietForm.caloriesKcal ? Number(dietForm.caloriesKcal) : null,
+                allergiesNote: dietForm.allergiesNote,
+                instructions: dietForm.instructions,
+              });
+              if (toastR(r) && r.ok) {
+                setDietModal(null);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Therapeutic Diet Type">
+              <Select value={dietForm.dietType} onChange={(e) => setDietForm((p) => ({ ...p, dietType: e.target.value }))}>
+                {DIET_TYPES.map((d) => <option key={d} value={d}>{d.replace("_", " ")}</option>)}
+              </Select>
+            </Field>
+            <Field label="Calories (kcal/day)">
+              <Input type="number" value={dietForm.caloriesKcal} onChange={(e) => setDietForm((p) => ({ ...p, caloriesKcal: e.target.value }))} />
+            </Field>
+          </div>
+          <Field label="Food Allergies Note"><Input value={dietForm.allergiesNote} onChange={(e) => setDietForm((p) => ({ ...p, allergiesNote: e.target.value }))} placeholder="No gluten / lactose intolerance" /></Field>
+          <Field label="Dietary Kitchen Instructions"><Textarea rows={2} value={dietForm.instructions} onChange={(e) => setDietForm((p) => ({ ...p, instructions: e.target.value }))} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDietModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Save Diet Order</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(handoverModal)} onClose={() => setHandoverModal(null)} title="ISBAR Shift Clinical Handover">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !handoverModal) return;
+            start(async () => {
+              const r = await createShiftHandoverAction({
+                hospitalId: activeHospitalId,
+                admissionId: handoverModal,
+                ...handoverForm,
+              });
+              if (toastR(r) && r.ok) {
+                setHandoverModal(null);
+                setHandoverForm({ shiftName: "evening", situation: "", background: "", assessment: "", recommendation: "" });
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Field label="Shift">
+            <Select value={handoverForm.shiftName} onChange={(e) => setHandoverForm((p) => ({ ...p, shiftName: e.target.value }))}>
+              <option value="morning">Morning</option>
+              <option value="evening">Evening</option>
+              <option value="night">Night</option>
+            </Select>
+          </Field>
+          <Field label="S · Situation *"><Textarea required rows={2} value={handoverForm.situation} onChange={(e) => setHandoverForm((p) => ({ ...p, situation: e.target.value }))} /></Field>
+          <Field label="B · Background *"><Textarea required rows={2} value={handoverForm.background} onChange={(e) => setHandoverForm((p) => ({ ...p, background: e.target.value }))} /></Field>
+          <Field label="A · Assessment *"><Textarea required rows={2} value={handoverForm.assessment} onChange={(e) => setHandoverForm((p) => ({ ...p, assessment: e.target.value }))} /></Field>
+          <Field label="R · Recommendation *"><Textarea required rows={2} value={handoverForm.recommendation} onChange={(e) => setHandoverForm((p) => ({ ...p, recommendation: e.target.value }))} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setHandoverModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Submit Handover</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(closeErModal)} onClose={() => setCloseErModal(null)} title="Emergency Visit Disposition">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !closeErModal) return;
+            start(async () => {
+              const r = await closeEmergencyVisitAction({
+                hospitalId: activeHospitalId,
+                emergencyVisitId: closeErModal,
+                status: closeErForm.status,
+                dispositionNotes: closeErForm.dispositionNotes,
+              });
+              if (toastR(r) && r.ok) {
+                setCloseErModal(null);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Field label="Final Disposition">
+            <Select value={closeErForm.status} onChange={(e) => setCloseErForm((p) => ({ ...p, status: e.target.value }))}>
+              <option value="discharged">Discharged Stable</option>
+              <option value="admitted">Admitted to IPD/ICU</option>
+              <option value="referred">Referred to Higher Centre</option>
+              <option value="lama">LAMA</option>
+              <option value="deceased">Deceased</option>
+            </Select>
+          </Field>
+          <Field label="Clinical Disposition Notes *">
+            <Textarea required rows={3} value={closeErForm.dispositionNotes} onChange={(e) => setCloseErForm((p) => ({ ...p, dispositionNotes: e.target.value }))} />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setCloseErModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Confirm Disposition</Button>
           </div>
         </form>
       </Modal>
