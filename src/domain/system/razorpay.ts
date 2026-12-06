@@ -25,7 +25,7 @@ const DUPLICATE_MS = 15 * 60_000;
 const REUSE_ORDER_MS = 30 * 60_000;
 const DAY = 86_400_000;
 const API = "https://api.razorpay.com/v1";
-export type RzpPayment = { id: string; order_id: string; amount: number; currency: string; status: string };
+export type RzpPayment = { id: string; order_id: string; amount: number; currency: string; status: string; notes?: Record<string, string> };
 const cfg = () => ({
   keyId: process.env.RAZORPAY_KEY_ID?.trim() ?? "",
   secret: process.env.RAZORPAY_KEY_SECRET?.trim() ?? "",

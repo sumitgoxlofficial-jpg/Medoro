@@ -10,12 +10,18 @@ import { toHmsCtx, type HmsCtx } from "./context";
 
 async function enrichHmsCtx(ctx: Ctx): Promise<HmsCtx> {
   const [user, info] = await Promise.all([
-    db.user.findUnique({ where: { id: ctx.userId }, select: { permGrants: true, permRevokes: true } }),
+    db.user.findUnique({
+      where: { id: ctx.userId },
+      select: { permGrants: true, permRevokes: true, role: { select: { permissions: true } } },
+    }),
     clientInfo(),
   ]);
+  const isViewAs = ctx.realRole !== ctx.role;
+  const rawPerms = isViewAs ? ctx.perms : [...new Set([...ctx.perms, ...(user?.role?.permissions ?? [])])];
   return toHmsCtx(ctx, info.ip, {
-    grants: user?.permGrants ?? [],
-    revokes: user?.permRevokes ?? [],
+    rawPerms,
+    grants: isViewAs ? [] : (user?.permGrants ?? []),
+    revokes: isViewAs ? [] : (user?.permRevokes ?? []),
   });
 }
 

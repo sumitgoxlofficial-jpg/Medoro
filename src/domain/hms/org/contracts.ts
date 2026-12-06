@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { zId } from "@/lib/id";
+import { HMS_ROLE_OPTIONS } from "@/domain/identity/contracts";
+import { HMS_PERMS } from "../permissions";
 
 export const ORG_TYPES = ["government", "psu", "industrial", "corporate", "private", "trust", "general"] as const;
 export const DEPT_CATEGORIES = ["clinical", "diagnostic", "surgical", "emergency", "icu", "pharmacy", "admin", "support"] as const;
@@ -109,4 +111,35 @@ export const breakGlassReviewSchema = z.object({
   breakGlassId: zId(),
   reviewNote: z.string().trim().min(3).max(500),
   revokeImmediately: z.boolean().default(false),
+});
+
+export const inviteHmsStaffSchema = z.object({
+  name: z.string().trim().min(2, "Enter the staff member's full name.").max(120),
+  contact: z.string().trim().min(3, "Enter a valid email or 10-digit mobile number."),
+  roleName: z.enum(HMS_ROLE_OPTIONS),
+  hospitalId: zId().optional().nullable(),
+  departmentIds: z.array(zId()).default([]),
+});
+
+export const updateHmsStaffSchema = z.object({
+  userId: zId(),
+  roleName: z.string().trim().min(2).max(40).optional(),
+  active: z.boolean().optional(),
+  revokeSessions: z.boolean().optional(),
+});
+
+export const setHmsUserPermSchema = z.object({
+  userId: zId(),
+  perm: z.enum(HMS_PERMS),
+  mode: z.enum(["default", "grant", "revoke"]),
+});
+
+export const upsertCustomHmsRoleSchema = z.object({
+  roleName: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40)
+    .regex(/^[A-Za-z][A-Za-z0-9 _-]{1,39}$/, "Role name must start with a letter."),
+  permissions: z.array(z.enum(HMS_PERMS)).min(1, "Select at least one HMS permission."),
 });

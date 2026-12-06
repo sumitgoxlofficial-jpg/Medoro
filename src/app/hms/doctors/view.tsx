@@ -2,19 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, Empty } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { useActionToast } from "@/components/ui/toast";
-import { createDoctorAction, upsertScheduleAction } from "../actions";
+import { createDoctorAction, updateDoctorAction, upsertScheduleAction } from "../actions";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type DoctorItem = {
   id: string;
+  userId?: string | null;
+  version: number;
   fullName: string;
   qualification: string;
   specialization: string;
@@ -33,11 +35,13 @@ export function HmsDoctorsView({
   doctors,
   hospitals,
   departments,
+  staffUsers,
   canManage,
 }: {
   doctors: DoctorItem[];
   hospitals: { id: string; code: string; name: string }[];
   departments: { id: string; hospitalId: string; code: string; name: string }[];
+  staffUsers: { id: string; name: string; email: string | null; role: { name: string } }[];
   canManage: boolean;
 }) {
   const router = useRouter();
@@ -45,6 +49,17 @@ export function HmsDoctorsView({
   const [pending, start] = useTransition();
   const [addOpen, setAddOpen] = useState(false);
   const [schedDoctor, setSchedDoctor] = useState<DoctorItem | null>(null);
+  const [editDoctor, setEditDoctor] = useState<DoctorItem | null>(null);
+  const [editForm, setEditForm] = useState({
+    userId: "",
+    fullName: "",
+    qualification: "",
+    specialization: "",
+    consultationFeeRupees: "300",
+    followUpFeeRupees: "150",
+    opdSlotMinutes: "15",
+    status: "active",
+  });
 
   const firstHosp = hospitals[0]?.id ?? "";
   const [docForm, setDocForm] = useState({
@@ -127,11 +142,31 @@ export function HmsDoctorsView({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-4 py-2.5 text-right flex justify-end gap-1.5">
                     {canManage ? (
-                      <Button size="sm" onClick={() => setSchedDoctor(d)}>
-                        <CalendarClock size={13} /> Schedule
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setEditDoctor(d);
+                            setEditForm({
+                              userId: d.userId ?? "",
+                              fullName: d.fullName,
+                              qualification: d.qualification,
+                              specialization: d.specialization,
+                              consultationFeeRupees: String(Math.round(Number(d.consultationFeePaise) / 100)),
+                              followUpFeeRupees: String(Math.round(Number(d.followUpFeePaise) / 100)),
+                              opdSlotMinutes: String(d.opdSlotMinutes),
+                              status: d.status,
+                            });
+                          }}
+                        >
+                          <Pencil size={13} /> Edit
+                        </Button>
+                        <Button size="sm" onClick={() => setSchedDoctor(d)}>
+                          <CalendarClock size={13} /> Schedule
+                        </Button>
+                      </>
                     ) : null}
                   </td>
                 </tr>
@@ -202,6 +237,72 @@ export function HmsDoctorsView({
             <Field label="Registration No. *"><Input value={docForm.registrationNo} onChange={(e) => setDocForm({ ...docForm, registrationNo: e.target.value })} placeholder="MCI-2019-44812" /></Field>
             <Field label="Consult Fee (₹)"><Input type="number" value={docForm.consultationFeeRupees} onChange={(e) => setDocForm({ ...docForm, consultationFeeRupees: e.target.value })} /></Field>
             <Field label="Follow-Up Fee (₹)"><Input type="number" value={docForm.followUpFeeRupees} onChange={(e) => setDocForm({ ...docForm, followUpFeeRupees: e.target.value })} /></Field>
+          </div>
+        </Modal>
+      ) : null}
+
+      {editDoctor ? (
+        <Modal
+          open
+          width={560}
+          onClose={() => setEditDoctor(null)}
+          title={`Edit Doctor · Dr ${editDoctor.fullName}`}
+          footer={
+            <>
+              <Button onClick={() => setEditDoctor(null)}>Cancel</Button>
+              <Button
+                variant="primary"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await updateDoctorAction(editDoctor.id, {
+                      version: editDoctor.version,
+                      userId: editForm.userId || null,
+                      fullName: editForm.fullName,
+                      qualification: editForm.qualification,
+                      specialization: editForm.specialization,
+                      consultationFeeRupees: Number(editForm.consultationFeeRupees) || 0,
+                      followUpFeeRupees: Number(editForm.followUpFeeRupees) || 0,
+                      opdSlotMinutes: Number(editForm.opdSlotMinutes) || 15,
+                      status: editForm.status,
+                    });
+                    if (toastR(r)) {
+                      setEditDoctor(null);
+                      router.refresh();
+                    }
+                  })
+                }
+              >
+                Save Changes
+              </Button>
+            </>
+          }
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Field label="Link Login User (Doctor Portal)">
+              <Select value={editForm.userId} onChange={(e) => setEditForm({ ...editForm, userId: e.target.value })}>
+                <option value="">Not Linked</option>
+                {staffUsers.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.role.name})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Status">
+              <Select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
+                <option value="active">Active</option>
+                <option value="on_leave">On Leave</option>
+                <option value="suspended">Suspended</option>
+                <option value="inactive">Inactive</option>
+              </Select>
+            </Field>
+            <Field label="Full Name *"><Input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} /></Field>
+            <Field label="Qualification *"><Input value={editForm.qualification} onChange={(e) => setEditForm({ ...editForm, qualification: e.target.value })} /></Field>
+            <Field label="Specialization *"><Input value={editForm.specialization} onChange={(e) => setEditForm({ ...editForm, specialization: e.target.value })} /></Field>
+            <Field label="OPD Slot (mins)"><Input type="number" min={5} max={120} value={editForm.opdSlotMinutes} onChange={(e) => setEditForm({ ...editForm, opdSlotMinutes: e.target.value })} /></Field>
+            <Field label="Consult Fee (₹)"><Input type="number" min={0} value={editForm.consultationFeeRupees} onChange={(e) => setEditForm({ ...editForm, consultationFeeRupees: e.target.value })} /></Field>
+            <Field label="Follow-Up Fee (₹)"><Input type="number" min={0} value={editForm.followUpFeeRupees} onChange={(e) => setEditForm({ ...editForm, followUpFeeRupees: e.target.value })} /></Field>
           </div>
         </Modal>
       ) : null}

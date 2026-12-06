@@ -4,7 +4,7 @@ import { writeAudit } from "@/server/audit";
 import { nextSeq, pad } from "@/server/sequence";
 import { UserError } from "@/server/action";
 import { addDays, dateOnly, todayISO } from "@/lib/dates";
-import { authorizeHms, authorizeHospitalScope, requireOrgForTenant, type HmsCtx } from "../context";
+import { authorizeHms, authorizeHospitalScope, logPatientAccess, requireOrgForTenant, type HmsCtx } from "../context";
 import {
   collectBloodUnitSchema,
   createOtRoomSchema,
@@ -451,4 +451,34 @@ export async function getClinicalOpsOverview(ctx: HmsCtx, hospitalId?: string) {
   ]);
 
   return { hospitals, activeHospitalId, studies, otRooms, otSchedules, donors, bloodUnits, bloodIssues, doctors, patients, tokenSample: randomUUID() };
+}
+
+export async function getRadiologyStudyDetail(ctx: HmsCtx, studyId: string) {
+  const study = await db.radiologyStudy.findFirst({
+    where: {
+      tenantId: ctx.tenantId,
+      OR: [{ id: studyId }, { studyUid: studyId }, { accessionNo: studyId }],
+    },
+    include: {
+      hospital: { select: { id: true, code: true, name: true } },
+      patient: { select: { id: true, uhid: true, fullName: true, gender: true } },
+      radiologyOrder: { select: { orderNo: true, studyName: true, bodyPart: true, priority: true, clinicalIndication: true } },
+      radiologist: { select: { fullName: true, qualification: true } },
+    },
+  });
+  if (!study) throw new UserError("Radiology study not found.");
+  await authorizeHospitalScope(db, ctx, { perm: "hms.ris.view", hospitalId: study.hospitalId, patientId: study.patientId });
+  await logPatientAccess(db, {
+    tenantId: ctx.tenantId,
+    hospitalId: study.hospitalId,
+    patientId: study.patientId,
+    userId: ctx.userId,
+    userName: ctx.userName,
+    accessType: "view",
+    resource: "radiology_study",
+    resourceId: study.id,
+    reason: `Opened RIS/PACS study ${study.accessionNo}`,
+    ip: ctx.ip ?? null,
+  });
+  return study;
 }

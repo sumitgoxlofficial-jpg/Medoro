@@ -141,6 +141,15 @@ export default async function HmsLayout({ children }: { children: React.ReactNod
       show: ctx.hmsPerms.has("hms.hospital.manage") || ctx.hmsPerms.has("hms.audit.view"),
     },
     {
+      id: "doctor_portal",
+      href: "/hms/portal/doctor",
+      label: "Doctor Portal",
+      abbr: "Dr Portal",
+      group: "Governance & Portals",
+      sub: "Personal OPD queue, rounds & clinical links",
+      show: ctx.hmsPerms.has("hms.doctor.view") || ctx.hmsPerms.has("hms.encounter.write"),
+    },
+    {
       id: "patient_portal",
       href: "/hms/portal/patient",
       label: "Patient Portal",

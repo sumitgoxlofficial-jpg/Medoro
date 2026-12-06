@@ -22,7 +22,11 @@ export type HmsCtx = {
 };
 
 /** Converts an authenticated Medoro Ctx (or test context) into an HMS authorization context. */
-export function toHmsCtx(ctx: Ctx, ip: string | null = null, extra?: { grants?: string[]; revokes?: string[] }): HmsCtx {
+export function toHmsCtx(
+  ctx: Ctx,
+  ip: string | null = null,
+  extra?: { rawPerms?: readonly string[]; grants?: string[]; revokes?: string[] },
+): HmsCtx {
   return {
     tenantId: ctx.tenantId,
     tenantName: ctx.tenantName,
@@ -33,7 +37,7 @@ export function toHmsCtx(ctx: Ctx, ip: string | null = null, extra?: { grants?: 
     hmsPerms: resolveHmsPerms({
       realRole: ctx.realRole,
       role: ctx.role,
-      rawPerms: ctx.perms,
+      rawPerms: extra?.rawPerms ?? ctx.perms,
       grants: extra?.grants,
       revokes: extra?.revokes,
     }),

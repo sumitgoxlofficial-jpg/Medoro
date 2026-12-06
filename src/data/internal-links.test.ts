@@ -21,9 +21,10 @@ function walk(dir: string, out: string[] = []): string[] {
 /** Route patterns from the app directory: route groups dropped, dynamic segments as wildcards. */
 function routes(): RegExp[] {
   const out: RegExp[] = [];
-  for (const f of walk(appDir)) {
+  for (const rawFile of walk(appDir)) {
+    const f = rawFile.replace(/\\/g, "/");
     if (!/\/(page|route)\.(tsx|ts)$/.test(f) && !/\/(sitemap|robots|opengraph-image)\.(ts|tsx)$/.test(f)) continue;
-    let r = "/" + relative(appDir, f).replace(/\\/g, "/").replace(/\/?(page|route)\.(tsx|ts)$/, "");
+    let r = "/" + relative(appDir, rawFile).replace(/\\/g, "/").replace(/\/?(page|route)\.(tsx|ts)$/, "");
     if (/(sitemap|robots|opengraph-image)\.(ts|tsx)$/.test(f)) r = r.replace(/\.(tsx|ts)$/, "").replace(/sitemap$/, "sitemap.xml").replace(/robots$/, "robots.txt");
     const segs = r.split("/").filter((s) => s && !/^\(.*\)$/.test(s));
     const pat = segs.map((s) => (/^\[\[\.\.\./.test(s) ? "(?:/.*)?" : /^\[\.\.\./.test(s) ? "/.+" : /^\[/.test(s) ? "/[^/]+" : "/" + s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");

@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, Plus, ShieldCheck } from "lucide-react";
+import { CreditCard, Plus, Printer, RotateCcw, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
@@ -10,12 +11,17 @@ import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
+import { loadCheckout } from "@/components/razorpay";
 import { SERVICE_CATEGORIES } from "@/domain/hms/billing/contracts";
 import {
+  confirmHospitalRzpOrderAction,
   createBeneficiaryRuleAction,
   createHospitalInvoiceAction,
+  createHospitalRzpOrderAction,
   createInsuranceClaimAction,
   createServiceItemAction,
+  createTariffPlanAction,
+  issueReferralAuthAction,
   recordHospitalPaymentAction,
   registerBeneficiaryAction,
   updateClaimStatusAction,
@@ -32,13 +38,16 @@ export function BillingAndBeneficiariesView({
   services,
   rules,
   beneficiaries,
+  referrals,
   invoices,
   claims,
   providers,
   patients,
   canBill,
+  canRefund,
   canBeneficiary,
   canInsurance,
+  rzpEnabled,
 }: {
   hospitals: { id: string; code: string; name: string }[];
   activeHospitalId: string | null;
@@ -55,6 +64,17 @@ export function BillingAndBeneficiariesView({
     annualUsedPaise: bigint;
     eligibilityStatus: string;
     categoryRule: { code: string; name: string; coPayPct: number; roomEntitlement: string };
+  }[];
+  referrals: {
+    id: string;
+    authNo: string;
+    referredHospitalName: string;
+    reason: string;
+    approvedLimitPaise: bigint;
+    validUntil: Date | string;
+    approvedBy: string;
+    patient: { uhid: string; fullName: string };
+    beneficiary: { employeeHealthId: string };
   }[];
   invoices: {
     id: string;
@@ -81,8 +101,10 @@ export function BillingAndBeneficiariesView({
   providers: { id: string; code: string; name: string }[];
   patients: { id: string; uhid: string; fullName: string }[];
   canBill: boolean;
+  canRefund: boolean;
   canBeneficiary: boolean;
   canInsurance: boolean;
+  rzpEnabled: boolean;
 }) {
   const router = useRouter();
   const toastR = useActionToast();
@@ -101,7 +123,7 @@ export function BillingAndBeneficiariesView({
     unitRateRupees: 500,
   });
 
-  const [payModal, setPayModal] = useState<string | null>(null);
+  const [payModal, setPayModal] = useState<{ id: string; kind: "payment" | "refund"; maxRupees: number; invoiceNo: string } | null>(null);
   const [payForm, setPayForm] = useState({ mode: "upi", amountRupees: 500, referenceNo: "" });
 
   const [ruleModal, setRuleModal] = useState(false);
@@ -126,6 +148,16 @@ export function BillingAndBeneficiariesView({
     relationship: "self",
   });
 
+  const [refModal, setRefModal] = useState(false);
+  const [refForm, setRefForm] = useState({
+    beneficiaryId: beneficiaries[0]?.id ?? "",
+    patientId: patients[0]?.id ?? "",
+    referredHospitalName: "",
+    reason: "",
+    approvedLimitRupees: 50000,
+    validUntil: "",
+  });
+
   const [claimModal, setClaimModal] = useState(false);
   const [claimForm, setClaimForm] = useState({
     patientId: patients[0]?.id ?? "",
@@ -136,7 +168,61 @@ export function BillingAndBeneficiariesView({
     claimedAmountRupees: 25000,
   });
 
+  const [planForm, setPlanForm] = useState({ code: "", name: "", planType: "corporate", discountPct: 10 });
   const [svcForm, setSvcForm] = useState({ code: "", name: "", category: "procedure", baseRateRupees: 1000 });
+
+  async function startRazorpayPayment(invoiceId: string) {
+    if (!activeHospitalId) return;
+    let loaded = false;
+    try {
+      await loadCheckout();
+      loaded = Boolean(window.Razorpay);
+    } catch {
+      loaded = false;
+    }
+    const res = await createHospitalRzpOrderAction(activeHospitalId, invoiceId);
+    if (!toastR(res) || !res.ok) return;
+    const order = res.data as {
+      keyId: string;
+      orderId: string;
+      amountPaise: number;
+      currency: string;
+      invoiceNo: string;
+      hospitalName: string;
+      patientName: string;
+      patientContact: string;
+      patientEmail: string;
+    };
+    if (!loaded || !window.Razorpay) {
+      toastR({ ok: false, error: "Razorpay Checkout script failed to load. Record payment manually using reference ID." });
+      return;
+    }
+    const rzp = new window.Razorpay({
+      key: order.keyId,
+      order_id: order.orderId,
+      amount: order.amountPaise,
+      currency: order.currency,
+      name: order.hospitalName,
+      description: `Hospital Invoice ${order.invoiceNo}`,
+      prefill: { name: order.patientName, email: order.patientEmail, contact: order.patientContact },
+      handler: (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+        start(async () => {
+          const confirmed = await confirmHospitalRzpOrderAction({
+            hospitalId: activeHospitalId,
+            invoiceId,
+            orderId: resp.razorpay_order_id,
+            paymentId: resp.razorpay_payment_id,
+            signature: resp.razorpay_signature,
+          });
+          if (toastR(confirmed) && confirmed.ok) {
+            setPayModal(null);
+            router.refresh();
+          }
+        });
+      },
+    });
+    rzp.open();
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -152,6 +238,9 @@ export function BillingAndBeneficiariesView({
             <>
               <Button size="sm" variant="outline" onClick={() => setRuleModal(true)}><ShieldCheck size={14} /> Add Eligibility Rule</Button>
               <Button size="sm" variant="outline" onClick={() => setBenModal(true)}><Plus size={14} /> Register Beneficiary</Button>
+              {beneficiaries.length > 0 && patients.length > 0 && (
+                <Button size="sm" variant="outline" onClick={() => setRefModal(true)}>Issue Referral Auth</Button>
+              )}
             </>
           )}
           {canInsurance && <Button size="sm" variant="outline" onClick={() => setClaimModal(true)}>New TPA Claim</Button>}
@@ -165,7 +254,7 @@ export function BillingAndBeneficiariesView({
           { value: "invoices", label: `Invoices & Receipts (${invoices.length})` },
           { value: "beneficiaries", label: `Beneficiaries & Rules (${beneficiaries.length})` },
           { value: "claims", label: `Insurance & TPA (${claims.length})` },
-          { value: "tariffs", label: `Service Tariffs (${services.length})` },
+          { value: "tariffs", label: `Tariffs & Plans (${services.length})` },
         ]}
       />
 
@@ -182,7 +271,7 @@ export function BillingAndBeneficiariesView({
                   <th className="py-2 pr-3">Net / Corp / Patient</th>
                   <th className="py-2 pr-3">Paid / Due</th>
                   <th className="py-2 pr-3">Status</th>
-                  <th className="py-2">Collect</th>
+                  <th className="py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -193,20 +282,42 @@ export function BillingAndBeneficiariesView({
                     <td className="py-2 pr-3 uppercase">{inv.billingType}</td>
                     <td className="py-2 pr-3 font-mono">{inr(inv.netPaise)} · {inr(inv.corporateSharePaise)} · {inr(inv.patientSharePaise)}</td>
                     <td className="py-2 pr-3 font-mono">{inr(inv.paidPaise)} / {inr(inv.duePaise)}</td>
-                    <td className="py-2 pr-3"><Badge tone={inv.status === "paid" || inv.status === "settled" ? "green" : "amber"}>{inv.status}</Badge></td>
-                    <td className="py-2">
-                      {canBill && inv.duePaise > 0n && (
+                    <td className="py-2 pr-3">
+                      <Badge tone={inv.status === "paid" || inv.status === "settled" ? "green" : inv.status === "refunded" ? "gray" : "amber"}>
+                        {inv.status}
+                      </Badge>
+                    </td>
+                    <td className="py-2 flex items-center gap-1.5 flex-wrap">
+                      {canBill && inv.duePaise > 0n && inv.status !== "cancelled" && (
                         <Button
                           size="sm"
                           variant="soft"
                           onClick={() => {
                             setPayForm({ mode: "upi", amountRupees: Number(inv.duePaise) / 100, referenceNo: "" });
-                            setPayModal(inv.id);
+                            setPayModal({ id: inv.id, kind: "payment", maxRupees: Number(inv.duePaise) / 100, invoiceNo: inv.invoiceNo });
                           }}
                         >
                           <CreditCard size={13} /> Collect
                         </Button>
                       )}
+                      {canRefund && inv.paidPaise > 0n && inv.status !== "cancelled" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setPayForm({ mode: "bank_transfer", amountRupees: Number(inv.paidPaise) / 100, referenceNo: "" });
+                            setPayModal({ id: inv.id, kind: "refund", maxRupees: Number(inv.paidPaise) / 100, invoiceNo: inv.invoiceNo });
+                          }}
+                        >
+                          <RotateCcw size={13} /> Refund
+                        </Button>
+                      )}
+                      <Link
+                        href={`/hms/billing/print/${inv.id}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-line text-[12px] font-medium hover:bg-subtle"
+                      >
+                        <Printer size={13} /> Print
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -259,6 +370,40 @@ export function BillingAndBeneficiariesView({
               </table>
             </div>
           </Card>
+
+          <Card className="p-4">
+            <CardHead title="Issued Referral Authorizations" />
+            <div className="overflow-x-auto mt-3">
+              <table className="w-full text-[13px] border-collapse">
+                <thead>
+                  <tr className="border-b border-line text-left text-mute">
+                    <th className="py-2 pr-3">Auth #</th>
+                    <th className="py-2 pr-3">Patient</th>
+                    <th className="py-2 pr-3">Health ID</th>
+                    <th className="py-2 pr-3">Referred Facility</th>
+                    <th className="py-2 pr-3">Limit</th>
+                    <th className="py-2">Valid Until</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {referrals.length === 0 ? (
+                    <tr><td colSpan={6} className="py-4 text-center text-mute">No referral authorizations issued for this hospital.</td></tr>
+                  ) : (
+                    referrals.map((r) => (
+                      <tr key={r.id} className="border-b border-line/60">
+                        <td className="py-2 pr-3 font-mono font-medium">{r.authNo}</td>
+                        <td className="py-2 pr-3">{r.patient.fullName} ({r.patient.uhid})</td>
+                        <td className="py-2 pr-3 font-mono">{r.beneficiary.employeeHealthId}</td>
+                        <td className="py-2 pr-3">{r.referredHospitalName}</td>
+                        <td className="py-2 pr-3 font-mono">{inr(r.approvedLimitPaise)}</td>
+                        <td className="py-2">{new Date(r.validUntil).toLocaleDateString()}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         </div>
       )}
 
@@ -274,7 +419,7 @@ export function BillingAndBeneficiariesView({
                   <th className="py-2 pr-3">Insurer / TPA</th>
                   <th className="py-2 pr-3">Claimed</th>
                   <th className="py-2 pr-3">Status</th>
-                  <th className="py-2">Action</th>
+                  <th className="py-2">Workflow Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -285,26 +430,66 @@ export function BillingAndBeneficiariesView({
                     <td className="py-2 pr-3">{c.provider.name}</td>
                     <td className="py-2 pr-3 font-mono">{inr(c.claimedAmountPaise)}</td>
                     <td className="py-2 pr-3"><Badge tone={c.status === "settled" ? "green" : c.status === "rejected" ? "red" : "amber"}>{c.status}</Badge></td>
-                    <td className="py-2">
-                      {canInsurance && activeHospitalId && c.status !== "settled" && (
-                        <Button
-                          size="sm"
-                          variant="soft"
-                          disabled={pending}
-                          onClick={() =>
-                            start(async () => {
-                              const r = await updateClaimStatusAction({
-                                hospitalId: activeHospitalId,
-                                claimId: c.id,
-                                status: "settled",
-                                settledAmountRupees: Number(c.claimedAmountPaise) / 100,
-                              });
-                              if (toastR(r) && r.ok) router.refresh();
-                            })
-                          }
-                        >
-                          Mark Settled
-                        </Button>
+                    <td className="py-2 flex items-center gap-1.5 flex-wrap">
+                      {canInsurance && activeHospitalId && c.status !== "settled" && c.status !== "rejected" && (
+                        <>
+                          {c.status !== "preauth_approved" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={pending}
+                              onClick={() =>
+                                start(async () => {
+                                  const r = await updateClaimStatusAction({
+                                    hospitalId: activeHospitalId,
+                                    claimId: c.id,
+                                    status: "preauth_approved",
+                                    approvedAmountRupees: Number(c.claimedAmountPaise) / 100,
+                                  });
+                                  if (toastR(r) && r.ok) router.refresh();
+                                })
+                              }
+                            >
+                              Approve Preauth
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="soft"
+                            disabled={pending}
+                            onClick={() =>
+                              start(async () => {
+                                const r = await updateClaimStatusAction({
+                                  hospitalId: activeHospitalId,
+                                  claimId: c.id,
+                                  status: "settled",
+                                  settledAmountRupees: Number(c.claimedAmountPaise) / 100,
+                                });
+                                if (toastR(r) && r.ok) router.refresh();
+                              })
+                            }
+                          >
+                            Settle
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger-outline"
+                            disabled={pending}
+                            onClick={() =>
+                              start(async () => {
+                                const r = await updateClaimStatusAction({
+                                  hospitalId: activeHospitalId,
+                                  claimId: c.id,
+                                  status: "rejected",
+                                  rejectionReason: "Rejected by TPA reviewer",
+                                });
+                                if (toastR(r) && r.ok) router.refresh();
+                              })
+                            }
+                          >
+                            Reject
+                          </Button>
+                        </>
                       )}
                     </td>
                   </tr>
@@ -316,40 +501,81 @@ export function BillingAndBeneficiariesView({
       )}
 
       {tab === "tariffs" && (
-        <Card className="p-4 flex flex-col gap-3">
-          <CardHead title="Hospital Service Catalogue & Packages" />
-          {canBill && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                start(async () => {
-                  const r = await createServiceItemAction(svcForm);
-                  if (toastR(r) && r.ok) {
-                    setSvcForm({ code: "", name: "", category: "procedure", baseRateRupees: 1000 });
-                    router.refresh();
-                  }
-                });
-              }}
-              className="grid grid-cols-1 md:grid-cols-5 gap-2"
-            >
-              <Input required placeholder="Code (e.g. CONS-GEN)" value={svcForm.code} onChange={(e) => setSvcForm((p) => ({ ...p, code: e.target.value }))} />
-              <Input required placeholder="Service Name" value={svcForm.name} onChange={(e) => setSvcForm((p) => ({ ...p, name: e.target.value }))} />
-              <Select value={svcForm.category} onChange={(e) => setSvcForm((p) => ({ ...p, category: e.target.value }))}>
-                {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </Select>
-              <Input type="number" placeholder="Rate ₹" value={svcForm.baseRateRupees} onChange={(e) => setSvcForm((p) => ({ ...p, baseRateRupees: Number(e.target.value) }))} />
-              <Button type="submit" variant="primary" disabled={pending}>Add Service</Button>
-            </form>
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            {services.map((s) => (
-              <div key={s.id} className="p-2.5 border border-line rounded-lg flex items-center justify-between text-[13px]">
-                <span><strong>{s.code}</strong> · {s.name}</span>
-                <span className="font-mono font-semibold">{inr(s.baseRatePaise)}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card className="p-4 flex flex-col gap-3">
+            <CardHead title="Tariff Discount Plans" sub="Standard, corporate, insurance, and employee benefit rate plans" />
+            {canBill && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  start(async () => {
+                    const r = await createTariffPlanAction({ ...planForm, discountPct: Number(planForm.discountPct) });
+                    if (toastR(r) && r.ok) {
+                      setPlanForm({ code: "", name: "", planType: "corporate", discountPct: 10 });
+                      router.refresh();
+                    }
+                  });
+                }}
+                className="grid grid-cols-1 md:grid-cols-5 gap-2"
+              >
+                <Input required placeholder="Code (e.g. CORP-10)" value={planForm.code} onChange={(e) => setPlanForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))} />
+                <Input required placeholder="Plan Name" value={planForm.name} onChange={(e) => setPlanForm((p) => ({ ...p, name: e.target.value }))} />
+                <Select value={planForm.planType} onChange={(e) => setPlanForm((p) => ({ ...p, planType: e.target.value }))}>
+                  <option value="standard">Standard</option>
+                  <option value="cash">Cash</option>
+                  <option value="corporate">Corporate</option>
+                  <option value="insurance">Insurance</option>
+                  <option value="employee_benefit">Employee Benefit</option>
+                </Select>
+                <Input type="number" min={0} max={100} placeholder="Discount %" value={planForm.discountPct} onChange={(e) => setPlanForm((p) => ({ ...p, discountPct: Number(e.target.value) }))} />
+                <Button type="submit" variant="primary" disabled={pending}>Add Tariff Plan</Button>
+              </form>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              {plans.map((pl) => (
+                <div key={pl.id} className="p-2.5 border border-line rounded-lg flex items-center justify-between text-[13px]">
+                  <span><strong>{pl.code}</strong> · {pl.name} <span className="text-mute">({pl.planType})</span></span>
+                  <Badge tone="teal">{pl.discountPct}% off</Badge>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-4 flex flex-col gap-3">
+            <CardHead title="Hospital Service Catalogue & Packages" />
+            {canBill && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  start(async () => {
+                    const r = await createServiceItemAction(svcForm);
+                    if (toastR(r) && r.ok) {
+                      setSvcForm({ code: "", name: "", category: "procedure", baseRateRupees: 1000 });
+                      router.refresh();
+                    }
+                  });
+                }}
+                className="grid grid-cols-1 md:grid-cols-5 gap-2"
+              >
+                <Input required placeholder="Code (e.g. CONS-GEN)" value={svcForm.code} onChange={(e) => setSvcForm((p) => ({ ...p, code: e.target.value }))} />
+                <Input required placeholder="Service Name" value={svcForm.name} onChange={(e) => setSvcForm((p) => ({ ...p, name: e.target.value }))} />
+                <Select value={svcForm.category} onChange={(e) => setSvcForm((p) => ({ ...p, category: e.target.value }))}>
+                  {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </Select>
+                <Input type="number" placeholder="Rate ₹" value={svcForm.baseRateRupees} onChange={(e) => setSvcForm((p) => ({ ...p, baseRateRupees: Number(e.target.value) }))} />
+                <Button type="submit" variant="primary" disabled={pending}>Add Service</Button>
+              </form>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              {services.map((s) => (
+                <div key={s.id} className="p-2.5 border border-line rounded-lg flex items-center justify-between text-[13px]">
+                  <span><strong>{s.code}</strong> · {s.name}</span>
+                  <span className="font-mono font-semibold">{inr(s.baseRatePaise)}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
       )}
 
       <Modal open={invModal} onClose={() => setInvModal(false)} title="Create Hospital Invoice">
@@ -416,7 +642,7 @@ export function BillingAndBeneficiariesView({
         </form>
       </Modal>
 
-      <Modal open={Boolean(payModal)} onClose={() => setPayModal(null)} title="Collect Payment Receipt">
+      <Modal open={Boolean(payModal)} onClose={() => setPayModal(null)} title={payModal?.kind === "refund" ? `Issue Refund — ${payModal.invoiceNo}` : `Collect Payment — ${payModal?.invoiceNo ?? ""}`}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -424,8 +650,8 @@ export function BillingAndBeneficiariesView({
             start(async () => {
               const r = await recordHospitalPaymentAction({
                 hospitalId: activeHospitalId,
-                invoiceId: payModal,
-                kind: "payment",
+                invoiceId: payModal.id,
+                kind: payModal.kind,
                 mode: payForm.mode,
                 amountRupees: Number(payForm.amountRupees),
                 referenceNo: payForm.referenceNo,
@@ -443,9 +669,21 @@ export function BillingAndBeneficiariesView({
               <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank Transfer</option><option value="corporate_credit">Corporate Credit</option>
             </Select>
           </Field>
-          <Field label="Amount ₹"><Input type="number" step="0.01" required value={payForm.amountRupees} onChange={(e) => setPayForm((p) => ({ ...p, amountRupees: Number(e.target.value) }))} /></Field>
+          <Field label="Amount ₹"><Input type="number" step="0.01" max={payModal?.maxRupees} required value={payForm.amountRupees} onChange={(e) => setPayForm((p) => ({ ...p, amountRupees: Number(e.target.value) }))} /></Field>
           <Field label="Ref / Transaction ID"><Input value={payForm.referenceNo} onChange={(e) => setPayForm((p) => ({ ...p, referenceNo: e.target.value }))} /></Field>
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPayModal(null)}>Cancel</Button><Button type="submit" variant="primary" disabled={pending}>Post Receipt</Button></div>
+          <div className="flex justify-between gap-2 flex-wrap">
+            {payModal?.kind === "payment" && rzpEnabled ? (
+              <Button type="button" variant="outline" disabled={pending} onClick={() => void startRazorpayPayment(payModal.id)}>
+                Pay Online (Razorpay)
+              </Button>
+            ) : <span />}
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setPayModal(null)}>Cancel</Button>
+              <Button type="submit" variant={payModal?.kind === "refund" ? "danger-outline" : "primary"} disabled={pending}>
+                {payModal?.kind === "refund" ? "Post Refund" : "Post Receipt"}
+              </Button>
+            </div>
+          </div>
         </form>
       </Modal>
 
@@ -509,6 +747,49 @@ export function BillingAndBeneficiariesView({
           </div>
           <Field label="Beneficiary Full Name"><Input required value={benForm.fullName} onChange={(e) => setBenForm((p) => ({ ...p, fullName: e.target.value }))} /></Field>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setBenModal(false)}>Cancel</Button><Button type="submit" variant="primary" disabled={pending}>Register Beneficiary</Button></div>
+        </form>
+      </Modal>
+
+      <Modal open={refModal} onClose={() => setRefModal(false)} title="Issue External Referral Authorization">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId) return;
+            start(async () => {
+              const r = await issueReferralAuthAction({
+                hospitalId: activeHospitalId,
+                beneficiaryId: refForm.beneficiaryId,
+                patientId: refForm.patientId,
+                referredHospitalName: refForm.referredHospitalName,
+                reason: refForm.reason,
+                approvedLimitRupees: Number(refForm.approvedLimitRupees),
+                validUntil: refForm.validUntil,
+              });
+              if (toastR(r) && r.ok) {
+                setRefModal(false);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Field label="Beneficiary">
+            <Select value={refForm.beneficiaryId} onChange={(e) => setRefForm((p) => ({ ...p, beneficiaryId: e.target.value }))}>
+              {beneficiaries.map((b) => <option key={b.id} value={b.id}>{b.employeeHealthId} · {b.fullName}</option>)}
+            </Select>
+          </Field>
+          <Field label="Patient">
+            <Select value={refForm.patientId} onChange={(e) => setRefForm((p) => ({ ...p, patientId: e.target.value }))}>
+              {patients.map((pt) => <option key={pt.id} value={pt.id}>{pt.uhid} · {pt.fullName}</option>)}
+            </Select>
+          </Field>
+          <Field label="Referred Empanelled Hospital *"><Input required value={refForm.referredHospitalName} onChange={(e) => setRefForm((p) => ({ ...p, referredHospitalName: e.target.value }))} placeholder="AIIMS Bhubaneswar / Apex Heart Institute" /></Field>
+          <Field label="Clinical Reason *"><Input required value={refForm.reason} onChange={(e) => setRefForm((p) => ({ ...p, reason: e.target.value }))} placeholder="Tertiary cardiac intervention not available on campus" /></Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Approved Limit ₹"><Input type="number" min={1} required value={refForm.approvedLimitRupees} onChange={(e) => setRefForm((p) => ({ ...p, approvedLimitRupees: Number(e.target.value) }))} /></Field>
+            <Field label="Valid Until"><Input type="date" required value={refForm.validUntil} onChange={(e) => setRefForm((p) => ({ ...p, validUntil: e.target.value }))} /></Field>
+          </div>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setRefModal(false)}>Cancel</Button><Button type="submit" variant="primary" disabled={pending}>Approve Referral</Button></div>
         </form>
       </Modal>
 

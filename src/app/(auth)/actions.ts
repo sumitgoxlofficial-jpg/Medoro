@@ -11,7 +11,7 @@ import { compose } from "@/server/mail-template";
 import { checkTotp, newTotpSecret, openSecret } from "@/server/totp";
 import { finishSignIn } from "@/server/signin";
 import { UserError } from "@/server/action";
-import { createPharmacy, isSetupDone, nextEmployeeNo } from "@/domain/identity/service";
+import { createPharmacy, ensureHmsRolesForTenant, isSetupDone, nextEmployeeNo } from "@/domain/identity/service";
 import { confirmMfaReset, completePasswordReset, issueRecoveryCodes, looksLikeRecoveryCode, redeemRecoveryCode, requestMfaReset, requestPasswordReset } from "@/domain/identity/recovery";
 import { confirmPendingLink } from "@/domain/identity/google";
 import { setupUnlocked, signupOpen, unlockSetup } from "@/server/setup-gate";
@@ -23,7 +23,7 @@ import { clearPendingSignup, clearVerifiedEmail, readPendingSignup, readVerified
 import { sendSignupCode, verifySignupCode } from "@/domain/identity/signup-email";
 import { mailEnabled } from "@/server/mail";
 import { adoptSetupDrive } from "@/server/setup-drive";
-import { MOBILE_RE, inviteContact, passwordSchema, pinSchema, type SetupInput } from "@/domain/identity/contracts";
+import { isPasswordLoginRole, MOBILE_RE, inviteContact, passwordSchema, pinSchema, type SetupInput } from "@/domain/identity/contracts";
 import { defaultHomeForProduct, safeAuthNext } from "@/lib/auth-next";
 import { ZodError } from "zod";
 import { log } from "@/server/log";
@@ -304,9 +304,9 @@ export async function completeInvite(input: { code: string; inviteCode: string; 
     if (!t || !inv) return fail("Invite code not found or expired.");
     const c = inviteContact(input.contact);
     if (!c || (c.phone ?? c.email) !== inv.contact) return fail("That doesn’t match the invite.");
-    // Managers sign in with email, password and an authenticator; everyone else uses a PIN at the counter.
-    const manager = inv.roleName === "Manager";
-    if (manager) { if (!c.email) return fail("Manager invites must be sent to an email address."); passwordSchema.parse(input.password ?? ""); }
+    // Owners, managers, and hospital administrators sign in with email, password and an authenticator; everyone else uses a PIN at the counter.
+    const manager = isPasswordLoginRole(inv.roleName);
+    if (manager) { if (!c.email) return fail("Manager and hospital administrator invites must be sent to an email address."); passwordSchema.parse(input.password ?? ""); }
     else pinSchema.parse(input.pin ?? "");
     if (c.email && mailEnabled()) {
       const r = await verifyEmailOtp(c.email, input.otp ?? "", "invite");
@@ -322,6 +322,7 @@ export async function completeInvite(input: { code: string; inviteCode: string; 
         await writeAudit(tx, { tenantId: t.id, userId: u.id, userName: u.name, action: manager ? "Password reset completed" : "PIN reset completed", entity: "user", entityId: u.id });
         return { employeeNo: u.employeeNo ?? "", tenantCode: t.code, manager };
       }
+      if (t.product === "hospital") await ensureHmsRolesForTenant(tx, t.id);
       const role = await tx.role.findFirstOrThrow({ where: { tenantId: t.id, name: inv.roleName } });
       const employeeNo = await nextEmployeeNo(tx, t.id);
       const taken = await tx.user.findFirst({ where: { tenantId: t.id, OR: [c.phone ? { phone: c.phone } : { email: c.email }] } });
@@ -329,6 +330,14 @@ export async function completeInvite(input: { code: string; inviteCode: string; 
       const u = await tx.user.create({
         data: { tenantId: t.id, name: input.name.trim(), phone: c.phone, email: c.email, ...(manager ? { passwordHash: secretHash } : { pinHash: secretHash }), roleId: role.id, branchIds: inv.branchId ? [inv.branchId] : [], employeeNo, mfaRequired: manager },
       });
+      if (t.product === "hospital" && !manager) {
+        const hospitals = await tx.hospital.findMany({ where: { tenantId: t.id, active: true }, take: 2, select: { id: true } });
+        if (hospitals.length === 1) {
+          await tx.userHospitalAccess.create({
+            data: { tenantId: t.id, userId: u.id, hospitalId: hospitals[0].id, departmentIds: [], active: true },
+          });
+        }
+      }
       const used = await tx.invite.updateMany({ where: { id: inv.id, usedAt: null }, data: { usedAt: new Date(), userId: u.id } });
       if (!used.count) throw new UserError("This invite was just used.");
       await writeAudit(tx, { tenantId: t.id, userId: u.id, userName: u.name, action: "Employee account created", entity: "user", entityId: u.id, detail: `${employeeNo} · ${inv.roleName} · invite ${inv.code}` });
