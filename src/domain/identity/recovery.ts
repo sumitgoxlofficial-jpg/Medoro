@@ -107,14 +107,18 @@ function parseContact(contact: string) {
 }
 
 // The account a password sign-in with this email would reach (same order as passwordSignIn).
-const passwordUser = (email: string) =>
-  db.user.findFirst({ where: { active: true, isSupport: false, passwordHash: { not: null }, email }, orderBy: { createdAt: "asc" } });
+const findAccountByEmail = (email: string): Promise<CodeUser | null> =>
+  db.user.findFirst({
+    where: { active: true, isSupport: false, passwordHash: { not: null }, email },
+    select: { id: true, tenantId: true, name: true, email: true },
+    orderBy: { createdAt: "asc" },
+  });
 
 /** Sends a reset code when an owner/manager account uses this email. Says nothing about whether one does. */
 export async function requestPasswordReset(contact: string) {
   const c = parseContact(contact);
   await throttleSend(c.target);
-  const u = await passwordUser(c.email);
+  const u = await findAccountByEmail(c.email);
   if (u) await issueCode(u, "reset");
 }
 
@@ -125,7 +129,7 @@ export async function completePasswordReset(input: { contact: string; code: stri
   const keys = lockKeys("reset:" + c.target, ip);
   const mins = await checkLock(keys);
   if (mins) throw new UserError(`Too many attempts. Try again in ${mins} minute${mins > 1 ? "s" : ""}.`);
-  const u = await passwordUser(c.email);
+  const u = await findAccountByEmail(c.email);
   const ok = u ? await consumeCode(u.id, "reset", String(input.code ?? "").trim()) : null;
   if (!u || !ok) {
     await recordFailure(keys);
