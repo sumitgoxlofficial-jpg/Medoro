@@ -177,8 +177,8 @@ export function HmsHeroBoardPreview({ t }: { t: ReturnType<typeof tFor> }) {
             <div key={k.label} className="rounded-lg bg-white border border-[#E2E8E6] p-2 flex flex-col gap-1">
               <span className="text-[10px] text-[#5B6865] truncate">{k.label}</span>
               <div className="flex items-baseline justify-between gap-1">
-                <strong className="site-num text-[14px] text-[#0E1614]">{k.val}</strong>
-                <span className="rounded px-1.5 py-0.5 text-[9.5px] font-semibold" style={{ background: k.bg, color: k.c }}>
+                <strong className="site-num text-[13.5px] text-[#0E1614] whitespace-nowrap">{k.val}</strong>
+                <span className="rounded px-1.5 py-0.5 text-[9.5px] font-semibold whitespace-nowrap" style={{ background: k.bg, color: k.c }}>
                   {k.delta}
                 </span>
               </div>
