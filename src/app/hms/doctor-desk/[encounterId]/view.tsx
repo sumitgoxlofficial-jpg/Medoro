@@ -213,7 +213,7 @@ export function DoctorDeskWorkbench({
                 />
                 <DoctorAiDraftPanel
                   hospitalId={encounter.hospitalId}
-                  patientId={encounter.patientId}
+                  patientId={encounter.patient.id}
                   noteSummary={[note.subjective, note.objective, note.assessment, note.plan].filter(Boolean).join(" | ")}
                   onApplyDraft={(draft) =>
                     setNote((prev) => ({ ...prev, assessment: prev.assessment ? `${prev.assessment}\n${draft}` : draft }))

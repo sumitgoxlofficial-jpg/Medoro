@@ -1,5 +1,5 @@
 import { exportPatientFhirR4Bundle } from "@/domain/hms/fhir/service";
-import { hmsApi } from "../../../_lib";
+import { hmsApi } from "../../../../_lib";
 
 export const dynamic = "force-dynamic";
 
