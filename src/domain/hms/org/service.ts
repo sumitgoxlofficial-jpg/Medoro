@@ -698,23 +698,29 @@ export async function updateHmsStaffMember(ctx: HmsCtx, raw: unknown) {
       throw new UserError("You cannot deactivate your own account.");
     }
 
+    const isOrgAdmin = ctx.hmsPerms.has("hms.org.manage");
+    await ensureHmsRolesForTenant(tx, ctx.tenantId);
+    const assignableRoles = await tx.role.findMany({
+      where: isOrgAdmin
+        ? { tenantId: ctx.tenantId, NOT: { name: "Owner" } }
+        : { tenantId: ctx.tenantId, NOT: { name: { in: [...PASSWORD_LOGIN_ROLES] } } },
+    });
+    const roleByName = new Map(assignableRoles.map((r) => [r.name, r]));
+
     const data: Prisma.UserUpdateInput = {};
     const changes: string[] = [];
 
-    if (i.roleName && i.roleName !== u.role.name) {
-      if (i.roleName === "Owner") throw new UserError("Owner role cannot be assigned.");
-      await ensureHmsRolesForTenant(tx, ctx.tenantId);
-      const roleFilter: Prisma.RoleWhereInput = ctx.hmsPerms.has("hms.org.manage")
-        ? { tenantId: ctx.tenantId, name: i.roleName }
-        : { tenantId: ctx.tenantId, name: i.roleName, NOT: { name: { in: [...PASSWORD_LOGIN_ROLES] } } };
-      const role = await tx.role.findFirst({ where: roleFilter });
-      if (!role) throw new UserError(`Role "${i.roleName}" is unavailable or requires organization administrator privileges.`);
-      if (isPasswordLoginRole(role.name) && !u.email) {
-        throw new UserError(`${role.name} requires an email address on the account.`);
+    const nextRole = i.roleName ? roleByName.get(i.roleName) : undefined;
+    if (i.roleName && !nextRole) {
+      throw new UserError(`Role "${i.roleName}" is unavailable or requires organization administrator privileges.`);
+    }
+    if (nextRole && nextRole.id !== u.roleId) {
+      if (isPasswordLoginRole(nextRole.name) && !u.email) {
+        throw new UserError(`${nextRole.name} requires an email address on the account.`);
       }
-      data.role = { connect: { id: role.id } };
-      data.mfaRequired = isPasswordLoginRole(role.name);
-      changes.push(`role ${u.role.name} -> ${role.name}`);
+      data.role = { connect: { id: nextRole.id } };
+      data.mfaRequired = isPasswordLoginRole(nextRole.name);
+      changes.push(`role ${u.role.name} -> ${nextRole.name}`);
     }
 
     if (typeof i.active === "boolean" && i.active !== u.active) {
