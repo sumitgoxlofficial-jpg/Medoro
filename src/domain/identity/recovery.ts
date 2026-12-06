@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db, type Tx } from "@/server/db";
 import { writeAudit } from "@/server/audit";
 import { checkLock, clearFailures, clientInfo, hashPassword, lockKeys, recordFailure } from "@/server/auth";
-import { deliverSms, hashCode, newCode, otpEnabled, sameHash, throttleSend } from "@/server/otp";
+import { hashCode, newCode, sameHash, throttleSend } from "@/server/otp";
 import { mailEnabled, sendMail } from "@/server/mail";
 import { compose } from "@/server/mail-template";
 import { UserError } from "@/server/action";
@@ -11,12 +11,10 @@ import { inviteContact, passwordSchema } from "./contracts";
 
 const CODE_MIN = 15;
 const MFA_RESET_HOLD_H = 24;
-type CodeUser = { id: string; tenantId: string; name: string; email: string | null; phone: string | null };
-type Channel = "email" | "sms";
+type CodeUser = { id: string; tenantId: string; name: string; email: string | null };
 type Purpose = "reset" | "mfa-reset";
 
 export const maskEmail = (e: string) => e.replace(/^(.)[^@]*(@.*)$/, "$1***$2");
-export const maskPhone = (p: string) => "******" + p.slice(-4);
 
 // ───────────── Recovery codes ─────────────
 // 16 characters from a 32-letter alphabet = 80 bits each, so a plain SHA-256 at rest is enough.
@@ -52,39 +50,37 @@ export async function redeemRecoveryCode(userId: string, code: string) {
 
 export const recoveryCodesLeft = (userId: string) => db.recoveryCode.count({ where: { userId, usedAt: null } });
 
-// ───────────── Emailed / SMS codes ─────────────
+// ───────────── Emailed OTP codes ─────────────
 
 const scope = (purpose: Purpose, userId: string) => `${purpose}:${userId}`;
 
-async function issueCode(u: CodeUser, purpose: Purpose, channel: Channel) {
+async function issueCode(u: CodeUser, purpose: Purpose) {
+  if (!u.email) throw new UserError("No email address is on this account.");
   const code = newCode();
   await db.$transaction([
     db.authCode.deleteMany({ where: { userId: u.id, purpose, usedAt: null } }),
-    db.authCode.create({ data: { userId: u.id, purpose, channel, codeHash: hashCode(scope(purpose, u.id), code), expiresAt: new Date(Date.now() + CODE_MIN * 60_000) } }),
+    db.authCode.create({ data: { userId: u.id, purpose, channel: "email", codeHash: hashCode(scope(purpose, u.id), code), expiresAt: new Date(Date.now() + CODE_MIN * 60_000) } }),
   ]);
   try {
-    if (channel === "sms") await deliverSms(u.phone!, code, purpose, CODE_MIN);
-    else {
-      const what = purpose === "reset" ? "reset your Medoro password" : "reset two-step verification on your Medoro account";
-      const subject = purpose === "reset" ? "Your Medoro password reset code" : "Your Medoro verification code";
-      await sendMail({
-        to: u.email!, subject,
-        ...compose({
-          greeting: `Dear ${u.name.trim().split(/\s+/)[0]},`,
-          blocks: [
-            { p: `We received a request to ${what}. Please enter the code below to continue.` },
-            { code, note: `Valid for ${CODE_MIN} minutes and can be used once.` },
-            { note: "If you did not make this request, please ignore this email and let the account owner know, as someone may have your password or email address." },
-          ],
-        }, subject),
-      });
-    }
+    const what = purpose === "reset" ? "reset your Medoro password" : "reset two-step verification on your Medoro account";
+    const subject = purpose === "reset" ? "Your Medoro password reset code" : "Your Medoro verification code";
+    await sendMail({
+      to: u.email, subject,
+      ...compose({
+        greeting: `Dear ${u.name.trim().split(/\s+/)[0]},`,
+        blocks: [
+          { p: `We received a request to ${what}. Please enter the code below to continue.` },
+          { code, note: `Valid for ${CODE_MIN} minutes and can be used once.` },
+          { note: "If you did not make this request, please ignore this email and let the account owner know, as someone may have your password or email address." },
+        ],
+      }, subject),
+    });
   } catch (e) {
     await db.authCode.deleteMany({ where: { userId: u.id, purpose, usedAt: null } });
     throw e;
   }
   const { ip } = await clientInfo();
-  await writeAudit(db, { tenantId: u.tenantId, userId: u.id, userName: u.name, action: purpose === "reset" ? "Password reset code sent" : "Two-step reset code sent", entity: "user", entityId: u.id, detail: channel === "sms" ? "by SMS" : "by email", ip });
+  await writeAudit(db, { tenantId: u.tenantId, userId: u.id, userName: u.name, action: purpose === "reset" ? "Password reset code sent" : "Two-step reset code sent", entity: "user", entityId: u.id, detail: "by email", ip });
 }
 
 /** Single use, 15-minute expiry, 5 attempts per code. */
@@ -101,28 +97,25 @@ async function consumeCode(userId: string, purpose: Purpose, code: string) {
 
 // ───────────── Forgot password ─────────────
 
-export const recoveryChannels = () => ({ email: mailEnabled(), sms: otpEnabled() });
+export const recoveryChannels = () => ({ email: mailEnabled() });
 
 function parseContact(contact: string) {
   const c = inviteContact(String(contact ?? "").trim());
-  if (!c) throw new UserError("Enter your email or 10-digit mobile number.");
-  const channel: Channel = c.email ? "email" : "sms";
-  if (channel === "email" ? !mailEnabled() : !otpEnabled()) {
-    throw new UserError(channel === "email" ? "Email isn’t set up on this server. Use your mobile number." : "SMS isn’t set up on this server. Use your email.");
-  }
-  return { ...c, channel, target: (c.email ?? c.phone)! };
+  if (!c || !c.email) throw new UserError("Enter the email address on your account.");
+  if (!mailEnabled()) throw new UserError("Email OTP isn’t set up on this server.");
+  return { email: c.email, target: c.email };
 }
 
-// The account a password sign-in with this contact would reach (same order as passwordSignIn).
-const passwordUser = (c: { email: string | null; phone: string | null }) =>
-  db.user.findFirst({ where: { active: true, isSupport: false, passwordHash: { not: null }, ...(c.email ? { email: c.email } : { phone: c.phone }) }, orderBy: { createdAt: "asc" } });
+// The account a password sign-in with this email would reach (same order as passwordSignIn).
+const passwordUser = (email: string) =>
+  db.user.findFirst({ where: { active: true, isSupport: false, passwordHash: { not: null }, email }, orderBy: { createdAt: "asc" } });
 
-/** Sends a reset code when an owner/manager account uses this email or mobile. Says nothing about whether one does. */
+/** Sends a reset code when an owner/manager account uses this email. Says nothing about whether one does. */
 export async function requestPasswordReset(contact: string) {
   const c = parseContact(contact);
   await throttleSend(c.target);
-  const u = await passwordUser(c);
-  if (u) await issueCode(u, "reset", c.channel);
+  const u = await passwordUser(c.email);
+  if (u) await issueCode(u, "reset");
 }
 
 export async function completePasswordReset(input: { contact: string; code: string; password: string }) {
@@ -132,7 +125,7 @@ export async function completePasswordReset(input: { contact: string; code: stri
   const keys = lockKeys("reset:" + c.target, ip);
   const mins = await checkLock(keys);
   if (mins) throw new UserError(`Too many attempts. Try again in ${mins} minute${mins > 1 ? "s" : ""}.`);
-  const u = await passwordUser(c);
+  const u = await passwordUser(c.email);
   const ok = u ? await consumeCode(u.id, "reset", String(input.code ?? "").trim()) : null;
   if (!u || !ok) {
     await recordFailure(keys);
@@ -142,29 +135,29 @@ export async function completePasswordReset(input: { contact: string; code: stri
   await db.$transaction(async (tx) => {
     await tx.user.update({ where: { id: u.id }, data: { passwordHash: hash, tokenVersion: { increment: 1 }, passwordResetAt: new Date(), failedLogins: 0, lockedUntil: null } });
     await tx.session.updateMany({ where: { userId: u.id, revokedAt: null }, data: { revokedAt: new Date() } });
-    await writeAudit(tx, { tenantId: u.tenantId, userId: u.id, userName: u.name, action: "Password reset", entity: "user", entityId: u.id, detail: `with a code sent by ${ok.channel === "sms" ? "SMS" : "email"} · signed out everywhere`, ip });
+    await writeAudit(tx, { tenantId: u.tenantId, userId: u.id, userName: u.name, action: "Password reset", entity: "user", entityId: u.id, detail: "with a code sent by email · signed out everywhere", ip });
   });
   await clearFailures([...keys, ...(u.email ? ["acct:" + u.email] : [])]);
 }
 
 // ───────────── Lost authenticator (at the MFA step, after the password) ─────────────
 
-type ResetUser = { id: string; email: string | null; phone: string | null; passwordResetAt: Date | null };
-export type ResetOption = { ok: true; channel: "email" | "sms"; to: string } | { ok: false; reason: string };
+type ResetUser = { id: string; email: string | null; passwordResetAt: Date | null };
+export type ResetOption = { ok: true; channel: "email"; to: string } | { ok: false; reason: string };
 
 const holdFmt = (d: Date) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const USE_CODES = "Use a recovery code, or ask the owner (or a manager who manages users) to reset your two-step verification.";
 
 /**
- * Whether this MFA-pending session may reset two-step by an email/SMS code, and where the code goes.
- * Only a session whose first factor was the account password qualifies: Google and mobile-OTP sign-ins already
- * rest on the inbox or phone the code would go to, so allowing it there would make MFA one factor.
- * A forgot-password reset, or a Google / mobile-OTP sign-in, in the last 24 hours holds the option back, so
- * whoever took over an inbox or SIM can't remove the authenticator straight away; recovery codes still work.
+ * Whether this MFA-pending session may reset two-step by an email OTP code, and where the code goes.
+ * Only a session whose first factor was the account password qualifies: Google sign-ins already rest on the inbox
+ * the code would go to, so allowing it there would make MFA one factor.
+ * A forgot-password reset, or a Google sign-in, in the last 24 hours holds the option back, so
+ * whoever took over an inbox can't remove the authenticator straight away; recovery codes still work.
  */
 export async function mfaResetOption(s: { firstFactor: string | null; user: ResetUser }): Promise<ResetOption> {
   const u = s.user;
-  if (s.firstFactor !== "password") return { ok: false, reason: `Resetting by email or SMS needs a sign-in with your password. ${USE_CODES}` };
+  if (s.firstFactor !== "password") return { ok: false, reason: `Resetting by email needs a sign-in with your password. ${USE_CODES}` };
   const since = new Date(Date.now() - MFA_RESET_HOLD_H * 3600_000);
   const marks = [u.passwordResetAt && u.passwordResetAt > since ? u.passwordResetAt : null];
   const other = await db.session.findFirst({ where: { userId: u.id, firstFactor: { in: ["google", "otp"] }, createdAt: { gt: since } }, orderBy: { createdAt: "desc" } });
@@ -175,10 +168,9 @@ export async function mfaResetOption(s: { firstFactor: string | null; user: Rese
     const why = other && latest === other.createdAt ? "someone signed in to this account with Google recently" : "your password was reset recently";
     return { ok: false, reason: `For your safety this option is paused because ${why}. It opens at ${holdFmt(until)}. ${USE_CODES}` };
   }
-  // The first factor is the password, so neither channel was used to sign in; email first, then SMS.
+  // The first factor is the password, so the email inbox wasn't used to sign in.
   if (u.email && mailEnabled()) return { ok: true, channel: "email", to: maskEmail(u.email) };
-  if (u.phone && otpEnabled()) return { ok: true, channel: "sms", to: maskPhone(u.phone) };
-  return { ok: false, reason: `Email and SMS aren’t set up on this server. ${USE_CODES}` };
+  return { ok: false, reason: `${u.email ? "Email isn’t set up on this server." : "Add an email address on your account to use email reset."} ${USE_CODES}` };
 }
 
 type PendingSession = { id: string; firstFactor: string | null; user: CodeUser & ResetUser & { mfaEnabled: boolean; tokenVersion: number } };
@@ -189,7 +181,7 @@ export async function requestMfaReset(s: PendingSession) {
   const opt = await mfaResetOption(s);
   if (!opt.ok) throw new UserError(opt.reason);
   await throttleSend("mfa:" + u.id);
-  await issueCode(u, "mfa-reset", opt.channel);
+  await issueCode(u, "mfa-reset");
   return opt.to;
 }
 
@@ -213,6 +205,6 @@ export async function confirmMfaReset(s: PendingSession, code: string) {
     await tx.recoveryCode.deleteMany({ where: { userId: u.id } });
     await tx.session.update({ where: { id: s.id }, data: { tokenVersion: nu.tokenVersion } });
     await tx.session.updateMany({ where: { userId: u.id, revokedAt: null, NOT: { id: s.id } }, data: { revokedAt: new Date() } });
-    await writeAudit(tx, { tenantId: u.tenantId, userId: u.id, userName: u.name, action: "Two-step verification reset", entity: "user", entityId: u.id, detail: `lost authenticator · verified by ${r.channel === "sms" ? "SMS" : "email"} code · other sessions signed out`, ip });
+    await writeAudit(tx, { tenantId: u.tenantId, userId: u.id, userName: u.name, action: "Two-step verification reset", entity: "user", entityId: u.id, detail: "lost authenticator · verified by email code · other sessions signed out", ip });
   });
 }

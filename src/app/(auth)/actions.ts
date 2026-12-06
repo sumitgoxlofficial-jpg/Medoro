@@ -6,7 +6,8 @@ import {
   checkLock, clearFailures, clientInfo, clientIp, createSession, destroySession, hashPassword, lockKeys,
   markMfaPassed, readSession, recordFailure, setTrustedDevice, verifyPassword,
 } from "@/server/auth";
-import { otpEnabled, sendOtp, throttleSend, verifyOtp } from "@/server/otp";
+import { sendEmailOtp, verifyEmailOtp } from "@/server/otp";
+import { compose } from "@/server/mail-template";
 import { checkTotp, newTotpSecret, openSecret } from "@/server/totp";
 import { finishSignIn } from "@/server/signin";
 import { UserError } from "@/server/action";
@@ -267,15 +268,28 @@ export async function findInvite(code: string, inviteCode: string): Promise<R<{ 
   return { ok: true, data: { role: inv.roleName, branch: br?.name ?? "All branches", pharmacy: t.name, name: inv.name, kind: MOBILE_RE.test(inv.contact) ? "phone" : "email" } };
 }
 
-/** Confirms the contact on the invite. Sends an OTP when SMS is configured. */
+/** Confirms the contact on the invite. Sends a 6-digit email OTP when the invite uses an email address and mail is configured. */
 export async function checkInviteContact(code: string, inviteCode: string, contact: string): Promise<R<{ otpSent: boolean }>> {
   const t = await db.tenant.findUnique({ where: { code: code.trim().toUpperCase() } });
   const inv = t ? await db.invite.findFirst({ where: { tenantId: t.id, code: inviteCode.trim().toUpperCase(), usedAt: null, expiresAt: { gt: new Date() } } }) : null;
   if (!inv) return fail("Invite code not found or expired.");
   const c = inviteContact(contact);
   if (!c || (c.phone ?? c.email) !== inv.contact) return fail("That doesn’t match the mobile number or email on the invite.");
-  if (c.phone && otpEnabled()) {
-    try { await throttleSend(c.phone); await sendOtp(c.phone, "invite"); } catch (e) { return fail(errMsg(e)); }
+  if (c.email && mailEnabled()) {
+    try {
+      const subject = "Your Medoro invite verification code";
+      await sendEmailOtp(c.email, "invite", 10, (otpCode) => ({
+        subject,
+        ...compose({
+          greeting: inv.name ? `Hello ${inv.name.trim().split(/\s+/)[0]},` : "Hello,",
+          blocks: [
+            { p: `Please enter the code below to confirm your email and activate your ${t!.name} account.` },
+            { code: otpCode, note: "Valid for 10 minutes." },
+            { note: "If you did not ask for this code, you can safely ignore this email." },
+          ],
+        }, subject),
+      }));
+    } catch (e) { return fail(errMsg(e)); }
     return { ok: true, data: { otpSent: true } };
   }
   return { ok: true, data: { otpSent: false } };
@@ -294,8 +308,8 @@ export async function completeInvite(input: { code: string; inviteCode: string; 
     const manager = inv.roleName === "Manager";
     if (manager) { if (!c.email) return fail("Manager invites must be sent to an email address."); passwordSchema.parse(input.password ?? ""); }
     else pinSchema.parse(input.pin ?? "");
-    if (c.phone && otpEnabled()) {
-      const r = await verifyOtp(c.phone, input.otp ?? "", "invite");
+    if (c.email && mailEnabled()) {
+      const r = await verifyEmailOtp(c.email, input.otp ?? "", "invite");
       if (!r.ok) return fail(r.left ? `Incorrect OTP. ${r.left} attempts left.` : "That code has expired. Go back and send a new one.");
     }
     const secretHash = await hashPassword(manager ? input.password! : input.pin!);

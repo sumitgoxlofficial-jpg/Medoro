@@ -88,7 +88,7 @@ export async function resetTwoStep(ctx: Ctx, userId: string) {
     const u = await tx.user.findFirst({ where: { id: userId, tenantId: ctx.tenantId, isSupport: false }, include: { role: true } });
     if (!u) throw new UserError("User not found.");
     if (u.id === ctx.userId) throw new UserError("You can’t reset your own two-step verification here. At sign-in, use a recovery code or “Lost your authenticator?”.");
-    if (u.role.name === "Owner") throw new UserError("Only the owner can reset the owner’s two-step verification, with a recovery code or an email/SMS code at sign-in.");
+    if (u.role.name === "Owner") throw new UserError("Only the owner can reset the owner’s two-step verification, with a recovery code or an email code at sign-in.");
     if (!u.mfaEnabled && !u.mfaSecret) throw new UserError(`${u.name} hasn’t set up two-step verification.`);
     await tx.user.update({ where: { id: u.id }, data: { mfaSecret: null, mfaEnabled: false, tokenVersion: { increment: 1 } } });
     await tx.recoveryCode.deleteMany({ where: { userId: u.id } });

@@ -14,7 +14,7 @@ import {
 } from "../actions";
 
 type View = "signin" | "employee" | "join" | "forgot";
-type Recovery = { email: boolean; sms: boolean };
+type Recovery = { email: boolean };
 
 const GOOGLE_NOTICE: Record<string, string> = {
   nouser: "No Medoro account uses that Google email. Sign in with your password and connect Google from Profile, or start a free trial.",
@@ -32,7 +32,7 @@ export function SignIn({ google, recovery, notice, linkEmail, nextPath = null, i
   const [prefill, setPrefill] = useState<{ code: string; emp: string } | null>(null);
   if (view === "employee") return <Employee nextPath={nextPath} onOwner={() => setView("signin")} onJoin={() => setView("join")} prefill={prefill} />;
   if (view === "join") return <Join onDone={(code, emp) => { setPrefill({ code, emp }); setView("employee"); }} onBack={() => setView("employee")} />;
-  if (view === "forgot") return <Forgot recovery={recovery} onBack={() => setView("signin")} />;
+  if (view === "forgot") return <Forgot recovery={recovery} nextPath={nextPath} onBack={() => setView("signin")} />;
   return <Owner google={google} notice={notice} linkEmail={linkEmail} nextPath={nextPath} onEmployee={() => setView("employee")} onForgot={() => setView("forgot")} />;
 }
 
@@ -267,12 +267,12 @@ function Join({ onDone, onBack }: { onDone: (code: string, emp: string) => void;
   );
 }
 
-function Forgot({ recovery, onBack }: { recovery: Recovery; onBack: () => void }) {
+function Forgot({ recovery, nextPath, onBack }: { recovery: Recovery; nextPath: string | null; onBack: () => void }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [contact, setContact] = useState(""), [code, setCode] = useState(""), [pw, setPw] = useState(""), [pw2, setPw2] = useState("");
   const [err, setErr] = useState(""), [pending, start] = useTransition();
   const t = useT();
-  const label = recovery.email && recovery.sms ? "Email or mobile number" : recovery.email ? "Email" : "Mobile number";
+  const isHms = !!nextPath && nextPath.startsWith("/hms");
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setErr("");
@@ -296,12 +296,12 @@ function Forgot({ recovery, onBack }: { recovery: Recovery; onBack: () => void }
           <span className="size-9 rounded-[9px] bg-teal-tint text-teal flex items-center justify-center flex-none"><KeyRound size={18} /></span>
           <div className="flex flex-col leading-tight"><h1 className="m-0 text-[20px] font-semibold">{t("Reset your password")}</h1><span className="text-[13px] text-muted">{t("For owners and managers")}</span></div>
         </div>
-        {!recovery.email && !recovery.sms ? (
-          <div className="text-[13px] text-muted bg-chip rounded-lg p-3">{t("Password reset needs email or SMS, and neither is set up on this server. The person who runs the server can set MAIL_PROVIDER or OTP_PROVIDER (see docs/SECURITY.md). Managers can also ask the owner for a reset code from Users.")}</div>
+        {!recovery.email ? (
+          <div className="text-[13px] text-muted bg-chip rounded-lg p-3">{t("Password reset needs email OTP, and email isn’t set up on this server. The person who runs the server can set MAIL_PROVIDER (see docs/SECURITY.md). Managers can also ask the owner for a reset code from Users.")}</div>
         ) : step === 1 ? (
           <>
-            <div className="text-[13.5px] text-muted">{t("Enter the {what} on your account. We’ll send a 6-digit code that works once, for 15 minutes.", { what: t(label.toLowerCase()) })}</div>
-            <AuthLabel label={label}><input className={authInput} value={contact} onChange={(e) => setContact(e.target.value)} placeholder={recovery.email ? "you@pharmacy.in" : "98220 41736"} autoComplete="username" autoFocus /></AuthLabel>
+            <div className="text-[13.5px] text-muted">{t("Enter the email on your account. We’ll send a 6-digit code that works once, for 15 minutes.")}</div>
+            <AuthLabel label="Email"><input className={authInput} type="email" value={contact} onChange={(e) => setContact(e.target.value)} placeholder={isHms ? "admin@hospital.in" : "you@pharmacy.in"} autoComplete="username" autoFocus /></AuthLabel>
           </>
         ) : step === 2 ? (
           <>
@@ -320,7 +320,7 @@ function Forgot({ recovery, onBack }: { recovery: Recovery; onBack: () => void }
         )}
         <AuthError>{err}</AuthError>
         {step === 3 ? <AuthButton type="button" onClick={onBack}>Go to sign-in</AuthButton>
-          : recovery.email || recovery.sms ? <AuthButton type="submit" disabled={pending || (step === 2 && code.length !== 6)}>{pending ? "Please wait…" : step === 1 ? "Send code" : "Set new password"}</AuthButton> : null}
+          : recovery.email ? <AuthButton type="submit" disabled={pending || (step === 2 && code.length !== 6)}>{pending ? "Please wait…" : step === 1 ? "Send code" : "Set new password"}</AuthButton> : null}
       </form>
       {step !== 3 ? (
         <div className="flex justify-between gap-2 flex-wrap text-[12.5px]">

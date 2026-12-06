@@ -1,7 +1,14 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { MOBILE_RE, normPhone } from "@/domain/identity/contracts";
 import { UserError } from "./action";
-import { toE164 } from "./otp";
+
+/** +91XXXXXXXXXX for a 10-digit Indian mobile, with or without 0 / 91 / +91 in front. */
+export function toE164(phone: string) {
+  const p = normPhone(phone);
+  if (!MOBILE_RE.test(p)) throw new UserError("Enter a valid 10-digit Indian mobile number.");
+  return "+91" + p;
+}
 
 // Customer SMS (reminders, store updates, loyalty) and plain-text order updates through the same gateway as
 // sign-in codes: SMS_PROVIDER, or OTP_PROVIDER when that's blank, with the OTP_* / TWILIO_* credentials (the http

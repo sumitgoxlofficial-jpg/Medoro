@@ -29,7 +29,7 @@ import { GET as googleCallback } from "@/app/api/auth/google/callback/route";
 import { fakeGoogle } from "../stubs/google";
 import { ctxFor, makePharmacy, resetDb } from "./helpers";
 
-const EMAIL = "owner@test.in", PW = "long-enough-pw", PHONE = "9822000001";
+const EMAIL = "owner@test.in", PW = "long-enough-pw";
 const CLIENT = "client-123.apps.googleusercontent.com", APP = "https://p.example.in";
 
 type Sent = { url: string; headers: Record<string, string>; body: string };
@@ -72,7 +72,6 @@ describe("account recovery, providers and Google sign-in", () => {
     sent = []; fail = false; jar.clear(); resetJwksCache();
     await db.loginAttempt.deleteMany();
     vi.stubEnv("MAIL_PROVIDER", "resend"); vi.stubEnv("RESEND_API_KEY", "re_test"); vi.stubEnv("MAIL_FROM", "Medoro <no-reply@p.example.in>");
-    vi.stubEnv("OTP_PROVIDER", "msg91"); vi.stubEnv("OTP_API_KEY", "msg-key"); vi.stubEnv("OTP_TEMPLATE_ID", "tpl-otp");
     vi.stubEnv("GOOGLE_OAUTH_CLIENT_ID", CLIENT); vi.stubEnv("GOOGLE_OAUTH_CLIENT_SECRET", "g-secret"); vi.stubEnv("APP_URL", APP);
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
       if (url === "https://www.googleapis.com/oauth2/v3/certs") return google.certs();
@@ -189,20 +188,15 @@ describe("account recovery, providers and Google sign-in", () => {
     await restoreOwner();
   });
 
-  it("forgot password by SMS (MSG91), with sends rate-limited per number", async () => {
-    expect(await forgotPassword("+91 98220 00001")).toEqual({ ok: true });
-    expect(sent[0].url).toBe("https://control.msg91.com/api/v5/flow");
-    expect(sent[0].headers.authkey).toBe("msg-key");
-    expect(JSON.parse(sent[0].body).recipients[0].mobiles).toBe("91" + PHONE);
-    expect(await resetPassword({ contact: PHONE, code: lastCode(), password: "sms-reset-password" })).toEqual({ ok: true });
-    expect((await passwordSignIn(EMAIL, "sms-reset-password")).ok).toBe(true);
-    await restoreOwner();
+  it("forgot password refuses SMS/mobile and enforces email OTP rate-limiting", async () => {
+    expect(await forgotPassword("+91 98220 00001")).toEqual({ ok: false, error: "Enter the email address on your account." });
+    expect(sent).toHaveLength(0);
 
-    for (let i = 0; i < 4; i++) expect(await forgotPassword(PHONE)).toEqual({ ok: true });
-    expect(await forgotPassword(PHONE)).toEqual({ ok: false, error: "Too many codes requested. Try again in 15 minutes." });
-    expect(await forgotPassword("9822999999")).toEqual({ ok: true }); // the limit is per number
-    vi.stubEnv("OTP_PROVIDER", "");
-    expect(await forgotPassword("9822999999")).toEqual({ ok: false, error: "SMS isn’t set up on this server. Use your email." });
+    for (let i = 0; i < 5; i++) expect(await forgotPassword("nobody-rate@test.in")).toEqual({ ok: true });
+    expect(await forgotPassword("nobody-rate@test.in")).toEqual({ ok: false, error: "Too many codes requested. Try again in 15 minutes." });
+    expect(await forgotPassword("other-rate@test.in")).toEqual({ ok: true }); // the limit is per email
+    vi.stubEnv("MAIL_PROVIDER", "");
+    expect(await forgotPassword("other-rate@test.in")).toEqual({ ok: false, error: "Email OTP isn’t set up on this server." });
   });
 
   it("lost authenticator: a code to the verified email resets two-step at the MFA step, except right after a password reset", async () => {
@@ -228,8 +222,7 @@ describe("account recovery, providers and Google sign-in", () => {
     expect(await sendMfaResetCode()).toMatchObject({ ok: false, error: expect.stringMatching(/password was reset recently/) });
     await restoreOwner();
     vi.stubEnv("MAIL_PROVIDER", "");
-    expect(await sendMfaResetCode()).toEqual({ ok: true, data: "******0001" });
-    expect(sent.at(-1)!.url).toContain("msg91.com");
+    expect(await sendMfaResetCode()).toMatchObject({ ok: false, error: expect.stringMatching(/Email isn’t set up on this server/) });
   });
 
   it("the owner resets a manager's two-step; nobody resets their own or the owner's here; manager password reset still works", async () => {
@@ -248,7 +241,9 @@ describe("account recovery, providers and Google sign-in", () => {
     await expect(resetTwoStep(await ctxFor("Manager"), mgr.id)).rejects.toThrow(/role/);
 
     const inv = await issueReset(owner, mgr.id);
-    expect(await completeInvite({ code: inv.tenantCode, inviteCode: inv.code, contact: "MGR@test.in", name: "Mgr Person", password: "manager-new-password", agree: true })).toMatchObject({ ok: true, data: { manager: true } });
+    expect(await checkInviteContact(inv.tenantCode, inv.code, "MGR@test.in")).toEqual({ ok: true, data: { otpSent: true } });
+    expect(JSON.parse(sent.at(-1)!.body)).toMatchObject({ to: ["mgr@test.in"], subject: expect.stringMatching(/invite/) });
+    expect(await completeInvite({ code: inv.tenantCode, inviteCode: inv.code, contact: "MGR@test.in", otp: lastCode(), name: "Mgr Person", password: "manager-new-password", agree: true })).toMatchObject({ ok: true, data: { manager: true } });
     await signIn("mgr@test.in", "manager-new-password");
   });
 
@@ -371,14 +366,13 @@ describe("account recovery, providers and Google sign-in", () => {
     expect((await googleStart(new Request(`${APP}/api/auth/google/start`))).headers.get("location")).toBe(`${APP}/signin?google=off`);
   });
 
-  it("invite OTP via the http webhook", async () => {
-    vi.stubEnv("OTP_PROVIDER", "http"); vi.stubEnv("OTP_HTTP_URL", "https://sms.example/hook"); vi.stubEnv("OTP_HTTP_TOKEN", "hook-token");
+  it("phone invites do not send SMS OTP; email invites verify via email OTP", async () => {
     const t = await db.tenant.findFirstOrThrow();
     const inv = await db.invite.findFirstOrThrow({ where: { contact: "9850000002", usedAt: null } });
-    expect(await checkInviteContact(t.code, inv.code, "98500 00002")).toEqual({ ok: true, data: { otpSent: true } });
-    expect(sent.at(-1)!.headers.Authorization).toBe("Bearer hook-token");
-    expect(JSON.parse(sent.at(-1)!.body)).toMatchObject({ phone: "+919850000002", purpose: "invite" });
-    expect(await completeInvite({ code: t.code, inviteCode: inv.code, contact: "9850000002", otp: lastCode(), name: "New Cashier", pin: "3971", agree: true })).toMatchObject({ ok: true });
+    const sentBefore = sent.length;
+    expect(await checkInviteContact(t.code, inv.code, "98500 00002")).toEqual({ ok: true, data: { otpSent: false } });
+    expect(sent).toHaveLength(sentBefore);
+    expect(await completeInvite({ code: t.code, inviteCode: inv.code, contact: "9850000002", name: "New Cashier", pin: "3971", agree: true })).toMatchObject({ ok: true });
   });
 
   it("owner and manager sessions end after 2 idle hours; counter sessions last the shift", async () => {
@@ -397,7 +391,7 @@ describe("account recovery, providers and Google sign-in", () => {
     await db.session.update({ where: { id: s.id }, data: { lastSeenAt: new Date(Date.now() - 5 * 3600_000) } });
     expect((await readSession())?.id).toBe(s.id);
   });
-  it("the email/SMS two-step reset needs a password first factor; Google or mobile-OTP sign-ins can't use it and hold it for 24 h", async () => {
+  it("the email two-step reset needs a password first factor; Google sign-ins can't use it and hold it for 24 h", async () => {
     const owner = await db.user.findFirstOrThrow({ where: { email: EMAIL } });
     expect(owner).toMatchObject({ googleSub: "g-owner", mfaEnabled: true });
     const viaGoogle = async () => {
@@ -419,7 +413,7 @@ describe("account recovery, providers and Google sign-in", () => {
     await viaGoogle();
     expect((await readSession(true))).toMatchObject({ firstFactor: "google", mfaPassed: false });
     const before = mailsAndSms();
-    // A Google first factor can't spend the email/SMS reset: whoever holds the inbox could hold the Google account too.
+    // A Google first factor can't spend the email reset: whoever holds the inbox could hold the Google account too.
     expect((await sendMfaResetCode()).ok).toBe(false);
     expect((await resetMfaWithCode(code)).ok).toBe(false);
     expect(mailsAndSms()).toBe(before);

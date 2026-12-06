@@ -65,7 +65,7 @@ Lockfile pinned (`--frozen-lockfile`). CI (`.github/workflows/ci.yml`): lint, ty
 | Token leakage | Server vault, never sent to the client, rotation |
 
 ## Sign-in providers
-Each provider is optional. Unconfigured ones are hidden: no Google button without the Google client, no "Mobile OTP" or SMS recovery without `OTP_PROVIDER`, no email recovery without `MAIL_PROVIDER`. At startup in production, a half-configured provider or a `console` provider stops the server with a message naming the missing variable. Provider failures show "Couldn't send the code, try again" and log only the provider and HTTP status, never the code or a token.
+Each provider is optional. Unconfigured ones are hidden: no Google button without the Google client, and no email OTP recovery/verification without `MAIL_PROVIDER`. At startup in production, a half-configured provider or a `console` provider stops the server with a message naming the missing variable. Provider failures show "Couldn't send the email, try again" and log only the provider and HTTP status, never the code or a token.
 
 ### Google (sign-in and Drive backups)
 One OAuth client serves both. In the [Google Cloud console](https://console.cloud.google.com/):
@@ -78,15 +78,8 @@ One OAuth client serves both. In the [Google Cloud console](https://console.clou
 4. Set `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `APP_URL=https://<your host>` (the sign-in redirect defaults to `${APP_URL}/api/auth/google/callback`; set `GOOGLE_LOGIN_REDIRECT_URI` only if it differs) and `GOOGLE_OAUTH_REDIRECT_URI` for Drive. Restart.
 5. Each owner/manager connects Google once: **Profile → Google sign-in → Connect Google**, or click "Continue with Google" on the sign-in screen and confirm with their Medoro password.
 
-### SMS (`OTP_PROVIDER`)
-Indian numbers are sent in E.164 (`+91XXXXXXXXXX`).
-- **msg91** (recommended in India): in MSG91, register your sender ID and an OTP template on the DLT portal, then create a **Flow** template using that DLT template whose text contains `##otp##` (optionally `##minutes##`), e.g. "##otp## is your Medoro code. It expires in ##minutes## minutes. -MEDORO". Set `OTP_PROVIDER=msg91`, `OTP_API_KEY` (MSG91 → API → Auth key), `OTP_TEMPLATE_ID` (the Flow template id) and optionally `OTP_SENDER`. Medoro calls `POST https://control.msg91.com/api/v5/flow`.
-- **twilio**: set `OTP_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (an SMS-capable number in E.164, or a Messaging Service SID starting `MG`). For India, Twilio also needs DLT registration of the sender and template. Medoro calls the Messages API with its own code (Twilio Verify is not used, so codes stay hashed in your database).
-- **http**: your own gateway. Set `OTP_PROVIDER=http`, `OTP_HTTP_URL` (HTTPS) and `OTP_HTTP_TOKEN`. Medoro sends `POST {"phone":"+91…","code":"123456","purpose":"signin|invite|reset|mfa-reset","text":"…"}` with `Authorization: Bearer <token>`; answer 2xx once the SMS is accepted.
-- **console**: development only; prints codes to the server log. Refused when `NODE_ENV=production`.
-
-### Email (`MAIL_PROVIDER`)
-Set `MAIL_FROM` (e.g. `Medoro <no-reply@pharmacy.example.in>`) on a domain verified with the provider (SPF and DKIM records), then one of:
+### Email OTP (`MAIL_PROVIDER`)
+OTP verification for sign-up, staff invites, password reset, and lost-authenticator reset uses email only. Set `MAIL_FROM` (e.g. `Medoro <no-reply@pharmacy.example.in>`) on a domain verified with the provider (SPF and DKIM records), then one of:
 - **resend**: `RESEND_API_KEY` (Resend → API Keys, "Sending access").
 - **sendgrid**: `SENDGRID_API_KEY` with "Mail Send" permission; verify the sender domain under Sender Authentication.
 - **http** (alias **smtp-http**): your own relay, e.g. a small service in front of your SMTP server. `MAIL_HTTP_URL` (HTTPS) receives `POST {"from","to","subject","text"}` with `Authorization: Bearer <MAIL_HTTP_TOKEN>`.

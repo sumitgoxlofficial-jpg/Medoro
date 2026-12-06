@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { parseInbound, sendSms, SmsError, smsEnabled, smsText } from "./sms";
+import { parseInbound, sendSms, SmsError, smsEnabled, smsText, toE164 } from "./sms";
 
 type Call = { url: string; init: RequestInit };
 function stubFetch(res: () => Response = () => new Response("{}")) {
@@ -12,6 +12,11 @@ function stubFetch(res: () => Response = () => new Response("{}")) {
 describe("Customer SMS", () => {
   afterEach(() => vi.unstubAllGlobals());
   const msg = { type: "refill" as const, vars: ["Asha", "Pan 40", "12 Nov"], text: smsText("refill", ["Asha", "Pan 40", "12 Nov"], "Sanjivani") };
+
+  it("normalises Indian mobiles to E.164", () => {
+    for (const p of ["9822041736", "098220 41736", "+91 98220-41736", "919822041736"]) expect(toE164(p)).toBe("+919822041736");
+    expect(() => toE164("12345")).toThrow(/10-digit/);
+  });
 
   it("msg91 sends the DLT-linked Flow template with var1, var2…; twilio sends the text", async () => {
     let calls = stubFetch(() => Response.json({ type: "success", message: "req-9" }));
