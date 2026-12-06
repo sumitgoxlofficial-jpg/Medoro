@@ -4732,6 +4732,8 @@ model Hospital {
   staffRosters      HmsStaffRoster[]
   aiLogs            AiAssistanceLog[]
   syncNodes         SyncNode[]
+  preRegistrations  OpdPreRegistration[]
+  cssdCycles        CssdSterilizationCycle[]
 
   @@unique([tenantId, code])
   @@index([organizationId, active])
@@ -4781,6 +4783,7 @@ model HospitalDepartment {
   stores          HospitalStore[]
   grievances      PatientGrievance[]
   staffRosters    HmsStaffRoster[]
+  preRegistrations OpdPreRegistration[]
 
   @@unique([hospitalId, code])
   @@index([tenantId, hospitalId, category])
@@ -5311,6 +5314,7 @@ model EncounterDiagnosis {
   encounterId   String
   encounter     ClinicalEncounter @relation(fields: [encounterId], references: [id])
   patientId     String
+  codingSystem  String            @default("ICD-10") // ICD-10, SNOMED-CT
   icdCode       String?
   description   String
   diagnosisType String            @default("provisional") // provisional, final, differential
@@ -5493,6 +5497,7 @@ model LabTestCatalog {
   organizationId               String
   organization                 HospitalOrganization @relation(fields: [organizationId], references: [id])
   testCode                     String
+  loincCode                    String?
   testName                     String
   category                     String // hematology, biochemistry, microbiology, pathology, serology, urinalysis, molecular, histopathology
   sampleType                   String // whole_blood, serum, plasma, urine, stool, sputum, swab, csf, tissue, other
@@ -5878,6 +5883,8 @@ model IpdAdmission {
   bloodIssues         BloodCrossmatchIssue[]
   invoices            HospitalInvoice[]
   claims              InsuranceClaim[]
+  dietaryOrders       IpdDietaryOrder[]
+  shiftHandovers      ClinicalShiftHandover[]
 
   @@unique([organizationId, ipdNo])
   @@index([tenantId, hospitalId, status])
@@ -6022,6 +6029,7 @@ model OtSchedule {
   preOpNotes            String?
   anaesthesiaType       String? // general, spinal, epidural, regional, local
   anaesthesiaNotes      String?
+  implantsUsed          String?
   operativeNotes        String?
   postOpNotes           String?
   recoveryScore         Int?
@@ -6097,7 +6105,8 @@ model BloodCrossmatchIssue {
   issuedAt            DateTime?
   transfusedAt        DateTime?
   transfusionReaction String?
-  createdAt           DateTime      @default(now())
+  createdAt           DateTime                   @default(now())
+  reactions           BloodTransfusionReaction[]
 
   @@unique([hospitalId, requestNo])
   @@index([tenantId, hospitalId, patientId])
@@ -6527,4 +6536,135 @@ model HybridSyncBatch {
   syncedAt       DateTime @default(now())
 
   @@index([tenantId, nodeId, syncedAt])
+}
+
+// ───────────── Medoro HMS — Phase 14: SAIL e-Sushrut Parity, Standards & Durable Outbox ─────────────
+
+model HmsOutboxEvent {
+  id            String    @id @default(uuid())
+  tenantId      String
+  hospitalId    String?
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payloadJson   Json
+  status        String    @default("pending") // pending, dispatched, failed
+  attempts      Int       @default(0)
+  nextRetryAt   DateTime  @default(now())
+  lastError     String?
+  dispatchedAt  DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([status, nextRetryAt])
+  @@index([tenantId, hospitalId, createdAt])
+}
+
+model OpdPreRegistration {
+  id                     String             @id @default(uuid())
+  tenantId               String
+  hospitalId             String
+  hospital               Hospital           @relation(fields: [hospitalId], references: [id])
+  departmentId           String
+  department             HospitalDepartment @relation(fields: [departmentId], references: [id])
+  doctorId               String?
+  preRegNo               String
+  patientName            String
+  gender                 String
+  dob                    DateTime?          @db.Date
+  phone                  String
+  email                  String?
+  abhaNumber             String?
+  preferredDate          DateTime           @db.Date
+  slotStartTime          String?
+  chiefComplaint         String?
+  status                 String             @default("pending") // pending, converted, cancelled
+  convertedPatientId     String?
+  convertedAppointmentId String?
+  createdAt              DateTime           @default(now())
+
+  @@unique([hospitalId, preRegNo])
+  @@index([tenantId, hospitalId, preferredDate, status])
+  @@index([phone, preRegNo])
+}
+
+model IpdDietaryOrder {
+  id           String       @id @default(uuid())
+  tenantId     String
+  hospitalId   String
+  admissionId  String
+  admission    IpdAdmission @relation(fields: [admissionId], references: [id])
+  patientId    String
+  dietType     String // normal, diabetic, renal, cardiac_low_salt, soft_liquid, ryles_tube, npo
+  caloriesKcal Int?
+  allergiesNote String?
+  mealSchedule String       @default("morning_noon_evening_night")
+  instructions String?
+  status       String       @default("active") // active, paused, completed
+  prescribedBy String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([tenantId, hospitalId, status])
+  @@index([admissionId])
+}
+
+model ClinicalShiftHandover {
+  id             String       @id @default(uuid())
+  tenantId       String
+  hospitalId     String
+  admissionId    String
+  admission      IpdAdmission @relation(fields: [admissionId], references: [id])
+  patientId      String
+  shiftName      String // morning, evening, night
+  situation      String
+  background     String
+  assessment     String
+  recommendation String
+  handedOverBy   String
+  acceptedBy     String?
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([tenantId, hospitalId, createdAt])
+  @@index([admissionId])
+}
+
+model BloodTransfusionReaction {
+  id               String               @id @default(uuid())
+  tenantId         String
+  hospitalId       String
+  issueId          String
+  issue            BloodCrossmatchIssue @relation(fields: [issueId], references: [id])
+  patientId        String
+  vitalsBefore     String?
+  vitalsAfter      String?
+  reactionSeverity String               @default("none") // none, mild_febrile, allergic, acute_hemolytic, trali, taco
+  symptoms         String?
+  actionTaken      String
+  reportedBy       String
+  reportedAt       DateTime             @default(now())
+
+  @@index([tenantId, hospitalId, reportedAt])
+  @@index([issueId])
+}
+
+model CssdSterilizationCycle {
+  id                 String    @id @default(uuid())
+  tenantId           String
+  hospitalId         String
+  hospital           Hospital  @relation(fields: [hospitalId], references: [id])
+  cycleNo            String
+  autoclaveUnit      String
+  packSummary        String
+  temperatureC       Float     @default(134)
+  pressurePsi        Float     @default(30)
+  durationMinutes    Int       @default(18)
+  bioIndicatorPassed Boolean   @default(true)
+  status             String    @default("sterile_released") // running, sterile_released, failed
+  operatorName       String
+  startedAt          DateTime  @default(now())
+  completedAt        DateTime?
+
+  @@unique([hospitalId, cycleNo])
+  @@index([tenantId, hospitalId, startedAt])
 }

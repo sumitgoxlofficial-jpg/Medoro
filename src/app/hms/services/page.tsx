@@ -30,6 +30,9 @@ export default async function HmsServicesPage({ searchParams }: { searchParams: 
         tickets={overview.tickets}
         birthDeathRecords={overview.birthDeathRecords}
         grievances={overview.grievances}
+        cssdCycles={overview.cssdCycles}
+        enquiryWards={overview.enquiryWards}
+        enquiryInpatients={overview.enquiryInpatients}
       />
     </div>
   );

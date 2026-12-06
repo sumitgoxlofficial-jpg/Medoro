@@ -76,3 +76,20 @@ export const fileGrievanceSchema = z.object({
   severity: z.enum(["low", "medium", "high", "critical"]).default("medium"),
   description: z.string().trim().min(5).max(2000),
 });
+
+export const createCssdCycleSchema = z.object({
+  hospitalId: zId(),
+  autoclaveUnit: z.string().trim().min(2).max(60),
+  packSummary: z.string().trim().min(3).max(400),
+  temperatureC: z.coerce.number().min(100).max(160).default(134),
+  pressurePsi: z.coerce.number().min(10).max(60).default(30),
+  durationMinutes: z.coerce.number().int().min(3).max(240).default(18),
+  bioIndicatorPassed: z.boolean().default(true),
+});
+
+export const completeCssdCycleSchema = z.object({
+  hospitalId: zId(),
+  cycleId: zId(),
+  status: z.enum(["sterile_released", "failed"]),
+  bioIndicatorPassed: z.boolean(),
+});

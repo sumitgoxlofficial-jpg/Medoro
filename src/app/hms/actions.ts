@@ -432,8 +432,12 @@ export async function dispensePrescriptionAction(raw: unknown) {
 // ───────────── Phase 6: IPD, ICU, Emergency & Nursing ─────────────
 
 import {
+  acceptShiftHandover,
   addDoctorRoundNote,
   admitIpdPatient,
+  closeEmergencyVisit,
+  createDietaryOrder,
+  createShiftHandover,
   createWardWithBeds,
   dischargeIpdPatient,
   recordNursingEntry,
@@ -500,6 +504,33 @@ export async function updateBedStatusAction(
   return res;
 }
 
+export async function createDietaryOrderAction(raw: unknown) {
+  const res = await runHms((ctx) => createDietaryOrder(ctx, raw), "Inpatient dietary order prescribed.");
+  if (res.ok) revalidatePath("/hms/ipd");
+  return res;
+}
+
+export async function createShiftHandoverAction(raw: unknown) {
+  const res = await runHms((ctx) => createShiftHandover(ctx, raw), "ISBAR shift handover recorded.");
+  if (res.ok) revalidatePath("/hms/ipd");
+  return res;
+}
+
+export async function acceptShiftHandoverAction(hospitalId: string, handoverId: string) {
+  const res = await runHms((ctx) => acceptShiftHandover(ctx, hospitalId, handoverId), "Shift handover accepted.");
+  if (res.ok) revalidatePath("/hms/ipd");
+  return res;
+}
+
+export async function closeEmergencyVisitAction(raw: unknown) {
+  const res = await runHms((ctx) => closeEmergencyVisit(ctx, raw), "Emergency visit disposition updated.");
+  if (res.ok) {
+    revalidatePath("/hms/ipd");
+    revalidatePath("/hms/command-centre");
+  }
+  return res;
+}
+
 // ───────────── Phase 7: Radiology (RIS/PACS), OT & Blood Bank ─────────────
 
 import {
@@ -507,6 +538,7 @@ import {
   createOtRoom,
   createRadiologyOrderAndStudy,
   crossmatchAndIssueBlood,
+  recordTransfusionReaction,
   registerBloodDonor,
   reportRadiologyStudy,
   scheduleOtSurgery,
@@ -564,6 +596,12 @@ export async function screenBloodUnitAction(raw: unknown) {
 
 export async function issueBloodUnitAction(raw: unknown) {
   const res = await runHms((ctx) => crossmatchAndIssueBlood(ctx, raw), "Blood unit crossmatched & issued.");
+  if (res.ok) revalidatePath("/hms/clinical-ops");
+  return res;
+}
+
+export async function recordTransfusionReactionAction(raw: unknown) {
+  const res = await runHms((ctx) => recordTransfusionReaction(ctx, raw), "Transfusion reaction observation recorded.");
   if (res.ok) revalidatePath("/hms/clinical-ops");
   return res;
 }
@@ -717,14 +755,36 @@ export async function resolveGrievanceAction(hospitalId: string, grievanceId: st
   return res;
 }
 
+import { completeCssdCycle, createCssdCycle } from "@/domain/hms/operations/service";
+
+export async function createCssdCycleAction(raw: unknown) {
+  const res = await runHms((ctx) => createCssdCycle(ctx, raw), "CSSD sterilization cycle started.");
+  if (res.ok) revalidatePath("/hms/services");
+  return res;
+}
+
+export async function completeCssdCycleAction(raw: unknown) {
+  const res = await runHms((ctx) => completeCssdCycle(ctx, raw), "CSSD cycle status updated.");
+  if (res.ok) revalidatePath("/hms/services");
+  return res;
+}
+
 // ───────────── Phase 10 & 12: AI Orchestration & Hybrid Sync ─────────────
 
 import { runHmsAiAssist } from "@/domain/hms/ai/service";
+import { processHmsOutboxQueue } from "@/domain/hms/command/service";
+import { convertPreRegistrationToOpd } from "@/domain/hms/preregistration/service";
 import { flushHospitalNotifications } from "@/domain/hms/notifications";
 import { pushSyncBatch, registerSyncNode } from "@/domain/hms/sync/service";
 
 export async function runHmsAiAssistAction(raw: unknown) {
   const res = await runHms((ctx) => runHmsAiAssist(ctx, raw), "AI assistance draft generated (requires clinician verification).");
+  if (res.ok) revalidatePath("/hms/command-centre");
+  return res;
+}
+
+export async function flushHmsOutboxAction() {
+  const res = await runHms((ctx) => processHmsOutboxQueue(ctx), "Outbox queue processed.");
   if (res.ok) revalidatePath("/hms/command-centre");
   return res;
 }
@@ -744,5 +804,18 @@ export async function registerSyncNodeAction(raw: unknown) {
 export async function pushSyncBatchAction(raw: unknown) {
   const res = await runHms((ctx) => pushSyncBatch(ctx, raw), "Hybrid sync batch processed.");
   if (res.ok) revalidatePath("/hms/command-centre");
+  return res;
+}
+
+export async function convertPreRegistrationAction(raw: unknown) {
+  const res = await runHms(
+    (ctx) => convertPreRegistrationToOpd(ctx, raw),
+    "Pre-registration converted to Patient UHID & OPD Queue Token.",
+  );
+  if (res.ok) {
+    revalidatePath("/hms/opd");
+    revalidatePath("/hms/opd/display");
+    revalidatePath("/hms/patients");
+  }
   return res;
 }

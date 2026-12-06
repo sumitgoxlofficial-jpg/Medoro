@@ -11,12 +11,13 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field"
 import { Modal } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/segmented";
 import { useActionToast } from "@/components/ui/toast";
-import { BLOOD_COMPONENTS, BLOOD_GROUPS } from "@/domain/hms/clinical-ops/contracts";
+import { BLOOD_COMPONENTS, BLOOD_GROUPS, REACTION_SEVERITIES } from "@/domain/hms/clinical-ops/contracts";
 import {
   collectBloodUnitAction,
   createOtRoomAction,
   createRisOrderAction,
   issueBloodUnitAction,
+  recordTransfusionReactionAction,
   registerDonorAction,
   reportRisStudyAction,
   scheduleOtAction,
@@ -98,6 +99,30 @@ export function ClinicalOpsView({
   const [donorForm, setDonorForm] = useState({ fullName: "", bloodGroup: "O+", gender: "male", phone: "" });
   const [collectModal, setCollectModal] = useState(false);
   const [collectForm, setCollectForm] = useState({ donorId: donors[0]?.id ?? "", bloodGroup: "O+", component: "prbc", volumeMl: 350 });
+  const [screenModal, setScreenModal] = useState<string | null>(null);
+  const [screenForm, setScreenForm] = useState({
+    hivStatus: "negative",
+    hbvStatus: "negative",
+    hcvStatus: "negative",
+    syphilisStatus: "negative",
+    malariaStatus: "negative",
+  });
+  const [otCompleteModal, setOtCompleteModal] = useState<string | null>(null);
+  const [otCompleteForm, setOtCompleteForm] = useState({
+    anaesthesiaType: "general",
+    anaesthesiaNotes: "",
+    implantsUsed: "",
+    postOpNotes: "",
+    recoveryScore: "9",
+  });
+  const [reactionModal, setReactionModal] = useState<string | null>(null);
+  const [reactionForm, setReactionForm] = useState({
+    vitalsBefore: "",
+    vitalsAfter: "",
+    reactionSeverity: "none",
+    symptoms: "",
+    actionTaken: "",
+  });
   const [issueModal, setIssueModal] = useState<string | null>(null);
   const [issuePatientId, setIssuePatientId] = useState(patients[0]?.id ?? "");
 
@@ -286,12 +311,16 @@ export function ClinicalOpsView({
                           size="sm"
                           variant="primary"
                           disabled={pending}
-                          onClick={() =>
-                            start(async () => {
-                              const r = await updateOtProgressAction({ hospitalId: activeHospitalId, scheduleId: s.id, status: "completed", postOpNotes: "Shifted to recovery stable." });
-                              if (toastR(r) && r.ok) router.refresh();
-                            })
-                          }
+                          onClick={() => {
+                            setOtCompleteModal(s.id);
+                            setOtCompleteForm({
+                              anaesthesiaType: "general",
+                              anaesthesiaNotes: "",
+                              implantsUsed: "",
+                              postOpNotes: "",
+                              recoveryScore: "9",
+                            });
+                          }}
                         >
                           Complete Surgery
                         </Button>
@@ -335,14 +364,18 @@ export function ClinicalOpsView({
                             size="sm"
                             variant="soft"
                             disabled={pending}
-                            onClick={() =>
-                              start(async () => {
-                                const r = await screenBloodUnitAction({ hospitalId: activeHospitalId, unitId: u.id });
-                                if (toastR(r) && r.ok) router.refresh();
-                              })
-                            }
+                            onClick={() => {
+                              setScreenModal(u.id);
+                              setScreenForm({
+                                hivStatus: "negative",
+                                hbvStatus: "negative",
+                                hcvStatus: "negative",
+                                syphilisStatus: "negative",
+                                malariaStatus: "negative",
+                              });
+                            }}
                           >
-                            Clear TTI Screening
+                            Record TTI Screening
                           </Button>
                         )}
                         {canBloodBank && u.status === "available" && (
@@ -360,9 +393,23 @@ export function ClinicalOpsView({
             <CardHead title={`Transfusion Issues (${bloodIssues.length})`} />
             <div className="flex flex-col gap-1.5 mt-2 text-[13px]">
               {bloodIssues.map((i) => (
-                <div key={i.id} className="flex items-center justify-between py-1.5 border-b border-line/50">
+                <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-line/50">
                   <span><strong>{i.requestNo}</strong> · {i.patient.fullName} ({i.patient.uhid})</span>
-                  <span>Unit {i.unit.unitNo} ({i.unit.bloodGroup} {i.unit.component}) · <Badge tone="green">{i.compatibility}</Badge></span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span>Unit {i.unit.unitNo} ({i.unit.bloodGroup} {i.unit.component}) · <Badge tone="green">{i.compatibility}</Badge></span>
+                    {canBloodBank && activeHospitalId ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setReactionModal(i.id);
+                          setReactionForm({ vitalsBefore: "", vitalsAfter: "", reactionSeverity: "none", symptoms: "", actionTaken: "" });
+                        }}
+                      >
+                        Log Reaction
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -544,6 +591,121 @@ export function ClinicalOpsView({
             </Select>
           </Field>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setIssueModal(null)}>Cancel</Button><Button type="submit" variant="primary" disabled={pending}>Crossmatch & Issue</Button></div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(otCompleteModal)} onClose={() => setOtCompleteModal(null)} title="Complete Surgery & Anesthesia / Implants Record">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !otCompleteModal) return;
+            start(async () => {
+              const r = await updateOtProgressAction({
+                hospitalId: activeHospitalId,
+                scheduleId: otCompleteModal,
+                status: "completed",
+                anaesthesiaType: otCompleteForm.anaesthesiaType,
+                anaesthesiaNotes: otCompleteForm.anaesthesiaNotes,
+                implantsUsed: otCompleteForm.implantsUsed,
+                postOpNotes: otCompleteForm.postOpNotes,
+                recoveryScore: otCompleteForm.recoveryScore ? Number(otCompleteForm.recoveryScore) : null,
+              });
+              if (toastR(r) && r.ok) {
+                setOtCompleteModal(null);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Anaesthesia Type">
+              <Select value={otCompleteForm.anaesthesiaType} onChange={(e) => setOtCompleteForm((p) => ({ ...p, anaesthesiaType: e.target.value }))}>
+                <option value="general">General</option>
+                <option value="spinal">Spinal</option>
+                <option value="epidural">Epidural</option>
+                <option value="regional">Regional</option>
+                <option value="local">Local</option>
+              </Select>
+            </Field>
+            <Field label="Aldrete Recovery Score (0-10)">
+              <Input type="number" min={0} max={10} value={otCompleteForm.recoveryScore} onChange={(e) => setOtCompleteForm((p) => ({ ...p, recoveryScore: e.target.value }))} />
+            </Field>
+          </div>
+          <Field label="Anaesthesia Notes"><Textarea rows={2} value={otCompleteForm.anaesthesiaNotes} onChange={(e) => setOtCompleteForm((p) => ({ ...p, anaesthesiaNotes: e.target.value }))} /></Field>
+          <Field label="Implants / Prostheses / Consumable Batch Used"><Input value={otCompleteForm.implantsUsed} onChange={(e) => setOtCompleteForm((p) => ({ ...p, implantsUsed: e.target.value }))} /></Field>
+          <Field label="Post-Op Transfer Notes *"><Textarea required rows={2} value={otCompleteForm.postOpNotes} onChange={(e) => setOtCompleteForm((p) => ({ ...p, postOpNotes: e.target.value }))} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setOtCompleteModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Finalize OT Record</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(screenModal)} onClose={() => setScreenModal(null)} title="Blood Unit TTI Screening (HIV / HBV / HCV / Syphilis / Malaria)">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !screenModal) return;
+            start(async () => {
+              const r = await screenBloodUnitAction({ hospitalId: activeHospitalId, unitId: screenModal, ...screenForm });
+              if (toastR(r) && r.ok) {
+                setScreenModal(null);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          {(["hivStatus", "hbvStatus", "hcvStatus", "syphilisStatus", "malariaStatus"] as const).map((k) => (
+            <Field key={k} label={k.replace("Status", "").toUpperCase()}>
+              <Select value={screenForm[k]} onChange={(e) => setScreenForm((p) => ({ ...p, [k]: e.target.value }))}>
+                <option value="negative">Negative (Safe)</option>
+                <option value="reactive">Reactive (Auto-Discard Unit)</option>
+              </Select>
+            </Field>
+          ))}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setScreenModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Save Screening Result</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(reactionModal)} onClose={() => setReactionModal(null)} title="Record Haemovigilance / Transfusion Reaction">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!activeHospitalId || !reactionModal) return;
+            start(async () => {
+              const r = await recordTransfusionReactionAction({
+                hospitalId: activeHospitalId,
+                issueId: reactionModal,
+                ...reactionForm,
+              });
+              if (toastR(r) && r.ok) {
+                setReactionModal(null);
+                router.refresh();
+              }
+            });
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Field label="Reaction Severity">
+            <Select value={reactionForm.reactionSeverity} onChange={(e) => setReactionForm((p) => ({ ...p, reactionSeverity: e.target.value }))}>
+              {REACTION_SEVERITIES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+            </Select>
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Vitals Before"><Input value={reactionForm.vitalsBefore} onChange={(e) => setReactionForm((p) => ({ ...p, vitalsBefore: e.target.value }))} placeholder="BP 120/80, HR 78" /></Field>
+            <Field label="Vitals After"><Input value={reactionForm.vitalsAfter} onChange={(e) => setReactionForm((p) => ({ ...p, vitalsAfter: e.target.value }))} placeholder="BP 118/76, HR 82" /></Field>
+          </div>
+          <Field label="Observed Symptoms"><Input value={reactionForm.symptoms} onChange={(e) => setReactionForm((p) => ({ ...p, symptoms: e.target.value }))} /></Field>
+          <Field label="Clinical Action Taken *"><Textarea required rows={2} value={reactionForm.actionTaken} onChange={(e) => setReactionForm((p) => ({ ...p, actionTaken: e.target.value }))} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setReactionModal(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={pending}>Save Reaction Log</Button>
+          </div>
         </form>
       </Modal>
     </div>

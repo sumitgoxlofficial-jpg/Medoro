@@ -23,6 +23,7 @@ import { chatBackupTick } from "@/staff/hrms/chat-backup";
 import { salesPulseTick } from "@/staff/hrms/sales-pulse";
 import { waTick } from "@/staff/hrms/whatsapp";
 import { aiHrTick } from "@/staff/hrms/ai-hr/service";
+import { hmsOutboxTick } from "@/domain/hms/outbox";
 
 
 // The scheduled jobs, shared by the cron endpoints:
@@ -38,7 +39,7 @@ export async function tick(daily: boolean) {
     const now = new Date();
     let failed = false, firstError = "";
     // Each job runs even if another fails.
-    for (const job of [() => scheduledTick(now, { daily }), () => deliveryTick(now), () => messagingTick(now, { daily }), () => licenceTick(), () => dailyJobs(now), () => reportMailTick(now, { daily }), () => expirePoints(now), () => deletionTick(now), () => driveHealthTick(now), () => autoDeleteMovedCopies(now), () => growthTick(now, { daily }), () => (daily ? leadSheetTick() : Promise.resolve()), () => docExpiryTick(), () => escalationTick(now), () => (daily ? workforceRetention(now) : Promise.resolve()), () => (daily ? kpiTick(now) : Promise.resolve()), () => (daily ? learningTick(now) : Promise.resolve()), () => (daily ? chatBackupTick(now) : Promise.resolve()), () => salesPulseTick(now, true), () => waTick(now), () => aiHrTick(now, daily)]) {
+    for (const job of [() => scheduledTick(now, { daily }), () => deliveryTick(now), () => messagingTick(now, { daily }), () => licenceTick(), () => dailyJobs(now), () => reportMailTick(now, { daily }), () => expirePoints(now), () => deletionTick(now), () => driveHealthTick(now), () => autoDeleteMovedCopies(now), () => growthTick(now, { daily }), () => (daily ? leadSheetTick() : Promise.resolve()), () => docExpiryTick(), () => escalationTick(now), () => (daily ? workforceRetention(now) : Promise.resolve()), () => (daily ? kpiTick(now) : Promise.resolve()), () => (daily ? learningTick(now) : Promise.resolve()), () => (daily ? chatBackupTick(now) : Promise.resolve()), () => salesPulseTick(now, true), () => waTick(now), () => aiHrTick(now, daily), () => hmsOutboxTick(now)]) {
       try { await job(); } catch (e) { log.error("Scheduled job failed.", { err: e }); failed = true; firstError ||= e instanceof Error ? e.message : String(e); }
     }
     await recordHeartbeat(!failed, firstError).catch((e) => log.error("Heartbeat not recorded.", { err: e }));

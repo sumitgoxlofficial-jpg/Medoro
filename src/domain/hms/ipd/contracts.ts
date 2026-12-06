@@ -88,3 +88,32 @@ export const dischargePatientSchema = z.object({
   dischargeCondition: z.enum(["stable", "improved", "unchanged", "referred", "expired", "lama"]).default("improved"),
   planDischargeOnly: z.boolean().default(false),
 });
+
+export const DIET_TYPES = ["normal", "diabetic", "renal", "cardiac_low_salt", "soft_liquid", "ryles_tube", "npo"] as const;
+
+export const createDietaryOrderSchema = z.object({
+  hospitalId: zId(),
+  admissionId: zId(),
+  dietType: z.enum(DIET_TYPES),
+  caloriesKcal: z.coerce.number().int().min(0).max(6000).optional().nullable(),
+  allergiesNote: z.string().trim().max(300).optional().default(""),
+  mealSchedule: z.string().trim().max(120).optional().default("morning_noon_evening_night"),
+  instructions: z.string().trim().max(500).optional().default(""),
+});
+
+export const createShiftHandoverSchema = z.object({
+  hospitalId: zId(),
+  admissionId: zId(),
+  shiftName: z.enum(["morning", "evening", "night"]),
+  situation: z.string().trim().min(3).max(1500),
+  background: z.string().trim().min(3).max(1500),
+  assessment: z.string().trim().min(3).max(1500),
+  recommendation: z.string().trim().min(3).max(1500),
+});
+
+export const closeEmergencySchema = z.object({
+  hospitalId: zId(),
+  emergencyVisitId: zId(),
+  status: z.enum(["discharged", "admitted", "referred", "lama", "deceased"]),
+  dispositionNotes: z.string().trim().min(3).max(1000),
+});

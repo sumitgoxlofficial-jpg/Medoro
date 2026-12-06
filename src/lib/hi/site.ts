@@ -7,6 +7,7 @@ export const hi: Record<string, string> = {
 
   // Header, menu, footer
   "Medoro home": "Medoro होम",
+  "Online OPD Pre-Registration": "ऑनलाइन ओपीडी पूर्व-पंजीकरण",
   Product: "प्रोडक्ट",
   "Switching": "Medoro पर आना",
   Security: "सुरक्षा",

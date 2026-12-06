@@ -1,5 +1,7 @@
 "use client";
 
+import { DoctorAiDraftPanel, TerminologyPicker, VoiceDictationBar } from "@/components/hms/clinical-tools";
+
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -202,6 +204,23 @@ export function DoctorDeskWorkbench({
               <Field label="Assessment"><Textarea value={note.assessment} onChange={(e) => setNote({ ...note, assessment: e.target.value })} /></Field>
               <Field label="Treatment Plan"><Textarea value={note.plan} onChange={(e) => setNote({ ...note, plan: e.target.value })} /></Field>
             </div>
+            {canWrite ? (
+              <div className="flex flex-col gap-2">
+                <VoiceDictationBar
+                  onAppendTranscript={(field, txt) =>
+                    setNote((prev) => ({ ...prev, [field]: prev[field] ? `${prev[field]}\n${txt}` : txt }))
+                  }
+                />
+                <DoctorAiDraftPanel
+                  hospitalId={encounter.hospitalId}
+                  patientId={encounter.patient.id}
+                  noteSummary={[note.subjective, note.objective, note.assessment, note.plan].filter(Boolean).join(" | ")}
+                  onApplyDraft={(draft) =>
+                    setNote((prev) => ({ ...prev, assessment: prev.assessment ? `${prev.assessment}\n${draft}` : draft }))
+                  }
+                />
+              </div>
+            ) : null}
             {latestNote?.isSigned ? (
               <Field label="Amendment Reason (required to create next version)">
                 <Input value={note.amendmentReason} onChange={(e) => setNote({ ...note, amendmentReason: e.target.value })} placeholder="Reason for amending signed note" />
@@ -257,10 +276,15 @@ export function DoctorDeskWorkbench({
           </Card>
 
           <Card className="p-4 flex flex-col gap-3">
-            <CardHead title="Diagnoses (ICD-10)" className="px-0 pt-0" />
+            <CardHead title="Diagnoses (ICD-10 / SNOMED-CT)" className="px-0 pt-0" />
             {canWrite && !isEncounterSigned ? (
               <div className="flex flex-col gap-2 border-b border-line-soft pb-3">
-                <Input placeholder="ICD-10 Code (e.g. J06.9)" value={diag.icdCode} onChange={(e) => setDiag({ ...diag, icdCode: e.target.value })} />
+                <TerminologyPicker
+                  onSelect={(term) =>
+                    setDiag({ ...diag, icdCode: term.code, description: term.display })
+                  }
+                />
+                <Input placeholder="ICD-10 / SNOMED Code (e.g. J06.9)" value={diag.icdCode} onChange={(e) => setDiag({ ...diag, icdCode: e.target.value })} />
                 <Input placeholder="Diagnosis description *" value={diag.description} onChange={(e) => setDiag({ ...diag, description: e.target.value })} />
                 <Select value={diag.diagnosisType} onChange={(e) => setDiag({ ...diag, diagnosisType: e.target.value })}>
                   <option value="provisional">Provisional</option>
@@ -272,7 +296,8 @@ export function DoctorDeskWorkbench({
                   disabled={pending || !diag.description.trim()}
                   onClick={() =>
                     start(async () => {
-                      const r = await addDiagnosisAction({ ...diag, encounterId: encounter.id, hospitalId: encounter.hospitalId }, encounter.id);
+                      const codingSystem = /^\d{6,}$/.test(diag.icdCode.trim()) ? "SNOMED-CT" : "ICD-10";
+                      const r = await addDiagnosisAction({ ...diag, codingSystem, encounterId: encounter.id, hospitalId: encounter.hospitalId }, encounter.id);
                       if (toastR(r)) {
                         setDiag({ icdCode: "", description: "", diagnosisType: "provisional", isPrimary: false });
                         router.refresh();

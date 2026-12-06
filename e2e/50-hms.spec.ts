@@ -13,9 +13,19 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
     await page.goto("/legal");
     await expect(page.getByText(/Medoro HMS/i).first()).toBeVisible();
 
-    // Unauthenticated HMS REST API must enforce 401
+    await page.goto("/hospital/preregistration");
+    await expect(page.getByText(/Online OPD Pre-Registration/i).first()).toBeVisible();
+
+    const preRegDir = await ctx.request.get("/api/public/hospital/preregistration");
+    expect(preRegDir.status()).toBe(200);
+
+    // Unauthenticated HMS REST APIs must enforce 401
     const unauthApi = await ctx.request.get("/api/hms/v1/org");
     expect(unauthApi.status()).toBe(401);
+    const unauthTerm = await ctx.request.get("/api/hms/v1/terminology?q=fever");
+    expect(unauthTerm.status()).toBe(401);
+    const unauthFhir = await ctx.request.get("/api/hms/v1/fhir/r4/patient/00000000-0000-4000-8000-000000000001");
+    expect(unauthFhir.status()).toBe(401);
 
     await ctx.close();
   });
@@ -66,5 +76,19 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
     await expect(page.getByText(/Invite HMS Staff Member/i)).toBeVisible();
     await page.getByRole("button", { name: /Audit Trail/i }).click();
     await expect(page.getByText(/Immutable Hash-Chained Audit Events/i)).toBeVisible();
+
+    // Verify authenticated clinical terminology API & bilingual switcher + mobile viewport
+    const termRes = await page.request.get("/api/hms/v1/terminology?q=J06.9&system=ICD-10");
+    expect(termRes.status()).toBe(200);
+
+    await page.goto("/hms/services");
+    await page.getByRole("button", { name: /CSSD Autoclave/i }).click();
+    await expect(page.getByText(/CSSD Autoclave Sterilization Cycles/i)).toBeVisible();
+    await page.getByRole("button", { name: /Bed & Patient Enquiry/i }).click();
+    await expect(page.getByText(/Live Ward & Bed Vacancy Enquiry/i)).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/hospital/preregistration");
+    await expect(page.getByText(/Online OPD Pre-Registration/i).first()).toBeVisible();
   });
 });

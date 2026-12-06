@@ -309,6 +309,7 @@ export async function addDiagnosis(ctx: HmsCtx, raw: unknown) {
         tenantId: ctx.tenantId,
         encounterId: enc.id,
         patientId: enc.patientId,
+        codingSystem: i.codingSystem,
         icdCode: i.icdCode || null,
         description: i.description,
         diagnosisType: i.diagnosisType,

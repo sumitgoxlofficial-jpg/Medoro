@@ -69,7 +69,7 @@ async function queueNotification(
   return queueHmsPatientNotification(tx, input);
 }
 
-async function issueQueueTokenTx(
+export async function issueQueueTokenTx(
   tx: Parameters<Parameters<typeof db.$transaction>[0]>[0],
   params: {
     tenantId: string;
