@@ -32,26 +32,56 @@ export default async function HmsHomePage() {
   }
 
   const today = new Date(`${todayISO()}T00:00:00.000Z`);
-  const [activeIpd, todayOpd, pendingLabs, pendingRx, occupiedBeds, totalBedsTracked] = await Promise.all([
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  const [activeIpd, todayOpd, yesterdayOpd, pendingLabs, urgentLabs, pendingRx, beds, deptStats] = await Promise.all([
     db.ipdAdmission.count({
       where: { tenantId: ctx.tenantId, status: { in: ["admitted", "icu", "discharge_planned"] } },
     }),
     db.opdAppointment.count({
       where: { tenantId: ctx.tenantId, appointmentDate: { gte: today }, status: { not: "cancelled" } },
     }),
+    db.opdAppointment.count({
+      where: { tenantId: ctx.tenantId, appointmentDate: { gte: yesterday, lt: today }, status: { not: "cancelled" } },
+    }),
     db.labOrderRequest.count({
       where: { tenantId: ctx.tenantId, status: { notIn: ["verified", "cancelled"] } },
+    }),
+    db.labOrderRequest.count({
+      where: { tenantId: ctx.tenantId, status: { notIn: ["verified", "cancelled"] }, priority: { in: ["urgent", "stat"] } },
     }),
     db.prescriptionOrder.count({
       where: { tenantId: ctx.tenantId, status: { in: ["signed", "sent_to_pharmacy", "partially_dispensed"] } },
     }),
-    db.hospitalBed.count({
-      where: { tenantId: ctx.tenantId, active: true, status: "occupied" },
-    }),
-    db.hospitalBed.count({
+    db.hospitalBed.findMany({
       where: { tenantId: ctx.tenantId, active: true },
+      select: { status: true, ward: { select: { wardType: true } } },
+    }),
+    db.hospitalDepartment.findMany({
+      where: { tenantId: ctx.tenantId, active: true },
+      orderBy: { name: "asc" },
+      take: 8,
+      select: {
+        code: true,
+        name: true,
+        _count: {
+          select: {
+            appointments: { where: { appointmentDate: { gte: today }, status: { not: "cancelled" } } },
+            ipdAdmissions: { where: { status: { in: ["admitted", "icu", "discharge_planned"] } } },
+          },
+        },
+      },
     }),
   ]);
+
+  const totalBedsTracked = beds.length;
+  const occupiedBeds = beds.filter((b) => b.status === "occupied").length;
+  const generalOccupiedBeds = beds.filter(
+    (b) => b.status === "occupied" && !["icu", "nicu", "picu", "ccu"].includes(b.ward.wardType),
+  ).length;
+  const icuOccupiedBeds = beds.filter(
+    (b) => b.status === "occupied" && ["icu", "nicu", "picu", "ccu"].includes(b.ward.wardType),
+  ).length;
+  const readyBeds = beds.filter((b) => b.status === "available").length;
 
   return (
     <HmsOverviewDashboard
@@ -75,11 +105,21 @@ export default async function HmsHomePage() {
       liveCounts={{
         activeIpd,
         todayOpd,
+        yesterdayOpd,
         pendingLabs,
+        urgentLabs,
         pendingRx,
         occupiedBeds,
         totalBedsTracked,
+        generalOccupiedBeds,
+        icuOccupiedBeds,
+        readyBeds,
       }}
+      departmentFlow={deptStats.map((d) => ({
+        code: d.code,
+        name: d.name,
+        visits: d._count.appointments + d._count.ipdAdmissions,
+      }))}
     />
   );
 }

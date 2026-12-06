@@ -5,7 +5,6 @@ import {
   Activity,
   ArrowRight,
   BedDouble,
-  Building2,
   CalendarClock,
   ClipboardList,
   FlaskConical,
@@ -240,6 +239,7 @@ export function HmsOverviewDashboard({
   canRegisterPatient,
   hospitals,
   liveCounts,
+  departmentFlow = [],
 }: {
   userName: string;
   orgName: string;
@@ -250,175 +250,210 @@ export function HmsOverviewDashboard({
   liveCounts: {
     activeIpd: number;
     todayOpd: number;
+    yesterdayOpd?: number;
     pendingLabs: number;
+    urgentLabs?: number;
     pendingRx: number;
     occupiedBeds: number;
     totalBedsTracked: number;
+    generalOccupiedBeds?: number;
+    icuOccupiedBeds?: number;
+    readyBeds?: number;
   };
+  departmentFlow?: { code: string; name: string; visits: number }[];
 }) {
   const totalConfiguredBeds = hospitals.reduce((acc, h) => acc + h.bedCapacity, 0);
-  const totalDepts = hospitals.reduce((acc, h) => acc + h.departments, 0);
-  const totalPatients = hospitals.reduce((acc, h) => acc + h.patients, 0);
-  const totalDoctors = hospitals.reduce((acc, h) => acc + h.doctors, 0);
+  const effectiveBeds = liveCounts.totalBedsTracked > 0 ? liveCounts.totalBedsTracked : totalConfiguredBeds;
+  const occPct = effectiveBeds > 0 ? Math.round((liveCounts.occupiedBeds / effectiveBeds) * 100) : 0;
+  const primaryHospital = hospitals[0];
+
+  const yesterdayOpd = liveCounts.yesterdayOpd ?? 0;
+  const opdDelta =
+    yesterdayOpd > 0
+      ? `${liveCounts.todayOpd >= yesterdayOpd ? "+" : ""}${Math.round(((liveCounts.todayOpd - yesterdayOpd) / yesterdayOpd) * 100)}%`
+      : "Live";
+
+  const urgentLabs = liveCounts.urgentLabs ?? 0;
+  const generalOccupied = liveCounts.generalOccupiedBeds ?? liveCounts.occupiedBeds;
+  const icuOccupied = liveCounts.icuOccupiedBeds ?? 0;
+  const readyBeds = liveCounts.readyBeds ?? Math.max(0, effectiveBeds - liveCounts.occupiedBeds);
 
   const kpis = [
     {
-      label: "Hospitals & Beds",
-      val: hospitals.length,
-      sub: `${totalConfiguredBeds} beds · ${totalDepts} departments`,
-      Icon: Building2,
-      ibg: "#E1F1EF",
-      ifg: "#0B5E5B",
+      label: "Today's OPD",
+      displayVal: liveCounts.todayOpd.toLocaleString("en-IN"),
+      numericVal: liveCounts.todayOpd,
+      badge: opdDelta,
+      c: "#0B5E5B",
+      bg: "#E7F2F0",
     },
     {
-      label: "Registered Patients (UHID)",
-      val: totalPatients,
-      sub: `${liveCounts.todayOpd} OPD scheduled today`,
-      Icon: Users,
-      ibg: "#EAF0FC",
-      ifg: "#2459C9",
+      label: "Beds Occupied",
+      displayVal: `${liveCounts.occupiedBeds} / ${effectiveBeds}`,
+      numericVal: null,
+      badge: `${occPct}%`,
+      c: "#2459C9",
+      bg: "#EAF0FC",
     },
     {
-      label: "Clinical Doctors",
-      val: totalDoctors,
-      sub: "Active NMC/Council profiles",
-      Icon: Stethoscope,
-      ibg: "#F1EEFB",
-      ifg: "#5B45B0",
+      label: "LIS Pending",
+      displayVal: liveCounts.pendingLabs.toLocaleString("en-IN"),
+      numericVal: liveCounts.pendingLabs,
+      badge: `${urgentLabs} urgent`,
+      c: "#94570A",
+      bg: "#FDF2E1",
     },
     {
-      label: "Active Inpatients (IPD/ICU)",
-      val: liveCounts.activeIpd,
-      sub: `${liveCounts.occupiedBeds} / ${liveCounts.totalBedsTracked} ward beds occupied`,
-      Icon: BedDouble,
-      ibg: "#FDF2E1",
-      ifg: "#94570A",
-    },
-    {
-      label: "Open Lab & Rx Orders",
-      val: liveCounts.pendingLabs + liveCounts.pendingRx,
-      sub: `${liveCounts.pendingLabs} LIS · ${liveCounts.pendingRx} Pharmacy`,
-      Icon: FlaskConical,
-      ibg: "#E7F6EE",
-      ifg: "#18794E",
+      label: "e-Rx Queue",
+      displayVal: liveCounts.pendingRx.toLocaleString("en-IN"),
+      numericVal: liveCounts.pendingRx,
+      badge: "FEFO",
+      c: "#18794E",
+      bg: "#DCF2E7",
     },
   ];
 
-  const barData = hospitals.map((h) => ({
-    name: h.code,
-    Beds: h.bedCapacity,
-    Patients: h.patients,
-    Doctors: h.doctors,
-  }));
+  const barColors = ["#0B5E5B", "#14B8A6", "#0B5E5B", "#14B8A6", "#F5C451", "#0B5E5B"];
+  const flowData =
+    departmentFlow.length > 0
+      ? departmentFlow.map((d, i) => ({
+          name: d.code,
+          fullName: d.name,
+          Patients: d.visits,
+          color: barColors[i % barColors.length],
+        }))
+      : hospitals.map((h, i) => ({
+          name: h.code,
+          fullName: h.name,
+          Patients: h.patients,
+          color: barColors[i % barColors.length],
+        }));
 
-  const bedFree = Math.max(0, liveCounts.totalBedsTracked - liveCounts.occupiedBeds);
   const pieData =
-    liveCounts.totalBedsTracked > 0
+    effectiveBeds > 0
       ? [
-          { name: "Occupied", value: liveCounts.occupiedBeds, color: "#0B5E5B" },
-          { name: "Available", value: bedFree, color: "#8FD3C6" },
+          { name: "General Wards", value: generalOccupied, color: "#0B5E5B" },
+          { name: "ICU / NICU", value: icuOccupied, color: "#F5C451" },
+          { name: "Ready Beds", value: readyBeds, color: "#CFE6E3" },
         ]
-      : [{ name: "Configured Capacity", value: Math.max(1, totalConfiguredBeds), color: "#14B8A6" }];
+      : [{ name: "Ready Beds", value: 1, color: "#CFE6E3" }];
+
+  const firstName = userName.trim().split(/\s+/)[0] ?? "Doctor";
 
   return (
     <div className="flex flex-col gap-5 max-w-[1400px]">
-      <HmsWelcomeBanner
-        userName={userName}
-        orgName={`${orgName} (${orgCode} · ${orgType.toUpperCase()})`}
-        hospitalCount={hospitals.length}
-        canRegisterPatient={canRegisterPatient}
-      />
-
-      <div className="grid bg-white border border-line rounded-xl shadow-[0_1px_2px_rgba(16,24,40,.04)] overflow-hidden grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
-        {kpis.map((x, i) => (
-          <div
-            key={x.label}
-            style={{ ["--d" as string]: i, ["--accent" as string]: x.ifg }}
-            className="app-up app-tile app-kpi relative overflow-hidden px-[18px] pt-4 pb-[15px] flex flex-col gap-2.5 border-r border-b border-line-soft -mr-px -mb-px min-w-0"
+      {/* Header banner matching the Medoro HMS Command Centre hero */}
+      <div className="app-up relative overflow-hidden rounded-xl bg-gradient-to-r from-[#0B5E5B] to-[#0E7C77] text-white px-5 py-4 flex items-center justify-between gap-4 shadow-[0_2px_10px_rgba(11,94,91,.16)]">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="app-glow" />
+        </div>
+        <div className="relative flex flex-col min-w-0 gap-0.5">
+          <strong className="text-[clamp(16px,1.5vw,20px)] font-semibold truncate">
+            {primaryHospital ? `${primaryHospital.name} · ${primaryHospital.code}` : `${orgName} (${orgCode})`}
+          </strong>
+          <span className="text-[13px] text-white/80 truncate">
+            {firstName} · ABAC {orgType.toUpperCase()} Multi-Hospital · {effectiveBeds} Ward &amp; ICU Beds Live · {liveCounts.activeIpd} Active IPD
+          </span>
+        </div>
+        {canRegisterPatient ? (
+          <Link
+            href="/hms/patients"
+            className="app-sweep relative overflow-hidden flex-none inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-[#0B5E5B] text-[13.5px] font-semibold no-underline transition-transform duration-200 hover:-translate-y-0.5 hover:text-[#0B5E5B]"
           >
-            <x.Icon
-              aria-hidden
-              size={64}
-              strokeWidth={1.4}
-              className="app-drift pointer-events-none absolute -right-2 -bottom-3 opacity-[.07]"
-              style={{ color: x.ifg, ["--dur" as string]: `${11 + (i % 3) * 2}s` }}
-            />
-            <div className="relative flex items-center gap-2">
+            <UserPlus size={15} aria-hidden />
+            <span>+ UHID</span>
+          </Link>
+        ) : null}
+      </div>
+
+      {/* 4 KPI tiles matching the exact screenshot row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {kpis.map((k, i) => (
+          <div
+            key={k.label}
+            style={{ ["--d" as string]: i }}
+            className="app-up app-tile rounded-xl bg-white border border-[#E2E8E6] px-4 py-3.5 flex flex-col gap-2 shadow-[0_1px_2px_rgba(16,24,40,.04)]"
+          >
+            <span className="text-[12.5px] font-medium text-[#5B6865] truncate">{k.label}</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <strong className="text-[24px] font-bold tracking-[-.02em] leading-[1.1] tnum text-[#0E1614] whitespace-nowrap">
+                {k.numericVal !== null ? <CountUp value={k.numericVal} format={(n) => n.toLocaleString("en-IN")} /> : k.displayVal}
+              </strong>
               <span
-                className="app-ico size-[26px] rounded-[7px] flex items-center justify-center flex-none"
-                style={{ background: x.ibg, color: x.ifg }}
+                className="rounded-md px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap"
+                style={{ background: k.bg, color: k.c }}
               >
-                <x.Icon size={14} />
+                {k.badge}
               </span>
-              <span className="flex-1 min-w-0 text-[12.5px] text-muted font-medium leading-tight">{x.label}</span>
             </div>
-            <div className="relative text-[24px] font-semibold tracking-[-.02em] leading-[1.1] tnum text-ink-strong">
-              <CountUp value={x.val} format={(n) => n.toLocaleString("en-IN")} />
-            </div>
-            <div className="relative text-[12px] text-muted truncate">{x.sub}</div>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-4 grid-cols-1 lg:grid-cols-3">
-        <Card className="app-up app-card p-4 lg:col-span-2 [--d:2]">
-          <CardHead
-            title="Hospital Capacity & Clinical Footprint"
-            sub="Configured beds, registered patients, and active doctors per campus (PostgreSQL live)"
-          />
-          <div className="h-[230px] w-full mt-3">
+      {/* 2-column Department Patient Flow + Ward & ICU Split */}
+      <div className="grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <Card className="app-up app-card p-4 [--d:2]">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <strong className="text-[14px] font-semibold text-[#0E1614]">Department Patient Flow</strong>
+            <span className="text-[12px] text-[#5B6865] font-medium">Today</span>
+          </div>
+          <div className="h-[220px] w-full mt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAE9" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#4B535B" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: "#6B737B" }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 10, border: "1px solid #D5DBDA", fontSize: 12.5 }}
-                />
-                <Bar dataKey="Beds" fill="#0B5E5B" radius={[5, 5, 0, 0]} />
-                <Bar dataKey="Patients" fill="#14B8A6" radius={[5, 5, 0, 0]} />
-                <Bar dataKey="Doctors" fill="#2459C9" radius={[5, 5, 0, 0]} />
+              <BarChart data={flowData} margin={{ top: 8, right: 10, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E9EEEC" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#5B6865" }} axisLine={{ stroke: "#E9EEEC" }} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#6B737B" }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #D5DBDA", fontSize: 12.5 }} />
+                <Bar dataKey="Patients" radius={[6, 6, 0, 0]} maxBarSize={38}>
+                  {flowData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
-        <Card className="app-up app-card p-4 [--d:3]">
-          <CardHead
-            title="Live Bed Occupancy"
-            sub={
-              liveCounts.totalBedsTracked > 0
-                ? `${liveCounts.occupiedBeds} occupied of ${liveCounts.totalBedsTracked} ward beds`
-                : `${totalConfiguredBeds} total licensed beds`
-            }
-          />
-          <div className="h-[190px] w-full mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={52}
-                  outerRadius={76}
-                  paddingAngle={3}
-                >
-                  {pieData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #D5DBDA", fontSize: 12.5 }} />
-              </PieChart>
-            </ResponsiveContainer>
+        <Card className="app-up app-card p-4 flex flex-col justify-between [--d:3]">
+          <div className="flex items-center justify-between gap-2">
+            <strong className="text-[14px] font-semibold text-[#0E1614]">Ward &amp; ICU Split</strong>
+            <span className="text-[12px] text-[#5B6865]">{effectiveBeds} total beds</span>
           </div>
-          <div className="flex justify-center gap-4 text-[12.5px]">
-            {pieData.map((p) => (
-              <div key={p.name} className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm" style={{ background: p.color }} />
-                <span className="text-muted">{p.name}:</span>
-                <strong className="tnum">{p.value}</strong>
+          <div className="flex items-center gap-4 my-auto py-3 flex-wrap sm:flex-nowrap">
+            <div className="relative w-[156px] h-[156px] flex-none">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={48}
+                    outerRadius={68}
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="none"
+                  >
+                    {pieData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #D5DBDA", fontSize: 12.5 }} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <strong className="text-[20px] font-bold text-[#0E1614] tnum">{occPct}%</strong>
               </div>
-            ))}
+            </div>
+            <div className="flex flex-col gap-2.5 text-[13px] min-w-0">
+              {pieData.map((p) => (
+                <div key={p.name} className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full flex-none" style={{ background: p.color }} />
+                  <span className="text-[#0E1614] truncate">
+                    {p.name} · <strong className="tnum">{p.value}</strong>
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </Card>
       </div>

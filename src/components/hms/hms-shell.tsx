@@ -322,8 +322,8 @@ function HmsShellInner({
                       phone ? "min-h-[44px]" : "min-h-[34px]",
                       rail ? "flex-col gap-1 px-1 py-[7px]" : "gap-[11px] px-2.5 py-1.5",
                       active
-                        ? "bg-white/[.16] text-white font-semibold shadow-[inset_3px_0_0_#14B8A6]"
-                        : "text-white/75 font-medium hover:bg-white/10 hover:text-white",
+                        ? "bg-white text-[#0B5E5B] font-semibold shadow-sm"
+                        : "text-white/80 font-medium hover:bg-white/10 hover:text-white",
                     )}
                   >
                     <Icon size={17} strokeWidth={active ? 2.1 : 1.8} className="flex-none" />
@@ -340,13 +340,19 @@ function HmsShellInner({
         </nav>
 
         {!rail ? (
-          <Link
-            href="/hms/admin"
-            className="mx-2.5 mb-2 mt-1 flex items-center gap-2 h-9 px-2.5 rounded-xl bg-white/10 border border-white/15 text-[12px] text-white/85 no-underline transition-colors hover:bg-white/[.14] hover:text-white"
-          >
-            <ShieldCheck size={14} className="text-[#5EEAD4]" />
-            <span className="truncate">RBAC + ABAC · Audit Active</span>
-          </Link>
+          <div className="mx-2.5 mb-2 mt-1 flex flex-col gap-1.5">
+            <div className="flex items-center gap-2 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11.5px] text-[#8FD3C6]">
+              <span className="inline-block size-2 rounded-full bg-[#4ADE80]" />
+              <span className="truncate">PostgreSQL · Sync OK</span>
+            </div>
+            <Link
+              href="/hms/admin"
+              className="flex items-center gap-2 h-8 px-2.5 rounded-lg bg-white/10 border border-white/15 text-[11.5px] text-white/85 no-underline transition-colors hover:bg-white/[.14] hover:text-white"
+            >
+              <ShieldCheck size={13} className="text-[#5EEAD4]" />
+              <span className="truncate">RBAC + ABAC · Audit Active</span>
+            </Link>
+          </div>
         ) : null}
 
         <div className="relative border-t border-white/10 px-2.5 py-2 flex-none">
