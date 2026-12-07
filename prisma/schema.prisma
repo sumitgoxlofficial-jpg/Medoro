@@ -1191,8 +1191,10 @@ model StaffUser {
   hrKpiResults       HrKpiResult[]
   hrShiftAssignments HrShiftAssignment[]
   hrCourseEnrolments HrCourseEnrolment[]
-  aiHrCalls          AiHrCall[]
-  aiHrConsent        AiHrConsent?
+  aiHrCalls            AiHrCall[]
+  aiHrConsent          AiHrConsent?
+  identityVerification StaffIdentityVerification?
+  identityAudits       StaffIdentityAudit[]
 
   @@unique([email, kind])
 }
@@ -6667,4 +6669,49 @@ model CssdSterilizationCycle {
 
   @@unique([hospitalId, cycleNo])
   @@index([tenantId, hospitalId, startedAt])
+}
+
+/// API Setu / DigiLocker consent-based identity, optional PAN, and current-address verification for employees and reference partners only.
+model StaffIdentityVerification {
+  staffId                 String    @id
+  staff                   StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  actorKind               String    // team | partner
+  consentGivenAt          DateTime?
+  consentedScopes         String    @default("")
+  declaredCurrentAddress  String    @default("")
+  aadhaarLast4            String    @default("")
+  aadhaarVerifiedAt       DateTime?
+  aadhaarVerifiedBy       String    @default("")
+  aadhaarIssuerId         String    @default("")
+  aadhaarSignatureValid   Boolean   @default(false)
+  panOptionalProvided     Boolean   @default(false)
+  panMasked               String    @default("")
+  panStatus               String    @default("absent") // absent | matched | mismatch | active_verified | active_failed | manual_review
+  panIssuerId             String    @default("")
+  panSignatureValid       Boolean   @default(false)
+  panVerifiedAt           DateTime?
+  addressStatus           String    @default("pending") // pending | matched | mismatch | alt_proof_submitted | alt_proof_verified
+  addressSource           String    @default("") // digilocker_eaadhaar | digilocker_address | alternative_proof
+  addressAltProofDocId    String?
+  digilockerSubHash       String    @default("")
+  lastTokenRevokedAt      DateTime?
+  overallStatus           String    @default("pending") // pending | verified | needs_address_proof | needs_review
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+}
+
+/// Non-PII consent and API Setu / DigiLocker verification audit records. Never stores raw Aadhaar, PAN, DOB, address, tokens, or XML.
+model StaffIdentityAudit {
+  id              String    @id @default(uuid())
+  staffId         String
+  staff           StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  actorKind       String
+  event           String
+  outcome         String
+  consentedScopes String    @default("")
+  detailSafe      String    @default("")
+  ip              String?
+  createdAt       DateTime  @default(now())
+
+  @@index([staffId, createdAt])
 }

@@ -90,7 +90,10 @@ export const decideBillingRequest = async (id: string, approve: boolean) =>
 export const createCoupon = async (input: Parameters<typeof coupons.createCoupon>[1]) => done(await staffRun((s) => coupons.createCoupon(s, input), "Coupon created. Pharmacies can enter it on their Subscription page."));
 export const setCouponActive = async (id: string, active: boolean) => done(await staffRun((s) => coupons.setCouponActive(s, id, active), active ? "Coupon switched on." : "Coupon switched off. It can’t be used any more."));
 
-// ── Reference partners (super admin)
+// ── Reference partners (self-service KYC & super admin)
+export const savePartnerKyc = async (input: Parameters<typeof partners.savePartnerKycInput>[1]) => done(await staffRun((s) => partners.savePartnerKycInput(s, input), "Saved. Now complete API Setu / DigiLocker verification."));
+export const uploadPartnerAddressDoc = async (form: FormData) => done(await staffRun((s) => partners.uploadPartnerAddressProof(s, form), "Current-address proof uploaded for review."));
+export const verifyPartnerAddressDoc = async (partnerStaffId: string, ok: boolean) => done(await staffRun((s) => partners.verifyPartnerAddressProof(s, partnerStaffId, ok), ok ? "Partner current-address proof verified." : "Partner current-address proof marked unverified."));
 export const payPartnerRazorpay = async (staffId: string) => done(await staffRun((s) => partners.payWithRazorpay(s, staffId)));
 export const recordPartnerTransfer = async (staffId: string, utr: string) => done(await staffRun((s) => partners.recordBankTransfer(s, staffId, utr)));
 export const partnerBankDetails = async (staffId: string) => staffRun((s) => partners.payoutBankDetails(s, staffId));

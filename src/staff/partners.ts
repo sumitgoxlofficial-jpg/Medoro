@@ -1,9 +1,14 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { db } from "@/server/db";
 import { unseal } from "@/server/vault";
+import { ALLOWED, MAX_BYTES, MAX_LABEL, getObject, putObject, sniff } from "@/server/storage";
 import { UserError } from "@/server/action";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
 import { allow, staffAudit, type Staff } from "./auth";
+import { maskPan } from "./apisetu-crypto";
+import { digilockerAuthConfig, digilockerReadiness, getIdentityVerificationSummary, saveDeclaredCurrentAddress } from "./apisetu-digilocker";
 import { TDS_PCT, rupees } from "./constants";
 
 // ── Reference partners: the admin view, the leaderboard, and paying commission through RazorpayX.
@@ -71,19 +76,21 @@ export async function partnerLeaderboard(s: Staff) {
 export async function partnerOverview(s: Staff) {
   allow(s, "super_admin");
   const month = todayISO().slice(0, 7);
-  const [partners, sales, banks, tenants] = await Promise.all([
+  const [partners, sales, banks, tenants, verifs] = await Promise.all([
     db.staffUser.findMany({ where: { role: "partner" }, orderBy: { createdAt: "desc" } }),
     db.cpSale.findMany({ where: { status: { not: "rejected" } }, select: { staffId: true, date: true, status: true, commissionPaise: true } }),
     db.staffBank.findMany(),
     db.$queryRaw<{ staffId: string; status: string | null }[]>`
       SELECT t.settings->'referral'->>'staffId' AS "staffId", m.status FROM "Tenant" t LEFT JOIN "SubscriptionMeta" m ON m."tenantId" = t.id
       WHERE t.settings->'referral'->>'staffId' IS NOT NULL`,
+    db.staffIdentityVerification.findMany({ where: { actorKind: "partner" } }),
   ]);
   const rows = partners.map((p) => {
     const mine = sales.filter((x) => x.staffId === p.id);
     const sum = (f: (x: (typeof mine)[number]) => boolean) => mine.filter(f).reduce((a, x) => a + x.commissionPaise, 0);
     const refs = tenants.filter((t) => t.staffId === p.id);
     const bank = banks.find((b) => b.staffId === p.id);
+    const ver = verifs.find((v) => v.staffId === p.id);
     const ready = sum((x) => x.status === "verified");
     return {
       id: p.id, empNo: p.empNo, name: p.name, email: p.email, phone: p.phone, area: p.team, status: p.status, code: p.referralCode, google: !!p.googleSub,
@@ -91,6 +98,16 @@ export async function partnerOverview(s: Staff) {
       monthPaise: sum((x) => isoOf(x.date).startsWith(month)), totalPaise: sum(() => true), readyPaise: ready,
       readyNetPaise: ready - Math.round((ready * TDS_PCT) / 100), processingPaise: sum((x) => x.status === "processing"), paidPaise: sum((x) => x.status === "paid"),
       bank: bank ? { label: `${bank.bank.split(" ")[0]} •••• ${bank.last4}`, holder: bank.holder, ifsc: bank.ifsc, verified: bank.status === "verified" } : null,
+      kyc: ver
+        ? {
+            overallStatus: ver.overallStatus,
+            aadhaarLast4: ver.aadhaarLast4,
+            aadhaarVerified: !!ver.aadhaarVerifiedAt,
+            addressStatus: ver.addressStatus,
+            panStatus: ver.panStatus,
+            altProofDocId: ver.addressAltProofDocId,
+          }
+        : null,
     };
   });
   return rows;
@@ -239,5 +256,124 @@ export async function payoutWebhook(event: string, x: RzpPayout | undefined) {
   const st = event === "payout.processed" ? "paid" : ["payout.reversed", "payout.failed", "payout.rejected"].includes(event) ? "failed" : rzpState(x.status);
   await settlePayout(p.id, st, { utr: x.utr, failure: st === "failed" ? why(x) : null });
   return `payout ${st}`;
+}
+
+// ── Reference partner API Setu / DigiLocker identity, address, and optional PAN verification
+
+const PARTNER_ADDR_KIND = "Address proof";
+
+export async function partnerIdentityState(s: Staff) {
+  allow(s, "partner");
+  const [v, doc] = await Promise.all([
+    getIdentityVerificationSummary(s.id),
+    db.hrDocument.findFirst({ where: { staffId: s.id, kind: PARTNER_ADDR_KIND }, orderBy: { createdAt: "desc" } }),
+  ]);
+  const readiness = digilockerReadiness();
+  return {
+    configured: !!digilockerAuthConfig(),
+    readiness,
+    declaredAddress: v?.declaredCurrentAddress ?? "",
+    aadhaarLast4: v?.aadhaarLast4 ?? "",
+    aadhaarVerified: !!v?.aadhaarVerifiedAt,
+    aadhaarIssuerId: v?.aadhaarIssuerId ?? "",
+    aadhaarSignatureValid: v?.aadhaarSignatureValid ?? false,
+    panMasked: v?.panMasked ?? "",
+    panStatus: v?.panStatus ?? "absent",
+    addressStatus: v?.addressStatus ?? "pending",
+    altProofUploaded: !!doc,
+    altProofVerified: !!doc?.verifiedAt,
+    overallStatus: v?.overallStatus ?? "pending",
+  };
+}
+
+const partnerKycSchema = z.object({
+  declaredAddress: z.string().trim().min(10, "Enter your complete current address with PIN code.").max(500),
+  pan: z.string().trim().toUpperCase().regex(/^$|^[A-Z]{5}\d{4}[A-Z]$/, "PAN looks wrong (e.g. ABCDE1234F).").default(""),
+  consent: z.boolean(),
+});
+
+export async function savePartnerKycInput(s: Staff, raw: z.input<typeof partnerKycSchema>) {
+  allow(s, "partner");
+  const i = partnerKycSchema.parse(raw);
+  if (!i.consent) throw new UserError("Confirm consent to proceed with API Setu / DigiLocker identity verification.");
+  await saveDeclaredCurrentAddress(s.id, "partner", i.declaredAddress);
+  await db.staffIdentityVerification.update({
+    where: { staffId: s.id },
+    data: {
+      consentGivenAt: new Date(),
+      ...(i.pan ? { panOptionalProvided: true, panMasked: maskPan(i.pan), panStatus: "manual_review" } : {}),
+    },
+  });
+  await staffAudit(s, "Partner KYC details saved", i.pan ? "Declared address + optional PAN · consent given" : "Declared address · consent given");
+  return partnerIdentityState(s);
+}
+
+export async function uploadPartnerAddressProof(s: Staff, form: FormData) {
+  allow(s, "partner");
+  const file = form.get("file");
+  if (!(file instanceof File) || !file.size) throw new UserError("Choose a file to upload.");
+  const ext = ALLOWED[file.type as keyof typeof ALLOWED];
+  if (!ext) throw new UserError("Upload a PDF, JPG or PNG.");
+  if (file.size > MAX_BYTES) throw new UserError(`The file is too large (limit ${MAX_LABEL}).`);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (sniff(bytes) !== file.type) throw new UserError("File content does not match PDF, JPG, or PNG.");
+
+  const key = `_partner/docs/${randomUUID()}.${ext}`;
+  await putObject(key, bytes, file.type);
+  const created = await db.hrDocument.create({
+    data: {
+      staffId: s.id,
+      kind: PARTNER_ADDR_KIND,
+      name: file.name.replace(/[^\w.\- ]/g, "").slice(0, 80) || `address-proof.${ext}`,
+      key,
+    },
+  });
+  await db.staffIdentityVerification.upsert({
+    where: { staffId: s.id },
+    create: {
+      staffId: s.id,
+      actorKind: "partner",
+      addressStatus: "alt_proof_submitted",
+      addressSource: "alternative_proof",
+      addressAltProofDocId: created.id,
+      overallStatus: "needs_review",
+    },
+    update: {
+      addressStatus: "alt_proof_submitted",
+      addressSource: "alternative_proof",
+      addressAltProofDocId: created.id,
+    },
+  });
+  await staffAudit(s, "Partner current-address proof uploaded");
+  return partnerIdentityState(s);
+}
+
+export async function partnerAddressProofFile(s: Staff, docId: string) {
+  const d = await db.hrDocument.findUnique({ where: { id: docId } });
+  if (!d || d.kind !== PARTNER_ADDR_KIND) return null;
+  if (s.role !== "super_admin" && d.staffId !== s.id) return null;
+  const bytes = await getObject(d.key);
+  if (!bytes) return null;
+  const ext = d.key.split(".").pop()!;
+  if (d.staffId !== s.id) await staffAudit(s, "Partner address proof opened", d.staffId);
+  return { bytes, type: Object.entries(ALLOWED).find(([, e]) => e === ext)?.[0] ?? "application/octet-stream", name: d.name };
+}
+
+export async function verifyPartnerAddressProof(s: Staff, partnerStaffId: string, ok: boolean) {
+  allow(s, "super_admin");
+  const v = await db.staffIdentityVerification.findUnique({ where: { staffId: partnerStaffId } });
+  if (!v?.addressAltProofDocId) throw new UserError("No alternative current-address proof uploaded for this partner.");
+  await db.hrDocument.update({
+    where: { id: v.addressAltProofDocId },
+    data: { verifiedAt: ok ? new Date() : null, verifiedBy: ok ? s.name : null },
+  });
+  await db.staffIdentityVerification.update({
+    where: { staffId: partnerStaffId },
+    data: {
+      addressStatus: ok ? "alt_proof_verified" : "mismatch",
+      overallStatus: ok && v.aadhaarVerifiedAt ? "verified" : "needs_address_proof",
+    },
+  });
+  await staffAudit(s, ok ? "Partner address proof verified" : "Partner address proof rejected", partnerStaffId);
 }
 

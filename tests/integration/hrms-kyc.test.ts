@@ -198,3 +198,44 @@ describe("employees don't wait for HR; HR sends a proof back with a reason", () 
     expect(await kycState(neha.id)).toMatchObject({ submitted: true, note: "" });
   });
 });
+
+describe("API Setu optional PAN, current address comparison, token revocation, and reference partners", () => {
+  it("allows employee KYC to submit and verify when optional PAN is omitted", async () => {
+    const anil = await mkMe((await mk("MS-010", "Anil Kumar", "anil@medoro.in", "employee", 4, "1995-08-14")).id);
+    await saveKycNumbers(anil, { aadhaar: AADHAAR, pan: "", declaredAddress: "42B MG Road, Bengaluru 560038", consent: true });
+    await upload(anil, "Aadhaar card");
+    expect(await kycState(anil.id)).toMatchObject({ submitted: true, verified: false, pan: { entered: false, optional: true } });
+    const [aDoc] = await myDocs(anil.id);
+    await verifyDoc(hr, aDoc.id, true);
+    expect(await kycState(anil.id)).toMatchObject({ submitted: true, verified: true, pan: { entered: false, status: "absent" } });
+  });
+
+  it("flags address mismatch when DigiLocker Aadhaar address differs from declared current address and calls revoke", async () => {
+    const kavya = await mkMe((await mk("MS-011", "Kavya Nair", "kavya@medoro.in", "employee", 5, "1997-04-12")).id);
+    await saveKycNumbers(kavya, { aadhaar: AADHAAR, pan: "", declaredAddress: "21 Park Street, Kolkata, West Bengal 700016", consent: true });
+    eaadhaar = `<?xml version="1.0"?><KycRes><UidData uid="xxxxxxxx${LAST4}"><Poi name="Kavya Nair" dob="12-04-1997" gender="F"/><Poa house="10" street="MG Road" loc="Pune" state="Maharashtra" pc="411001"/></UidData></KycRes>`;
+
+    vi.stubGlobal("fetch", async (input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, body: init?.body ? String(init.body) : "", auth: String((init?.headers as Record<string, string> | undefined)?.authorization ?? "") });
+      if (url.endsWith("/public/oauth2/1/token")) return Response.json({ access_token: "DL-TOKEN-ADDR", refresh_token: "DL-REF-1", scope: "openid profile address files.issueddocs" });
+      if (url.endsWith("/public/oauth2/1/user")) return Response.json({ digilockerid: "dl-k1", name: "Kavya Nair", dob: "1997-04-12", gender: "F" });
+      if (url.endsWith("/public/oauth2/2/files/issued")) return Response.json({ items: [] });
+      if (url.endsWith("/public/oauth2/3/xml/eaadhaar")) return new Response(eaadhaar);
+      if (url.endsWith("/public/oauth2/1/revoke")) return Response.json({ revoked: true });
+      throw new Error("unexpected fetch " + url);
+    });
+
+    const url = await beginVerify(kavya);
+    const res = await finishVerify("CODE-ADDR", stateOf(url));
+    expect(res.result).toBe("review");
+    expect(res.why.join(" ")).toMatch(/differs/i);
+    expect(calls.some((c) => c.url.endsWith("/public/oauth2/1/revoke") && c.body.includes("DL-TOKEN-ADDR"))).toBe(true);
+    // KYC stays unsubmitted until alternative current-address proof is uploaded
+    expect(await kycState(kavya.id)).toMatchObject({ submitted: false, address: { status: "mismatch", needsAlternativeProof: true } });
+    await upload(kavya, "Address proof");
+    const [addrProof] = await myDocs(kavya.id);
+    await verifyDoc(hr, addrProof.id, true);
+    expect(await kycState(kavya.id)).toMatchObject({ submitted: true, verified: true, address: { status: "alt_proof_verified" } });
+  });
+});

@@ -1,18 +1,63 @@
 "use client";
-import { Copy, MessageCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, MessageCircle, ShieldCheck } from "lucide-react";
 import { CUSTOMER_STATUS, SALE_STATUS, product, rupees } from "@/staff/constants";
 import { useToast } from "@/components/ui/toast";
-import { Empty, Kpi, Panel, Pill, btn, fmtDay, td, th } from "../ui";
+import { savePartnerKyc, uploadPartnerAddressDoc } from "../../actions";
+import { Empty, Kpi, Panel, Pill, btn, btnPrimary, fieldCls, fmtDay, lbl, td, th, useRun } from "../ui";
 import { Leaderboard, type Boards } from "../leaderboard";
+
+type PartnerIdentity = {
+  configured: boolean;
+  readiness: {
+    partnerApproved: boolean;
+    complianceConfirmed: boolean;
+    readyForLiveActivation: boolean;
+  };
+  declaredAddress: string;
+  aadhaarLast4: string;
+  aadhaarVerified: boolean;
+  aadhaarIssuerId: string;
+  aadhaarSignatureValid: boolean;
+  panMasked: string;
+  panStatus: string;
+  addressStatus: string;
+  altProofUploaded: boolean;
+  altProofVerified: boolean;
+  overallStatus: string;
+};
 
 type Sale = { id: string; date: string; pharmacy: string; product: string; cycle: string; type: string; status: string; amount: number; commission: number; rate: number };
 type Pharmacy = { id: string; name: string; joined: string; status: string; plan: string; renewsOn: string | null };
 const SC: Record<string, [string, string]> = { pending: ["#FDF2E1", "#94570A"], verified: ["#EAF0FC", "#2459C9"], processing: ["#EAF0FC", "#2459C9"], paid: ["#E7F6EE", "#18794E"], rejected: ["#FDECEC", "#C0362C"] };
 const PS: Record<string, [string, string]> = { trial: ["#FDF2E1", "#94570A"], active: ["#E7F6EE", "#18794E"], grace: ["#FDECEC", "#C0362C"], cancelled: ["#F2F4F5", "#6B737B"] };
 
-/** Reference partner dashboard: share link, referred pharmacies and earnings. */
-export function PartnerView({ name, code, link, sales, pharmacies, boards, bank, month }: { name: string; code: string | null; link: string; sales: Sale[]; pharmacies: Pharmacy[]; boards: Boards; bank: string | null; month: string }) {
+/** Reference partner dashboard: share link, DigiLocker KYC, referred pharmacies and earnings. */
+export function PartnerView({ name, code, link, sales, pharmacies, boards, bank, month, identity }: { name: string; code: string | null; link: string; sales: Sale[]; pharmacies: Pharmacy[]; boards: Boards; bank: string | null; month: string; identity: PartnerIdentity }) {
   const toast = useToast();
+  const { run, busy } = useRun();
+  const [declaredAddress, setDeclaredAddress] = useState(identity.declaredAddress);
+  const [pan, setPan] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [dlNotice, setDlNotice] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
+  const addrFileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const dl = q.get("digilocker");
+    if (!dl) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDlNotice(
+      dl === "verified"
+        ? { tone: "ok", text: "Identity and current address verified via API Setu DigiLocker." }
+        : dl === "needs_address_proof"
+          ? { tone: "warn", text: q.get("why") || "Declared current address differs from Aadhaar. Upload alternative current-address proof below." }
+          : dl === "denied"
+            ? { tone: "warn", text: "DigiLocker consent was not granted." }
+            : { tone: "warn", text: q.get("why") || "DigiLocker check needs review." },
+    );
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   const live = sales.filter((x) => x.status !== "rejected");
   const thisMonth = live.filter((x) => x.date.startsWith(month)).reduce((a, x) => a + x.commission, 0);
   const total = live.reduce((a, x) => a + x.commission, 0);
@@ -42,6 +87,96 @@ export function PartnerView({ name, code, link, sales, pharmacies, boards, bank,
             <a className={btn + " no-underline"} href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer"><MessageCircle size={14} className="text-[#146C43]" />Share on WhatsApp</a>
           </div>
           <div className="text-[12.5px] text-muted">The link opens sign-up with your code already filled in. Pharmacies can also type the code when they create their account.</div>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Identity & Current Address Verification (API Setu · DigiLocker)"
+        sub="Exclusively for MEDORO reference partners. Consented OAuth + PKCE retrieves only authorised OpenID/profile/address/issued docs, revokes tokens immediately, and never uses an older Aadhaar address alone as current residence."
+        right={
+          <Pill bg={identity.overallStatus === "verified" ? "#E7F6EE" : identity.overallStatus === "needs_address_proof" ? "#FDECEC" : "#FDF2E1"} fg={identity.overallStatus === "verified" ? "#18794E" : identity.overallStatus === "needs_address_proof" ? "#C0362C" : "#94570A"}>
+            {identity.overallStatus === "verified" ? "Verified" : identity.overallStatus === "needs_address_proof" ? "Address proof needed" : "Pending"}
+          </Pill>
+        }
+      >
+        <div className="p-4 flex flex-col gap-3 text-[13.5px]">
+          {dlNotice ? (
+            <div className={`rounded-lg px-3 py-2 text-[13px] ${dlNotice.tone === "ok" ? "bg-[#E7F6EE] text-[#18794E]" : "bg-[#FDF2E1] text-[#94570A]"}`}>
+              {dlNotice.text}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap gap-2 items-center text-[12.5px] text-muted">
+            <ShieldCheck size={15} className="text-teal" />
+            <span>Aadhaar: {identity.aadhaarVerified ? `Verified (XXXX XXXX ${identity.aadhaarLast4})` : "Not verified"}</span>
+            <span>· Address check: {identity.addressStatus}</span>
+            <span>· PAN (optional): {identity.panMasked ? `${identity.panMasked} (${identity.panStatus})` : "Omitted (optional)"}</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={lbl}>
+              Declared current residential address
+              <textarea className={fieldCls} rows={2} value={declaredAddress} onChange={(e) => setDeclaredAddress(e.target.value)} placeholder="House/Flat, Street, Locality, City, State, 6-digit PIN" />
+            </label>
+            <label className={lbl}>
+              PAN (optional — leave blank if unavailable)
+              <input className={fieldCls + " font-mono uppercase"} value={pan} onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder={identity.panMasked || "Optional"} />
+            </label>
+          </div>
+          <label className="flex items-start gap-2 text-[12.5px] text-ink-2">
+            <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>I consent to Medoro checking only authorised DigiLocker profile, address, and issued document records via API Setu.</span>
+          </label>
+          <div className="flex flex-wrap gap-2 items-center">
+            <button
+              type="button"
+              disabled={busy}
+              className={btn}
+              onClick={() => run(() => savePartnerKyc({ declaredAddress, pan, consent }))}
+            >
+              Save address & consent
+            </button>
+            {identity.configured ? (
+              <>
+                {/* Server OAuth redirect route to DigiLocker; plain anchor intentional */}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                <a
+                  href={consent && identity.declaredAddress ? "/staff/digilocker/start?consent=1" : "#"}
+                onClick={(e) => {
+                  if (!consent || !identity.declaredAddress) {
+                    e.preventDefault();
+                    toast("Tick consent and click Save address first.", "red");
+                  }
+                }}
+                className={btnPrimary + " no-underline"}
+              >
+                Verify with DigiLocker (API Setu)
+              </a>
+              </>
+            ) : (
+              <span className="text-[12px] text-muted">DigiLocker credentials / API Setu approval not active on this environment yet.</span>
+            )}
+          </div>
+          {identity.addressStatus === "mismatch" || identity.altProofUploaded ? (
+            <div className="border-t border-[#EEF0F2] pt-3 flex flex-wrap gap-2 items-end">
+              <label className={lbl + " flex-1 min-w-[220px]"}>
+                Alternative current-address proof (required when DigiLocker Aadhaar address differs)
+                <input ref={addrFileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="text-[12.5px]" />
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                className={btn}
+                onClick={() => {
+                  const f = addrFileRef.current?.files?.[0];
+                  if (!f) return toast("Choose an address proof PDF/JPG/PNG first.", "red");
+                  const fd = new FormData();
+                  fd.set("file", f);
+                  run(() => uploadPartnerAddressDoc(fd), () => { if (addrFileRef.current) addrFileRef.current.value = ""; });
+                }}
+              >
+                Upload current-address proof
+              </button>
+            </div>
+          ) : null}
         </div>
       </Panel>
 
