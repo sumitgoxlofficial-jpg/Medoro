@@ -10,7 +10,7 @@ import { BootstrapOrgView } from "./bootstrap-view";
 export const dynamic = "force-dynamic";
 
 export default async function HmsHomePage() {
-  const ctx = await requireHmsCtx();
+  const ctx = await requireHmsCtx({ allowUninitialized: true });
   const overview = await getHmsOverview(ctx);
 
   if (!overview.initialized) {

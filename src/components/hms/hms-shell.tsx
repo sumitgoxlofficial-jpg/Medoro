@@ -36,6 +36,7 @@ const HMS_HI: Record<string, string> = {
   "Operations & Finance": "संचालन व बिलिंग",
   "Governance & Portals": "प्रशासन व पोर्टल",
   "Hospital Overview": "अस्पताल अवलोकन",
+  "Hospital Setup": "अस्पताल सेटअप",
   "Patients & EHR": "मरीज़ और EHR",
   "OPD & Queue": "ओपीडी व कतार",
   "Queue Display": "टोकन डिस्प्ले बोर्ड",
