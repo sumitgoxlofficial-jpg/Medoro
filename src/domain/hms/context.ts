@@ -1,5 +1,6 @@
 import type { DbOrTx, Tx } from "@/server/db";
 import type { Ctx } from "@/server/context";
+import { UserError } from "@/server/action";
 import { db } from "@/server/db";
 import {
   evaluateHospitalAbac,
@@ -108,7 +109,7 @@ export async function getOrgForTenant(client: DbOrTx, tenantId: string) {
 
 export async function requireOrgForTenant(client: DbOrTx, tenantId: string) {
   const org = await getOrgForTenant(client, tenantId);
-  if (!org) throw new Error("Hospital organization is not initialized for this tenant.");
+  if (!org) throw new UserError("Hospital organization is not initialized for this tenant.");
   return org;
 }
 

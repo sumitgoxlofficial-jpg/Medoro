@@ -6,6 +6,7 @@ import { UserError } from "@/server/action";
 import {
   authorizeHms,
   authorizeHospitalScope,
+  getOrgForTenant,
   logPatientAccess,
   requireOrgForTenant,
   type HmsCtx,
@@ -276,7 +277,8 @@ export async function searchPatients(
   opts: { q?: string; qrToken?: string; category?: string; includeMerged?: boolean; limit?: number } = {},
 ) {
   authorizeHms(ctx, "hms.patient.view");
-  const org = await requireOrgForTenant(db, ctx.tenantId);
+  const org = await getOrgForTenant(db, ctx.tenantId);
+  if (!org) return [];
   const q = opts.q?.trim();
   const normPhone = q ? normalizePhone(q) : "";
 

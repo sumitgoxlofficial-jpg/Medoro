@@ -6,7 +6,7 @@ import { HmsShell, type HmsNavItem } from "@/components/hms/hms-shell";
 export const dynamic = "force-dynamic";
 
 export default async function HmsLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireHmsCtx();
+  const ctx = await requireHmsCtx({ allowUninitialized: true });
   const [org, user, hospitalCount] = await Promise.all([
     getOrgForTenant(db, ctx.tenantId),
     db.user.findUnique({ where: { id: ctx.userId }, select: { email: true } }),
@@ -160,12 +160,11 @@ export default async function HmsLayout({ children }: { children: React.ReactNod
     },
   ];
 
-  const navItems: HmsNavItem[] = candidates
-    .filter((x) => x.show)
+  const navItems: HmsNavItem[] = (org ? candidates.filter((x) => x.show) : candidates.slice(0, 1))
     .map((item) => ({
       id: item.id,
       href: item.href,
-      label: item.label,
+      label: org ? item.label : "Hospital Setup",
       abbr: item.abbr,
       group: item.group,
       sub: item.sub,

@@ -6,7 +6,7 @@ import { clientInfo } from "@/server/auth";
 import { db } from "@/server/db";
 import { UserError, type ActionResult } from "@/server/action";
 import { log } from "@/server/log";
-import { toHmsCtx, type HmsCtx } from "./context";
+import { getOrgForTenant, toHmsCtx, type HmsCtx } from "./context";
 
 async function enrichHmsCtx(ctx: Ctx): Promise<HmsCtx> {
   const [user, info] = await Promise.all([
@@ -31,10 +31,15 @@ export async function getHmsCtx(): Promise<HmsCtx | null> {
   return enrichHmsCtx(ctx);
 }
 
-export async function requireHmsCtx(): Promise<HmsCtx> {
+export async function requireHmsCtx(opts: { allowUninitialized?: boolean } = {}): Promise<HmsCtx> {
   const ctx = await getCtx();
   if (!ctx) redirect("/signin?next=/hms");
-  return enrichHmsCtx(ctx);
+  const hmsCtx = await enrichHmsCtx(ctx);
+  if (!opts.allowUninitialized) {
+    const org = await getOrgForTenant(db, hmsCtx.tenantId);
+    if (!org) redirect("/hms");
+  }
+  return hmsCtx;
 }
 
 export async function runHms<T>(fn: (ctx: HmsCtx) => Promise<T>, message?: string): Promise<ActionResult<T>> {
