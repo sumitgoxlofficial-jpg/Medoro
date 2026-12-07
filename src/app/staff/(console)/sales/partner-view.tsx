@@ -135,11 +135,8 @@ export function PartnerView({ name, code, link, sales, pharmacies, boards, bank,
               Save address & consent
             </button>
             {identity.configured ? (
-              <>
-                {/* Server OAuth redirect route to DigiLocker; plain anchor intentional */}
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a
-                  href={consent && identity.declaredAddress ? "/staff/digilocker/start?consent=1" : "#"}
+              <a
+                href={consent && identity.declaredAddress ? "/staff/digilocker/start?consent=1" : "#"}
                 onClick={(e) => {
                   if (!consent || !identity.declaredAddress) {
                     e.preventDefault();
@@ -150,7 +147,6 @@ export function PartnerView({ name, code, link, sales, pharmacies, boards, bank,
               >
                 Verify with DigiLocker (API Setu)
               </a>
-              </>
             ) : (
               <span className="text-[12px] text-muted">DigiLocker credentials / API Setu approval not active on this environment yet.</span>
             )}

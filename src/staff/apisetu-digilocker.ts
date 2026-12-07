@@ -349,7 +349,7 @@ export type DigiLockerFinishResult = {
   actorKind: ActorKind;
   result: "verified" | "needs_address_proof" | "review";
   why: string[];
-  addressStatus: AddressComparisonStatus;
+  addressStatus: AddressComparisonStatus | "pending";
   panStatus: "absent" | "matched" | "mismatch" | "active_verified" | "active_failed" | "manual_review";
   aadhaarSignatureValid: boolean;
   tokenRevoked: boolean;
@@ -541,18 +541,21 @@ export async function finishConsentFlow(params: {
       };
     }
 
-    // 4. Address Comparison Policy: compare consented DigiLocker address with declared current address
+    // 4. Address Comparison Policy: compare consented DigiLocker address with declared current address.
+    // Never mark current residence established solely from Aadhaar when declared address is missing or differs.
     const digiAddress: ParsedAddress | null = ea.address ?? userDetails?.address ?? null;
     const declaredCurrent = (flow.declaredAddress || user.hr?.address || "").trim();
     const addrComp = compareDeclaredAddress(digiAddress, declaredCurrent);
-    const addrNeedsProof = addrComp.status !== "matched";
+    const addrNeedsProof = addrComp.status === "mismatch" || (!!declaredCurrent && addrComp.status === "missing_document");
+    const nextAddressStatus: AddressComparisonStatus | "pending" =
+      addrComp.status === "missing_declared" ? "pending" : addrComp.status;
 
     await writeIdentityAudit({
       staffId: user.id,
       actorKind: flow.actorKind,
       event: "address_compared",
       outcome: addrComp.status === "matched" ? "ok" : "mismatch",
-      detailSafe: `Address comparison status=${addrComp.status}`,
+      detailSafe: `Address comparison status=${nextAddressStatus}`,
     });
 
     // 5. Optional PAN Policy
@@ -644,7 +647,7 @@ export async function finishConsentFlow(params: {
         panIssuerId,
         panSignatureValid,
         panVerifiedAt,
-        addressStatus: addrComp.status === "matched" ? "matched" : "mismatch",
+        addressStatus: nextAddressStatus,
         addressSource: ea.address ? "digilocker_eaadhaar" : userDetails?.address ? "digilocker_address" : "",
         digilockerSubHash: userDetails?.digilockerIdHash ?? "",
         overallStatus,
@@ -664,7 +667,7 @@ export async function finishConsentFlow(params: {
       event: "identity_checked",
       outcome: "ok",
       consentedScopes: [...grantedScopes].join(" "),
-      detailSafe: `Aadhaar verified XXXX XXXX ${ea.last4}; address=${addrComp.status}; pan=${panStatus}`,
+      detailSafe: `Aadhaar verified XXXX XXXX ${ea.last4}; address=${nextAddressStatus}; pan=${panStatus}`,
     });
 
     const combinedWhy = [...panMismatchWhy, ...(addrNeedsProof ? [addrComp.reason] : [])];
@@ -673,7 +676,7 @@ export async function finishConsentFlow(params: {
       actorKind: flow.actorKind,
       result: panMismatchWhy.length > 0 ? "review" : addrNeedsProof ? "needs_address_proof" : "verified",
       why: combinedWhy,
-      addressStatus: addrComp.status,
+      addressStatus: nextAddressStatus,
       panStatus,
       aadhaarSignatureValid: xmlCheck.signatureValid,
       tokenRevoked: false,

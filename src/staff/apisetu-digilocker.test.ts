@@ -99,12 +99,6 @@ describe("API Setu x DigiLocker pure verification primitives", () => {
     expect(unsigned.signatureValid).toBe(false);
     expect(unsigned.issuerTrusted).toBe(true);
 
-    // Build signed doc where digest matches the document around Signature
-    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    const payload = `<KycRes><Certificate issuer="in.gov.uidai"/>${body}</KycRes>`;
-    const { signedXml } = buildTestCertAndSignedXml(body, "in.gov.uidai");
-    // Re-check valid XML with matching pre-signature payload by wrapping cleanly
-    void privateKey; void publicKey; void payload;
     const validWrapper = `<UidData uid="xxxxxxxx1012"><Poi name="Aarav Verma" dob="14-08-1995"/></UidData>`;
     const { signedXml: validDoc } = buildTestCertAndSignedXml(validWrapper, "in.gov.uidai");
     // Ensure digest is verified over the full document excluding <Signature>
