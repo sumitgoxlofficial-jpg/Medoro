@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * conversation, anything newer than `after`. Only the signed-in person's own conversations can be read.
  */
 export async function GET(req: Request) {
-  const me = await getReadyMe();
+  const me = await getReadyMe([], { partner: true });
   if (!me) return Response.json({ error: "signed-out" }, { status: 401, headers: { "cache-control": "no-store" } });
   const u = new URL(req.url), chatId = u.searchParams.get("chat") ?? "", after = u.searchParams.get("after");
   const afterN = after === null || after === "" ? null : Number(after);

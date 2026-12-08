@@ -315,3 +315,9 @@ export async function ownCandidate(me: Pick<Me, "id" | "role">, id: string) {
   const own = await ownCandidateIds(me);
   if (own && !own.includes(id)) throw new UserError("Candidate not found.");
 }
+
+/** The operating partner(s) managing this person, as HRMS staff ids: they are told about the person's requests like a manager would be. */
+export async function partnersOf(staffId: string): Promise<string[]> {
+  const rows = await db.opPartnerEmployee.findMany({ where: { staffId, active: true, partner: { status: "active", staffId: { not: null } } }, select: { partner: { select: { staffId: true } } } });
+  return rows.map((r) => r.partner.staffId!).filter(Boolean);
+}

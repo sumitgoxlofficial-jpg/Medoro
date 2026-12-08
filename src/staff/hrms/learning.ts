@@ -141,12 +141,13 @@ export async function learningAdmin(me: Me) {
   const courses = await db.hrCourse.findMany({ where: { status: { not: "archived" } }, include: { enrolments: { select: { staffId: true, completedAt: true, dueOn: true, score: true, attempts: true } } }, orderBy: { createdAt: "desc" } });
   const names = new Map((await db.staffUser.findMany({ where: { id: { in: [...new Set(courses.flatMap((c) => c.enrolments.map((e) => e.staffId)))] } }, select: { id: true, name: true, empNo: true } })).map((u) => [u.id, u]));
   const today = todayISO();
-  return courses.map((c) => ({
+  const own = me.role === "partner" ? new Set(me.scope ?? []) : null; // an operating partner: their own people's progress only
+  return courses.map((c0) => { const c = own ? { ...c0, enrolments: c0.enrolments.filter((e) => own.has(e.staffId)), lessons: [], questions: [] } : c0; return {
     id: c.id, title: c.title, summary: c.summary, status: c.status, mandatory: c.mandatory, dept: c.dept, designation: c.designation, dueDays: c.dueDays, passPct: c.passPct, version: c.version,
     lessons: c.lessons as Lesson[], questions: c.questions as Question[],
     enrolled: c.enrolments.length, completed: c.enrolments.filter((e) => e.completedAt).length,
     people: c.enrolments.map((e) => ({ staffId: e.staffId, name: names.get(e.staffId)?.name ?? "", empNo: names.get(e.staffId)?.empNo ?? "", done: !!e.completedAt, score: e.score, attempts: e.attempts, overdue: !e.completedAt && isoOf(e.dueOn) < today, dueOn: isoOf(e.dueOn) })),
-  }));
+  }; });
 }
 
 /** Daily: reminds people of required courses due in 3 days or overdue (once per stage). */

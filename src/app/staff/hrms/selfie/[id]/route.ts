@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** A check-in selfie, for the employee it belongs to and for HR (Attendance module). Never cached. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const me = await getReadyMe();
+  const me = await getReadyMe([], { partner: true });
   if (!me) return new Response("Sign in first.", { status: 401 });
   const img = await selfieImage(me, (await params).id);
   if (!img) return new Response("Not found.", { status: 404 });

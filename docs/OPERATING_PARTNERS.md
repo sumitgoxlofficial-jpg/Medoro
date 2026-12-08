@@ -81,3 +81,19 @@ HR role, for the partner's own assigned employees only.
 A person hired through a partner's approved offer is an ordinary Medoro employee (same HRMS: check-in, leave, payslips, chat,
 Sales Academy, documents). The only difference is that they are assigned to the partner, so the partner manages them; Medoro's
 Employees list shows a "Partner · <name>" tag next to them.
+
+### Management and monitoring of their own employees (all scoped to `Me.scope`)
+- **Workforce & monitoring:** company-PC enrolment codes and removal, daily activity (apps, active/idle/locked), activity disputes,
+  check-in selfies and idle time on Attendance. Medoro's global settings (tracking on/off, app categories) stay with Medoro.
+- **Appraisals:** the partner is the reporting manager for their people: reviews route to them, they write the manager review
+  (`submitManager`), and they see their team's reviews. Opening/closing cycles and the final rating stay with Medoro HR.
+- **Exits:** they see their people's resignations and leaving list and tick clearance items. Accepting a resignation or
+  deactivating someone stays with Medoro (termination is Medoro's under the agreement). They are told when their people resign.
+- **Sales Leads (view only):** their sales people's leads and the team board; the lead-sheet URL is hidden.
+- **Team Training:** course progress of their own people only; no lessons or quiz answers.
+- **Team Chat:** direct messages and groups with their own people only (the partner starts the chat; the employee can reply).
+  No company channels, sales pulse or Naina.
+- Requests from their people (leave, attendance corrections, activity disputes, resignations) notify the partner as well as HR.
+
+Still Medoro-only: payroll/payslips, settings, roles, audit logs, credentials, departments, creating/terminating employees, AI HR,
+chat review, the Academy authoring screen.

@@ -31,6 +31,7 @@ export async function saveSelfie(staffId: string, day: string, kind: "in" | "out
 export async function selfieImage(me: Me, id: string) {
   const s = await db.hrSelfie.findUnique({ where: { id } });
   if (!s || (s.staffId !== me.id && !can(me, "attendance"))) return null;
+  if (me.role === "partner" && !me.scope?.includes(s.staffId)) return null; // a partner sees only their own people's check-in photos
   return Buffer.from(unseal(s.image));
 }
 /** Selfie ids by day for one person: { "2026-11-11": { in, out } }. */

@@ -94,10 +94,10 @@ export async function salesSummary(me: Me) {
 export const DEFAULT_LEAD_QUOTA = 100;
 /** The start of this calendar month, India time: leads given since then count against the monthly quota. */
 const monthStartIST = () => new Date(`${todayISO().slice(0, 7)}-01T00:00:00+05:30`);
-export async function teamBoard(known?: Awaited<ReturnType<typeof incentives>>) {
+export async function teamBoard(known?: Awaited<ReturnType<typeof incentives>>, only?: string[]) {
   const ym = todayISO().slice(0, 7);
   const [people, inc, counts, givenRows] = await Promise.all([
-    db.staffUser.findMany({ where: { kind: "team", status: "active", hr: { role: "sales" } }, select: { id: true, name: true, empNo: true, hr: { select: { monthlyTarget: true, monthlyLeadQuota: true, incentivePct: true, location: true, homeState: true } } }, orderBy: { name: "asc" } }),
+    db.staffUser.findMany({ where: { kind: "team", status: "active", hr: { role: "sales" }, ...(only ? { id: { in: only } } : {}) }, select: { id: true, name: true, empNo: true, hr: { select: { monthlyTarget: true, monthlyLeadQuota: true, incentivePct: true, location: true, homeState: true } } }, orderBy: { name: "asc" } }),
     known ?? incentives(ym),
     db.lead.groupBy({ by: ["staffId", "stage"], _count: true }),
     db.lead.groupBy({ by: ["staffId"], where: { assignedAt: { gte: monthStartIST() } }, _count: true }),
@@ -320,7 +320,7 @@ export async function setSalesTerms(me: Me, staffId: string, raw: { target: numb
 export async function allLeads(me: Me) {
   need(me, "leads");
   const [rows, names] = await Promise.all([
-    db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 2000 }),
+    db.lead.findMany({ where: me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}, orderBy: { createdAt: "desc" }, take: 2000 }), // an operating partner sees only their own people's leads
     db.staffUser.findMany({ where: { kind: "team" }, select: { id: true, name: true } }),
   ]);
   const nm = new Map(names.map((u) => [u.id, u.name]));

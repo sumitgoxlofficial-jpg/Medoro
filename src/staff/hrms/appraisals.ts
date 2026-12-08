@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { UserError } from "@/server/action";
 import { dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, can, loadPerms, need, notify, type Me } from "./auth";
+import { audit, can, loadPerms, need, notify, type Me, partnersOf } from "./auth";
 import { RATINGS, hasModule, type HrRoleId } from "./constants";
 
 // Performance appraisals. HR (Reports module) opens a cycle; each active employee writes a self-assessment; their reporting
@@ -59,9 +59,11 @@ export async function submitSelf(me: Me, id: string, raw: z.input<typeof selfSch
   if (!r || r.staffId !== me.id) throw new UserError("Review not found.");
   if (r.cycle.status !== "open") throw new UserError("This review cycle is closed.");
   if (r.status !== "self") throw new UserError("You already sent your self-assessment.");
-  const next = r.managerId ? "manager" : "hr";
-  await db.hrReview.update({ where: { id }, data: { selfRating: i.rating, self: { achievements: i.achievements, challenges: i.challenges, goals: i.goals }, selfAt: new Date(), status: next } });
-  if (r.managerId) await notify([r.managerId], `${me.name} sent their self-assessment for ${r.cycle.name}. Please review it under My Review.`, "appraisal");
+  // A person managed by an operating partner is reviewed by that partner, as a reporting manager would.
+  const managerId = r.managerId ?? (await partnersOf(me.id))[0] ?? null;
+  const next = managerId ? "manager" : "hr";
+  await db.hrReview.update({ where: { id }, data: { selfRating: i.rating, self: { achievements: i.achievements, challenges: i.challenges, goals: i.goals }, selfAt: new Date(), status: next, managerId } });
+  if (managerId) await notify([managerId], `${me.name} sent their self-assessment for ${r.cycle.name}. Please review it under My Review.`, "appraisal");
   else await notify(await reviewers(me.id), `${me.name} sent their self-assessment for ${r.cycle.name}.`, "hrappraisals");
 }
 
@@ -100,11 +102,12 @@ export async function openCycle(me: Me, raw: z.input<typeof cycleSchema>) {
   const staff = await db.staffUser.findMany({ where: { kind: "team", status: "active", hr: { isNot: null } }, select: { id: true, hr: { select: { role: true, managerId: true } } } });
   const people = staff.filter((u) => u.hr && u.hr.role !== "admin"); // the super admin is not reviewed
   const admins = new Set(staff.filter((u) => u.hr?.role === "admin").map((u) => u.id));
+  const partnerMgr = new Map((await db.opPartnerEmployee.findMany({ where: { active: true, partner: { status: "active", staffId: { not: null } } }, select: { staffId: true, partner: { select: { staffId: true } } } })).map((r) => [r.staffId, r.partner.staffId!]));
   const c = await db.hrReviewCycle.create({
     data: {
       name: i.name, periodFrom: dateOnly(i.periodFrom), periodTo: dateOnly(i.periodTo), selfDue: dateOnly(i.selfDue), managerDue: dateOnly(i.managerDue), createdBy: me.name,
       // A super-admin manager reviews in the HR step instead (they see every review there).
-      reviews: { create: people.map((u) => ({ staffId: u.id, managerId: u.hr!.managerId && !admins.has(u.hr!.managerId) && u.hr!.managerId !== u.id ? u.hr!.managerId : null })) },
+      reviews: { create: people.map((u) => ({ staffId: u.id, managerId: u.hr!.managerId && !admins.has(u.hr!.managerId) && u.hr!.managerId !== u.id ? u.hr!.managerId : partnerMgr.get(u.id) ?? null })) },
     },
   });
   await notify(people.map((u) => u.id).filter((x) => x !== me.id), `Performance review ${i.name} is open. Please write your self-assessment under My Review by ${i.selfDue}.`, "appraisal");
@@ -141,13 +144,13 @@ export async function cycleBoard(me: Me, cycleId?: string) {
   const cycles = await db.hrReviewCycle.findMany({ orderBy: { createdAt: "desc" }, take: 20 });
   const pick = cycles.find((c) => c.id === cycleId) ?? cycles.find((c) => c.status === "open") ?? cycles[0];
   if (!pick) return { cycles: [], cycle: null, reviews: [], ratings: RATINGS, canManage: can(me, "reports"), today: todayISO() };
-  const rows = await db.hrReview.findMany({ where: { cycleId: pick.id }, include: withCycle, orderBy: { createdAt: "asc" } });
+  const rows = await db.hrReview.findMany({ where: { cycleId: pick.id, ...(me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}) }, include: withCycle, orderBy: { createdAt: "asc" } });
   const n = await names(rows.flatMap((r) => [r.staffId, r.managerId]));
   const reviews = await Promise.all(rows.map(async (r) => ({ ...view(r, n), facts: await facts(r.staffId, pick.periodFrom, pick.periodTo) })));
   reviews.sort((a, b) => a.name.localeCompare(b.name));
   return {
     cycles: cycles.map((c) => ({ id: c.id, name: c.name, status: c.status })),
     cycle: { id: pick.id, name: pick.name, status: pick.status, periodFrom: isoOf(pick.periodFrom), periodTo: isoOf(pick.periodTo), selfDue: isoOf(pick.selfDue), managerDue: isoOf(pick.managerDue), createdBy: pick.createdBy },
-    reviews, ratings: RATINGS, canManage: true, today: todayISO(),
+    reviews, ratings: RATINGS, canManage: me.role !== "partner", today: todayISO(),
   };
 }

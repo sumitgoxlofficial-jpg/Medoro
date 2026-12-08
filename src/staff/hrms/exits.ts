@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { UserError } from "@/server/action";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, holders, need, notify, type Me } from "./auth";
+import { audit, holders, inScope, need, notify, partnersOf, type Me } from "./auth";
 import { CLEARANCE_ITEMS, EXIT_QUESTIONS, EXIT_REASONS, NOTICE_DAYS, type ClearanceId } from "./constants";
 import { setEmployeeActive } from "./people";
 
@@ -59,7 +59,7 @@ export async function resign(me: Me, raw: z.input<typeof resignSchema>) {
   if (p?.joinDate && i.lastDay < isoOf(p.joinDate)) throw new UserError("The last working day can’t be before your joining date.");
   await db.hrExit.create({ data: { staffId: me.id, status: "requested", reason: i.reason, proposedLastDay: dateOnly(i.lastDay) } });
   const short = i.lastDay < addDays(todayISO(), NOTICE_DAYS) ? ` (shorter than the ${NOTICE_DAYS}-day notice period)` : "";
-  const to = new Set([...(await holders("employees")), ...(p?.managerId ? [p.managerId] : [])]); to.delete(me.id);
+  const to = new Set([...(await holders("employees")), ...(await partnersOf(me.id)), ...(p?.managerId ? [p.managerId] : [])]); to.delete(me.id);
   await notify([...to], `${me.name} resigned. Asked-for last working day: ${i.lastDay}${short}.`, "hrexits");
   await audit(me, "Resigned", `last working day asked ${i.lastDay}`);
 }
@@ -116,6 +116,7 @@ export async function saveInterview(me: Me, raw: Record<string, unknown>) {
 export async function tickClearance(me: Me, staffId: string, item: string, done: boolean) {
   need(me, "employees");
   const id = z.enum(CLEARANCE_ITEMS.map((c) => c.id) as [ClearanceId, ...ClearanceId[]]).parse(item);
+  if (me.role === "partner") inScope(me, staffId); // an operating partner ticks off clearance for their own people only
   const row = await exitRow(staffId);
   // Rebuilt from the fixed checklist, so only its own item ids are ever keys.
   const prev = (row.clearance ?? {}) as Partial<Record<ClearanceId, Tick>>;
@@ -131,9 +132,10 @@ export async function tickClearance(me: Me, staffId: string, item: string, done:
 export async function exitsBoard(me: Me) {
   need(me, "employees");
   const since = addDays(todayISO(), -30);
+  const mine = me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}; // an operating partner sees only their own people
   const [requests, leaving] = await Promise.all([
-    db.hrExit.findMany({ where: { status: "requested" }, orderBy: { createdAt: "asc" } }),
-    db.hrProfile.findMany({ where: { exitDate: { gte: dateOnly(since) } }, select: { staffId: true, exitDate: true, dept: true, designation: true, managerId: true }, orderBy: { exitDate: "asc" } }),
+    db.hrExit.findMany({ where: { status: "requested", ...mine }, orderBy: { createdAt: "asc" } }),
+    db.hrProfile.findMany({ where: { exitDate: { gte: dateOnly(since) }, ...(me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}) }, select: { staffId: true, exitDate: true, dept: true, designation: true, managerId: true }, orderBy: { exitDate: "asc" } }),
   ]);
   const ids = [...new Set([...requests.map((r) => r.staffId), ...leaving.map((p) => p.staffId)])];
   const [users, profiles, rows, assets] = await Promise.all([
