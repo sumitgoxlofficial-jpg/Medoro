@@ -5,7 +5,7 @@ import { UserError } from "@/server/action";
 import { log } from "@/server/log";
 import { nextSeq } from "@/server/sequence";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, can, holders, inScope, loadSettings, need, notify, type Me } from "./auth";
+import { audit, can, holders, inScope, loadSettings, need, notify, ownCandidate, ownCandidateIds, type Me } from "./auth";
 import { COL_IDS, PRIORITIES, PROJECT_STATUS, TICKET_TOPICS, type ColId } from "./constants";
 import { nameMap } from "./people";
 import { isDirectReport } from "./team";
@@ -378,6 +378,7 @@ const offerSchema = z.object({
 });
 export async function saveOffer(me: Me, id: string, raw: z.input<typeof offerSchema>) {
   need(me, "recruitment");
+  await ownCandidate(me, id);
   const offer = { ...offerSchema.parse(raw), by: me.name, on: todayISO() };
   const c = await db.hrCandidate.findUnique({ where: { id }, include: { signing: { select: { status: true } } } });
   if (!c) throw new UserError("Candidate not found.");
@@ -389,6 +390,6 @@ export async function saveOffer(me: Me, id: string, raw: z.input<typeof offerSch
 }
 export async function candidates(me: Me) {
   need(me, "recruitment");
-  const [rows, names] = await Promise.all([db.hrCandidate.findMany({ where: { stage: { not: "rejected" } }, orderBy: { createdAt: "desc" }, take: 300 }), nameMap(me)]);
+  const [rows, names] = await Promise.all([db.hrCandidate.findMany({ where: { stage: { not: "rejected" }, ...((await ownCandidateIds(me)) ? { id: { in: (await ownCandidateIds(me))! } } : {}) }, orderBy: { createdAt: "desc" }, take: 300 }), nameMap(me)]);
   return rows.map((c) => ({ id: c.id, jobId: c.jobId, name: c.name, email: c.email, phone: c.phone, role: c.role, note: c.note, score: c.score, stage: c.stage, source: c.source, verifiedBy: c.verifiedBy, linkedin: c.linkedin, experience: c.experience, location: c.location, cover: c.cover, hasResume: !!c.resumeKey, at: c.createdAt.toISOString(), offer: c.offer as (z.infer<typeof offerSchema> & { by: string; on: string; sentOn?: string }) | null, referredBy: c.referredBy ? names.get(c.referredBy) ?? "" : "" }));
 }

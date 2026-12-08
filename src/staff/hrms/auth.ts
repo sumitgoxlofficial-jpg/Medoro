@@ -101,9 +101,9 @@ export const GATE_MESSAGE = "Finish setting up your account first (password, det
  * The signed-in person, but only once they have finished the first-sign-in steps, or while they are on one of the
  * steps in `during`. Used by file and data routes so a temporary password opens nothing but the set-up steps.
  */
-export async function getReadyMe(during: readonly GateStep[] = []): Promise<Me | null> {
+export async function getReadyMe(during: readonly GateStep[] = [], opts: { partner?: boolean } = {}): Promise<Me | null> {
   const me = await getMe();
-  if (!me || me.role === "partner") return null; // file and data routes are not scoped to a partner's team: refused
+  if (!me || (me.role === "partner" && !opts.partner)) return null; // file and data routes are not scoped to a partner's team: refused
   const g = gateOf(me);
   return !g || during.includes(g) ? me : null;
 }
@@ -300,4 +300,18 @@ export const scopeOf = (me: Pick<Me, "scope">): ReadonlySet<string> | null => (m
 export function inScope(me: Pick<Me, "scope">, ...ids: (string | null | undefined)[]) {
   if (!me.scope) return;
   for (const id of ids) if (!id || !me.scope.includes(id)) throw new UserError("That person isn’t on your team.");
+}
+
+/**
+ * An operating partner works only with candidates Medoro approved from their own recommendations. Anyone else is unaffected.
+ * Returns the HR candidate ids that are theirs, or null for everyone else.
+ */
+export async function ownCandidateIds(me: Pick<Me, "id" | "role">): Promise<string[] | null> {
+  if (me.role !== "partner") return null;
+  const rows = await db.opPartnerCandidate.findMany({ where: { hrCandidateId: { not: null }, status: { in: ["approved", "hired"] }, partner: { staffId: me.id } }, select: { hrCandidateId: true } });
+  return rows.map((r) => r.hrCandidateId!);
+}
+export async function ownCandidate(me: Pick<Me, "id" | "role">, id: string) {
+  const own = await ownCandidateIds(me);
+  if (own && !own.includes(id)) throw new UserError("Candidate not found.");
 }

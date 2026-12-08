@@ -16,7 +16,7 @@ import { log } from "@/server/log";
 import { mailEnabled, sendMail } from "@/server/mail";
 import { hit } from "@/server/ratelimit";
 import { hashCode, newCode, sameHash } from "@/server/otp";
-import { audit, holders, loadSettings, need, notify, type Me } from "./auth";
+import { audit, holders, loadSettings, need, notify, ownCandidate, type Me } from "./auth";
 import { EMP_TYPES } from "./constants";
 import { buildCandidateOffer, istTime, OFFER_VALID_DAYS, type Letter, type OfferSigned, type OfferTerms } from "./letters";
 import { companyOf, letterPdf } from "./letters-server";
@@ -41,6 +41,7 @@ const push = (t: unknown, e: Trail[number]): Prisma.InputJsonValue => [...(Array
 /** HR: sends the prepared offer for e-signature (or sends it again, which starts afresh and cancels the old link). */
 export async function sendForSignature(me: Me, candidateId: string, origin = "") {
   need(me, "recruitment");
+  await ownCandidate(me, candidateId);
   const c = await db.hrCandidate.findUnique({ where: { id: candidateId }, include: { signing: true } });
   if (!c?.offer) throw new UserError("Prepare the offer letter first.");
   const o = c.offer as unknown as OfferFields;
@@ -69,6 +70,7 @@ export async function sendForSignature(me: Me, candidateId: string, origin = "")
 /** HR: where the e-signature stands for a candidate. */
 export async function signingStatus(me: Me, candidateId: string) {
   need(me, "recruitment");
+  await ownCandidate(me, candidateId);
   const s = await db.hrOfferSign.findUnique({ where: { candidateId } });
   if (!s) return null;
   const emp = s.staffId ? await db.staffUser.findUnique({ where: { id: s.staffId }, select: { empNo: true, email: true } }) : null;
@@ -80,6 +82,7 @@ export async function signingStatus(me: Me, candidateId: string) {
 /** HR: the signed PDF. */
 export async function signedOfferPdf(me: Me, candidateId: string) {
   need(me, "recruitment");
+  await ownCandidate(me, candidateId);
   const s = await db.hrOfferSign.findUnique({ where: { candidateId }, select: { signedPdf: true, signerName: true } });
   if (!s?.signedPdf) throw new UserError("The offer hasn’t been signed yet.");
   return { pdf: new Uint8Array(s.signedPdf), name: s.signerName };
@@ -215,6 +218,12 @@ export async function hireFromOffer(signId: string): Promise<{ empNo: string | n
       attachments: s.signedPdf ? [{ filename: "Offer-letter-signed.pdf", content: Buffer.from(s.signedPdf), contentType: "application/pdf" }] : [],
       note: `Thank you for accepting our offer. Your signed offer letter is attached for your records. Your joining date is ${o.joinDate.split("-").reverse().join("/")}.`,
     });
+    // A candidate a partner recommended and Medoro approved joins that partner's team the moment the employee record exists.
+    const rec = await db.opPartnerCandidate.findFirst({ where: { hrCandidateId: s.candidateId }, select: { id: true, partnerId: true } });
+    if (rec) await db.$transaction([
+      db.opPartnerEmployee.upsert({ where: { partnerId_staffId: { partnerId: rec.partnerId, staffId: r.id } }, update: { active: true, releasedAt: null }, create: { partnerId: rec.partnerId, staffId: r.id, note: "Hired from the partner's recommendation" } }),
+      db.opPartnerCandidate.update({ where: { id: rec.id }, data: { status: "hired" } }),
+    ]);
     await db.hrOfferSign.update({ where: { id: s.id }, data: { staffId: r.id, hireError: "", trail: push(s.trail, { at: new Date().toISOString(), event: "Employee created", detail: `${r.empNo} · ${r.email}` }) } });
     await notify(hr, offerSignedHrNote({ name: s.candidate.name, empNo: r.empNo, place: s.place }), "recruit");
     return { empNo: r.empNo, mailed: r.mailed, error: "" };
@@ -230,6 +239,7 @@ export async function hireFromOffer(signId: string): Promise<{ empNo: string | n
 export async function retryHire(me: Me, candidateId: string) {
   need(me, "recruitment");
   need(me, "employees");
+  await ownCandidate(me, candidateId);
   const s = await db.hrOfferSign.findUnique({ where: { candidateId } });
   if (!s || s.status !== "signed") throw new UserError("The offer hasn’t been signed yet.");
   const r = await hireFromOffer(s.id);

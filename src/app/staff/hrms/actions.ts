@@ -170,7 +170,7 @@ export const addCandidate = async (input: In<typeof work.addCandidate>) => done(
 export const referCandidate = async (input: In<typeof work.addCandidate>) => done(await hrRun((me) => work.addCandidate(me, input, true), "Referral sent to HR. Thank you."));
 export const moveCandidate = async (id: string, stage: string) => done(await hrRun((me) => work.moveCandidate(me, id, stage)));
 export const scoreCandidate = async (id: string, score: number) => done(await hrRun((me) => work.scoreCandidate(me, id, score)));
-export const saveOffer = async (id: string, input: Parameters<typeof work.saveOffer>[2]) => done(await hrRun((me) => work.saveOffer(me, id, input), "Offer letter saved."));
+export const saveOffer = async (id: string, input: Parameters<typeof work.saveOffer>[2]) => done(await hrRun((me) => work.saveOffer(me, id, input), "Offer letter saved.", { partner: true }));
 
 // ── Leads
 export const setLeadStage = async (id: string, stage: string, lostReason = "") => done(await hrRun((me) => leads.setStage(me, id, stage, lostReason)));
@@ -249,29 +249,29 @@ export const chatSetAvatar = async (emoji: string) => hrRun((me) => chat.setChat
 
 // ── Letters (viewing only changes nothing, so these don't refresh the page)
 // During the joining-documents step a person may read only their own letters.
-export const getLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => { if (gateOf(me) && staffId !== "me" && staffId !== me.id) throw new UserError(auth.GATE_MESSAGE); return letters.letterFor(me, staffId === "me" ? me.id : staffId, type, lastDay); }, undefined, { during: ["docs"] });
+export const getLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => { if (gateOf(me) && staffId !== "me" && staffId !== me.id) throw new UserError(auth.GATE_MESSAGE); return letters.letterFor(me, staffId === "me" ? me.id : staffId, type, lastDay); }, undefined, { during: ["docs"], partner: true });
 /** The employee e-signs their own appointment letter or NDA (also during the joining-documents step). */
 export const signMyLetter = async (type: string, input: unknown) => {
   const h = await headers(), ip = clientIp(h), userAgent = h.get("user-agent") ?? "";
   return done(await hrRun((me) => letters.signJoiningLetter(me, type, input, { ip, userAgent }), "Signed. A copy has been emailed to you.", { during: ["docs"] }));
 };
 export const myLetterSignatures = async () => hrRun((me) => letters.letterSignatures(me.id), undefined, { during: ["docs"] });
-export const staffLetterSignatures = async (staffId: string) => hrRun((me) => { auth.need(me, "employees"); return letters.letterSignatures(staffId); });
-export const getOfferLetter = async (candidateId: string) => hrRun((me) => letters.candidateLetter(me, candidateId));
-export const emailLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => letters.emailLetter(me, staffId, type, lastDay));
-export const emailOffer = async (candidateId: string) => done(await hrRun((me) => letters.emailOffer(me, candidateId)));
+export const staffLetterSignatures = async (staffId: string) => hrRun((me) => { auth.need(me, "employees"); auth.inScope(me, staffId); return letters.letterSignatures(staffId); }, undefined, { partner: true });
+export const getOfferLetter = async (candidateId: string) => hrRun((me) => letters.candidateLetter(me, candidateId), undefined, { partner: true });
+export const emailLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => letters.emailLetter(me, staffId, type, lastDay), undefined, { partner: true });
+export const emailOffer = async (candidateId: string) => done(await hrRun((me) => letters.emailOffer(me, candidateId), undefined, { partner: true }));
 /** Sends the offer for e-signature: the link goes by email, and comes back here too so HR can share it another way. */
 export const sendOfferForSignature = async (candidateId: string) => {
   const h = await headers(), host = h.get("x-forwarded-host") ?? h.get("host"), proto = h.get("x-forwarded-proto")?.split(",")[0].trim() || "https";
-  return done(await hrRun((me) => offerSign.sendForSignature(me, candidateId, host ? `${proto}://${host}` : "")));
+  return done(await hrRun((me) => offerSign.sendForSignature(me, candidateId, host ? `${proto}://${host}` : ""), undefined, { partner: true }));
 };
-export const getOfferSigning = async (candidateId: string) => hrRun((me) => offerSign.signingStatus(me, candidateId));
-export const retryOfferHire = async (candidateId: string) => done(await hrRun((me) => offerSign.retryHire(me, candidateId), "Employee created."));
+export const getOfferSigning = async (candidateId: string) => hrRun((me) => offerSign.signingStatus(me, candidateId), undefined, { partner: true });
+export const retryOfferHire = async (candidateId: string) => done(await hrRun((me) => offerSign.retryHire(me, candidateId), "Employee created.", { partner: true }));
 
 // ── Master lead sheet (Google Sheets)
 export const saveLeadSheet = async (input: { url: string; auto: boolean; assign: boolean }) => done(await hrRun((me) => leadSheet.saveSheet(me, input), "Lead sheet saved."));
 export const syncLeadSheet = async () => done(await hrRun((me) => leadSheet.syncSheet(me)));
-export const sendLetters = async (staffId: string, types: string[], lastDay: string, email: boolean) => done(await hrRun((me) => letters.sendLetters(me, staffId, types, lastDay, email)));
+export const sendLetters = async (staffId: string, types: string[], lastDay: string, email: boolean) => done(await hrRun((me) => letters.sendLetters(me, staffId, types, lastDay, email), undefined, { partner: true }));
 
 // ── Promotions
 /** Records the promotion and puts the Letter of Promotion on the employee's screen. Emailing it is a separate step (sendLetters), so a mail failure never undoes a promotion. */

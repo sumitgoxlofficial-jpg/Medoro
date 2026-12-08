@@ -59,3 +59,11 @@ HR role, for the partner's own assigned employees only.
   `inScope()` check; file/data routes use `getReadyMe`, which refuses partners. Hiring, termination, salary and pay stay with Medoro.
 - **Included now:** Dashboard, Performance, Calendar, Assign Tasks, Projects, My Employees, Onboarding, Attendance, Leave &
   corrections, Reports. **Not yet:** recruitment (ATS), leads, policies, exits, training, shifts, devices, AI HR (they stay refused).
+
+### Letters and offers (partner HR workspace)
+- **Joining letters** (offer, appointment, NDA) can be sent or emailed to the partner's own employees, as in Medoro HR. Exit and
+  promotion letters are refused (Medoro issues them).
+- **Offers** can be prepared, emailed and sent for e-signature **only for candidates the partner recommended and Medoro approved**
+  (`OpPartnerCandidate.hrCandidateId`). Anything else is "Candidate not found". The Recruitment screen shows only those candidates.
+- When the candidate signs, the employee record is created and **joins that partner's team automatically**; the recommendation
+  is marked hired.

@@ -17,7 +17,7 @@ export const DEFAULT_PERMS: Perms = {
   finance: ["payroll", "reports", "finance"], sales: [], employee: [],
   // An operating partner manages its own assigned team. Fixed here (not editable in Roles & Permissions), and a screen opens for
   // a partner only if it is marked `partner`: everything else is refused.
-  partner: ["employees", "attendance", "tasks", "reports"],
+  partner: ["employees", "attendance", "tasks", "reports", "recruitment"],
 };
 
 export type IconId = "home" | "clock" | "plane" | "rupee" | "target" | "box" | "help" | "users" | "cal" | "briefcase" | "shield" | "file" | "sliders" | "sparkle" | "chat" | "cap";
@@ -55,7 +55,7 @@ export const SCREENS: ScreenDef[] = [
   { id: "hremployees", label: "Employees", icon: "users", title: "Employees", sub: "Directory", group: "PEOPLE", module: "employees", partner: true },
   { id: "hrnewemp", label: "New Employee", icon: "users", title: "New employee", sub: "Official email, employee ID, password and joining documents are generated for you", group: "PEOPLE", module: "employees" },
   { id: "departments", label: "Departments", icon: "box", title: "Departments", sub: "Org structure and heads", group: "PEOPLE", module: "employees" },
-  { id: "recruit", label: "Recruitment", icon: "briefcase", title: "Recruitment (ATS)", sub: "Openings, pipeline and offers", group: "PEOPLE", module: "recruitment" },
+  { id: "recruit", label: "Recruitment", icon: "briefcase", title: "Recruitment (ATS)", sub: "Openings, pipeline and offers", group: "PEOPLE", module: "recruitment", partner: true },
   { id: "hrattendance", label: "Team Attendance", icon: "clock", title: "Team Attendance", sub: "Today", group: "PEOPLE", module: "attendance", partner: true },
   { id: "workforce", label: "Workforce devices", icon: "shield", title: "Workforce devices & activity", sub: "Company PCs, enrolment codes, disputes and the team’s activity (context, not a score)", group: "PEOPLE", module: "attendance" },
   { id: "hrshifts", label: "Shifts & roster", icon: "clock", title: "Shifts, roster & workforce operations", sub: "Shifts, who works which, overtime, and what would hold up this month’s payroll", group: "PEOPLE", module: "attendance" },
@@ -111,7 +111,7 @@ export const DESIGN_NAV: Record<HrRoleId, [string, string][]> = {
   sales: [["slhome", "Dashboard"], ["slboard", "Lead Tracker"], ["slleads", "My Leads"], ["calendar", "Calendar"], ["attendance", "Attendance"], ["leave", "Leave & Approvals"], ["payslips", "Payslips"], ["support", "Support"]],
   hr: [["hrhome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["hrleads", "Leads"], ["assignprojects", "Projects"], ["hremployees", "Employees"], ["hrnewemp", "New Employee"], ["recruit", "Recruitment"], ["hrattendance", "Attendance"], ["hrleave", "Leave & Approvals"], ["credentials", "Credentials"], ["allyusage", "Ally Usage"], ["payroll", "Payroll"], ["onboarding", "Onboarding"], ["reports", "Reports"]],
   admin: [["sahome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["assignprojects", "Projects"], ["hremployees", "Employees"], ["departments", "Departments"], ["saapprovals", "Approvals"], ["allyusage", "Ally Usage"], ["saperms", "Roles & Permissions"], ["auditlogs", "Audit Logs"], ["settings", "Settings"]],
-  partner: [["hrhome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["assignprojects", "Projects"], ["hremployees", "My Employees"], ["onboarding", "Onboarding"], ["hrattendance", "Attendance"], ["hrleave", "Leave & Approvals"], ["reports", "Reports"]],
+  partner: [["hrhome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["assignprojects", "Projects"], ["hremployees", "My Employees"], ["onboarding", "Onboarding"], ["recruit", "Recruitment"], ["hrattendance", "Attendance"], ["hrleave", "Leave & Approvals"], ["reports", "Reports"]],
   finance: [["finhome", "Dashboard"], ["fin_contacts", "Contacts"], ["fin_sales", "Sales & Invoices"], ["fin_purchases", "Purchases & Expenses"], ["fin_accounting", "Accounting"], ["fin_products", "Products & Inventory"], ["fin_reports", "Reports"], ["fin_gst", "GST Reports"], ["fin_workflows", "Workflows & Automations"], ["fin_banking", "Banking & Payments"], ["payroll", "Payroll & HRMS"]],
 };
 /** Team Chat sits with the main menu for everyone (the design has no chat page; this one was asked for). */
