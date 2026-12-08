@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
   ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, CloudOff, Database, FileCheck, Flag, FlaskConical, Handshake, HeartPulse, Hospital, IndianRupee, Languages, Layers, Lock, LogIn, Mail,
-  MessageCircle, PlayCircle, Plus, ReceiptIndianRupee, ScanBarcode, ShieldCheck, Sparkles, Stethoscope, Store, Truck, UserCheck, Warehouse,
+  MessageCircle, PlayCircle, Plus, ReceiptIndianRupee, ScanBarcode, ShieldCheck, Sparkles, Stethoscope, Store, Truck, UserCheck, Users, Warehouse,
 } from "lucide-react";
 import { cookies } from "next/headers";
 import { SiteFooter, SiteHeader, SiteMotion, WhatsAppFab, WA_DEMO } from "@/components/site/chrome";
@@ -15,7 +15,6 @@ import { tFor } from "@/lib/tr";
 import { Aurora, HelpArt, SupplyChainArt, WhiteDecor } from "@/components/site/decor";
 import { HeroVideo } from "@/components/site/hero-video";
 import { ProductTours } from "@/components/site/product-tours";
-import { OperatingPartnerSection } from "@/components/site/operating-partner";
 
 /**
  * The main Medoro page, about the company: who Medoro is, its three products (each with its own landing page:
@@ -105,6 +104,7 @@ const WORKS_WITH = ["GST and e-invoice", "Tally", "WhatsApp Business API", "UPI"
 const COMPANY: [typeof Check, string, string, string][] = [
   [Building2, "About Medoro", "Who we are, what we build and how we work.", "/about-medoro"],
   [Handshake, "Partners", "Refer pharmacies and distributors, and earn with Medoro.", "/partners"],
+  [Users, "Operating partners", "Run a Medoro sales team and earn on the sales it brings in.", "/partner-with-medoro"],
   [BriefcaseBusiness, "Careers", "Help build software for India’s pharma trade.", "/careers"],
 ];
 
@@ -253,7 +253,6 @@ export default async function Home() {
 
         <ProductTours t={t} />
 
-        <OperatingPartnerSection t={t} wrap={wrap} eyebrow={eyebrow} h2={h2} lead={lead} />
 
         {/* Why Medoro */}
         <section id="why" aria-labelledby="why-title" className="relative isolate">
