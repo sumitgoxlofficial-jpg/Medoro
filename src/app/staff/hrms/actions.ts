@@ -317,7 +317,7 @@ export const reviewInsight = async (id: string, decision: "reviewed" | "dismisse
 // ── Shifts, roster, overtime, payroll readiness (Enterprise HRMS Phase 6)
 export const saveShift = async (id: string | null, input: Parameters<typeof shifts.saveShift>[2]) => done(await hrRun((me) => shifts.saveShift(me, id, input), "Shift saved."));
 export const archiveShift = async (id: string) => done(await hrRun((me) => shifts.archiveShift(me, id), "Shift archived."));
-export const assignShift = async (input: Parameters<typeof shifts.assignShift>[1]) => done(await hrRun((me) => shifts.assignShift(me, input), "Roster saved. Each person was told."));
+export const assignShift = async (input: Parameters<typeof shifts.assignShift>[1]) => done(await hrRun((me) => shifts.assignShift(me, input), "Roster saved. Each person was told.", { partner: true }));
 
 // ── Learning and engagement (Enterprise HRMS Phase 7)
 export const saveCourse = async (id: string | null, input: Parameters<typeof learning.saveCourse>[2]) => done(await hrRun((me) => learning.saveCourse(me, id, input), "Course saved."));

@@ -70,3 +70,9 @@ HR role, for the partner's own assigned employees only.
 - **Approval gate.** An offer a partner saves is marked `pendingApproval` and Medoro HR is notified. It can't be emailed or sent
   for e-signature until Medoro HR clicks **Approve partner offer** on the Recruitment card (the partner is told when approved).
   Editing the offer again puts it back to pending.
+
+### More HR modules for partners
+- **Shifts & roster:** view the company's shifts and roster/assign them to the partner's own people only; overtime is theirs only. Creating or archiving shifts, and payroll readiness, stay with Medoro.
+- **Policies:** read the company handbook; acknowledgement status shows only the partner's own people. Publishing/editing stays with Medoro.
+- **Org chart:** their own team only; the company-wide organisation-health card is hidden.
+- **Deliberately not given to partners** (Medoro-only, per the agreement or because they can't be scoped safely): payroll and payslips, settings, roles & permissions, audit logs, creating employees directly (hiring goes through the approved-offer flow), exits/termination, departments, credentials, AI HR, chat review, and the Sales Academy authoring screen (it holds the quiz answers).

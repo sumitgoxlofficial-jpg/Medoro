@@ -120,7 +120,7 @@ export const loaders = {
     return { ...(await rosterView(me, /^\d{4}-\d{2}-\d{2}$/.test(q.day ?? "") ? q.day! : todayISO())), month, overtime: await overtimeReport(me, month), readiness: can(me, "payroll") ? await payrollReadiness(me, month) : null };
   },
   kpis: async (me: Me, q: Q = {}) => kpiScreen(me, /^\d{4}-\d{2}-\d{2}$/.test(q.day ?? "") ? q.day! : todayISO()),
-  orgchart: async (me: Me) => ({ chart: await orgChart(me), health: can(me, "employees") ? await orgHealth(me) : null, history: await timeline(me, me.id), hr: can(me, "employees") }),
+  orgchart: async (me: Me) => ({ chart: await orgChart(me), health: can(me, "employees") && me.role !== "partner" ? await orgHealth(me) : null, history: await timeline(me, me.id), hr: can(me, "employees") }),
   hrappraisals: async (me: Me, q: Q) => cycleBoard(me, q.c),
   myteam: async (me: Me) => myTeam(me),
   myprojects: async (me: Me) => ({ projects: await myProjects(me) }),
