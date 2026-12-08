@@ -3,7 +3,7 @@ import { isSetupDone } from "@/domain/identity/service";
 import { readSession } from "@/server/auth";
 import { googleLoginConfigured, readPendingLink } from "@/server/google-oidc";
 import { recoveryChannels } from "@/domain/identity/recovery";
-import { defaultHomeForProduct, safeAuthNext } from "@/lib/auth-next";
+import { defaultHomeForUser, safeAuthNext } from "@/lib/auth-next";
 import { db } from "@/server/db";
 import { signupOpen } from "@/server/setup-gate";
 import { getT } from "@/server/lang";
@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   if (existing) {
     if (safeNext) redirect(safeNext);
     const tenant = await db.tenant.findUnique({ where: { id: existing.user.tenantId }, select: { product: true } });
-    redirect(defaultHomeForProduct(tenant?.product));
+    redirect(defaultHomeForUser(tenant?.product, existing.user.role?.name));
   }
   const link = google === "link" ? await readPendingLink() : null;
   const t = await getT();

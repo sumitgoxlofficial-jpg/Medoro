@@ -6,6 +6,8 @@ import { todayISO } from "@/lib/dates";
 import { PageHead } from "@/components/page-head";
 import { HmsOverviewDashboard } from "@/components/hms/hms-motion-hero";
 import { BootstrapOrgView } from "./bootstrap-view";
+import { getRoleDashboard } from "@/domain/hms/command/role-dashboard";
+import { RoleDashboardView } from "./role-dashboard-view";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,10 @@ export default async function HmsHomePage() {
       </div>
     );
   }
+
+  // Dedicated landing dashboard for hospital staff roles (doctor, nurse, lab, radiology, …).
+  const roleDash = await getRoleDashboard(ctx);
+  if (roleDash) return <RoleDashboardView dash={roleDash} />;
 
   const today = new Date(`${todayISO()}T00:00:00.000Z`);
   const yesterday = new Date(today.getTime() - 86_400_000);
