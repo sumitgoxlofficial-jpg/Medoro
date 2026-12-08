@@ -333,12 +333,16 @@ export async function completeInvite(input: { code: string; inviteCode: string; 
       const u = await tx.user.create({
         data: { tenantId: t.id, name: input.name.trim(), phone: c.phone, email: c.email, ...(manager ? { passwordHash: secretHash } : { pinHash: secretHash }), roleId: role.id, branchIds: inv.branchId ? [inv.branchId] : [], employeeNo, mfaRequired: manager },
       });
-      if (t.product === "hospital" && !manager) {
+      // HMS rollout: the invite's hospital (or the only hospital) is granted on acceptance, so the employee is not locked out.
+      if (!manager) {
         const hospitals = await tx.hospital.findMany({ where: { tenantId: t.id, active: true }, take: 2, select: { id: true } });
-        if (hospitals.length === 1) {
-          await tx.userHospitalAccess.create({
-            data: { tenantId: t.id, userId: u.id, hospitalId: hospitals[0].id, departmentIds: [], active: true },
-          });
+        const hospitalId = inv.hospitalId && hospitals.length ? (await tx.hospital.findFirst({ where: { id: inv.hospitalId, tenantId: t.id, active: true }, select: { id: true } }))?.id : hospitals.length === 1 ? hospitals[0].id : undefined;
+        if (hospitalId) {
+          await tx.userHospitalAccess.create({ data: { tenantId: t.id, userId: u.id, hospitalId, departmentIds: [], active: true } });
+        }
+        if (inv.doctorProfileId && inv.roleName === "Doctor") {
+          // Only binds a profile that is still unlinked, so a stale invite cannot hijack a linked doctor.
+          await tx.doctorProfile.updateMany({ where: { id: inv.doctorProfileId, tenantId: t.id, userId: null }, data: { userId: u.id } });
         }
       }
       const used = await tx.invite.updateMany({ where: { id: inv.id, usedAt: null }, data: { usedAt: new Date(), userId: u.id } });

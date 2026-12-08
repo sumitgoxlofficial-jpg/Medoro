@@ -282,9 +282,20 @@ export async function collectBloodUnit(ctx: HmsCtx, raw: unknown) {
   return db.$transaction(async (tx) => {
     // Tenant/hospital isolation: a donor id from input must belong to this hospital.
     const donor = i.donorId
-      ? await tx.bloodDonor.findFirst({ where: { id: i.donorId, tenantId: ctx.tenantId, hospitalId: i.hospitalId }, select: { id: true } })
+      ? await tx.bloodDonor.findFirst({ where: { id: i.donorId, tenantId: ctx.tenantId, hospitalId: i.hospitalId }, select: { id: true, fullName: true, bloodGroup: true, eligibleAfter: true, deferralReason: true } })
       : null;
     if (i.donorId && !donor) throw new UserError("Blood donor not found.");
+    // Donor safety: a deferred donor, or one inside the minimum interval since the last donation, cannot donate.
+    if (donor) {
+      if (donor.deferralReason) throw new UserError(`Donor ${donor.fullName} is deferred (${donor.deferralReason}). Collection blocked.`);
+      const today = todayISO();
+      if (donor.eligibleAfter && donor.eligibleAfter.toISOString().slice(0, 10) > today) {
+        throw new UserError(`Donor ${donor.fullName} is not eligible to donate until ${donor.eligibleAfter.toISOString().slice(0, 10)}.`);
+      }
+      if (donor.bloodGroup !== i.bloodGroup) {
+        throw new UserError(`Blood group ${i.bloodGroup} does not match donor record (${donor.bloodGroup}).`);
+      }
+    }
 
     const year = todayISO().slice(0, 4);
     const seq = await nextSeq(tx, ctx.tenantId, `BBU:${i.hospitalId}:${year}`);

@@ -10,6 +10,7 @@ import {
   dischargeIpdPatient,
   recordNursingEntry,
   registerEmergencyVisit,
+  listEmergencyBoard,
 } from "@/domain/hms/ipd/service";
 import {
   collectBloodUnit,
@@ -100,6 +101,12 @@ describe("Medoro HMS Phases 6–10 & 12 PostgreSQL integration", () => {
       mlcCaseNo: "MLC-2026-441",
     });
     expect(er.erNo).toMatch(/^ER-/);
+
+    // Emergency board: the green case was triaged later but the red case must be listed first.
+    const green = await registerEmergencyVisit(ownerHms, { hospitalId, patientId, triageLevel: "green_less_urgent", arrivalMode: "walk_in", chiefComplaint: "Sprained ankle" });
+    const board = await listEmergencyBoard(ownerHms, hospitalId);
+    expect(board.map((b) => b.id)).toEqual([er.id, green.id]);
+    expect(board[0]!.waitingMinutes).toBeGreaterThanOrEqual(0);
 
     const admission = await admitIpdPatient(ownerHms, {
       hospitalId,

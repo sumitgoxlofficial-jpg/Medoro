@@ -146,14 +146,14 @@ export function OpdView({
         <Segmented
           value={tab}
           onChange={(v) => setTab(v as typeof tab)}
-          className="bg-[#EEF0F2]"
+          className="bg-[#EEF0F2] max-w-full overflow-x-auto"
           options={[
             { value: "queue", label: `Live Queue (${liveQueue.length})` },
             { value: "appointments", label: `All Appointments (${appointments.length})` },
             { value: "pre_reg", label: `Pre-Reg Slips (${preRegistrations.length})` },
           ]}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap max-w-full">
           <Input
             type="date"
             className="w-40 h-[34px]"

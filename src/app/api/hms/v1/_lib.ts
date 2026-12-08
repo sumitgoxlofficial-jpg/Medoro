@@ -6,6 +6,7 @@ import { HmsForbiddenError } from "@/domain/hms/permissions";
 import { UserError } from "@/server/action";
 import { rejectCrossSite } from "@/server/csrf";
 import { log } from "@/server/log";
+import { limited, userKey, type Bucket } from "@/server/ratelimit";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
@@ -23,7 +24,7 @@ export function jsonOk(data: unknown, status = 200) {
 export async function hmsApi(
   req: Request,
   fn: (ctx: HmsCtx) => Promise<unknown>,
-  opts: { mutate?: boolean; created?: boolean } = {},
+  opts: { mutate?: boolean; created?: boolean; bucket?: Bucket } = {},
 ) {
   if (opts.mutate) {
     const blocked = rejectCrossSite(req);
@@ -34,6 +35,9 @@ export async function hmsApi(
   if (opts.mutate && ctx.readOnly) {
     return Response.json({ error: "Support access is read-only." }, { status: 403, headers: NO_STORE });
   }
+  // Per-user throttle: a stolen or runaway session cannot scrape PHI at machine speed.
+  const throttled = (await limited("hmsApi", userKey(ctx))) ?? (opts.bucket ? await limited(opts.bucket, userKey(ctx)) : null);
+  if (throttled) return throttled;
   try {
     const data = await fn(ctx);
     return jsonOk(data, opts.created ? 201 : 200);

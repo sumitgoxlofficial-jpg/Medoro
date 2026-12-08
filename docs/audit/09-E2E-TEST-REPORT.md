@@ -9,13 +9,13 @@ Environment: Linux container, Node 22, PostgreSQL 16 (local), Chromium (preinsta
 | `tsc --noEmit` | **0 errors** | |
 | ESLint (HMS domain, new test, public route) | **0 errors** | |
 | `next build` | **Succeeded** | |
-| Vitest, full repo | **261 files / 1,621 tests passed**, 0 failed, 470 s | includes integration tests on real PG; one further test (doctor login linking) was added afterwards and run on its own file (9/9 pass) |
+| Vitest, full repo | **261 files / 1,621 tests passed**, 0 failed, 470 s (first session); follow-up session: **262 files / 1,626 tests passed** | integration tests on real PG |
 | Vitest HMS-only (before changes) | 12 files / 41 tests passed | baseline |
 | New: `tests/integration/hms-tenant-isolation.test.ts` | **3/3 pass with fix; 3/3 FAIL with fix reverted** | proves defects were real |
 | Playwright `setup` (first-run wizard → MFA → dashboard) | **pass** (4.8 s) | |
 | Playwright `e2e/50-hms.spec.ts` | **3/3 pass** after spec repair (see below) | |
 | New: `e2e/51-hms-role-logins.spec.ts` | **10/10 pass** (production build, real Chromium) | each role: owner invites via `/hms/admin` → employee joins → signs in with Business code + Employee ID + PIN → lands on `/hms` on a dashboard with the role's own title and tiles; other roles' tiles absent. Pharmacist is entered via `next=/hms` (role is shared with retail, so it follows the tenant product otherwise) |
-| New: `e2e/52-hms-doctor-booking.spec.ts` | **3/3 pass** | owner creates doctor profile + today's OPD schedule + links the doctor login; receptionist registers 2 patients and books a slot; the booked slot is no longer offered; check-in; doctor signs in and sees exactly that patient (count 1, other patient absent) |
+| New: `e2e/52-hms-doctor-booking.spec.ts` | **4/4 pass** (follow-up session; includes a 390 px layout check and the live health indicator) | owner creates doctor profile + today's OPD schedule + links the doctor login; receptionist registers 2 patients and books a slot; the booked slot is no longer offered; check-in; doctor signs in and sees exactly that patient (count 1, other patient absent) |
 | New: `tests/integration/hms-role-dashboards.test.ts` | **9/9 pass** | incl. cross-tenant isolation and doctor-login linking |
 
 ### What the HMS Playwright spec actually covers
@@ -27,7 +27,7 @@ Public `/hospital` landing and 401 on unauthenticated HMS APIs; owner bootstraps
 
 ### Defects found by these specs
 1. **Doctor "Link Login User" did nothing** — `updateClinicalDoctor` ignored `userId`, so a doctor login could never be bound to a profile after creation and "my appointments" stayed empty. Fixed (tenant-checked, one login per doctor, can unlink); regression test added.
-2. Invited staff have **no hospital access** until an admin assigns a scope (ABAC) — correct least-privilege behaviour, but it is an extra, easily-missed onboarding step (registration is refused with "You are not assigned to this hospital"). Not changed; listed in `14`.
+2. Invited staff have **no hospital access** until an admin assigns a scope (ABAC) — correct least-privilege behaviour, but it is an extra, easily-missed onboarding step (registration is refused with "You are not assigned to this hospital"). Follow-up session: invites now carry a hospital and grant it on acceptance (see `14`, ONB-1).
 
 ## NOT executed (no claim of pass)
 

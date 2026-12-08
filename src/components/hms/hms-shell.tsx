@@ -91,6 +91,28 @@ export type HmsNavItem = {
   sub: string;
 };
 
+type Health = "checking" | "ok" | "down";
+
+/** Real server health from /api/ready (database reachable, migrations applied); re-checked every 30 s. */
+function useServerHealth(): Health {
+  const [h, setH] = useState<Health>("checking");
+  useEffect(() => {
+    let live = true;
+    const check = async () => {
+      try {
+        const r = await fetch("/api/ready", { cache: "no-store" });
+        if (live) setH(r.ok ? "ok" : "down");
+      } catch {
+        if (live) setH("down");
+      }
+    };
+    void check();
+    const t = setInterval(check, 30_000);
+    return () => { live = false; clearInterval(t); };
+  }, []);
+  return h;
+}
+
 export function HmsShell({
   orgName,
   hospitalCount,
@@ -153,6 +175,7 @@ function HmsShellInner({
 }) {
   const path = usePathname();
   const router = useRouter();
+  const health = useServerHealth();
   const [narrow, setNarrow] = useState(false);
   const [phone, setPhone] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -343,15 +366,17 @@ function HmsShellInner({
         {!rail ? (
           <div className="mx-2.5 mb-2 mt-1 flex flex-col gap-1.5">
             <div className="flex items-center gap-2 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11.5px] text-[#8FD3C6]">
-              <span className="inline-block size-2 rounded-full bg-[#4ADE80]" />
-              <span className="truncate">PostgreSQL · Sync OK</span>
+              <span className={`inline-block size-2 rounded-full ${health === "ok" ? "bg-[#4ADE80]" : health === "down" ? "bg-[#F87171]" : "bg-[#FBBF24]"}`} />
+              <span className="truncate" data-testid="server-health" data-state={health}>
+                {health === "ok" ? "Server & database ready" : health === "down" ? "Server not ready" : "Checking server…"}
+              </span>
             </div>
             <Link
               href="/hms/admin"
               className="flex items-center gap-2 h-8 px-2.5 rounded-lg bg-white/10 border border-white/15 text-[11.5px] text-white/85 no-underline transition-colors hover:bg-white/[.14] hover:text-white"
             >
               <ShieldCheck size={13} className="text-[#5EEAD4]" />
-              <span className="truncate">RBAC + ABAC · Audit Active</span>
+              <span className="truncate">Access control &amp; audit log</span>
             </Link>
           </div>
         ) : null}
@@ -470,8 +495,8 @@ function HmsShellInner({
               {hmsLang === "hi" ? "हिंदी · EN" : "EN · हिंदी"}
             </button>
             <div className="flex items-center gap-1.5 h-[30px] px-[9px] rounded-[7px] text-[12.5px] font-medium whitespace-nowrap text-ok">
-              <span className="size-[7px] rounded-full bg-[#22A06B] shadow-[0_0_0_3px_#DCF2E7] animate-pulse-dot" />
-              {!narrow ? <span>{hmsTr(hmsLang, "Live")}</span> : null}
+              <span className={`size-[7px] rounded-full ${health === "ok" ? "bg-[#22A06B] shadow-[0_0_0_3px_#DCF2E7] animate-pulse-dot" : health === "down" ? "bg-[#DC2626] shadow-[0_0_0_3px_#FDE2E2]" : "bg-[#D97706]"}`} />
+              {!narrow ? <span>{health === "ok" ? hmsTr(hmsLang, "Live") : health === "down" ? "Offline" : "…"}</span> : null}
             </div>
             <Link
               href="/app"

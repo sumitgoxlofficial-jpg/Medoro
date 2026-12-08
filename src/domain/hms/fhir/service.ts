@@ -31,6 +31,35 @@ export function toFhirPatientResource(p: {
   };
 }
 
+/** Consent types that cover handing a patient's record to an external system. */
+export const EXPORT_CONSENT_TYPES = ["data_sharing", "abdm_health_record"] as const;
+
+/**
+ * A FHIR bundle leaves the hospital's own records, so it needs an active, unexpired, unrevoked consent for data sharing
+ * (or an unexpired emergency break-glass grant held by this user for this patient).
+ */
+async function requireExportConsent(ctx: HmsCtx, patientId: string, hospitalId: string) {
+  const now = new Date();
+  const consent = await db.patientConsent.findFirst({
+    where: {
+      tenantId: ctx.tenantId,
+      patientId,
+      consentType: { in: [...EXPORT_CONSENT_TYPES] },
+      status: "granted",
+      revokedAt: null,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
+    select: { id: true },
+  });
+  if (consent) return;
+  const bg = await db.breakGlassAccess.findFirst({
+    where: { tenantId: ctx.tenantId, hospitalId, userId: ctx.userId, patientId, revokedAt: null, expiresAt: { gt: now } },
+    select: { id: true },
+  });
+  if (bg) return;
+  throw new UserError("Export blocked: no active data-sharing consent is recorded for this patient. Record consent first, or use an emergency break-glass grant.");
+}
+
 export async function exportPatientFhirR4Bundle(ctx: HmsCtx, patientId: string) {
   const pat = await db.patient.findFirst({
     where: { id: patientId, tenantId: ctx.tenantId },
@@ -66,6 +95,8 @@ export async function exportPatientFhirR4Bundle(ctx: HmsCtx, patientId: string) 
     hospitalId: pat.registeredHospitalId,
     patientId: pat.id,
   });
+
+  await requireExportConsent(ctx, pat.id, pat.registeredHospitalId);
 
   await logPatientAccess(db, {
     tenantId: ctx.tenantId,
