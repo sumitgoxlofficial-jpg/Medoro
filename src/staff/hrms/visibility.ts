@@ -9,7 +9,7 @@ import type { Me } from "./auth";
 //    who report to them, and HR. There is no company-wide member list for them.
 export const ADMIN_LABEL = "Admin";
 
-type Viewer = Pick<Me, "role">;
+type Viewer = Pick<Me, "role"> & { scope?: string[] };
 /** Whether the super admin's identity must be hidden from this viewer (everyone but the super admin). */
 export const hideAdmin = (v: Partial<Viewer>) => v.role !== undefined && v.role !== "admin";
 /** HR and the super admin may see the whole company. */
@@ -20,7 +20,8 @@ export async function superAdminIds(): Promise<Set<string>> {
 }
 
 /** The people an ordinary employee may see: their department, manager, reports and HR. `null` means no restriction. */
-export async function teamIds(me: Pick<Me, "id" | "role">): Promise<Set<string> | null> {
+export async function teamIds(me: Pick<Me, "id" | "role"> & { scope?: string[] }): Promise<Set<string> | null> {
+  if (me.role === "partner") return new Set([...(me.scope ?? []), me.id]); // an operating partner sees only the people assigned to them
   if (seesAll(me)) return null;
   const mine = await db.hrProfile.findUnique({ where: { staffId: me.id }, select: { dept: true, managerId: true } });
   const rows = await db.hrProfile.findMany({
@@ -31,7 +32,7 @@ export async function teamIds(me: Pick<Me, "id" | "role">): Promise<Set<string> 
 }
 
 /** Of these people, the ones this viewer may see or start a chat with. */
-export async function visibleTo(me: Pick<Me, "id" | "role">, ids: string[]): Promise<string[]> {
+export async function visibleTo(me: Pick<Me, "id" | "role"> & { scope?: string[] }, ids: string[]): Promise<string[]> {
   if (me.role === "admin") return ids;
   const [team, admins] = await Promise.all([teamIds(me), superAdminIds()]);
   return ids.filter((id) => !admins.has(id) && (!team || team.has(id)));

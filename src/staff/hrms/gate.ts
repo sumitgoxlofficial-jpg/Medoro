@@ -9,6 +9,7 @@ export type Gate = "password" | "mfa" | "profile" | "kyc" | "docs" | null;
  * The super admin owns the system and is not asked to verify their identity, and (like every admin) isn't asked to accept joining documents.
  */
 export function gateOf(me: Pick<Me, "mustChangePassword" | "profileDone" | "kycSubmitted" | "kycSkipped" | "docsAccepted" | "role" | "staffRole" | "mfaSetup">): Gate {
+  if (me.role === "partner") return null; // an operating partner sets up their account on their own portal before they get here
   if (me.mustChangePassword) return "password";
   // HR, Finance and the super admin set up an authenticator app when Settings require it.
   if (me.mfaSetup) return "mfa";

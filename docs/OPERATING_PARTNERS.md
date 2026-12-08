@@ -43,3 +43,19 @@ The maths and deadlines live in `src/oppartner/calc.ts` (tested against the agre
 * `prisma/schema.prisma` · `OpPartner*` models; migration `20270121000000_operating_partners` (row level security on).
 * `src/oppartner/auth.ts` sign-in, session, password · `service.ts` data and Medoro-side actions · `calc.ts` incentive maths.
 * `src/app/operating-partner/` partner portal · `src/app/staff/(console)/oppartners/` Medoro admin screen.
+
+## Scoped HR workspace (the partner's HRMS)
+
+The same sign-in also opens Medoro's HRMS (`/staff/hrms`, link "HR workspace" in the portal) as a scoped **Operating Partner**
+HR role, for the partner's own assigned employees only.
+
+- **Identity.** Each partner has one hidden `StaffUser` (`kind: "oppartner"`, empNo = partner code) created/synced by
+  `src/oppartner/identity.ts`. Every Medoro directory reads `kind: "team"`, so it never shows up for Medoro staff. Password and
+  status mirror the partner account; suspending/ending the partner or resetting the password signs the HR workspace out.
+- **Scope.** `Me.scope` = the partner's active `OpPartnerEmployee` ids. `roster`, `visibleTo`/`teamIds`, attendance, approvals,
+  tasks, projects, performance and reports all filter to it. Other Medoro employees can't be seen, messaged or managed; chat,
+  AI HR and Naina are off. Pay, tax, bank, Aadhaar/PAN, payslips and claims are never loaded (the roster is redacted).
+- **Default-deny.** Screens need `partner: true` (`constants.ts`); server actions need `hrRun(..., { partner: true })` and an
+  `inScope()` check; file/data routes use `getReadyMe`, which refuses partners. Hiring, termination, salary and pay stay with Medoro.
+- **Included now:** Dashboard, Performance, Calendar, Assign Tasks, Projects, My Employees, Onboarding, Attendance, Leave &
+  corrections, Reports. **Not yet:** recruitment (ATS), leads, policies, exits, training, shifts, devices, AI HR (they stay refused).

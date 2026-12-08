@@ -8,7 +8,8 @@ import { checkLock, clearFailures, clientInfo, hashPassword, lockKeys, recordFai
 import { UserError, type ActionResult } from "@/server/action";
 import { defer } from "@/server/defer";
 import { log } from "@/server/log";
-import { staffAudit } from "@/staff/auth";
+import { createStaffSession, destroyStaffSession, readStaffSession, staffAudit } from "@/staff/auth";
+import { syncPartnerStaff } from "./identity";
 
 // Operating partners (an outside organisation that manages Medoro sales employees) have their own sign-in, cookie
 // and session table. They never use a staff session, so they can reach nothing in the staff console or the HRMS.
@@ -33,8 +34,17 @@ export async function createOpSession(partnerId: string, tokenVersion: number) {
   (await cookies()).set(OP_COOKIE, token, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: OP_BASE, expires: expiresAt });
 }
 
+/** Start the partner's HR workspace session (the HRMS), mirroring the partner's password and status first. */
+async function openHrWorkspace(partnerId: string) {
+  const hr = await syncPartnerStaff(partnerId);
+  await createStaffSession(hr.staffId, hr.tokenVersion, { mfaPassed: true, kind: "hrms" });
+}
+
 export async function destroyOpSession() {
   const c = await cookies();
+  // Signing out of the portal also ends the partner's HR workspace session, but never a Medoro employee's own session.
+  const hr = await readStaffSession(false, true).catch(() => null);
+  if (hr?.staff.kind === "oppartner") await destroyStaffSession();
   const token = c.get(OP_COOKIE)?.value;
   if (token) await db.opPartnerSession.updateMany({ where: { id: sha(token) }, data: { revokedAt: new Date() } });
   c.delete({ name: OP_COOKIE, path: OP_BASE });
@@ -84,6 +94,9 @@ export async function opSignIn(rawId: string, pw: string) {
   if (p.status !== "active") throw new UserError(p.status === "ended" ? "This partnership has ended. Contact Medoro." : "This partner account is suspended. Contact Medoro.");
   await clearFailures(keys);
   await createOpSession(p.id, p.tokenVersion);
+  // The same sign-in opens the partner's scoped HR workspace (the HRMS), for their own team only.
+  // (Not while a temporary password is still waiting to be replaced: that comes first, on the partner portal.)
+  if (!p.mustChangePassword) await openHrWorkspace(p.id);
   await db.opPartner.update({ where: { id: p.id }, data: { lastLoginAt: new Date() } });
   await staffAudit({ id: null, name: p.orgName }, "Operating partner · Signed in", p.code);
   return { mustChange: p.mustChangePassword };
@@ -99,6 +112,8 @@ export async function opChangePassword(me: OpPartnerMe, next: string, current = 
     db.opPartner.update({ where: { id: me.id }, data: { passwordHash: await hashPassword(pass), mustChangePassword: false } }),
     db.opPartnerSession.updateMany({ where: { partnerId: me.id, id: { not: me.sessionId }, revokedAt: null }, data: { revokedAt: new Date() } }),
   ]);
+  if (me.mustChangePassword) await openHrWorkspace(me.id); // first password set: the HR workspace opens now
+  else await syncPartnerStaff(me.id); // later changes: the HR workspace identity keeps the same password
   await staffAudit({ id: null, name: me.orgName }, "Operating partner · Password changed", me.code);
 }
 

@@ -6728,6 +6728,7 @@ model StaffIdentityAudit {
 model OpPartner {
   id                 String               @id @default(uuid())
   code               String               @unique // OP-001
+  staffId            String?              @unique // the partner's own HRMS identity (a StaffUser of kind "oppartner"), so the HR screens open scoped to their team
   orgName            String
   repName            String
   designation        String               @default("")

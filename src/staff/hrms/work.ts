@@ -5,7 +5,7 @@ import { UserError } from "@/server/action";
 import { log } from "@/server/log";
 import { nextSeq } from "@/server/sequence";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, can, holders, loadSettings, need, notify, type Me } from "./auth";
+import { audit, can, holders, inScope, loadSettings, need, notify, type Me } from "./auth";
 import { COL_IDS, PRIORITIES, PROJECT_STATUS, TICKET_TOPICS, type ColId } from "./constants";
 import { nameMap } from "./people";
 import { isDirectReport } from "./team";
@@ -31,10 +31,13 @@ export async function myTasks(me: Me) {
   const pm = new Map(projects.map((p) => [p.id, p.name]));
   return rows.map((t) => taskOut(t, names, pm));
 }
+/** For an operating partner: their own people plus themselves; null for everyone else. */
+const ring = (me: Pick<Me, "id" | "role" | "scope">) => (me.role === "partner" ? [...(me.scope ?? []), me.id] : null);
 export async function allTasks(me: Me) {
   need(me, "tasks");
+  const mine = ring(me); // an operating partner sees only tasks for (or set by) their own people
   const [rows, names, projects] = await Promise.all([
-    db.hrTask.findMany({ where: { kind: "task" }, orderBy: [{ status: "desc" }, { due: "asc" }, { createdAt: "desc" }], take: 300 }),
+    db.hrTask.findMany({ where: { kind: "task", ...(mine ? { OR: [{ assigneeId: { in: mine } }, { byId: me.id }] } : {}) }, orderBy: [{ status: "desc" }, { due: "asc" }, { createdAt: "desc" }], take: 300 }),
     nameMap(me), db.hrProject.findMany({ select: { id: true, name: true } }),
   ]);
   const pm = new Map(projects.map((p) => [p.id, p.name]));
@@ -50,6 +53,7 @@ export async function assignTask(me: Me, raw: z.input<typeof taskSchema>) {
   if (!can(me, "tasks")) {
     if (i.projectId || !(await isDirectReport(me.id, i.assigneeId))) need(me, "tasks");
   }
+  if (me.role === "partner") inScope(me, i.assigneeId); // an operating partner assigns work only to their own people
   const who = await db.staffUser.findFirst({ where: { id: i.assigneeId, kind: "team", status: "active" } });
   if (!who) throw new UserError("That employee isn’t active.");
   if (i.projectId && !(await db.hrProject.findUnique({ where: { id: i.projectId } }))) throw new UserError("Project not found.");
@@ -65,6 +69,7 @@ export async function addReminder(me: Me, raw: { title: string; due?: string }) 
 async function editable(me: Me, id: string) {
   const t = await db.hrTask.findUnique({ where: { id } });
   if (!t || (t.assigneeId !== me.id && !can(me, "tasks"))) throw new UserError("Task not found.");
+  if (me.role === "partner" && t.assigneeId !== me.id && t.byId !== me.id) inScope(me, t.assigneeId);
   return t;
 }
 export async function setTaskDone(me: Me, id: string, done: boolean, comment = "") {
@@ -80,6 +85,7 @@ export async function moveTask(me: Me, id: string, col: string) {
 export async function deleteTask(me: Me, id: string) {
   const t = await db.hrTask.findUnique({ where: { id } });
   if (!t || !(can(me, "tasks") || (t.kind === "reminder" && t.assigneeId === me.id))) throw new UserError("Task not found.");
+  if (me.role === "partner" && t.byId !== me.id) inScope(me, t.assigneeId);
   await db.hrTask.delete({ where: { id } });
 }
 
@@ -92,6 +98,10 @@ export async function saveProject(me: Me, raw: z.input<typeof projectSchema>) {
   need(me, "tasks");
   const i = projectSchema.parse(raw);
   const members = [...new Set([...(i.leadId ? [i.leadId] : []), ...i.members])];
+  if (me.role === "partner") {
+    inScope(me, ...members.filter((m) => m !== me.id)); // only their own people can be on the project
+    if (i.id) { const cur = await db.hrProject.findUnique({ where: { id: i.id }, select: { members: true, leadId: true } }); if (!cur || !(cur.leadId === me.id || cur.members.some((m) => me.scope?.includes(m)))) throw new UserError("Project not found."); }
+  }
   const data = { name: i.name, client: i.client || "Internal", leadId: i.leadId || null, members, deadline: i.deadline ? dateOnly(i.deadline) : null, status: i.status };
   if (i.id) {
     const old = await db.hrProject.findUnique({ where: { id: i.id } });
@@ -108,13 +118,15 @@ export async function deleteProject(me: Me, id: string) {
   need(me, "tasks");
   const p = await db.hrProject.findUnique({ where: { id } });
   if (!p) throw new UserError("Project not found.");
+  if (me.role === "partner" && p.leadId !== me.id) throw new UserError("Only a project you lead can be deleted."); // a project Medoro set up is Medoro's to remove
   await db.$transaction([db.hrTask.deleteMany({ where: { projectId: id } }), db.hrProject.delete({ where: { id } })]);
   await audit(me, "Project deleted", p.name);
 }
 export async function projects(me: Me) {
   need(me, "tasks");
+  const mine = ring(me);
   const [rows, names, risks, sprints] = await Promise.all([
-    db.hrProject.findMany({ include: { tasks: true }, orderBy: { createdAt: "asc" } }), nameMap(me),
+    db.hrProject.findMany({ where: mine ? { OR: [{ members: { hasSome: mine } }, { leadId: me.id }] } : {}, include: { tasks: mine ? { where: { assigneeId: { in: mine } } } : true }, orderBy: { createdAt: "asc" } }), nameMap(me),
     db.hrRisk.findMany({ orderBy: { createdAt: "desc" } }), db.hrSprint.findMany({ orderBy: { startOn: "asc" } }),
   ]);
   const today = todayISO();
@@ -122,7 +134,7 @@ export async function projects(me: Me) {
     const tasks = p.tasks.map((t) => taskOut(t, names));
     const done = tasks.filter((t) => t.done).length;
     return {
-      id: p.id, name: p.name, client: p.client, leadId: p.leadId, lead: p.leadId ? names.get(p.leadId) ?? "" : "", members: p.members, memberNames: p.members.map((m) => names.get(m) ?? "").filter(Boolean),
+      id: p.id, name: p.name, client: p.client, leadId: p.leadId, lead: p.leadId ? names.get(p.leadId) ?? "" : "", members: p.members, memberNames: p.members.filter((m) => !mine || mine.includes(m)).map((m) => names.get(m) ?? "").filter(Boolean),
       deadline: p.deadline ? isoOf(p.deadline) : "", status: p.status, tasks, progress: tasks.length ? Math.round((done * 100) / tasks.length) : 0,
       late: tasks.filter((t) => t.overdue).length,
       risks: risks.filter((r) => r.projectId === p.id).map((r) => ({ id: r.id, title: r.title, level: r.level, ownerId: r.ownerId, owner: r.ownerId ? names.get(r.ownerId) ?? "" : "", status: r.status, mitigation: r.mitigation })),
@@ -220,6 +232,7 @@ export async function scheduleMeeting(me: Me, raw: z.input<typeof meetingSchema>
   const i = meetingSchema.parse(raw);
   const at = new Date(`${i.day}T${i.time}:00+05:30`);
   if (at.getTime() < Date.now() - 3600_000) throw new UserError("Pick a time in the future.");
+  if (me.role === "partner") inScope(me, ...i.attendees.filter((a) => a !== me.id)); // invite only their own people
   const attendees = [...new Set([me.id, ...i.attendees])];
   const m = await db.hrMeeting.create({ data: { title: i.title, at, minutes: i.minutes, link: i.link, byId: me.id, attendees } });
   await notify(attendees.filter((a) => a !== me.id), `${me.name} invited you to “${i.title}” on ${i.day} at ${i.time}.`, "calendar");
@@ -265,7 +278,7 @@ export async function performance(me: Me, period: "today" | "week" | "month") {
   const from = period === "today" ? today : period === "week" ? addDays(today, -6) : today.slice(0, 8) + "01";
   const fromAt = new Date(`${from}T00:00:00+05:30`);
   const [staff, tasks, att, recs] = await Promise.all([
-    db.staffUser.findMany({ where: { kind: "team", status: "active", role: { not: "partner" } }, select: { id: true, name: true, hr: { select: { dept: true, designation: true, presence: true, presenceAt: true, role: true } } } }),
+    db.staffUser.findMany({ where: { kind: "team", status: "active", role: { not: "partner" }, ...(ring(me) ? { id: { in: ring(me)! } } : {}) }, select: { id: true, name: true, hr: { select: { dept: true, designation: true, presence: true, presenceAt: true, role: true } } } }),
     db.hrTask.findMany({ where: { kind: "task", OR: [{ due: { gte: dateOnly(from), lte: dateOnly(today) } }, { doneAt: { gte: fromAt } }, { status: "open", due: { lt: dateOnly(from) } }] } }),
     db.hrAttendance.findMany({ where: { day: { gte: dateOnly(from), lte: dateOnly(today) }, inAt: { not: null } }, select: { staffId: true } }),
     db.hrRecognition.findMany({ where: { createdAt: { gte: fromAt } }, select: { toId: true } }),

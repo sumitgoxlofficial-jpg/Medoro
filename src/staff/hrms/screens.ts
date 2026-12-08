@@ -60,16 +60,17 @@ function navFor(me: Me, flags: { learner: boolean; trainer: boolean; manages: bo
 
 /** What every page needs: who is signed in, their menu, bell and today's attendance. */
 export async function shell(me: Me) {
-  const admin = me.role === "admin"; // the super admin has no check-in, camera or idle tracking
-  await closeExits().catch(() => {}); // people whose recorded last working day has passed
-  await defer(() => aiHr.maybeTick()); // AI HR Assistant: at most once a minute, after the page is sent (free scheduling)
+  const partner = me.role === "partner"; // an operating partner: scoped HR workspace, no check-in, academy or chat
+  const admin = me.role === "admin" || partner; // the super admin (and an operating partner) has no check-in, camera or idle tracking
+  if (!partner) await closeExits().catch(() => {}); // people whose recorded last working day has passed
+  if (!partner) await defer(() => aiHr.maybeTick()); // AI HR Assistant: at most once a minute, after the page is sent (free scheduling)
   // The Sales Academy is automatic: the course installs itself, and a sales employee is enrolled on their first page view.
-  await ensureAcademy();
-  if (isSalesMe(me) && !(await hasAssignment(me.id))) await autoEnrol([me.id]);
-  await welcomeIfNew(me, isSalesMe(me)); // Naina sends a new joiner their first steps, once
+  if (!partner) await ensureAcademy();
+  if (!partner && isSalesMe(me) && !(await hasAssignment(me.id))) await autoEnrol([me.id]);
+  if (!partner) await welcomeIfNew(me, isSalesMe(me)); // Naina sends a new joiner their first steps, once
   const f1 = admin ? null : await firstDay(me.id).catch(() => null), first = f1?.next ? f1 : null; // the "Your first day" checklist, until every step is done
   const firstNaina = first ? (await aiHr.loadConfig()).enabled : false;
-  const [s, notes, att, brk, chatUnread, learner, trainer, manages, prof] = await Promise.all([loadSettings(), notifications(me), today(me), db.hrBreak.findFirst({ where: { staffId: me.id, endAt: null }, orderBy: { startAt: "desc" } }), unreadTotal(me.id), hasAssignment(me.id), isTrainer(me.id), reportCount(me.id), db.hrProfile.findUnique({ where: { staffId: me.id }, select: { shiftStart: true } })]);
+  const [s, notes, att, brk, chatUnread, learner, trainer, manages, prof] = await Promise.all([loadSettings(), notifications(me), today(me), db.hrBreak.findFirst({ where: { staffId: me.id, endAt: null }, orderBy: { startAt: "desc" } }), partner ? 0 : unreadTotal(me.id), partner ? false : hasAssignment(me.id), partner ? false : isTrainer(me.id), reportCount(me.id), db.hrProfile.findUnique({ where: { staffId: me.id }, select: { shiftStart: true } })]);
   return {
     me: { id: me.id, phone: me.phone, personalEmail: me.personalEmail, name: me.name, first: me.first, empNo: me.empNo, email: me.email, role: me.role, dept: me.dept, designation: me.designation, photo: me.photo, growth: me.staffRole === "sales", console: me.staffRole === "super_admin" || me.staffRole === "care" },
     nav: navFor(me, { learner, trainer, manages: manages > 0 }), more: [] as { id: string; label: string }[],
@@ -180,7 +181,7 @@ export const loaders = {
   assigntasks: async (me: Me) => ({ tasks: await allTasks(me), people: await people(me), projects: (await projects(me)).map((p) => ({ id: p.id, name: p.name })) }),
   assignprojects: async (me: Me) => ({ projects: await projects(me), people: await people(me) }),
   hrleads: async (me: Me) => ({ leads: await allLeads(me), team: await teamBoard(), plans: LEAD_PLANS, sheet: await sheetStatus(me) }),
-  hremployees: async (me: Me) => ({ people: await roster({ includeInactive: true, viewer: me }), depts: await departments(), isAdmin: me.role === "admin", meId: me.id, mail: mailEnabled(), revisions: await salaryRevisions(), promotions: await promotions() }),
+  hremployees: async (me: Me) => ({ people: await roster({ includeInactive: true, viewer: me }), depts: await departments(), isAdmin: me.role === "admin", meId: me.id, mail: mailEnabled(), revisions: me.role === "partner" ? [] : await salaryRevisions(), promotions: me.role === "partner" ? [] : await promotions() }),
   hrnewemp: async (me: Me) => ({ depts: await departments(), managers: await people(me), isAdmin: me.role === "admin", domain: officialDomain(), mail: mailEnabled() }),
   departments: async (me: Me) => {
     const [depts, staff] = await Promise.all([departments(), roster({ viewer: me })]);
@@ -190,7 +191,7 @@ export const loaders = {
   hrattendance: async (me: Me) => ({ rows: await teamToday(me) }),
   hrleave: async (me: Me) => {
     const s = await loadSettings();
-    const [pending, out, hrClaims, hols, staff] = await Promise.all([pendingApprovals(me), whosOut(todayISO(), addDays(todayISO(), 14)), claims({ status: ["pending_hr"] }), holidays(todayISO().slice(0, 4) + "-01-01", `${Number(todayISO().slice(0, 4)) + 1}-12-31`), people(me)]);
+    const [pending, out, hrClaims, hols, staff] = await Promise.all([pendingApprovals(me), whosOut(todayISO(), addDays(todayISO(), 14), me), me.role === "partner" ? [] : claims({ status: ["pending_hr"] }), holidays(todayISO().slice(0, 4) + "-01-01", `${Number(todayISO().slice(0, 4)) + 1}-12-31`), people(me)]);
     return { pending, out, claims: hrClaims.map((c) => ({ ...c, mine: c.staffId === me.id })), hols, people: staff, year: Number(todayISO().slice(0, 4)), policy: s.leave };
   },
   credentials: async (me: Me) => ({ people: await roster({ viewer: me }) }),
@@ -243,24 +244,25 @@ export type Data<K extends ScreenId> = Awaited<ReturnType<(typeof loaders)[K]>>;
 
 async function dashboard(me: Me) {
   const today_ = todayISO();
+  const partner = me.role === "partner"; // company-wide counts (jobs, claims, announcements, documents) are Medoro's, not the partner's
   const [staff, pending, out, openJobs, ann, hrClaims, adminClaims] = await Promise.all([
-    roster({ viewer: me }), pendingApprovals(me), whosOut(today_, today_, me), db.hrJob.count({ where: { status: "active" } }), announcements(5, me),
-    can(me, "attendance") ? db.hrClaim.count({ where: { status: "pending_hr" } }) : 0, me.role === "admin" ? db.hrClaim.count({ where: { status: "pending_admin" } }) : 0,
+    roster({ viewer: me }), pendingApprovals(me), whosOut(today_, today_, me), partner ? 0 : db.hrJob.count({ where: { status: "active" } }), partner ? [] : announcements(5, me),
+    !partner && can(me, "attendance") ? db.hrClaim.count({ where: { status: "pending_hr" } }) : 0, me.role === "admin" ? db.hrClaim.count({ where: { status: "pending_admin" } }) : 0,
   ]);
   const soon = addDays(today_, 7);
   return {
     staff, pending, onLeave: out.length, openJobs, ann, claimsWaiting: hrClaims + adminClaims, canPost: can(me, "employees") || me.role === "admin",
     joining: staff.filter((p) => p.joinDate && p.joinDate >= today_ && p.joinDate <= soon), depts: new Set(staff.map((p) => p.dept).filter(Boolean)).size,
-    canApprove: can(me, "attendance"), expiring: await expiringDocs(me),
+    canApprove: can(me, "attendance"), expiring: partner ? [] : await expiringDocs(me),
   };
 }
 
 async function reports(me: Me) {
   const s = await loadSettings(), month = ym(), first = month + "-01";
   const [staff, slips, leaves, att] = await Promise.all([
-    roster({ viewer: me }), db.hrPayslip.findMany({ orderBy: { month: "desc" }, take: 2000 }),
-    db.hrLeave.findMany({ where: { status: "approved", fromDay: { gte: new Date(first.slice(0, 4) + "-01-01T00:00:00Z") } } }),
-    db.hrAttendance.findMany({ where: { day: { gte: new Date(first + "T00:00:00Z") } } }),
+    roster({ viewer: me }), me.role === "partner" ? [] : db.hrPayslip.findMany({ orderBy: { month: "desc" }, take: 2000 }), // no payslips or payroll for an operating partner
+    db.hrLeave.findMany({ where: { status: "approved", fromDay: { gte: new Date(first.slice(0, 4) + "-01-01T00:00:00Z") }, ...(me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}) } }),
+    db.hrAttendance.findMany({ where: { day: { gte: new Date(first + "T00:00:00Z") }, ...(me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}) } }),
   ]);
   const byDept = [...new Set(staff.map((p) => p.dept || "No department"))].sort().map((d) => ({ dept: d, count: staff.filter((p) => (p.dept || "No department") === d).length }));
   const months = [...new Set(slips.map((p) => p.month))].slice(0, 6).map((m) => ({ month: m, net: slips.filter((p) => p.month === m).reduce((a, p) => a + p.net, 0), gross: slips.filter((p) => p.month === m).reduce((a, p) => a + p.gross, 0), count: slips.filter((p) => p.month === m).length }));

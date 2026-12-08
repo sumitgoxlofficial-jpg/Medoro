@@ -3,6 +3,7 @@
 CREATE TABLE "OpPartner" (
     "id" TEXT NOT NULL,
     "code" TEXT NOT NULL,
+    "staffId" TEXT,
     "orgName" TEXT NOT NULL,
     "repName" TEXT NOT NULL,
     "designation" TEXT NOT NULL DEFAULT '',
@@ -156,6 +157,9 @@ CREATE TABLE "OpPartnerStatement" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "OpPartner_code_key" ON "OpPartner"("code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "OpPartner_staffId_key" ON "OpPartner"("staffId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "OpPartner_email_key" ON "OpPartner"("email");

@@ -8,6 +8,7 @@ import { addDays, dateOnly, isoOf, istMidnight, todayISO } from "@/lib/dates";
 import { staffAudit, type Staff } from "@/staff/auth";
 import type { OpPartnerMe } from "./auth";
 import { MONTH_RE, gstIn, incentive, lineOf, monthEnd, monthStart, nextMonth, payBy, type StatementLine } from "./calc";
+import { syncPartnerStaff } from "./identity";
 
 // What a partner can see of a Medoro employee: name, ID, designation, joining date, work phone, attendance and sales
 // figures. Never pay, bank, KYC, personal address or chat. Every query is limited to the partner's own active team.
@@ -267,6 +268,7 @@ export async function createPartner(s: Staff, raw: z.input<typeof partnerIn>) {
   const code = `OP-${String(count + 1).padStart(3, "0")}`;
   const password = tempPassword();
   const p = await db.opPartner.create({ data: { ...i, code, agreementDate: dateOrNull(i.agreementDate), effectiveDate: dateOrNull(i.effectiveDate), endDate: dateOrNull(i.endDate), passwordHash: await hashPassword(password), createdBy: s.name } });
+  await syncPartnerStaff(p.id);
   await staffAudit(s, "Operating partner created", `${p.code} ${p.orgName}`);
   return { id: p.id, code: p.code, password };
 }
@@ -276,6 +278,7 @@ export async function updatePartner(s: Staff, id: string, raw: z.input<typeof pa
   const clash = await db.opPartner.findFirst({ where: { email: i.email, id: { not: id } } });
   if (clash) throw new UserError("Another partner uses this email.");
   await db.opPartner.update({ where: { id }, data: { ...i, agreementDate: dateOrNull(i.agreementDate), effectiveDate: dateOrNull(i.effectiveDate), endDate: dateOrNull(i.endDate) } });
+  await syncPartnerStaff(id);
   await staffAudit(s, "Operating partner updated", id);
 }
 export async function resetPartnerPassword(s: Staff, id: string) {
@@ -284,6 +287,7 @@ export async function resetPartnerPassword(s: Staff, id: string) {
   await db.$transaction([
     db.opPartner.update({ where: { id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true, tokenVersion: { increment: 1 } } }),
   ]);
+  await syncPartnerStaff(id);
   await staffAudit(s, "Operating partner password reset", id);
   return { password };
 }
@@ -291,6 +295,7 @@ export async function setPartnerStatus(s: Staff, id: string, status: string) {
   adminOnly(s);
   const st = z.enum(["active", "suspended", "ended"]).parse(status);
   await db.opPartner.update({ where: { id }, data: { status: st, ...(st !== "active" ? { tokenVersion: { increment: 1 } } : {}) } });
+  await syncPartnerStaff(id);
   await staffAudit(s, `Operating partner ${st}`, id);
 }
 

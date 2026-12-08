@@ -91,10 +91,10 @@ export const checkOut = async (selfie?: string) => done(await hrRun((me) => time
 export const idleStart = async (sinceIso: string) => hrRun((me) => monitor.idleStart(me, sinceIso));
 export const idleEnd = async () => hrRun((me) => monitor.idleEnd(me));
 export const requestCorrection = async (input: In<typeof time.requestCorrection>) => done(await hrRun((me) => time.requestCorrection(me, input), "Correction request sent to HR."));
-export const decideCorrection = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideCorrection(me, id, approve), approve ? "Correction approved." : "Correction rejected."));
+export const decideCorrection = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideCorrection(me, id, approve), approve ? "Correction approved." : "Correction rejected.", { partner: true }));
 export const applyLeave = async (input: In<typeof time.applyLeave>) => done(await hrRun((me) => time.applyLeave(me, input)));
 export const cancelLeave = async (id: string) => done(await hrRun((me) => time.cancelLeave(me, id), "Leave cancelled."));
-export const decideLeave = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideLeave(me, id, approve), approve ? "Leave approved." : "Leave rejected."));
+export const decideLeave = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideLeave(me, id, approve), approve ? "Leave approved." : "Leave rejected.", { partner: true }));
 export const grantLeave = async (staffId: string, type: string, days: number) => done(await hrRun((me) => time.grantLeave(me, staffId, type, days), "Leave balance updated."));
 export const addHoliday = async (input: In<typeof time.addHoliday>) => done(await hrRun((me) => time.addHoliday(me, input), "Holiday added."));
 export const removeHoliday = async (id: string) => done(await hrRun((me) => time.removeHoliday(me, id), "Holiday removed."));
@@ -122,7 +122,7 @@ export const updateEmployee = async (id: string, input: Parameters<typeof people
 export const setEmployeeActive = async (id: string, active: boolean, lastDay?: string) => done(await hrRun((me) => people.setEmployeeActive(me, id, active, lastDay), active ? "Done. The employee is active." : lastDay && lastDay > new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10) ? "Last working day recorded. They are deactivated the day after it." : "Employee deactivated and signed out everywhere."));
 export const deleteEmployee = async (id: string) => done(await hrRun((me) => people.deleteEmployee(me, id), "Account deleted. Their payroll records are kept."));
 export const issueOneTimePassword = async (id: string) => done(await hrRun((me) => people.issueOneTimePassword(me, id)));
-export const tickOnboarding = async (id: string, step: number, on: boolean) => done(await hrRun((me) => people.tickOnboarding(me, id, step, on)));
+export const tickOnboarding = async (id: string, step: number, on: boolean) => done(await hrRun((me) => people.tickOnboarding(me, id, step, on), undefined, { partner: true }));
 export const saveDepartment = async (input: In<typeof people.saveDepartment>) => done(await hrRun((me) => people.saveDepartment(me, input), "Department saved."));
 export const deleteDepartment = async (id: string) => done(await hrRun((me) => people.deleteDepartment(me, id), "Department deleted."));
 
@@ -137,27 +137,27 @@ export const taxStatement = async (fyStart: number, staffId?: string) => hrRun((
 export const openPayslip = async (id: string) => hrRun((me) => pay.payslip(me, id));
 
 // ── Tasks, projects, meetings, announcements
-export const assignTask = async (input: In<typeof work.assignTask>) => done(await hrRun((me) => work.assignTask(me, input), "Task assigned."));
+export const assignTask = async (input: In<typeof work.assignTask>) => done(await hrRun((me) => work.assignTask(me, input), "Task assigned.", { partner: true }));
 export const addReminder = async (input: In<typeof work.addReminder>) => done(await hrRun((me) => work.addReminder(me, input), "Reminder added."));
-export const setTaskDone = async (id: string, on: boolean, comment = "") => done(await hrRun((me) => work.setTaskDone(me, id, on, comment)));
-export const moveTask = async (id: string, col: string) => done(await hrRun((me) => work.moveTask(me, id, col)));
-export const deleteTask = async (id: string) => done(await hrRun((me) => work.deleteTask(me, id), "Removed."));
-export const saveProject = async (input: In<typeof work.saveProject>) => done(await hrRun((me) => work.saveProject(me, input), "Project saved."));
+export const setTaskDone = async (id: string, on: boolean, comment = "") => done(await hrRun((me) => work.setTaskDone(me, id, on, comment), undefined, { partner: true }));
+export const moveTask = async (id: string, col: string) => done(await hrRun((me) => work.moveTask(me, id, col), undefined, { partner: true }));
+export const deleteTask = async (id: string) => done(await hrRun((me) => work.deleteTask(me, id), "Removed.", { partner: true }));
+export const saveProject = async (input: In<typeof work.saveProject>) => done(await hrRun((me) => work.saveProject(me, input), "Project saved.", { partner: true }));
 export const saveRisk = async (input: In<typeof work.saveRisk>) => done(await hrRun((me) => work.saveRisk(me, input), "Risk saved."));
 export const deleteRisk = async (id: string) => done(await hrRun((me) => work.deleteRisk(me, id), "Risk removed."));
 export const saveSprint = async (input: In<typeof work.saveSprint>) => done(await hrRun((me) => work.saveSprint(me, input), "Sprint saved."));
 export const deleteSprint = async (id: string) => done(await hrRun((me) => work.deleteSprint(me, id), "Sprint deleted."));
 export const setTaskSprint = async (taskId: string, sprintId: string | null) => done(await hrRun((me) => work.setTaskSprint(me, taskId, sprintId)));
-export const deleteProject = async (id: string) => done(await hrRun((me) => work.deleteProject(me, id), "Project deleted."));
+export const deleteProject = async (id: string) => done(await hrRun((me) => work.deleteProject(me, id), "Project deleted.", { partner: true }));
 export const postAnnouncement = async (input: In<typeof work.postAnnouncement>) => done(await hrRun((me) => work.postAnnouncement(me, input), "Announcement posted to everyone."));
 export const deleteAnnouncement = async (id: string) => done(await hrRun((me) => work.deleteAnnouncement(me, id), "Announcement removed."));
-export const scheduleMeeting = async (input: In<typeof work.scheduleMeeting>) => done(await hrRun((me) => work.scheduleMeeting(me, input)));
+export const scheduleMeeting = async (input: In<typeof work.scheduleMeeting>) => done(await hrRun((me) => work.scheduleMeeting(me, input), undefined, { partner: true }));
 export const chatBackupNow = async () => done(await hrRun(async (me) => { const r = await chatBackup.backUp(me.id, me); return r; }, "Chats backed up to your Google Drive."));
 export const chatBackupRestore = async () => done(await hrRun((me) => chatBackup.restore(me)));
 export const chatBackupDisconnect = async () => done(await hrRun((me) => chatBackup.disconnect(me), "Chat backup disconnected."));
 export const disconnectGoogle = async () => done(await hrRun((me) => gcal.disconnect(me), "Google Calendar disconnected."));
-export const saveMeetingNotes = async (id: string, notes: string) => done(await hrRun((me) => work.saveMeetingNotes(me, id, notes), "Minutes saved."));
-export const cancelMeeting = async (id: string) => done(await hrRun((me) => work.cancelMeeting(me, id), "Meeting cancelled."));
+export const saveMeetingNotes = async (id: string, notes: string) => done(await hrRun((me) => work.saveMeetingNotes(me, id, notes), "Minutes saved.", { partner: true }));
+export const cancelMeeting = async (id: string) => done(await hrRun((me) => work.cancelMeeting(me, id), "Meeting cancelled.", { partner: true }));
 export const recognise = async (input: In<typeof work.recognise>) => done(await hrRun((me) => work.recognise(me, input), "Recognition sent."));
 export const raiseTicket = async (input: In<typeof work.raiseTicket>) => done(await hrRun((me) => work.raiseTicket(me, input)));
 export const resolveTicket = async (id: string, reply: string) => done(await hrRun((me) => work.resolveTicket(me, id, reply), "Ticket resolved."));

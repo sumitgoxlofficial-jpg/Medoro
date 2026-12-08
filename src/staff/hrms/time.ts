@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { UserError } from "@/server/action";
 import { ALLOWED, MAX_BYTES, MAX_LABEL, getObject, putObject, sniff } from "@/server/storage";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, can, holders, loadSettings, need, needAdmin, notify, type Me } from "./auth";
+import { audit, can, holders, inScope, loadSettings, need, needAdmin, notify, type Me } from "./auth";
 import { visibleTo } from "./visibility";
 import { closeIdle, idleToday, parseSelfie, purgeOld, saveSelfie } from "./monitor";
 import { APPLY_IDS, CLAIM_TYPES, LEAVE_IDS, LEAVE_TYPES, UNPAID, daysText, leaveDays, leaveLabel, toMin, type Settings } from "./constants";
@@ -212,6 +212,7 @@ export async function requestCorrection(me: Me, raw: { day: string; reason: stri
 export async function decideCorrection(me: Me, id: string, approve: boolean) {
   need(me, "attendance");
   const c = await db.hrCorrection.findUnique({ where: { id } });
+  if (c && me.role === "partner") inScope(me, c.staffId); // an operating partner decides only their own people's requests
   if (!c || c.status !== "pending") throw new UserError("This request was already decided.");
   if (c.staffId === me.id && me.role !== "admin") throw new UserError("Someone else has to decide your own request.");
   const row = await db.hrAttendance.findUnique({ where: { staffId_day: { staffId: c.staffId, day: c.day } } });
@@ -270,7 +271,7 @@ export async function teamToday(me: Me) {
   need(me, "attendance");
   const day = todayISO(), set = await loadSettings();
   const [staff, att, leaves, idle, shots, missed] = await Promise.all([
-    db.staffUser.findMany({ where: { kind: "team", role: { not: "partner" }, status: "active" }, select: { id: true, name: true, empNo: true, hr: { select: { dept: true, role: true } } }, orderBy: { name: "asc" } }),
+    db.staffUser.findMany({ where: { kind: "team", role: { not: "partner" }, status: "active", ...(me.role === "partner" ? { id: { in: me.scope ?? [] } } : {}) }, select: { id: true, name: true, empNo: true, hr: { select: { dept: true, role: true } } }, orderBy: { name: "asc" } }),
     db.hrAttendance.findMany({ where: { day: dateOnly(day) } }),
     db.hrLeave.findMany({ where: { status: "approved", fromDay: { lte: dateOnly(day) }, toDay: { gte: dateOnly(day) } } }),
     idleToday(),
@@ -416,6 +417,7 @@ export async function cancelLeave(me: Me, id: string) {
 }
 export async function decideLeave(me: Me, id: string, approve: boolean) {
   const l = await db.hrLeave.findUnique({ where: { id } });
+  if (l && me.role === "partner") inScope(me, l.staffId); // an operating partner decides only their own people's leave
   // The person's reporting manager can decide it; so can anyone with Attendance & leave.
   const mine = !!l && (await db.hrProfile.findUnique({ where: { staffId: l.staffId }, select: { managerId: true } }))?.managerId === me.id;
   if (!mine) need(me, "attendance");
@@ -451,9 +453,10 @@ export async function teamRequests(me: Me) {
 /** Everything waiting for HR: leave and attendance corrections. */
 export async function pendingApprovals(me: Me) {
   if (!can(me, "attendance")) return [];
+  const of = me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {};
   const [leaves, corr] = await Promise.all([
-    db.hrLeave.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" } }),
-    db.hrCorrection.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" } }),
+    db.hrLeave.findMany({ where: { status: "pending", ...of }, orderBy: { createdAt: "asc" } }),
+    db.hrCorrection.findMany({ where: { status: "pending", ...of }, orderBy: { createdAt: "asc" } }),
   ]);
   const names = new Map((await db.staffUser.findMany({ where: { id: { in: [...leaves, ...corr].map((r) => r.staffId) } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
   return [

@@ -221,5 +221,5 @@ export async function resetSignIn(s: Staff, id: string, origin: string) {
 }
 
 export async function listEmployees() {
-  return db.staffUser.findMany({ where: { deletedAt: null }, orderBy: { empNo: "asc" }, select: { id: true, empNo: true, name: true, email: true, phone: true, role: true, team: true, status: true, referralCode: true, bonusPct: true, totpEnabled: true } });
+  return db.staffUser.findMany({ where: { deletedAt: null, kind: { not: "oppartner" } }, orderBy: { empNo: "asc" }, select: { id: true, empNo: true, name: true, email: true, phone: true, role: true, team: true, status: true, referralCode: true, bonusPct: true, totpEnabled: true } });
 }
