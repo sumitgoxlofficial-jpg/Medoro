@@ -7,7 +7,7 @@ import { UserError } from "@/server/action";
 import { ALLOWED, MAX_BYTES, MAX_LABEL, getObject, putObject, sniff } from "@/server/storage";
 import { audit, can, holders, need, notify, type Me } from "./auth";
 import { DOC_KINDS } from "./constants";
-import { AADHAAR_DOC, PAN_DOC, notifyVerified, refreshKyc } from "./kyc";
+import { AADHAAR_DOC, ADDRESS_DOC, PAN_DOC, notifyVerified, refreshKyc } from "./kyc";
 
 // Employee documents (identity, address, certificates). The employee uploads; HR opens and marks them verified.
 // Files go through the normal file storage and open only for their owner and people with the Employees module.
@@ -43,7 +43,15 @@ export async function uploadDoc(me: Me, form: FormData) {
   const key = `_hrms/docs/${randomUUID()}.${ext}`;
   await putObject(key, bytes, file.type);
   await db.hrDocument.create({ data: { staffId: me.id, kind, name: file.name.replace(/[^\w.\- ]/g, "").slice(0, 80) || `document.${ext}`, key, expiresOn } });
-  if (kind === AADHAAR_DOC || kind === PAN_DOC) await db.hrProfile.updateMany({ where: { staffId: me.id }, data: { kycNote: "" } });
+  if (kind === AADHAAR_DOC || kind === PAN_DOC || kind === ADDRESS_DOC) {
+    await db.hrProfile.updateMany({ where: { staffId: me.id }, data: { kycNote: "" } });
+  }
+  if (kind === ADDRESS_DOC) {
+    await db.staffIdentityVerification.updateMany({
+      where: { staffId: me.id },
+      data: { addressStatus: "alt_proof_submitted", addressSource: "alternative_proof" },
+    });
+  }
   await refreshKyc(me.id);
   await notify((await holders("employees")).filter((x) => x !== me.id), `${me.name} uploaded a document: ${kind}.`, "hremployees");
 }
@@ -70,6 +78,16 @@ export async function verifyDoc(me: Me, id: string, ok: boolean) {
   if (!d) throw new UserError("Document not found.");
   if (d.staffId === me.id && me.role !== "admin") throw new UserError("Someone else has to verify your own document.");
   await db.hrDocument.update({ where: { id }, data: { verifiedBy: ok ? me.id : null, verifiedAt: ok ? new Date() : null } });
+  if (d.kind === ADDRESS_DOC) {
+    await db.staffIdentityVerification.updateMany({
+      where: { staffId: d.staffId },
+      data: {
+        addressStatus: ok ? "alt_proof_verified" : "mismatch",
+        addressSource: "alternative_proof",
+        overallStatus: ok ? "verified" : "needs_address_proof",
+      },
+    });
+  }
   const k = await refreshKyc(d.staffId);
   if (k?.justVerified) await notifyVerified(d.staffId);
   else if (ok) await notify([d.staffId], `HR verified your document: ${d.kind}.`, "profile");
@@ -88,7 +106,7 @@ export async function rejectDoc(me: Me, id: string, rawReason: string) {
   if (!d) throw new UserError("Document not found.");
   if (d.staffId === me.id && me.role !== "admin") throw new UserError("Someone else has to check your own document.");
   await db.hrDocument.delete({ where: { id } });
-  const kyc = d.kind === AADHAAR_DOC || d.kind === PAN_DOC;
+  const kyc = d.kind === AADHAAR_DOC || d.kind === PAN_DOC || d.kind === ADDRESS_DOC;
   if (kyc) await db.hrProfile.updateMany({ where: { staffId: d.staffId }, data: { kycNote: `${d.kind}: ${reason}` } });
   await refreshKyc(d.staffId);
   await notify([d.staffId], `HR sent back your ${d.kind}. Reason: ${reason.replace(/[.\s]+$/, "")}. Upload it again under My profile → Aadhaar & PAN.`, "profile");

@@ -102,19 +102,15 @@ menu. It shows only their direct reports and only work information (no pay, bank
 * **Me**: **ID card** (My profile, printable), **Customize home** (hide sections; saved in the browser), **night mode** (moon button; saved in the browser).
 * Printing: payslips, invoices, offer letters and the ID card print only the document (Print / save as PDF).
 
-## Aadhaar and PAN verification (KYC)
+## Identity, Address and Optional PAN Verification (API Setu × DigiLocker)
 
-Every employee must give their **Aadhaar and PAN** with proof before they can use the HRMS (the **super admin** is not asked: they go straight in) (a fourth step after *Your details*, for new joiners and for everyone already here at their next sign-in). They tick a consent box, then:
+Identity verification through MEDORO's registered **API Setu / DigiLocker AuthPartner** application applies **exclusively to MEDORO employees (HRMS) and reference partners (`/staff/sales`)**. Pharmacy, distributor, and customer registration remain completely unchanged.
 
-1. **Numbers.** The Aadhaar number is checked for typing mistakes (12 digits and its check digit). Both numbers are **sealed with `HOST_KEY`** and shown masked (`XXXX XXXX 1234`, `AB•••••34K`). Changing the Aadhaar number clears an earlier verification.
-2. **Aadhaar proof.** **Verify with DigiLocker** (when set up): the employee signs in on DigiLocker with their Aadhaar OTP (Medoro never sees it), allows Medoro to read their e-Aadhaar once, and Medoro checks the **last four digits, name and date of birth** against what they entered and what is in Medoro. A match verifies the Aadhaar automatically. A mismatch changes nothing and says why; the employee uploads the card instead. Nothing from DigiLocker is kept.
-3. **PAN proof** (and the Aadhaar when DigiLocker isn't used): the employee uploads the card (PDF, JPG, PNG). HR opens **Employees → Documents**, can **show the full numbers to compare with the cards** (each opening is audited), and marks each card verified.
-
-The directory shows each person as **Verified**, **Check** (submitted, waiting for HR) or **Missing**. By default a person gets in once they have *submitted*; under **Settings** you can turn on *Keep people out until their Aadhaar and PAN are verified*, and they then wait for HR (or a DigiLocker match, then the PAN card check).
-
-**DigiLocker set-up** needs a DigiLocker partner (requester) account from MeitY / API Setu: set `DIGILOCKER_CLIENT_ID`, `DIGILOCKER_CLIENT_SECRET` and `DIGILOCKER_BASE` (the host DigiLocker gives you: production, or their sandbox while testing; Medoro does not guess it), and register `<APP_URL>/staff/hrms/digilocker/callback` as the redirect address. Check the endpoints Medoro calls (`/public/oauth2/1/authorize`, `/1/token`, `/3/xml/eaadhaar`) against the documentation DigiLocker gives your account, and test in their sandbox before relying on it. Until it is set up the button is hidden and employees upload the Aadhaar card for HR.
-
-Limits: Medoro matches the e-Aadhaar DigiLocker returns over TLS; it does not check UIDAI's digital signature on the XML, and PAN is checked by a person against the card (no NSDL/Protean PAN lookup). Aadhaar and PAN are personal data under India's DPDP Act, and the rules on collecting and storing Aadhaar numbers are strict: have a lawyer confirm the consent wording, who may open the numbers, and how long you keep them. Medoro keeps the sealed number only for HR's comparison; it is never shown in full on a payslip, list or export.
+1. **Consented User OAuth 2.0 + PKCE.** Medoro keeps application-level API Setu `client_credentials` strictly separate from end-user DigiLocker authorization. User consent uses OAuth 2.0 Authorization Code + `S256` PKCE + cryptographically verified `state` + `nonce` against the exact registered callback `<APP_URL>/staff/hrms/digilocker/callback`, requesting only minimal approved scopes (`openid`, `profile`, `address`, `files.issueddocs`).
+2. **Signature & Issuer Checks, Token Revocation, No Raw Storage.** Consented e-Aadhaar / Issued Documents XML are checked for trusted government issuer IDs and RSA XMLDSig digital signatures where present. Identity fields (last 4 digits, name, DOB, gender) are compared deterministically, and DigiLocker access/refresh tokens are **revoked immediately** via `/public/oauth2/1/revoke` after verification. Medoro retains no raw e-Aadhaar XML or OAuth tokens.
+3. **Current Address Policy.** The consented DigiLocker address is compared deterministically against the applicant's declared current residential address. If they differ, alternative current-address proof (`Address proof` document checked privately by HR/Admin) is required — an older Aadhaar address alone never establishes current residence.
+4. **PAN Policy (Optional).** PAN is optional: applicants without PAN complete verification without it. When PAN is supplied, Medoro checks available issued PAN documents / optional external authorised active-PAN verification (`PAN_VERIFY_URL`) or HR proof review.
+5. **Pre-Activation Checklist.** Before setting `APISETU_PARTNER_APPROVED=true` and `APISETU_COMPLIANCE_CONFIRMED=true` in production, confirm API Setu AuthPartner approval, permitted scopes (`DIGILOCKER_SCOPES`), registered callback URL, credentials, and DPDP compliance sign-off.
 
 ## Selfie check-in and idle-time monitoring
 

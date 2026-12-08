@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Copy, RefreshCw, Search, Send } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { rupees, TDS_PCT } from "@/staff/constants";
-import { partnerBankDetails, payPartnerRazorpay, recordPartnerTransfer, refreshPartnerPayout, setEmployeeStatus, verifyBank } from "../../actions";
+import { partnerBankDetails, payPartnerRazorpay, recordPartnerTransfer, refreshPartnerPayout, setEmployeeStatus, verifyBank, verifyPartnerAddressDoc } from "../../actions";
 import { Leaderboard, type Boards } from "../leaderboard";
 import { Empty, Kpi, Panel, Pill, btn, btnPrimary, fieldCls, fmtDay, fmtTime, td, th, useRun } from "../ui";
 import { useOnChange } from "@/lib/react-state";
@@ -12,6 +12,7 @@ type Row = {
   id: string; empNo: string; name: string; email: string; phone: string; area: string; status: string; code: string | null; google: boolean; joined: string;
   signups: number; paying: number; monthPaise: number; totalPaise: number; readyPaise: number; readyNetPaise: number; processingPaise: number; paidPaise: number;
   bank: { label: string; holder: string; ifsc: string; verified: boolean } | null;
+  kyc: { overallStatus: string; aadhaarLast4: string; aadhaarVerified: boolean; addressStatus: string; panStatus: string; altProofDocId: string | null } | null;
 };
 type Payout = { id: string; ref: string; staff: string; gross: number; tds: number; net: number; n: number; method: string; status: string; utr: string | null; failure: string | null; at: string };
 const PST: Record<string, [string, string, string]> = { processing: ["On the way", "#EAF0FC", "#2459C9"], paid: ["Paid", "#E7F6EE", "#18794E"], failed: ["Failed", "#FDECEC", "#C0362C"] };
@@ -65,6 +66,24 @@ export function PartnersView({ rows, boards, history, razorpay, month }: { rows:
                   <div className="font-semibold">{r.name} <span className="text-muted font-normal text-[12px]">{r.empNo}</span></div>
                   <div className="text-[12px] text-muted">{r.email}{r.google ? " · Google" : ""} · {r.phone}</div>
                   <div className="text-[12px] text-muted">{r.area || "—"} · joined {fmtDay(r.joined)}{r.status !== "active" ? ` · ${r.status}` : ""}</div>
+                  {r.kyc ? (
+                    <div className="flex flex-wrap gap-1.5 items-center mt-1 text-[11.5px]">
+                      <Pill bg={r.kyc.overallStatus === "verified" ? "#E7F6EE" : r.kyc.overallStatus === "needs_address_proof" ? "#FDECEC" : "#FDF2E1"} fg={r.kyc.overallStatus === "verified" ? "#18794E" : r.kyc.overallStatus === "needs_address_proof" ? "#C0362C" : "#94570A"}>
+                        KYC: {r.kyc.overallStatus}
+                      </Pill>
+                      {r.kyc.aadhaarLast4 ? <span className="text-muted">Aadhaar •••• {r.kyc.aadhaarLast4}</span> : null}
+                      <span className="text-muted">Addr: {r.kyc.addressStatus}</span>
+                      <span className="text-muted">PAN: {r.kyc.panStatus}</span>
+                      {r.kyc.altProofDocId ? (
+                        <>
+                          <a className="text-teal font-semibold" href={`/staff/digilocker/doc/${r.kyc.altProofDocId}`} target="_blank" rel="noreferrer">View address proof</a>
+                          {r.kyc.addressStatus !== "alt_proof_verified" ? (
+                            <button type="button" disabled={busy} className={btn + " !py-0.5 !px-2 !text-[11px]"} onClick={() => run(() => verifyPartnerAddressDoc(r.id, true))}>Verify proof</button>
+                          ) : null}
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </td>
                 <td className={td + " font-mono text-[12.5px]"}>{r.code ?? "—"}</td>
                 <td className={td + " text-right tnum"}>{r.signups}<div className="text-[12px] text-muted">{r.paying} paying</div></td>

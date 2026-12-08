@@ -29,5 +29,7 @@ describe("DigiLocker", () => {
     expect(checkEnv({ ...ok, ...full, DIGILOCKER_BASE: undefined })).toContain("DigiLocker needs DIGILOCKER_BASE.");
     expect(checkEnv({ ...ok, DIGILOCKER_CLIENT_ID: "id" })).toContain("DigiLocker needs DIGILOCKER_CLIENT_SECRET, DIGILOCKER_BASE.");
     expect(checkEnv({ ...ok, APP_URL: undefined, VERCEL: undefined, ...full })).toContain("DigiLocker needs APP_URL (or DIGILOCKER_REDIRECT_URI), so DigiLocker knows where to send people back.");
+    expect(checkEnv({ ...ok, ...full, DIGILOCKER_SCOPES: "openid email" })).toContain("DIGILOCKER_SCOPES includes unapproved or unnecessary scope(s): email.");
+    expect(checkEnv({ ...ok, PAN_VERIFY_URL: "https://apisetu.gov.in/pan/v3" })).toContain("PAN_VERIFY_URL needs APISETU_APP_CLIENT_ID and APISETU_APP_CLIENT_SECRET or APISETU_API_KEY.");
   });
 });
