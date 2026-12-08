@@ -216,5 +216,5 @@ export async function revealKyc(me: Me, staffId: string) {
 }
 
 export async function notifyVerified(staffId: string) {
-  await notify([staffId], "Your identity verification is complete. Thank you.", "profile");
+  await notify([staffId], "Your Aadhaar and PAN are verified. Thank you.", "profile");
 }

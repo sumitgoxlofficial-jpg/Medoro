@@ -11,7 +11,7 @@ import {
   isoDob,
   matchAadhaarIdentity,
   namesMatch,
-  parseEAadhaar,
+  parseEAadhaar as parseFullEAadhaar,
   type EAadhaarIdentity,
 } from "../apisetu-crypto";
 
@@ -19,8 +19,13 @@ import {
 // Keeps full backward-compatibility for HRMS routes and tests while enforcing scopes, issuer/signature checks,
 // optional PAN policy, current-address comparison, and immediate token revocation.
 
-export { isoDob, namesMatch, parseEAadhaar, digilockerReadiness };
+export { isoDob, namesMatch, digilockerReadiness };
 export type EAadhaar = Pick<EAadhaarIdentity, "last4" | "name" | "dob">;
+
+export function parseEAadhaar(xml: string): EAadhaar | null {
+  const parsed = parseFullEAadhaar(xml);
+  return parsed ? { last4: parsed.last4, name: parsed.name, dob: parsed.dob } : null;
+}
 
 export function digilockerConfig(env: Record<string, string | undefined> = process.env) {
   return digilockerAuthConfig(env);

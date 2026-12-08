@@ -53,3 +53,6 @@ ALTER TABLE "StaffIdentityVerification"
 ALTER TABLE "StaffIdentityAudit"
     ADD CONSTRAINT "StaffIdentityAudit_staffId_fkey"
     FOREIGN KEY ("staffId") REFERENCES "StaffUser"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "StaffIdentityVerification" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "StaffIdentityAudit" ENABLE ROW LEVEL SECURITY;

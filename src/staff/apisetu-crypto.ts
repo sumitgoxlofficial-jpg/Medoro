@@ -319,7 +319,7 @@ export function matchAadhaarIdentity(
     why.push("The last four digits of the Aadhaar number you entered do not match your DigiLocker Aadhaar.");
   }
   if (!namesMatch(e.name, mine.name)) {
-    why.push("The name on your DigiLocker Aadhaar does not match your name in Medoro.");
+    why.push("The name on your Aadhaar does not match your name in Medoro.");
   }
   if (mine.dob && e.dob && e.dob !== mine.dob) {
     why.push("The date of birth on your DigiLocker Aadhaar does not match the one in your profile.");
