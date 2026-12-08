@@ -6719,3 +6719,174 @@ model StaffIdentityAudit {
 
   @@index([staffId, createdAt])
 }
+
+// ───────────────────────── Operating partners (Medoro × Ecobyte-style services agreement) ─────────────────────────
+// An outside organisation that recruits, trains and supervises Medoro sales employees at its own premises and earns a
+// percentage of their collected eligible net sales revenue. Medoro stays the employer: the partner never sees pay, bank
+// or KYC data and cannot hire, fire or change salaries. Platform-owned tables, never part of a pharmacy backup.
+
+model OpPartner {
+  id                 String               @id @default(uuid())
+  code               String               @unique // OP-001
+  orgName            String
+  repName            String
+  designation        String               @default("")
+  email              String               @unique
+  phone              String               @default("")
+  address            String               @default("")
+  agreementRef       String               @default("")
+  agreementDate      DateTime?            @db.Date
+  effectiveDate      DateTime?            @db.Date
+  endDate            DateTime?            @db.Date
+  noticeDays         Int                  @default(30)
+  incentivePct       Decimal              @default(5) @db.Decimal(5, 2)
+  tdsPct             Decimal              @default(2) @db.Decimal(5, 2)
+  status             String               @default("active") // active, suspended, ended
+  passwordHash       String
+  mustChangePassword Boolean              @default(true)
+  tokenVersion       Int                  @default(0)
+  lastLoginAt        DateTime?
+  createdBy          String               @default("")
+  createdAt          DateTime             @default(now())
+  sessions           OpPartnerSession[]
+  employees          OpPartnerEmployee[]
+  targets            OpPartnerTarget[]
+  reports            OpPartnerReport[]
+  notes              OpPartnerNote[]
+  candidates         OpPartnerCandidate[]
+  statements         OpPartnerStatement[]
+}
+
+model OpPartnerSession {
+  id           String    @id // sha256 of the cookie token
+  partnerId    String
+  partner      OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  tokenVersion Int
+  ip           String?
+  userAgent    String    @default("")
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+
+  @@index([partnerId])
+}
+
+/// A Medoro employee managed by the partner. Headcount changes are kept as history (active=false, releasedAt).
+model OpPartnerEmployee {
+  id         String    @id @default(uuid())
+  partnerId  String
+  partner    OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  staffId    String
+  active     Boolean   @default(true)
+  assignedAt DateTime  @default(now())
+  releasedAt DateTime?
+  note       String    @default("")
+
+  @@unique([partnerId, staffId])
+  @@index([staffId, active])
+}
+
+/// A monthly sales target (before GST) set by Medoro for one employee; the partner acknowledges it.
+model OpPartnerTarget {
+  id          String    @id @default(uuid())
+  partnerId   String
+  partner     OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  staffId     String
+  month       String // YYYY-MM
+  targetPaise Int
+  ackAt       DateTime?
+  updatedAt   DateTime  @default(now())
+
+  @@unique([partnerId, staffId, month])
+}
+
+/// A daily, weekly or monthly report the partner submitted to Medoro: the figures at that time plus the partner's remarks.
+model OpPartnerReport {
+  id          String    @id @default(uuid())
+  partnerId   String
+  partner     OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  kind        String // daily, weekly, monthly
+  period      String // daily: YYYY-MM-DD, weekly: Monday YYYY-MM-DD, monthly: YYYY-MM
+  snapshot    Json      @default("{}")
+  remarks     String    @default("")
+  submittedAt DateTime  @default(now())
+
+  @@unique([partnerId, kind, period])
+}
+
+/// Coaching, training, improvement plans and escalations (serious attendance, misconduct or performance issues).
+model OpPartnerNote {
+  id        String    @id @default(uuid())
+  partnerId String
+  partner   OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  staffId   String? // the employee it is about, if any
+  kind      String // training, coaching, improvement_plan, escalation
+  title     String
+  body      String    @default("")
+  status    String    @default("open") // open, acknowledged, closed
+  reply     String    @default("") // Medoro's answer
+  repliedBy String    @default("")
+  repliedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([partnerId, createdAt])
+}
+
+/// A candidate the partner recommends. Only Medoro can approve and appoint.
+model OpPartnerCandidate {
+  id            String    @id @default(uuid())
+  partnerId     String
+  partner       OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  name          String
+  phone         String    @default("")
+  email         String    @default("")
+  role          String    @default("Sales executive")
+  communication Int       @default(0) // 1-5 interview ratings
+  salesSkill    Int       @default(0)
+  customerSkill Int       @default(0)
+  mockCall      String    @default("") // result of the mock sales call
+  evaluation    String    @default("")
+  status        String    @default("recommended") // recommended, approved, rejected, hired
+  decisionNote  String    @default("")
+  decidedBy     String    @default("")
+  decidedAt     DateTime?
+  hrCandidateId String? // the HRMS recruitment record made on approval
+  createdAt     DateTime  @default(now())
+
+  @@index([partnerId, status])
+}
+
+/// The monthly incentive statement (Annexure B). Medoro prepares it, the partner reviews it, Medoro verifies and pays.
+model OpPartnerStatement {
+  id             String    @id @default(uuid())
+  partnerId      String
+  partner        OpPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  month          String // YYYY-MM
+  status         String    @default("draft") // draft, issued, disputed, reviewed, approved, invoiced, paid
+  lines          Json      @default("[]") // per employee: staffId, name, targetPaise, salesPaise, refundPaise, adjustPaise, eligiblePaise
+  targetPaise    Int       @default(0)
+  salesPaise     Int       @default(0)
+  eligiblePaise  Int       @default(0)
+  ratePct        Decimal   @db.Decimal(5, 2)
+  grossPaise     Int       @default(0)
+  tdsPct         Decimal   @db.Decimal(5, 2)
+  tdsPaise       Int       @default(0)
+  netPaise       Int       @default(0)
+  note           String    @default("")
+  issuedAt       DateTime?
+  disputeNote    String    @default("")
+  disputedAt     DateTime?
+  reviewedAt     DateTime?
+  approvedAt     DateTime?
+  approvedBy     String    @default("")
+  invoiceNo      String    @default("")
+  invoiceDate    DateTime? @db.Date
+  invoicedAt     DateTime?
+  dueDate        DateTime? @db.Date
+  paidAt         DateTime?
+  paymentRef     String    @default("")
+  createdAt      DateTime  @default(now())
+
+  @@unique([partnerId, month])
+}
