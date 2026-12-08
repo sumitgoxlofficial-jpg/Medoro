@@ -287,4 +287,14 @@ export const hi: Record<string, string> = {
   "Order SO-1042 approved · credit OK": "ऑर्डर SO-1042 मंज़ूर · क्रेडिट ठीक",
   "Scheme applied · 10+2 free": "स्कीम लगी · 10+2 फ़्री",
   "₹1,85,735 collected today": "आज ₹1,85,735 की वसूली",
+  // ───────────── Operating partner login panel ─────────────
+  "Operating partners": "ऑपरेटिंग पार्टनर",
+  "Operating partner login": "ऑपरेटिंग पार्टनर लॉगिन",
+  "For organisations that manage Medoro employees under a services agreement. Sign in to your own portal to recruit, monitor and manage the people you hire, and to track targets and incentives.": "उन संगठनों के लिए जो सेवा अनुबंध के तहत Medoro के कर्मचारियों को संभालते हैं। अपने पोर्टल में साइन इन करके भर्ती करें, अपने रखे हुए लोगों की निगरानी और प्रबंधन करें, और टारगेट व इंसेंटिव देखें।",
+  "Use the partner ID and password Medoro gave you.": "Medoro से मिला पार्टनर आईडी और पासवर्ड इस्तेमाल करें।",
+  "Partner sign in": "पार्टनर साइन इन",
+  "Not a partner yet? Write to us from the contact section below.": "अभी पार्टनर नहीं हैं? नीचे संपर्क सेक्शन से हमें लिखें।",
+  "Your own workspace, separate from Medoro staff": "आपका अपना वर्कस्पेस, Medoro स्टाफ़ से अलग",
+  "See and manage only the employees you hired": "सिर्फ़ अपने रखे हुए कर्मचारियों को देखें और संभालें",
+  "Offer letters, attendance, reviews and incentives in one place": "ऑफ़र लेटर, हाज़िरी, रिव्यू और इंसेंटिव एक ही जगह",
 };
