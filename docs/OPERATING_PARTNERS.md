@@ -76,3 +76,8 @@ HR role, for the partner's own assigned employees only.
 - **Policies:** read the company handbook; acknowledgement status shows only the partner's own people. Publishing/editing stays with Medoro.
 - **Org chart:** their own team only; the company-wide organisation-health card is hidden.
 - **Deliberately not given to partners** (Medoro-only, per the agreement or because they can't be scoped safely): payroll and payslips, settings, roles & permissions, audit logs, creating employees directly (hiring goes through the approved-offer flow), exits/termination, departments, credentials, AI HR, chat review, and the Sales Academy authoring screen (it holds the quiz answers).
+
+### Hired by a partner = a normal Medoro employee
+A person hired through a partner's approved offer is an ordinary Medoro employee (same HRMS: check-in, leave, payslips, chat,
+Sales Academy, documents). The only difference is that they are assigned to the partner, so the partner manages them; Medoro's
+Employees list shows a "Partner · <name>" tag next to them.

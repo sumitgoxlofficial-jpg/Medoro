@@ -29,6 +29,7 @@ export type Person = {
   id: string; empNo: string; name: string; email: string; phone: string; status: string; role: HrRoleId; dept: string; designation: string; responsibilities: string; empType: string;
   location: string; managerId: string | null; joinDate: string | null; exitDate: string | null; kyc: "verified" | "submitted" | "missing"; payCycleDay: number; shiftStart: string; taxRegime: "new" | "old"; taxDeclared: number; esiNo: string; ctc: number; incentivePct: number; monthlyTarget: number; personalEmail: string;
   photo: string | null; homeState: string; presence: string; presenceNote: string; mustChangePassword: boolean; profileDone: boolean; docsAccepted: boolean; hasPassword: boolean; onboarding: boolean[];
+  /** The operating partner that manages this person ("" for Medoro's own team). */ partnerName: string;
 };
 
 /** Presence as others see it: someone "active" who hasn't been seen for 5 minutes is offline. */
@@ -42,10 +43,11 @@ export async function roster(opts: { includeInactive?: boolean; viewer?: Pick<Me
     deletedAt: null, ...(partner ? { id: { in: opts.viewer?.scope ?? [] } } : {}), ...(opts.includeInactive ? {} : { status: { in: ["active", "invited"] } }) },
     include: { hr: true }, orderBy: { name: "asc" },
   });
+  const managed = new Map((await db.opPartnerEmployee.findMany({ where: { active: true, staffId: { in: rows.map((r) => r.id) } }, select: { staffId: true, partner: { select: { orgName: true } } } })).map((m) => [m.staffId, m.partner.orgName]));
   return rows.map((u) => {
     const h = u.hr;
     const p: Person = {
-      id: u.id, empNo: u.empNo, name: u.name, email: u.email, phone: u.phone, status: u.status, role: roleOf(u.role, h?.role), dept: h?.dept ?? "", designation: h?.designation ?? "", responsibilities: h?.responsibilities ?? "",
+      partnerName: managed.get(u.id) ?? "", id: u.id, empNo: u.empNo, name: u.name, email: u.email, phone: u.phone, status: u.status, role: roleOf(u.role, h?.role), dept: h?.dept ?? "", designation: h?.designation ?? "", responsibilities: h?.responsibilities ?? "",
       empType: h?.empType ?? "Full-time", location: h?.location ?? "", homeState: h?.homeState ?? "", managerId: h?.managerId ?? null, joinDate: h?.joinDate ? isoOf(h.joinDate) : null, exitDate: h?.exitDate ? isoOf(h.exitDate) : null, kyc: kycLabel(h), payCycleDay: h?.payCycleDay ?? 0, shiftStart: h?.shiftStart ?? "", taxRegime: h?.taxRegime === "old" ? "old" : "new", taxDeclared: h?.taxDeclared ?? 0, esiNo: h?.esiNo ?? "", ctc: h?.ctc ?? 0,
       incentivePct: Number(h?.incentivePct ?? 0), monthlyTarget: h?.monthlyTarget ?? 40, personalEmail: h?.personalEmail ?? "", photo: h?.photo ?? null,
       presence: liveStatus(h?.presence ?? "offline", h?.presenceAt ?? null), presenceNote: h?.presenceNote ?? "", mustChangePassword: h?.mustChangePassword ?? false,
