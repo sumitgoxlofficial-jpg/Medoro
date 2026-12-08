@@ -2,6 +2,7 @@ import { ZodError } from "zod";
 import { UserError } from "@/server/action";
 import { enforce, RateLimitError } from "@/server/ratelimit";
 import { rejectCrossSite } from "@/server/csrf";
+import { clientIp as trustedClientIp } from "@/server/auth";
 import { log } from "@/server/log";
 import {
   createPublicPreRegistration,
@@ -11,8 +12,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Rate-limit key. Uses the shared proxy-aware helper (honours VERCEL / TRUST_PROXY) so a caller cannot rotate a
+ * forged X-Forwarded-For value to get a fresh bucket on every request. With no trusted proxy configured every
+ * caller shares the "unknown" bucket, which fails closed rather than open.
+ */
 function clientIp(req: Request) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  return trustedClientIp(req.headers) ?? "unknown";
 }
 
 function handlePublicError(e: unknown) {
