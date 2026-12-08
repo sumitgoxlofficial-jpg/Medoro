@@ -47,7 +47,7 @@ test.describe("sign-in", () => {
     await ownerPasswordStep(page, s.ownerEmail, "not-the-password-1");
     await expect(page.getByText("Email or password is incorrect. 4 attempts left.")).toBeVisible();
 
-    await page.getByLabel("Password").fill(s.ownerPassword);
+    await page.getByLabel("Password", { exact: true }).fill(s.ownerPassword);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/signin\/mfa/);
     await expect(page.getByText("Enter the 6-digit code from your authenticator app.")).toBeVisible();
@@ -79,7 +79,7 @@ test.describe("sign-in", () => {
     await ownerPasswordStep(page, email, "wrong-password-0");
     for (let left = 4; left >= 1; left--) {
       await expect(page.getByText(`Email or password is incorrect. ${left} attempt${left > 1 ? "s" : ""} left.`)).toBeVisible();
-      await page.getByLabel("Password").fill(`wrong-password-${left}`);
+      await page.getByLabel("Password", { exact: true }).fill(`wrong-password-${left}`);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
     }
     await expect(page.getByText("Too many attempts. Sign-in is locked for 15 minutes.")).toBeVisible();
@@ -120,7 +120,7 @@ test.describe("counter staff", () => {
 
       await ownerPasswordStep(p, email, oldPw);
       await expect(p.getByText(/Email or password is incorrect/)).toBeVisible();
-      await p.getByLabel("Password").fill(newPw);
+      await p.getByLabel("Password", { exact: true }).fill(newPw);
       await p.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(p).toHaveURL(/\/signin\/mfa/); // managers still enrol an authenticator
       await expect(p.getByText("Set up two-step verification")).toBeVisible();
