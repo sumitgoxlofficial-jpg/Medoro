@@ -125,4 +125,6 @@ export const opIssueStatement = async (id: string) => done(await staffRun((s) =>
 export const opApproveStatement = async (id: string) => done(await staffRun((s) => op.approveStatement(s, id), "Statement verified. The partner can now send an invoice."));
 export const opMarkPaid = async (id: string, ref: string) => done(await staffRun((s) => op.markStatementPaid(s, id, ref), "Marked as paid."));
 export const opReplyNote = async (id: string, reply: string, close: boolean) => done(await staffRun((s) => op.replyNote(s, id, reply, close), "Reply sent."));
+export const opDecideApplication = async (id: string, status: string, note: string) => done(await staffRun((s) => op.decideApplication(s, id, status, note), "Saved."));
+export const opConvertApplication = async (id: string) => done(await staffRun((s) => op.convertApplication(s, id), "Approved. Partner account created. Copy the temporary password now: it is shown once."));
 export const opDecideCandidate = async (id: string, approve: boolean, note: string) => done(await staffRun((s) => op.decideCandidate(s, id, approve, note), approve ? "Approved and added to HRMS recruitment." : "Marked as not selected."));

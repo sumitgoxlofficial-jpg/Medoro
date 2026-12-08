@@ -97,3 +97,15 @@ Employees list shows a "Partner · <name>" tag next to them.
 
 Still Medoro-only: payroll/payslips, settings, roles, audit logs, credentials, departments, creating/terminating employees, AI HR,
 chat review, the Academy authoring screen.
+
+## Applying to become a partner (public)
+
+- The landing page section "Operating partners" links to **`/operating-partner/apply`**, a public form (organisation, kind, contact,
+  team size, experience). It is rate limited (5 per hour per address), has a honeypot field, and refuses an email that already has a
+  partner account or an open application.
+- Submissions are saved in `OpPartnerApplication` (migration `20270122000000_operating_partner_applications`, row level security on) and
+  every super admin gets a notification.
+- Staff console → Operating partners → **Applications**: *Mark contacted*, *Not selected*, or **Approve & create account**, which runs
+  `createPartner` from the application and shows the temporary password once. Agreement terms (incentive %, TDS %, dates) are then
+  filled in under *Partners & teams*.
+
