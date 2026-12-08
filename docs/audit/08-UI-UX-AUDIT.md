@@ -15,7 +15,7 @@
 
 ## Not assessed
 
-Role-specific dashboards (11 roles requested), doctor-desk with a real encounter (no seed data in the E2E DB — `Encounters (0)`), patient-facing mobile flow, keyboard/screen-reader behaviour, colour contrast, Hindi coverage beyond the toggle.
+Role dashboards were added after this audit (see `09`); HospitalAdmin / MedicalSuperintendent / Owner keep the organisation overview and were not re-reviewed visually. Doctor-desk with a real encounter (no seed data in the E2E DB — `Encounters (0)`), patient-facing mobile flow, keyboard/screen-reader behaviour, colour contrast, Hindi coverage beyond the toggle.
 
 ## Recommended fixes
 

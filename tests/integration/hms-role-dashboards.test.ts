@@ -3,7 +3,7 @@ import { db } from "@/server/db";
 import { toHmsCtx, type HmsCtx } from "@/domain/hms/context";
 import { bootstrapHospitalOrg } from "@/domain/hms/org/service";
 import { registerPatient } from "@/domain/hms/patient/service";
-import { createClinicalDoctor, upsertDoctorSchedule } from "@/domain/hms/doctor/service";
+import { createClinicalDoctor, updateClinicalDoctor, upsertDoctorSchedule } from "@/domain/hms/doctor/service";
 import { bookAppointment, checkInAppointment } from "@/domain/hms/opd/service";
 import { collectBloodUnit } from "@/domain/hms/clinical-ops/service";
 import { DEDICATED_DASHBOARD_ROLES, getRoleDashboard, type RoleDashboard } from "@/domain/hms/command/role-dashboard";
@@ -77,6 +77,33 @@ describe("HMS role dashboards (real data, scoped, role-specific)", () => {
     const d = await getRoleDashboard(as("Doctor", { userId: "00000000-0000-4000-8000-000000000000" }));
     expect(d!.notice).toMatch(/not linked to a doctor profile/i);
     expect(tile(d, "My appointments today")).toBe(0);
+  });
+
+  it("updateClinicalDoctor links a login account (tenant-checked, one login per doctor) and can unlink it", async () => {
+    const dept = await db.hospitalDepartment.findFirstOrThrow({ where: { hospitalId, code: "GEN-MED" } });
+    const role = await db.role.findFirstOrThrow({ where: { tenantId: base.tenantId, name: "Owner" } });
+    const login = await db.user.create({ data: { tenantId: base.tenantId, name: "Dr Link Me", email: "linkme@dash.in", roleId: role.id } });
+    const doc = await createClinicalDoctor(owner, {
+      primaryHospitalId: hospitalId, departmentId: dept.id, fullName: "Dr. Link Target", qualification: "MBBS",
+      specialization: "ENT", registrationNo: "REG-DASH-LINK",
+    });
+    expect(doc.userId).toBeNull();
+    const linked = await updateClinicalDoctor(owner, doc.id, { version: doc.version, userId: login.id });
+    expect(linked.userId).toBe(login.id);
+
+    // The same login cannot be bound to a second doctor.
+    const other = await createClinicalDoctor(owner, {
+      primaryHospitalId: hospitalId, departmentId: dept.id, fullName: "Dr. Other", qualification: "MBBS",
+      specialization: "ENT", registrationNo: "REG-DASH-LINK-2",
+    });
+    await expect(updateClinicalDoctor(owner, other.id, { version: other.version, userId: login.id })).rejects.toThrow(/already linked/);
+
+    // A user from another tenant is rejected.
+    const foreign = await db.user.findFirstOrThrow({ where: { tenantId: { not: base.tenantId } } }).catch(() => null);
+    if (foreign) await expect(updateClinicalDoctor(owner, other.id, { version: other.version, userId: foreign.id })).rejects.toThrow(/not found/);
+
+    const unlinked = await updateClinicalDoctor(owner, doc.id, { version: linked.version, userId: null });
+    expect(unlinked.userId).toBeNull();
   });
 
   it("reception sees today's appointment and waiting queue", async () => {
