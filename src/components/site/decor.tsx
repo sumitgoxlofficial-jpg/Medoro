@@ -306,3 +306,36 @@ export function WhiteDecor({ v = 0, fill = false }: { v?: number; fill?: boolean
     </div>
   );
 }
+
+/** Operating partner: a partner hub with a team around it, hiring, targets and ₹ incentive flowing back to the partner. */
+export function PartnerArt({ className }: { className?: string }) {
+  const team: [number, number][] = [[56, 62], [304, 62], [44, 196], [316, 196]];
+  return (
+    <svg viewBox="0 0 360 270" className={className} aria-hidden focusable="false">
+      <rect x="0" y="0" width="360" height="270" rx="24" fill="#F2F9F8" />
+      <circle cx="180" cy="130" r="82" fill="none" stroke="#CFE6E3" strokeWidth="1.5" strokeDasharray="3 7" className="site-spin" />
+      {team.map(([x, y], i) => (
+        <g key={i}>
+          <path d={`M180 130L${x} ${y}`} stroke="#8FD3C6" strokeWidth="2" strokeDasharray="5 6" className="site-dash" />
+          <circle r="6" fill={GOLD} stroke="#D9A93A" strokeWidth="1.5">
+            <animateMotion dur="3.4s" begin={`${i * 0.7}s`} repeatCount="indefinite" path={`M${x} ${y}L180 130`} />
+          </circle>
+          <g className="site-bob" style={{ animationDelay: `${-i * 0.9}s` }}>
+            <circle cx={x} cy={y} r="24" fill="#fff" stroke="#CFE6E3" strokeWidth="2" />
+            <circle cx={x} cy={y - 5} r="7" fill={T2} />
+            <path d={`M${x - 12} ${y + 12}c2-8 7-11 12-11s10 3 12 11`} fill={T2} />
+          </g>
+        </g>
+      ))}
+      <circle cx="180" cy="130" r="40" fill="rgba(20,184,166,.15)" className="site-breathe" />
+      <rect x="152" y="104" width="56" height="52" rx="10" fill={T} />
+      <path d="M164 122h32M164 134h32M164 146h20" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
+      <g className="site-float [--dur:7s]" style={{ transformOrigin: "180px 130px" }}>
+        <circle cx="220" cy="92" r="14" fill={GOLD} /><text x="220" y="97" textAnchor="middle" fontSize="14" fontWeight="700" fill="#94570A">₹</text>
+      </g>
+      <g className="site-float [--dur:9s]" style={{ transformOrigin: "180px 130px" }}>
+        <circle cx="142" cy="178" r="11" fill={ROSE} opacity=".9" /><path d="M137 178l3.5 3.5 6-7" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
+  );
+}

@@ -15,6 +15,7 @@ import { tFor } from "@/lib/tr";
 import { Aurora, HelpArt, SupplyChainArt, WhiteDecor } from "@/components/site/decor";
 import { HeroVideo } from "@/components/site/hero-video";
 import { ProductTours } from "@/components/site/product-tours";
+import { OperatingPartnerSection } from "@/components/site/operating-partner";
 
 /**
  * The main Medoro page, about the company: who Medoro is, its three products (each with its own landing page:
@@ -250,28 +251,9 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Operating partner sign-in */}
-        <section id="partner-login" aria-labelledby="partner-login-title" className={`${wrap} py-[clamp(48px,7vw,88px)]`}>
-          <div data-reveal className="site-dark relative overflow-hidden rounded-2xl bg-[var(--s-dark)] text-white p-[clamp(24px,4vw,48px)] grid gap-8 min-[900px]:grid-cols-[1.3fr_1fr] items-center">
-            <div aria-hidden className="absolute inset-0"><Aurora dark /></div>
-            <div className="relative flex flex-col gap-4">
-              <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-[#8FD3C6]"><Handshake size={15} aria-hidden />{t("Operating partners")}</span>
-              <h2 id="partner-login-title" className="m-0 text-[clamp(26px,3.4vw,38px)] font-semibold tracking-[-.01em]">{t("Operating partner login")}</h2>
-              <p className="m-0 text-[17px] text-[#D3E2DF] max-w-[560px]">{t("For organisations that manage Medoro employees under a services agreement. Sign in to your own portal to recruit, monitor and manage the people you hire, and to track targets and incentives.")}</p>
-              <ul className="m-0 p-0 list-none flex flex-col gap-2">
-                {["Your own workspace, separate from Medoro staff", "See and manage only the employees you hired", "Offer letters, attendance, reviews and incentives in one place"].map((x) => <li key={x} className="flex gap-2.5 items-start text-[15.5px] text-[#E2ECEA]"><Check size={17} aria-hidden className="text-[#4ADE80] mt-[4px] flex-none" />{t(x)}</li>)}
-              </ul>
-            </div>
-            <div className="relative flex flex-col gap-3 rounded-xl bg-white/[.07] border border-white/15 p-6">
-              <span className="size-12 rounded-xl bg-white/10 text-[#8FD3C6] flex items-center justify-center"><ShieldCheck size={24} aria-hidden /></span>
-              <p className="m-0 text-[16px] text-[#E2ECEA]">{t("Use the partner ID and password Medoro gave you.")}</p>
-              <a href="/operating-partner/login" className="site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[15.5px] font-semibold hover:text-[var(--s-ink)]"><LogIn size={18} aria-hidden />{t("Partner sign in")}<ArrowRight size={18} aria-hidden /></a>
-              <span className="text-[13.5px] text-[#B5C7C3]">{t("Not a partner yet? Write to us from the contact section below.")}</span>
-            </div>
-          </div>
-        </section>
-
         <ProductTours t={t} />
+
+        <OperatingPartnerSection t={t} wrap={wrap} eyebrow={eyebrow} h2={h2} lead={lead} />
 
         {/* Why Medoro */}
         <section id="why" aria-labelledby="why-title" className="relative isolate">
