@@ -15,6 +15,7 @@ import { tFor } from "@/lib/tr";
 import { Aurora, HelpArt, SupplyChainArt, WhiteDecor } from "@/components/site/decor";
 import { HeroVideo } from "@/components/site/hero-video";
 import { ProductTours } from "@/components/site/product-tours";
+import { OperatingPartnerSection } from "@/components/site/operating-partner";
 
 /**
  * The main Medoro page, about the company: who Medoro is, its three products (each with its own landing page:
@@ -251,6 +252,8 @@ export default async function Home() {
         </section>
 
         <ProductTours t={t} />
+
+        <OperatingPartnerSection t={t} wrap={wrap} eyebrow={eyebrow} h2={h2} lead={lead} />
 
         {/* Why Medoro */}
         <section id="why" aria-labelledby="why-title" className="relative isolate">
