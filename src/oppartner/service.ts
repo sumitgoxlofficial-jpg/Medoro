@@ -9,6 +9,7 @@ import { staffAudit, type Staff } from "@/staff/auth";
 import type { OpPartnerMe } from "./auth";
 import { MONTH_RE, gstIn, incentive, lineOf, monthEnd, monthStart, nextMonth, payBy, type StatementLine } from "./calc";
 import { syncPartnerStaff } from "./identity";
+import { APPLICANT_TYPES, TEAM_SIZES } from "./options";
 
 // What a partner can see of a Medoro employee: name, ID, designation, joining date, work phone, attendance and sales
 // figures. Never pay, bank, KYC, personal address or chat. Every query is limited to the partner's own active team.
@@ -247,6 +248,37 @@ async function tellAdmins(text: string) {
   await db.hrNotification.createMany({ data: ids.map((staffId) => ({ staffId, text: text.slice(0, 240), screen: "" })) });
 }
 
+// ── Public application (landing page form)
+
+
+export const applicationIn = z.object({
+  orgName: z.string().trim().min(2, "Enter your organisation name.").max(120),
+  repName: z.string().trim().min(2, "Enter the name of the person applying.").max(80),
+  designation: z.string().trim().max(60).default(""),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(120),
+  phone: z.string().trim().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, "Enter a valid 10-digit mobile number.")),
+  city: z.string().trim().max(60).default(""),
+  state: z.string().trim().max(60).default(""),
+  orgType: z.enum(APPLICANT_TYPES, { message: "Choose the kind of organisation." }),
+  teamSize: z.enum(TEAM_SIZES, { message: "Choose the team size you can run." }),
+  experience: z.string().trim().max(800).default(""),
+  message: z.string().trim().max(1000).default(""),
+  website: z.string().max(0).default(""), // honeypot: real people leave it empty
+});
+
+/** Saves a public application for Medoro to review. Nothing here opens an account; a super admin does that after approval. */
+export async function submitApplication(raw: z.input<typeof applicationIn>, ip: string) {
+  const i = applicationIn.parse(raw);
+  const { website: _hp, ...data } = i;
+  void _hp;
+  if (await db.opPartner.findUnique({ where: { email: i.email } })) throw new UserError("This email already belongs to an operating partner. Sign in instead.");
+  const open = await db.opPartnerApplication.findFirst({ where: { email: i.email, status: { in: ["new", "contacted"] } } });
+  if (open) throw new UserError("We already have your application and will contact you soon.");
+  await db.opPartnerApplication.create({ data: { ...data, ip: ip.slice(0, 64) } });
+  await tellAdmins(`New operating partner application from ${i.orgName} (${i.repName})`);
+  return { ok: true };
+}
+
 // ── Medoro side (super admin)
 
 const adminOnly = (s: Staff) => { if (s.role !== "super_admin") throw new UserError("Only the super admin can manage operating partners."); };
@@ -332,7 +364,7 @@ export async function setTarget(s: Staff, partnerId: string, staffId: string, mo
 export async function adminOverview(s: Staff) {
   adminOnly(s);
   const month = todayISO().slice(0, 7);
-  const [partners, links, staff, stmts, notes, cands, targets] = await Promise.all([
+  const [partners, links, staff, stmts, notes, cands, targets, apps] = await Promise.all([
     db.opPartner.findMany({ orderBy: { createdAt: "asc" } }),
     db.opPartnerEmployee.findMany({ where: { active: true } }),
     db.staffUser.findMany({ where: { kind: "team", role: { in: ["sales", "employee"] } }, select: { id: true, name: true, empNo: true } }),
@@ -340,11 +372,13 @@ export async function adminOverview(s: Staff) {
     db.opPartnerNote.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
     db.opPartnerCandidate.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
     db.opPartnerTarget.findMany({ where: { month } }),
+    db.opPartnerApplication.findMany({ orderBy: { createdAt: "desc" }, take: 200 }),
   ]);
   const name = new Map(staff.map((u) => [u.id, u]));
   const org = new Map(partners.map((p) => [p.id, p.orgName]));
   return {
     month,
+    applications: apps.map((a) => ({ id: a.id, orgName: a.orgName, repName: a.repName, designation: a.designation, email: a.email, phone: a.phone, city: a.city, state: a.state, orgType: a.orgType, teamSize: a.teamSize, experience: a.experience, message: a.message, status: a.status, note: a.note, decidedBy: a.decidedBy, at: a.createdAt.toISOString(), partnerId: a.partnerId })),
     partners: partners.map((p) => ({
       id: p.id, code: p.code, orgName: p.orgName, repName: p.repName, designation: p.designation, email: p.email, phone: p.phone, address: p.address, agreementRef: p.agreementRef,
       agreementDate: p.agreementDate ? isoOf(p.agreementDate) : "", effectiveDate: p.effectiveDate ? isoOf(p.effectiveDate) : "", endDate: p.endDate ? isoOf(p.endDate) : "",
@@ -355,6 +389,30 @@ export async function adminOverview(s: Staff) {
     notes: notes.map((n) => ({ id: n.id, org: org.get(n.partnerId) ?? "", kind: n.kind, title: n.title, body: n.body, who: n.staffId ? name.get(n.staffId)?.name ?? "" : "", status: n.status, reply: n.reply, at: n.createdAt.toISOString() })),
     candidates: cands.map((c) => ({ id: c.id, org: org.get(c.partnerId) ?? "", name: c.name, phone: c.phone, email: c.email, role: c.role, scores: [c.communication, c.salesSkill, c.customerSkill], mockCall: c.mockCall, evaluation: c.evaluation, status: c.status, decisionNote: c.decisionNote, at: c.createdAt.toISOString() })),
   };
+}
+
+const APP_STATUS = ["contacted", "rejected"] as const;
+/** Marks an application as contacted or not selected. Approving goes through convertApplication, which creates the account. */
+export async function decideApplication(s: Staff, id: string, status: string, note: string) {
+  adminOnly(s);
+  const st = z.enum(APP_STATUS).parse(status);
+  const text = z.string().trim().max(500).parse(note ?? "");
+  const a = await db.opPartnerApplication.findUnique({ where: { id } });
+  if (!a) throw new UserError("Application not found.");
+  if (a.status === "converted") throw new UserError("This applicant already has a partner account.");
+  await db.opPartnerApplication.update({ where: { id }, data: { status: st, note: text, decidedBy: s.name, decidedAt: new Date() } });
+  await staffAudit(s, `Operating partner application ${st}`, a.orgName);
+}
+
+/** Approves an application: creates the partner account from it (the temporary password is returned once). */
+export async function convertApplication(s: Staff, id: string) {
+  adminOnly(s);
+  const a = await db.opPartnerApplication.findUnique({ where: { id } });
+  if (!a) throw new UserError("Application not found.");
+  if (a.status === "converted") throw new UserError("This applicant already has a partner account.");
+  const made = await createPartner(s, { orgName: a.orgName, repName: a.repName, designation: a.designation, email: a.email, phone: a.phone, address: [a.city, a.state].filter(Boolean).join(", ") });
+  await db.opPartnerApplication.update({ where: { id }, data: { status: "converted", partnerId: made.id, decidedBy: s.name, decidedAt: new Date() } });
+  return made;
 }
 
 export async function replyNote(s: Staff, id: string, reply: string, close: boolean) {

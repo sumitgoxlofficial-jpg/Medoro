@@ -5,12 +5,12 @@ import { useToast } from "@/components/ui/toast";
 import { rupees } from "@/staff/constants";
 import { STATEMENT_STATUS } from "@/oppartner/calc";
 import type { adminOverview } from "@/oppartner/service";
-import { opAdjustStatement, opApproveStatement, opAssign, opAssignable, opCreatePartner, opDecideCandidate, opIssueStatement, opMarkPaid, opPrepareStatement, opRelease, opReplyNote, opResetPassword, opSetStatus, opSetTarget, opUpdatePartner } from "../../actions";
+import { opAdjustStatement, opApproveStatement, opConvertApplication, opDecideApplication, opAssign, opAssignable, opCreatePartner, opDecideCandidate, opIssueStatement, opMarkPaid, opPrepareStatement, opRelease, opReplyNote, opResetPassword, opSetStatus, opSetTarget, opUpdatePartner } from "../../actions";
 import { Empty, Kpi, Panel, Pill, Tabs, btn, btnPrimary, fieldCls, fmtDay, lbl, td, th, useRun } from "../ui";
 
 type Data = Awaited<ReturnType<typeof adminOverview>>;
 type P = Data["partners"][number];
-type Tab = "partners" | "statements" | "issues" | "candidates";
+type Tab = "applications" | "partners" | "statements" | "issues" | "candidates";
 const blank = { orgName: "", repName: "", designation: "", email: "", phone: "", address: "", agreementRef: "", agreementDate: "", effectiveDate: "", endDate: "", noticeDays: 30, incentivePct: 5, tdsPct: 2 };
 const monthLabel = (m: string) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 const prevMonth = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 2, 1)).toISOString().slice(0, 7);
@@ -18,7 +18,8 @@ const ST_TONE: Record<string, [string, string]> = { draft: ["#EEF0F2", "#3D454D"
 
 /** Super admin: operating partners (outside organisations managing Medoro sales employees under a services agreement). */
 export function OpPartnersView({ data }: { data: Data }) {
-  const [tab, setTab] = useState<Tab>("partners");
+  const newApps = data.applications.filter((a) => a.status === "new").length;
+  const [tab, setTab] = useState<Tab>(newApps ? "applications" : "partners");
   const open = data.statements.filter((s) => ["issued", "reviewed", "disputed", "approved", "invoiced"].includes(s.status)).length;
   const issues = data.notes.filter((n) => n.kind === "escalation" && n.status === "open").length;
   const cands = data.candidates.filter((c) => c.status === "recommended").length;
@@ -28,9 +29,10 @@ export function OpPartnersView({ data }: { data: Data }) {
         <Kpi l="Operating partners" v={String(data.partners.length)} d={`${data.partners.filter((p) => p.status === "active").length} active`} />
         <Kpi l="Employees managed" v={String(data.partners.reduce((a, p) => a + p.team.length, 0))} />
         <Kpi l="Statements in progress" v={String(open)} />
-        <Kpi l="Waiting for you" v={String(issues + cands)} d={`${issues} issues · ${cands} candidates`} />
+        <Kpi l="Waiting for you" v={String(issues + cands + newApps)} d={`${newApps} applications · ${issues} issues · ${cands} candidates`} />
       </div>
-      <Tabs value={tab} onChange={setTab} options={[["partners", "Partners & teams"], ["statements", `Incentive statements${open ? ` (${open})` : ""}`], ["issues", `Issues & coaching${issues ? ` (${issues})` : ""}`], ["candidates", `Candidates${cands ? ` (${cands})` : ""}`]]} />
+      <Tabs value={tab} onChange={setTab} options={[["applications", `Applications${newApps ? ` (${newApps})` : ""}`], ["partners", "Partners & teams"], ["statements", `Incentive statements${open ? ` (${open})` : ""}`], ["issues", `Issues & coaching${issues ? ` (${issues})` : ""}`], ["candidates", `Candidates${cands ? ` (${cands})` : ""}`]]} />
+      {tab === "applications" && <Applications data={data} />}
       {tab === "partners" && <Partners data={data} />}
       {tab === "statements" && <Statements data={data} />}
       {tab === "issues" && <Issues data={data} />}
@@ -186,6 +188,36 @@ function Issues({ data }: { data: Data }) {
         </div>
       ))}
     </Panel>
+  );
+}
+
+function Applications({ data }: { data: Data }) {
+  const { run, busy } = useRun();
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [secret, setSecret] = useState<{ title: string; code?: string; password: string } | null>(null);
+  const tone: Record<string, [string, string]> = { new: ["#FEF3DC", "#94570A"], contacted: ["#EAF0FC", "#2459C9"], converted: ["#E8F6EF", "#18794E"], rejected: ["#EEF0F2", "#3D454D"] };
+  return (
+    <div className="flex flex-col gap-4">
+      {secret && <Secret title={secret.title} secret={secret} onClose={() => setSecret(null)} />}
+      <Panel title="Applications from the website" sub="People who applied at /operating-partner/apply. Approving creates the partner account (agree the services agreement first, then fill in its terms under Partners & teams).">
+        {data.applications.length === 0 ? <Empty>No applications yet.</Empty> : data.applications.map((a) => (
+          <div key={a.id} className="px-4 py-3 border-t border-[#F1F3F4] first:border-t-0 flex flex-col gap-1.5">
+            <div className="flex gap-2 items-center flex-wrap"><b>{a.orgName}</b><span className="text-muted text-[12.5px]">{a.orgType} · team of {a.teamSize}{a.city || a.state ? ` · ${[a.city, a.state].filter(Boolean).join(", ")}` : ""} · {fmtDay(a.at)}</span><Pill bg={(tone[a.status] ?? tone.new)[0]} fg={(tone[a.status] ?? tone.new)[1]}>{a.status}</Pill></div>
+            <p className="text-[13px] m-0">{a.repName}{a.designation ? `, ${a.designation}` : ""} · <a className="underline" href={`tel:${a.phone}`}>{a.phone}</a> · <a className="underline" href={`mailto:${a.email}`}>{a.email}</a></p>
+            {a.experience && <p className="text-[13px] m-0"><b>Experience:</b> {a.experience}</p>}
+            {a.message && <p className="text-[13px] m-0"><b>Message:</b> {a.message}</p>}
+            {a.status === "converted" ? <p className="text-[13px] text-muted m-0">Partner account created{a.decidedBy ? ` by ${a.decidedBy}` : ""}.</p> : (
+              <div className="flex gap-2 flex-wrap">
+                <input className={fieldCls} placeholder="Note (optional)" value={note[a.id] ?? a.note} onChange={(e) => setNote({ ...note, [a.id]: e.target.value })} />
+                <button className={btnPrimary} disabled={busy} onClick={() => run(() => opConvertApplication(a.id), (r) => setSecret({ title: `Partner created for ${a.orgName}`, code: (r as { code: string }).code, password: (r as { password: string }).password }))}>Approve & create account</button>
+                {a.status === "new" && <button className={btn} disabled={busy} onClick={() => run(() => opDecideApplication(a.id, "contacted", note[a.id] ?? ""))}>Mark contacted</button>}
+                {a.status !== "rejected" && <button className={btn} disabled={busy} onClick={() => run(() => opDecideApplication(a.id, "rejected", note[a.id] ?? ""))}>Not selected</button>}
+              </div>
+            )}
+          </div>
+        ))}
+      </Panel>
+    </div>
   );
 }
 

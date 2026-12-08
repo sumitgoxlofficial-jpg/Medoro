@@ -1,6 +1,5 @@
-import { ArrowRight, BadgeIndianRupee, CalendarCheck, ClipboardCheck, FileSignature, Handshake, LayoutDashboard, LogIn, Mail, MessageCircle, ShieldCheck, Target, Users } from "lucide-react";
+import { ArrowRight, BadgeIndianRupee, CalendarCheck, ClipboardCheck, FileSignature, Handshake, LayoutDashboard, LogIn, MessageCircle, ShieldCheck, Target, Users } from "lucide-react";
 import type { tFor } from "@/lib/tr";
-import { BRAND } from "@/data/brand";
 import { Aurora, FloatingShapes, PartnerArt, WhiteDecor } from "./decor";
 import { WA } from "./brand";
 
@@ -8,8 +7,8 @@ import { WA } from "./brand";
  * Homepage "Become an operating partner": who it is for, what a partner gets, how it works, how to apply and where
  * existing partners sign in. Applications go to Medoro by WhatsApp or email; sign-in is /operating-partner/login.
  */
-const WA_APPLY = `${WA}?text=${encodeURIComponent("Hi Medoro, I'd like to apply to become an operating partner.")}`;
-const MAIL_APPLY = `mailto:${BRAND.email}?subject=${encodeURIComponent("Operating partner application")}`;
+const APPLY = "/operating-partner/apply";
+const WA_ASK = `${WA}?text=${encodeURIComponent("Hi Medoro, I have a question about becoming an operating partner.")}`;
 
 const BENEFITS: [typeof Users, string, string][] = [
   [Users, "Your own team, run by you", "Medoro employees are assigned to your team. You manage them day to day while Medoro stays the employer."],
@@ -21,7 +20,7 @@ const BENEFITS: [typeof Users, string, string][] = [
 ];
 
 const STEPS: [typeof Handshake, string, string][] = [
-  [MessageCircle, "Apply", "Message us on WhatsApp or email. Tell us about your organisation and the team you can run."],
+  [MessageCircle, "Apply online", "Fill in the short application form. Tell us about your organisation and the team you can run."],
   [FileSignature, "Sign the agreement", "Medoro and you agree the terms in a services agreement."],
   [LogIn, "Get your login", "Medoro creates your partner account. You sign in and set your own password."],
   [Target, "Run your team", "Hire, monitor and coach your people, hit targets, and receive your monthly incentive statement."],
@@ -41,7 +40,7 @@ export function OperatingPartnerSection({ t, wrap, eyebrow, h2, lead }: { t: T; 
             <h2 id="op-title" className={h2}>{t("Run a Medoro team. Earn on the sales it brings in.")}</h2>
             <p className={lead}>{t("For organisations that manage Medoro employees under a services agreement. You hire, monitor and coach your own team, and earn an incentive on the net sales revenue it delivers.")}</p>
             <div className="flex flex-wrap gap-3 pt-1">
-              <a href={WA_APPLY} className="site-cta site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[var(--s-brand)] text-white text-[15.5px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white"><MessageCircle size={18} aria-hidden />{t("Apply to become a partner")}<ArrowRight size={18} aria-hidden /></a>
+              <a href={APPLY} className="site-cta site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[var(--s-brand)] text-white text-[15.5px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white"><FileSignature size={18} aria-hidden />{t("Apply to become a partner")}<ArrowRight size={18} aria-hidden /></a>
               <a href="/operating-partner/login" className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-[#C9D1CF] bg-white text-[var(--s-ink)] text-[15.5px] font-semibold hover:border-[var(--s-ink)] hover:text-[var(--s-ink)]"><LogIn size={18} aria-hidden />{t("Partner sign in")}</a>
             </div>
           </div>
@@ -86,7 +85,8 @@ export function OperatingPartnerSection({ t, wrap, eyebrow, h2, lead }: { t: T; 
           </div>
           <div className="relative flex flex-col gap-3 rounded-xl bg-white/[.07] border border-white/15 p-6">
             <a href="/operating-partner/login" className="site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[15.5px] font-semibold hover:text-[var(--s-ink)]"><LogIn size={18} aria-hidden />{t("Partner sign in")}<ArrowRight size={18} aria-hidden /></a>
-            <a href={MAIL_APPLY} className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[15.5px] font-semibold hover:border-white hover:text-white"><Mail size={18} aria-hidden />{t("Apply by email")}</a>
+            <a href={APPLY} className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[15.5px] font-semibold hover:border-white hover:text-white"><FileSignature size={18} aria-hidden />{t("Apply online")}</a>
+            <a href={WA_ASK} className="text-center text-[14px] text-[#B5C7C3] hover:text-white">{t("Questions? Message us on WhatsApp")}</a>
           </div>
         </div>
       </div>

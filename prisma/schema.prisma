@@ -6891,3 +6891,29 @@ model OpPartnerStatement {
 
   @@unique([partnerId, month])
 }
+
+/// A public application to become an operating partner (landing page form). Medoro reviews it and, when approved, creates the partner account.
+model OpPartnerApplication {
+  id          String    @id @default(uuid())
+  orgName     String
+  repName     String
+  designation String    @default("")
+  email       String
+  phone       String
+  city        String    @default("")
+  state       String    @default("")
+  orgType     String    @default("")
+  teamSize    String    @default("")
+  experience  String    @default("")
+  message     String    @default("")
+  status      String    @default("new") // new, contacted, approved, rejected, converted
+  note        String    @default("")
+  decidedBy   String    @default("")
+  decidedAt   DateTime?
+  partnerId   String?
+  ip          String    @default("")
+  createdAt   DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([email])
+}

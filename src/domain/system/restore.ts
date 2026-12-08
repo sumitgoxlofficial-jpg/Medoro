@@ -36,7 +36,7 @@ const GLOBAL = new Set(["Tenant", "SystemHeartbeat", "CatalogueMedicine", "Catal
   // single tenant. Each distributor's link to the chemist (DistConnection) and its ledger party are tenant rows.
   "DistChemistAccount", "DistPortalSession",
   // Operating partners (outside organisations managing Medoro sales employees): platform-owned.
-  "OpPartner", "OpPartnerSession", "OpPartnerEmployee", "OpPartnerTarget", "OpPartnerReport", "OpPartnerNote", "OpPartnerCandidate", "OpPartnerStatement"]);
+  "OpPartner", "OpPartnerSession", "OpPartnerEmployee", "OpPartnerTarget", "OpPartnerReport", "OpPartnerNote", "OpPartnerCandidate", "OpPartnerStatement", "OpPartnerApplication"]);
 
 type Layout = {
   /** Restored tables in insert order (parents first). Child tables have `via`: the FK column and its tenant-owned parent. */
