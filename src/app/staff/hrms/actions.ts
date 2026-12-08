@@ -170,6 +170,7 @@ export const addCandidate = async (input: In<typeof work.addCandidate>) => done(
 export const referCandidate = async (input: In<typeof work.addCandidate>) => done(await hrRun((me) => work.addCandidate(me, input, true), "Referral sent to HR. Thank you."));
 export const moveCandidate = async (id: string, stage: string) => done(await hrRun((me) => work.moveCandidate(me, id, stage)));
 export const scoreCandidate = async (id: string, score: number) => done(await hrRun((me) => work.scoreCandidate(me, id, score)));
+export const approveOffer = async (id: string) => done(await hrRun((me) => work.approveOffer(me, id), "Offer approved."));
 export const saveOffer = async (id: string, input: Parameters<typeof work.saveOffer>[2]) => done(await hrRun((me) => work.saveOffer(me, id, input), "Offer letter saved.", { partner: true }));
 
 // ── Leads

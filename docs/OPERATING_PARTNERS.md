@@ -67,3 +67,6 @@ HR role, for the partner's own assigned employees only.
   (`OpPartnerCandidate.hrCandidateId`). Anything else is "Candidate not found". The Recruitment screen shows only those candidates.
 - When the candidate signs, the employee record is created and **joins that partner's team automatically**; the recommendation
   is marked hired.
+- **Approval gate.** An offer a partner saves is marked `pendingApproval` and Medoro HR is notified. It can't be emailed or sent
+  for e-signature until Medoro HR clicks **Approve partner offer** on the Recruitment card (the partner is told when approved).
+  Editing the offer again puts it back to pending.

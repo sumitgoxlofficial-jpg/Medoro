@@ -305,6 +305,7 @@ export async function emailOffer(me: Me, id: string) {
   await ownCandidate(me, id);
   const c = await db.hrCandidate.findUnique({ where: { id } });
   if (!c?.offer) throw new UserError("Prepare the offer letter first.");
+  if ((c.offer as { pendingApproval?: boolean } | null)?.pendingApproval) throw new UserError("Medoro has to approve this offer before it is sent.");
   if (!sendable(c.email)) throw new UserError("Add the candidate’s email address first.");
   if (!mailEnabled()) throw new UserError("Email isn’t set up on this server yet. Print or download the offer instead.");
   const letter = await candidateLetter(me, id);

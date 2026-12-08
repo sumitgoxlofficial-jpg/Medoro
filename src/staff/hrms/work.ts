@@ -379,7 +379,8 @@ const offerSchema = z.object({
 export async function saveOffer(me: Me, id: string, raw: z.input<typeof offerSchema>) {
   need(me, "recruitment");
   await ownCandidate(me, id);
-  const offer = { ...offerSchema.parse(raw), by: me.name, on: todayISO() };
+  // An offer an operating partner writes (its pay and CTC especially) is Medoro's to approve before it can go to the candidate.
+  const offer = { ...offerSchema.parse(raw), by: me.name, on: todayISO(), ...(me.role === "partner" ? { pendingApproval: true } : {}) };
   const c = await db.hrCandidate.findUnique({ where: { id }, include: { signing: { select: { status: true } } } });
   if (!c) throw new UserError("Candidate not found.");
   if (c.signing?.status === "signed") throw new UserError("The candidate has signed this offer, so it can’t be changed.");
@@ -387,9 +388,23 @@ export async function saveOffer(me: Me, id: string, raw: z.input<typeof offerSch
   if (c.signing) await db.hrOfferSign.update({ where: { candidateId: id }, data: { status: "cancelled" } });
   await db.hrCandidate.update({ where: { id }, data: { offer, stage: c.stage === "hired" ? "hired" : "offer" } });
   await audit(me, "Offer letter prepared", `${c.name} · ${offer.position}`);
+  if (me.role === "partner") await notify(await holders("recruitment"), `${me.name} prepared an offer for ${c.name} (${offer.position}, CTC ₹${offer.ctc}). Open Recruitment to review and approve it.`, "recruit");
+}
+/** Medoro HR: approves an offer an operating partner prepared, so it can be emailed or sent for signature. */
+export async function approveOffer(me: Me, id: string) {
+  need(me, "recruitment");
+  if (me.role === "partner") throw new UserError("Medoro approves partner offers.");
+  const c = await db.hrCandidate.findUnique({ where: { id } });
+  if (!c?.offer) throw new UserError("There is no offer to approve.");
+  const rest = { ...(c.offer as Record<string, unknown>) };
+  delete rest.pendingApproval;
+  await db.hrCandidate.update({ where: { id }, data: { offer: { ...rest, approvedBy: me.name, approvedOn: todayISO() } as never } });
+  const rec = await db.opPartnerCandidate.findFirst({ where: { hrCandidateId: id }, select: { partner: { select: { staffId: true } } } });
+  if (rec?.partner.staffId) await notify([rec.partner.staffId], `Medoro approved the offer for ${c.name}. You can send it now.`, "recruit");
+  await audit(me, "Partner offer approved", c.name);
 }
 export async function candidates(me: Me) {
   need(me, "recruitment");
   const [rows, names] = await Promise.all([db.hrCandidate.findMany({ where: { stage: { not: "rejected" }, ...((await ownCandidateIds(me)) ? { id: { in: (await ownCandidateIds(me))! } } : {}) }, orderBy: { createdAt: "desc" }, take: 300 }), nameMap(me)]);
-  return rows.map((c) => ({ id: c.id, jobId: c.jobId, name: c.name, email: c.email, phone: c.phone, role: c.role, note: c.note, score: c.score, stage: c.stage, source: c.source, verifiedBy: c.verifiedBy, linkedin: c.linkedin, experience: c.experience, location: c.location, cover: c.cover, hasResume: !!c.resumeKey, at: c.createdAt.toISOString(), offer: c.offer as (z.infer<typeof offerSchema> & { by: string; on: string; sentOn?: string }) | null, referredBy: c.referredBy ? names.get(c.referredBy) ?? "" : "" }));
+  return rows.map((c) => ({ id: c.id, jobId: c.jobId, name: c.name, email: c.email, phone: c.phone, role: c.role, note: c.note, score: c.score, stage: c.stage, source: c.source, verifiedBy: c.verifiedBy, linkedin: c.linkedin, experience: c.experience, location: c.location, cover: c.cover, hasResume: !!c.resumeKey, at: c.createdAt.toISOString(), offer: c.offer as (z.infer<typeof offerSchema> & { by: string; on: string; sentOn?: string; pendingApproval?: boolean }) | null, referredBy: c.referredBy ? names.get(c.referredBy) ?? "" : "" }));
 }

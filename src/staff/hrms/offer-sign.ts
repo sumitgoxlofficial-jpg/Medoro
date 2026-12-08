@@ -44,6 +44,7 @@ export async function sendForSignature(me: Me, candidateId: string, origin = "")
   await ownCandidate(me, candidateId);
   const c = await db.hrCandidate.findUnique({ where: { id: candidateId }, include: { signing: true } });
   if (!c?.offer) throw new UserError("Prepare the offer letter first.");
+  if ((c.offer as { pendingApproval?: boolean } | null)?.pendingApproval) throw new UserError("Medoro has to approve this offer before it is sent.");
   const o = c.offer as unknown as OfferFields;
   if (c.signing?.status === "signed") throw new UserError("The candidate has already signed this offer.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) throw new UserError("Add the candidate’s email address first: the signing link and the code are sent there.");
