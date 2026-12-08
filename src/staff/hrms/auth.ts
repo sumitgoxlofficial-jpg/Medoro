@@ -28,6 +28,8 @@ export type Me = {
   kycSubmitted: boolean; kycSkipped: boolean; kycVerified: boolean;
   /** Modules given to or taken from this person on top of their role (already applied to `perms`). */
   grants?: Grants;
+  /** An operating partner: the only people it may see or change (its assigned, active employees). Absent for everyone else. */
+  scope?: string[];
   /** Two-step sign-in is required for this person (Settings) and not set up yet. */
   mfaSetup?: boolean;
 };
@@ -53,7 +55,7 @@ export async function loadPerms(fresh = false): Promise<Perms> {
   const saved = (await setting("perms", fresh)) as Partial<Perms>;
   const ids = MODULES.map((m) => m.id) as string[];
   const out = { ...DEFAULT_PERMS };
-  for (const r of HR_ROLES) if (r !== "admin" && Array.isArray(saved[r])) out[r] = saved[r]!.filter((m) => ids.includes(m));
+  for (const r of HR_ROLES) if (r !== "admin" && r !== "partner" && Array.isArray(saved[r])) out[r] = saved[r]!.filter((m) => ids.includes(m));
   return out;
 }
 export async function loadSettings(fresh = false): Promise<Settings> {
@@ -62,8 +64,8 @@ export async function loadSettings(fresh = false): Promise<Settings> {
 }
 
 /** The HRMS role: super admins of the staff console are the HRMS super admin; everyone else has the role HR gave. */
-export const roleOf = (staffRole: StaffRoleId, profileRole: HrRoleId | undefined): HrRoleId =>
-  staffRole === "super_admin" ? "admin" : profileRole && profileRole !== "admin" ? profileRole : staffRole === "sales" ? "sales" : "employee";
+export const roleOf = (staffRole: StaffRoleId, profileRole: HrRoleId | undefined): Exclude<HrRoleId, "partner"> =>
+  staffRole === "super_admin" ? "admin" : profileRole && profileRole !== "admin" && profileRole !== "partner" ? profileRole : staffRole === "sales" ? "sales" : "employee";
 
 /** Every team member gets an HR profile the first time the HRMS sees them. */
 export async function ensureProfile(staffId: string, staffRole: StaffRoleId) {
@@ -72,16 +74,20 @@ export async function ensureProfile(staffId: string, staffRole: StaffRoleId) {
 
 export async function getMe(): Promise<Me | null> {
   const sess = await readStaffSession(false, true); // one joined query: session, staff and HR profile
-  if (!sess || sess.staff.kind !== "team" || sess.staff.role === "partner") return null;
+  if (!sess || (sess.staff.kind !== "team" && sess.staff.kind !== "oppartner") || sess.staff.role === "partner") return null;
   const u = sess.staff;
+  // An operating partner: the HR workspace for its own assigned employees only, nothing else in Medoro.
+  const op = u.kind === "oppartner" ? await db.opPartner.findUnique({ where: { staffId: u.id }, select: { status: true, employees: { where: { active: true }, select: { staffId: true } } } }) : null;
+  if (u.kind === "oppartner" && op?.status !== "active") return null;
   const [p, perms, grants, s] = await Promise.all([u.hr ?? ensureProfile(u.id, u.role), loadPerms(), grantsFor([u.id]), loadSettings()]);
-  const role = roleOf(u.role, p.role), g = grants.get(u.id) ?? NO_GRANTS;
+  const role: HrRoleId = op ? "partner" : roleOf(u.role, p.role), g = op ? NO_GRANTS : grants.get(u.id) ?? NO_GRANTS;
   if (!p.presenceAt || Date.now() - p.presenceAt.getTime() > 60_000) {
     await defer(() => db.hrProfile.update({ where: { staffId: u.id }, data: { presenceAt: new Date(), ...(p.presence === "offline" ? { presence: "active" } : {}) } }));
   }
   return {
     id: u.id, empNo: u.empNo, name: u.name, first: u.name.trim().split(/\s+/)[0], email: u.email, staffRole: u.role, role, perms: effectivePerms(role, perms, g), grants: g, sessionId: sess.id,
     mfaSetup: s.mfaPrivileged && PRIVILEGED.includes(role) && !u.totpEnabled,
+    ...(op ? { scope: op.employees.map((e) => e.staffId) } : {}),
     phone: u.phone, personalEmail: p.personalEmail, dept: p.dept, designation: p.designation, photo: p.photo, mustChangePassword: p.mustChangePassword, profileDone: p.profileDone, docsAccepted: !!p.docsAcceptedAt, kycSubmitted: !!p.kycSubmittedAt, kycSkipped: !!p.kycSkippedAt, kycVerified: !!p.kycVerifiedAt,
   };
 }
@@ -95,9 +101,9 @@ export const GATE_MESSAGE = "Finish setting up your account first (password, det
  * The signed-in person, but only once they have finished the first-sign-in steps, or while they are on one of the
  * steps in `during`. Used by file and data routes so a temporary password opens nothing but the set-up steps.
  */
-export async function getReadyMe(during: readonly GateStep[] = []): Promise<Me | null> {
+export async function getReadyMe(during: readonly GateStep[] = [], opts: { partner?: boolean } = {}): Promise<Me | null> {
   const me = await getMe();
-  if (!me) return null;
+  if (!me || (me.role === "partner" && !opts.partner)) return null; // file and data routes are not scoped to a partner's team: refused
   const g = gateOf(me);
   return !g || during.includes(g) ? me : null;
 }
@@ -140,9 +146,11 @@ export async function holders(m: ModuleId): Promise<string[]> {
  * Server-action wrapper for the HRMS. Until the person has finished the first-sign-in steps, only the actions that
  * belong to the step they are on run (`during`); everything else is refused on the server, not just hidden.
  */
-export async function hrRun<T>(fn: (me: Me) => Promise<T>, message?: string, opts: { during?: readonly GateStep[] } = {}): Promise<ActionResult<T>> {
+export async function hrRun<T>(fn: (me: Me) => Promise<T>, message?: string, opts: { during?: readonly GateStep[]; partner?: boolean } = {}): Promise<ActionResult<T>> {
   const me = await getMe();
   if (!me) return { ok: false, error: "Your session has ended. Sign in again." };
+  // An operating partner may only run actions that were written to stay inside its own team (marked `partner: true`).
+  if (me.role === "partner" && !opts.partner) return { ok: false, error: "Your partner account can’t do that." };
   const g = gateOf(me);
   if (g && !opts.during?.includes(g)) return { ok: false, error: GATE_MESSAGE };
   // An action never trusts a cached permission: the role matrix and the person's own grants are read again.
@@ -284,4 +292,26 @@ export async function mfaConfirm(me: Me, rawCode: string) {
     db.staffSession.updateMany({ where: { staffId: me.id, id: { not: me.sessionId }, revokedAt: null }, data: { revokedAt: new Date() } }),
   ]);
   await audit(me, "Two-step sign-in turned on");
+}
+
+/** The people an operating partner manages, or null for everyone else. */
+export const scopeOf = (me: Pick<Me, "scope">): ReadonlySet<string> | null => (me.scope ? new Set(me.scope) : null);
+/** Refuses anyone outside a partner's own team. Ordinary HR is not restricted. */
+export function inScope(me: Pick<Me, "scope">, ...ids: (string | null | undefined)[]) {
+  if (!me.scope) return;
+  for (const id of ids) if (!id || !me.scope.includes(id)) throw new UserError("That person isn’t on your team.");
+}
+
+/**
+ * An operating partner works only with candidates Medoro approved from their own recommendations. Anyone else is unaffected.
+ * Returns the HR candidate ids that are theirs, or null for everyone else.
+ */
+export async function ownCandidateIds(me: Pick<Me, "id" | "role">): Promise<string[] | null> {
+  if (me.role !== "partner") return null;
+  const rows = await db.opPartnerCandidate.findMany({ where: { hrCandidateId: { not: null }, status: { in: ["approved", "hired"] }, partner: { staffId: me.id } }, select: { hrCandidateId: true } });
+  return rows.map((r) => r.hrCandidateId!);
+}
+export async function ownCandidate(me: Pick<Me, "id" | "role">, id: string) {
+  const own = await ownCandidateIds(me);
+  if (own && !own.includes(id)) throw new UserError("Candidate not found.");
 }

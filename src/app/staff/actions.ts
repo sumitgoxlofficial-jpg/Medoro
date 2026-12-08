@@ -12,6 +12,7 @@ import * as licence from "@/staff/licence";
 import * as coupons from "@/staff/coupons";
 import * as catalogue from "@/staff/catalogue";
 import * as partners from "@/staff/partners";
+import * as op from "@/oppartner/service";
 import { log } from "@/server/log";
 
 async function origin() {
@@ -108,3 +109,20 @@ export const catalogueBarcodeAdd = async (gid: string, code: string, source: str
 export const catalogueBarcodeVerify = async (code: string) => done(await staffRun((s) => catalogue.verifyBarcode(s, code), "Barcode verified."));
 export const catalogueImport = async (rows: Parameters<typeof catalogue.importEntries>[1]) => done(await staffRun((s) => catalogue.importEntries(s, rows)));
 export const catalogueResolve = async (id: string, accept: boolean, note: string) => done(await staffRun((s) => catalogue.resolveCorrection(s, id, accept, note), accept ? "Correction applied." : "Correction declined."));
+
+// ── Operating partners (organisations that manage Medoro sales employees; super admin)
+export const opCreatePartner = async (i: Parameters<typeof op.createPartner>[1]) => done(await staffRun((s) => op.createPartner(s, i), "Partner created. Copy the temporary password now: it is shown once."));
+export const opUpdatePartner = async (id: string, i: Parameters<typeof op.updatePartner>[2]) => done(await staffRun((s) => op.updatePartner(s, id, i), "Saved."));
+export const opResetPassword = async (id: string) => done(await staffRun((s) => op.resetPartnerPassword(s, id), "Password reset. Copy the temporary password now: it is shown once."));
+export const opSetStatus = async (id: string, status: string) => done(await staffRun((s) => op.setPartnerStatus(s, id, status), "Saved."));
+export const opAssign = async (partnerId: string, staffId: string) => done(await staffRun((s) => op.assignEmployee(s, partnerId, staffId), "Employee assigned."));
+export const opRelease = async (partnerId: string, staffId: string) => done(await staffRun((s) => op.releaseEmployee(s, partnerId, staffId), "Employee released."));
+export const opSetTarget = async (partnerId: string, staffId: string, month: string, rupees: number) => done(await staffRun((s) => op.setTarget(s, partnerId, staffId, month, rupees), "Target saved. The partner must acknowledge it."));
+export const opAssignable = async () => staffRun((s) => op.assignableEmployees(s));
+export const opPrepareStatement = async (partnerId: string, month: string) => done(await staffRun((s) => op.prepareStatement(s, partnerId, month), "Statement prepared as a draft."));
+export const opAdjustStatement = async (id: string, staffId: string, rupees: number, note: string) => done(await staffRun((s) => op.adjustStatement(s, id, staffId, rupees, note), "Adjustment saved."));
+export const opIssueStatement = async (id: string) => done(await staffRun((s) => op.issueStatement(s, id), "Statement issued to the partner."));
+export const opApproveStatement = async (id: string) => done(await staffRun((s) => op.approveStatement(s, id), "Statement verified. The partner can now send an invoice."));
+export const opMarkPaid = async (id: string, ref: string) => done(await staffRun((s) => op.markStatementPaid(s, id, ref), "Marked as paid."));
+export const opReplyNote = async (id: string, reply: string, close: boolean) => done(await staffRun((s) => op.replyNote(s, id, reply, close), "Reply sent."));
+export const opDecideCandidate = async (id: string, approve: boolean, note: string) => done(await staffRun((s) => op.decideCandidate(s, id, approve, note), approve ? "Approved and added to HRMS recruitment." : "Marked as not selected."));

@@ -1,31 +1,35 @@
 // Shared by the HRMS server code and its screens (no server imports here).
 
-export const HR_ROLES = ["employee", "hr", "admin", "finance", "sales"] as const;
+export const HR_ROLES = ["employee", "hr", "admin", "finance", "sales", "partner"] as const;
 export type HrRoleId = (typeof HR_ROLES)[number];
-export const HR_ROLE_LABEL: Record<HrRoleId, string> = { employee: "Employee", hr: "HR Admin", admin: "Super Admin", finance: "Finance", sales: "Sales" };
+export const HR_ROLE_LABEL: Record<HrRoleId, string> = { employee: "Employee", hr: "HR Admin", admin: "Super Admin", finance: "Finance", sales: "Sales", partner: "Operating Partner" };
 
 /** Parts of the HRMS a role can be given in Roles & Permissions. The super admin always has all of them. */
 export const MODULES = [
   { id: "employees", label: "Employees" }, { id: "attendance", label: "Attendance & leave" }, { id: "payroll", label: "Payroll" },
   { id: "recruitment", label: "Recruitment" }, { id: "tasks", label: "Tasks & projects" }, { id: "leads", label: "Leads" },
-  { id: "reports", label: "Reports" }, { id: "finance", label: "Accounts" }, { id: "training", label: "Sales Academy" },
+  { id: "reports", label: "Reports" }, { id: "finance", label: "Accounts" }, { id: "training", label: "Sales Academy", partner: true },
 ] as const;
 export type ModuleId = (typeof MODULES)[number]["id"];
 export type Perms = Record<Exclude<HrRoleId, "admin">, ModuleId[]>;
 export const DEFAULT_PERMS: Perms = {
   hr: ["employees", "attendance", "payroll", "recruitment", "tasks", "leads", "reports", "training"],
   finance: ["payroll", "reports", "finance"], sales: [], employee: [],
+  // An operating partner manages its own assigned team. Fixed here (not editable in Roles & Permissions), and a screen opens for
+  // a partner only if it is marked `partner`: everything else is refused.
+  partner: ["employees", "attendance", "tasks", "reports", "recruitment"],
 };
 
 export type IconId = "home" | "clock" | "plane" | "rupee" | "target" | "box" | "help" | "users" | "cal" | "briefcase" | "shield" | "file" | "sliders" | "sparkle" | "chat" | "cap";
-export type ScreenDef = { id: string; label: string; icon: IconId; title: string; sub: string; group?: string; roles?: HrRoleId[]; module?: ModuleId; hidden?: boolean };
+export type ScreenDef = { id: string; label: string; icon: IconId; title: string; sub: string; group?: string; roles?: HrRoleId[]; module?: ModuleId; hidden?: boolean;
+  /** Opens for an operating partner (scoped to its own team). Default: it does not. */ partner?: boolean };
 
 /** Every screen. A screen opens for the listed roles, or for anyone holding its module. */
 export const SCREENS: ScreenDef[] = [
   // Role dashboards
   { id: "home", label: "Home", icon: "home", title: "Home", sub: "", group: "WORK", roles: ["employee"] },
   { id: "slhome", label: "Dashboard", icon: "home", title: "Sales", sub: "", group: "WORK", roles: ["sales"] },
-  { id: "hrhome", label: "Dashboard", icon: "home", title: "HR", sub: "", group: "WORK", roles: ["hr"] },
+  { id: "hrhome", label: "Dashboard", icon: "home", title: "HR", sub: "", group: "WORK", roles: ["hr"], partner: true },
   { id: "sahome", label: "Dashboard", icon: "home", title: "Super Admin", sub: "", group: "WORK", roles: ["admin"] },
   { id: "finhome", label: "Dashboard", icon: "home", title: "Accounts", sub: "", group: "WORK", roles: ["finance"] },
   // Sales
@@ -39,29 +43,29 @@ export const SCREENS: ScreenDef[] = [
   { id: "kpis", label: "KPIs", icon: "target", title: "KPIs & output", sub: "Output, quality and outcomes against targets, with the evidence and the formula behind every score", group: "WORK", roles: ["employee", "sales", "hr", "admin", "finance"] },
   { id: "myprojects", label: "My Projects", icon: "box", title: "My Projects", sub: "Projects you are part of", group: "WORK", roles: ["employee", "sales", "hr", "admin", "finance"] },
   { id: "mytasks", label: "My Tasks", icon: "target", title: "My Tasks", sub: "Tasks assigned to you by your lead", group: "WORK", roles: ["employee", "sales", "hr", "admin", "finance"] },
-  { id: "calendar", label: "Calendar", icon: "cal", title: "Calendar", sub: "Holidays, meetings and who is out", group: "WORK", roles: ["employee", "sales", "hr", "admin", "finance"] },
+  { id: "calendar", label: "Calendar", icon: "cal", title: "Calendar", sub: "Holidays, meetings and who is out", group: "WORK", roles: ["employee", "sales", "hr", "admin", "finance"], partner: true },
   // Team (module screens)
   { id: "myteam", label: "My Team", icon: "users", title: "My Team", sub: "The people who report to you: today, approvals, tasks and this month", group: "TEAM", roles: ["employee", "sales", "hr", "admin", "finance"] },
-  { id: "perf", label: "Performance", icon: "target", title: "Performance", sub: "Live progress, weekly and monthly reports · Employee of the Month", group: "TEAM", module: "reports" },
+  { id: "perf", label: "Performance", icon: "target", title: "Performance", sub: "Live progress, weekly and monthly reports · Employee of the Month", group: "TEAM", module: "reports", partner: true },
   { id: "mgmt", label: "Management", icon: "sparkle", title: "Management dashboard", sub: "Headcount, attrition, attendance, KPIs, learning, engagement, operations and payroll cost, with every definition", group: "TEAM", module: "reports" },
   { id: "hrappraisals", label: "Appraisals", icon: "target", title: "Appraisals", sub: "Review cycles: self-assessment, manager review and final rating", group: "TEAM", module: "reports" },
-  { id: "assigntasks", label: "Assign Tasks", icon: "target", title: "Assign Tasks", sub: "Assign and track tasks across the team", group: "TEAM", module: "tasks" },
-  { id: "assignprojects", label: "Projects", icon: "box", title: "Projects", sub: "Assign and track project allocations", group: "TEAM", module: "tasks" },
+  { id: "assigntasks", label: "Assign Tasks", icon: "target", title: "Assign Tasks", sub: "Assign and track tasks across the team", group: "TEAM", module: "tasks", partner: true },
+  { id: "assignprojects", label: "Projects", icon: "box", title: "Projects", sub: "Assign and track project allocations", group: "TEAM", module: "tasks", partner: true },
   { id: "hrleads", label: "Leads", icon: "target", title: "Leads", sub: "Upload pharmacy leads and assign them to the sales team", group: "TEAM", module: "leads" },
-  { id: "hremployees", label: "Employees", icon: "users", title: "Employees", sub: "Directory", group: "PEOPLE", module: "employees" },
+  { id: "hremployees", label: "Employees", icon: "users", title: "Employees", sub: "Directory", group: "PEOPLE", module: "employees", partner: true },
   { id: "hrnewemp", label: "New Employee", icon: "users", title: "New employee", sub: "Official email, employee ID, password and joining documents are generated for you", group: "PEOPLE", module: "employees" },
   { id: "departments", label: "Departments", icon: "box", title: "Departments", sub: "Org structure and heads", group: "PEOPLE", module: "employees" },
-  { id: "recruit", label: "Recruitment", icon: "briefcase", title: "Recruitment (ATS)", sub: "Openings, pipeline and offers", group: "PEOPLE", module: "recruitment" },
-  { id: "hrattendance", label: "Team Attendance", icon: "clock", title: "Team Attendance", sub: "Today", group: "PEOPLE", module: "attendance" },
+  { id: "recruit", label: "Recruitment", icon: "briefcase", title: "Recruitment (ATS)", sub: "Openings, pipeline and offers", group: "PEOPLE", module: "recruitment", partner: true },
+  { id: "hrattendance", label: "Team Attendance", icon: "clock", title: "Team Attendance", sub: "Today", group: "PEOPLE", module: "attendance", partner: true },
   { id: "workforce", label: "Workforce devices", icon: "shield", title: "Workforce devices & activity", sub: "Company PCs, enrolment codes, disputes and the team’s activity (context, not a score)", group: "PEOPLE", module: "attendance" },
   { id: "hrshifts", label: "Shifts & roster", icon: "clock", title: "Shifts, roster & workforce operations", sub: "Shifts, who works which, overtime, and what would hold up this month’s payroll", group: "PEOPLE", module: "attendance" },
-  { id: "hrleave", label: "Leave Management", icon: "plane", title: "Leave Management", sub: "Approvals and team calendar", group: "PEOPLE", module: "attendance" },
+  { id: "hrleave", label: "Leave Management", icon: "plane", title: "Leave Management", sub: "Approvals and team calendar", group: "PEOPLE", module: "attendance", partner: true },
   { id: "credentials", label: "Credentials", icon: "shield", title: "Credentials", sub: "One-time passwords and login status for every employee", group: "PEOPLE", module: "employees" },
-  { id: "onboarding", label: "Onboarding", icon: "box", title: "Onboarding", sub: "Joining checklists and welcome kits", group: "PEOPLE", module: "employees" },
+  { id: "onboarding", label: "Onboarding", icon: "box", title: "Onboarding", sub: "Joining checklists and welcome kits", group: "PEOPLE", module: "employees", partner: true },
   { id: "hrpolicies", label: "Policies", icon: "file", title: "Policies", sub: "Publish the company handbook and see who has acknowledged it", group: "PEOPLE", module: "employees" },
   { id: "hrexits", label: "Exits", icon: "plane", title: "Exits", sub: "Resignations, clearance and exit interviews", group: "PEOPLE", module: "employees" },
   { id: "payroll", label: "Payroll", icon: "rupee", title: "Payroll", sub: "India compliance", group: "PEOPLE", module: "payroll" },
-  { id: "reports", label: "Reports", icon: "file", title: "Reports", sub: "Headcount, attendance, leave and payroll", group: "PEOPLE", module: "reports" },
+  { id: "reports", label: "Reports", icon: "file", title: "Reports", sub: "Headcount, attendance, leave and payroll", group: "PEOPLE", module: "reports", partner: true },
   { id: "academy", label: "Sales Academy", icon: "cap", title: "Sales Academy", sub: "Batches, course builder, assessments, certificates and reports", group: "PEOPLE", module: "training" },
   { id: "aihr", label: "AI HR Assistant", icon: "sparkle", title: "AI HR Assistant", sub: "Attendance conversations, escalations, knowledge, scenarios and the local AI service", group: "PEOPLE", module: "attendance" },
   { id: "allyusage", label: "Ally Usage", icon: "sparkle", title: "Ally Usage", sub: "How much the team uses the assistant", group: "PEOPLE", module: "reports" },
@@ -107,6 +111,7 @@ export const DESIGN_NAV: Record<HrRoleId, [string, string][]> = {
   sales: [["slhome", "Dashboard"], ["slboard", "Lead Tracker"], ["slleads", "My Leads"], ["calendar", "Calendar"], ["attendance", "Attendance"], ["leave", "Leave & Approvals"], ["payslips", "Payslips"], ["support", "Support"]],
   hr: [["hrhome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["hrleads", "Leads"], ["assignprojects", "Projects"], ["hremployees", "Employees"], ["hrnewemp", "New Employee"], ["recruit", "Recruitment"], ["hrattendance", "Attendance"], ["hrleave", "Leave & Approvals"], ["credentials", "Credentials"], ["allyusage", "Ally Usage"], ["payroll", "Payroll"], ["onboarding", "Onboarding"], ["reports", "Reports"]],
   admin: [["sahome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["assignprojects", "Projects"], ["hremployees", "Employees"], ["departments", "Departments"], ["saapprovals", "Approvals"], ["allyusage", "Ally Usage"], ["saperms", "Roles & Permissions"], ["auditlogs", "Audit Logs"], ["settings", "Settings"]],
+  partner: [["hrhome", "Dashboard"], ["perf", "Performance"], ["calendar", "Calendar"], ["assigntasks", "Assign Tasks"], ["assignprojects", "Projects"], ["hremployees", "My Employees"], ["onboarding", "Onboarding"], ["recruit", "Recruitment"], ["hrattendance", "Attendance"], ["hrleave", "Leave & Approvals"], ["reports", "Reports"]],
   finance: [["finhome", "Dashboard"], ["fin_contacts", "Contacts"], ["fin_sales", "Sales & Invoices"], ["fin_purchases", "Purchases & Expenses"], ["fin_accounting", "Accounting"], ["fin_products", "Products & Inventory"], ["fin_reports", "Reports"], ["fin_gst", "GST Reports"], ["fin_workflows", "Workflows & Automations"], ["fin_banking", "Banking & Payments"], ["payroll", "Payroll & HRMS"]],
 };
 /** Team Chat sits with the main menu for everyone (the design has no chat page; this one was asked for). */
@@ -116,10 +121,10 @@ export const EMPLOYEE_GROUPS: Record<string, string> = { home: "WORK", attendanc
 /** Dashboards show no page title: the greeting is part of the page (employee) or there is none. */
 export const NO_TITLE_SCREENS = ["home", "hrhome", "sahome", "finhome", "training"]; // My Sales Training carries its own banner
 
-export const HOME_OF: Record<HrRoleId, string> = { employee: "home", sales: "slhome", hr: "hrhome", admin: "sahome", finance: "finhome" };
+export const HOME_OF: Record<HrRoleId, string> = { employee: "home", sales: "slhome", hr: "hrhome", admin: "sahome", finance: "finhome", partner: "hrhome" };
 
 export const hasModule = (role: HrRoleId, perms: Perms, m: ModuleId) => role === "admin" || perms[role].includes(m);
-export const canOpen = (role: HrRoleId, perms: Perms, s: ScreenDef) => !!s.roles?.includes(role) || (!!s.module && hasModule(role, perms, s.module));
+export const canOpen = (role: HrRoleId, perms: Perms, s: ScreenDef) => role === "partner" ? !!s.partner : !!s.roles?.includes(role) || (!!s.module && hasModule(role, perms, s.module));
 export const screensFor = (role: HrRoleId, perms: Perms) => SCREENS.filter((s) => canOpen(role, perms, s));
 
 export const LEAVE_TYPES = [

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** A joining or exit letter as a PDF. Employees get their own joining letters; HR gets anyone's. Never cached. */
 export async function GET(req: Request, { params }: { params: Promise<{ staffId: string; type: string }> }) {
-  const me = await getReadyMe(["docs"]); // the joining-documents step reads the person's own letters
+  const me = await getReadyMe(["docs"], { partner: true }); // the joining-documents step reads the person's own letters
   if (!me) return new Response("Sign in first.", { status: 401 });
   const { staffId, type } = await params;
   if (gateOf(me) && staffId !== "me" && staffId !== me.id) return new Response("Finish setting up your account first.", { status: 403 });

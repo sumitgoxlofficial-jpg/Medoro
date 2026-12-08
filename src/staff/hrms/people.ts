@@ -15,7 +15,7 @@ import { staffDomain } from "../auth";
 import { IFSC_BANKS, IFSC_RE, MOBILE_RE, PAN_RE, digits } from "../constants";
 import { newEmployeeNo, referral } from "../people";
 import { stateName } from "./states";
-import { audit, invalidateSettings, loadPerms, loadSettings, need, needAdmin, notify, roleOf, type Me } from "./auth";
+import { audit, inScope, invalidateSettings, loadPerms, loadSettings, need, needAdmin, notify, roleOf, type Me } from "./auth";
 import { closeIdle } from "./monitor";
 import { kycLabel } from "./kyc";
 import { cycleDayOf, firstSalary, payOnWorkingDay } from "./cycles";
@@ -35,15 +35,16 @@ export type Person = {
 const liveStatus = (presence: string, at: Date | null) => (presence !== "offline" && at && Date.now() - at.getTime() < 5 * 60_000 ? presence : "offline");
 
 /** Medoro's own team (not reference partners), with their HR details. */
-export async function roster(opts: { includeInactive?: boolean; viewer?: Pick<Me, "role"> } = {}): Promise<Person[]> {
+export async function roster(opts: { includeInactive?: boolean; viewer?: Pick<Me, "role"> & { scope?: string[] } } = {}): Promise<Person[]> {
+  const partner = opts.viewer?.role === "partner"; // an operating partner: only their own assigned people, and never pay, tax or KYC details
   const rows = await db.staffUser.findMany({
     where: { kind: "team", role: opts.viewer && hideAdmin(opts.viewer) ? { notIn: ["partner", "super_admin"] } : { not: "partner" }, // nobody but the super admin can see who the super admin is
-    deletedAt: null, ...(opts.includeInactive ? {} : { status: { in: ["active", "invited"] } }) },
+    deletedAt: null, ...(partner ? { id: { in: opts.viewer?.scope ?? [] } } : {}), ...(opts.includeInactive ? {} : { status: { in: ["active", "invited"] } }) },
     include: { hr: true }, orderBy: { name: "asc" },
   });
   return rows.map((u) => {
     const h = u.hr;
-    return {
+    const p: Person = {
       id: u.id, empNo: u.empNo, name: u.name, email: u.email, phone: u.phone, status: u.status, role: roleOf(u.role, h?.role), dept: h?.dept ?? "", designation: h?.designation ?? "", responsibilities: h?.responsibilities ?? "",
       empType: h?.empType ?? "Full-time", location: h?.location ?? "", homeState: h?.homeState ?? "", managerId: h?.managerId ?? null, joinDate: h?.joinDate ? isoOf(h.joinDate) : null, exitDate: h?.exitDate ? isoOf(h.exitDate) : null, kyc: kycLabel(h), payCycleDay: h?.payCycleDay ?? 0, shiftStart: h?.shiftStart ?? "", taxRegime: h?.taxRegime === "old" ? "old" : "new", taxDeclared: h?.taxDeclared ?? 0, esiNo: h?.esiNo ?? "", ctc: h?.ctc ?? 0,
       incentivePct: Number(h?.incentivePct ?? 0), monthlyTarget: h?.monthlyTarget ?? 40, personalEmail: h?.personalEmail ?? "", photo: h?.photo ?? null,
@@ -51,6 +52,7 @@ export async function roster(opts: { includeInactive?: boolean; viewer?: Pick<Me
       profileDone: h?.profileDone ?? false, docsAccepted: !!h?.docsAcceptedAt, hasPassword: !!u.passwordHash,
       onboarding: ONBOARD_STEPS.map((_, i) => Array.isArray(h?.onboarding) && h.onboarding[i] === true),
     };
+    return partner ? { ...p, kyc: "missing", payCycleDay: 0, taxRegime: "new", taxDeclared: 0, esiNo: "", ctc: 0, incentivePct: 0, personalEmail: "", hasPassword: false } : p;
   });
 }
 /** Names by id. For anyone but the super admin, the super admin reads "Admin". */
@@ -311,6 +313,7 @@ export async function issueOneTimePassword(me: Me, id: string) {
 
 export async function tickOnboarding(me: Me, id: string, step: number, done: boolean) {
   need(me, "employees");
+  if (me.role === "partner") inScope(me, id); // only their own people's onboarding
   const p = await db.hrProfile.findUnique({ where: { staffId: id } });
   if (!p) throw new UserError("Employee not found.");
   const ticks = ONBOARD_STEPS.map((_, i) => Array.isArray(p.onboarding) && p.onboarding[i] === true);

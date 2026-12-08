@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** A candidate's offer letter as a PDF (Recruitment module): the letter as prepared, or with ?signed=1 the copy the candidate e-signed. Never cached. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const me = await getReadyMe();
+  const me = await getReadyMe([], { partner: true });
   if (!me) return new Response("Sign in first.", { status: 401 });
   const q = new URL(req.url).searchParams, id = (await params).id;
   try {

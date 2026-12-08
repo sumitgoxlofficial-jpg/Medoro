@@ -91,10 +91,10 @@ export const checkOut = async (selfie?: string) => done(await hrRun((me) => time
 export const idleStart = async (sinceIso: string) => hrRun((me) => monitor.idleStart(me, sinceIso));
 export const idleEnd = async () => hrRun((me) => monitor.idleEnd(me));
 export const requestCorrection = async (input: In<typeof time.requestCorrection>) => done(await hrRun((me) => time.requestCorrection(me, input), "Correction request sent to HR."));
-export const decideCorrection = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideCorrection(me, id, approve), approve ? "Correction approved." : "Correction rejected."));
+export const decideCorrection = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideCorrection(me, id, approve), approve ? "Correction approved." : "Correction rejected.", { partner: true }));
 export const applyLeave = async (input: In<typeof time.applyLeave>) => done(await hrRun((me) => time.applyLeave(me, input)));
 export const cancelLeave = async (id: string) => done(await hrRun((me) => time.cancelLeave(me, id), "Leave cancelled."));
-export const decideLeave = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideLeave(me, id, approve), approve ? "Leave approved." : "Leave rejected."));
+export const decideLeave = async (id: string, approve: boolean) => done(await hrRun((me) => time.decideLeave(me, id, approve), approve ? "Leave approved." : "Leave rejected.", { partner: true }));
 export const grantLeave = async (staffId: string, type: string, days: number) => done(await hrRun((me) => time.grantLeave(me, staffId, type, days), "Leave balance updated."));
 export const addHoliday = async (input: In<typeof time.addHoliday>) => done(await hrRun((me) => time.addHoliday(me, input), "Holiday added."));
 export const removeHoliday = async (id: string) => done(await hrRun((me) => time.removeHoliday(me, id), "Holiday removed."));
@@ -122,7 +122,7 @@ export const updateEmployee = async (id: string, input: Parameters<typeof people
 export const setEmployeeActive = async (id: string, active: boolean, lastDay?: string) => done(await hrRun((me) => people.setEmployeeActive(me, id, active, lastDay), active ? "Done. The employee is active." : lastDay && lastDay > new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10) ? "Last working day recorded. They are deactivated the day after it." : "Employee deactivated and signed out everywhere."));
 export const deleteEmployee = async (id: string) => done(await hrRun((me) => people.deleteEmployee(me, id), "Account deleted. Their payroll records are kept."));
 export const issueOneTimePassword = async (id: string) => done(await hrRun((me) => people.issueOneTimePassword(me, id)));
-export const tickOnboarding = async (id: string, step: number, on: boolean) => done(await hrRun((me) => people.tickOnboarding(me, id, step, on)));
+export const tickOnboarding = async (id: string, step: number, on: boolean) => done(await hrRun((me) => people.tickOnboarding(me, id, step, on), undefined, { partner: true }));
 export const saveDepartment = async (input: In<typeof people.saveDepartment>) => done(await hrRun((me) => people.saveDepartment(me, input), "Department saved."));
 export const deleteDepartment = async (id: string) => done(await hrRun((me) => people.deleteDepartment(me, id), "Department deleted."));
 
@@ -137,27 +137,27 @@ export const taxStatement = async (fyStart: number, staffId?: string) => hrRun((
 export const openPayslip = async (id: string) => hrRun((me) => pay.payslip(me, id));
 
 // ── Tasks, projects, meetings, announcements
-export const assignTask = async (input: In<typeof work.assignTask>) => done(await hrRun((me) => work.assignTask(me, input), "Task assigned."));
+export const assignTask = async (input: In<typeof work.assignTask>) => done(await hrRun((me) => work.assignTask(me, input), "Task assigned.", { partner: true }));
 export const addReminder = async (input: In<typeof work.addReminder>) => done(await hrRun((me) => work.addReminder(me, input), "Reminder added."));
-export const setTaskDone = async (id: string, on: boolean, comment = "") => done(await hrRun((me) => work.setTaskDone(me, id, on, comment)));
-export const moveTask = async (id: string, col: string) => done(await hrRun((me) => work.moveTask(me, id, col)));
-export const deleteTask = async (id: string) => done(await hrRun((me) => work.deleteTask(me, id), "Removed."));
-export const saveProject = async (input: In<typeof work.saveProject>) => done(await hrRun((me) => work.saveProject(me, input), "Project saved."));
+export const setTaskDone = async (id: string, on: boolean, comment = "") => done(await hrRun((me) => work.setTaskDone(me, id, on, comment), undefined, { partner: true }));
+export const moveTask = async (id: string, col: string) => done(await hrRun((me) => work.moveTask(me, id, col), undefined, { partner: true }));
+export const deleteTask = async (id: string) => done(await hrRun((me) => work.deleteTask(me, id), "Removed.", { partner: true }));
+export const saveProject = async (input: In<typeof work.saveProject>) => done(await hrRun((me) => work.saveProject(me, input), "Project saved.", { partner: true }));
 export const saveRisk = async (input: In<typeof work.saveRisk>) => done(await hrRun((me) => work.saveRisk(me, input), "Risk saved."));
 export const deleteRisk = async (id: string) => done(await hrRun((me) => work.deleteRisk(me, id), "Risk removed."));
 export const saveSprint = async (input: In<typeof work.saveSprint>) => done(await hrRun((me) => work.saveSprint(me, input), "Sprint saved."));
 export const deleteSprint = async (id: string) => done(await hrRun((me) => work.deleteSprint(me, id), "Sprint deleted."));
 export const setTaskSprint = async (taskId: string, sprintId: string | null) => done(await hrRun((me) => work.setTaskSprint(me, taskId, sprintId)));
-export const deleteProject = async (id: string) => done(await hrRun((me) => work.deleteProject(me, id), "Project deleted."));
+export const deleteProject = async (id: string) => done(await hrRun((me) => work.deleteProject(me, id), "Project deleted.", { partner: true }));
 export const postAnnouncement = async (input: In<typeof work.postAnnouncement>) => done(await hrRun((me) => work.postAnnouncement(me, input), "Announcement posted to everyone."));
 export const deleteAnnouncement = async (id: string) => done(await hrRun((me) => work.deleteAnnouncement(me, id), "Announcement removed."));
-export const scheduleMeeting = async (input: In<typeof work.scheduleMeeting>) => done(await hrRun((me) => work.scheduleMeeting(me, input)));
+export const scheduleMeeting = async (input: In<typeof work.scheduleMeeting>) => done(await hrRun((me) => work.scheduleMeeting(me, input), undefined, { partner: true }));
 export const chatBackupNow = async () => done(await hrRun(async (me) => { const r = await chatBackup.backUp(me.id, me); return r; }, "Chats backed up to your Google Drive."));
 export const chatBackupRestore = async () => done(await hrRun((me) => chatBackup.restore(me)));
 export const chatBackupDisconnect = async () => done(await hrRun((me) => chatBackup.disconnect(me), "Chat backup disconnected."));
 export const disconnectGoogle = async () => done(await hrRun((me) => gcal.disconnect(me), "Google Calendar disconnected."));
-export const saveMeetingNotes = async (id: string, notes: string) => done(await hrRun((me) => work.saveMeetingNotes(me, id, notes), "Minutes saved."));
-export const cancelMeeting = async (id: string) => done(await hrRun((me) => work.cancelMeeting(me, id), "Meeting cancelled."));
+export const saveMeetingNotes = async (id: string, notes: string) => done(await hrRun((me) => work.saveMeetingNotes(me, id, notes), "Minutes saved.", { partner: true }));
+export const cancelMeeting = async (id: string) => done(await hrRun((me) => work.cancelMeeting(me, id), "Meeting cancelled.", { partner: true }));
 export const recognise = async (input: In<typeof work.recognise>) => done(await hrRun((me) => work.recognise(me, input), "Recognition sent."));
 export const raiseTicket = async (input: In<typeof work.raiseTicket>) => done(await hrRun((me) => work.raiseTicket(me, input)));
 export const resolveTicket = async (id: string, reply: string) => done(await hrRun((me) => work.resolveTicket(me, id, reply), "Ticket resolved."));
@@ -170,7 +170,8 @@ export const addCandidate = async (input: In<typeof work.addCandidate>) => done(
 export const referCandidate = async (input: In<typeof work.addCandidate>) => done(await hrRun((me) => work.addCandidate(me, input, true), "Referral sent to HR. Thank you."));
 export const moveCandidate = async (id: string, stage: string) => done(await hrRun((me) => work.moveCandidate(me, id, stage)));
 export const scoreCandidate = async (id: string, score: number) => done(await hrRun((me) => work.scoreCandidate(me, id, score)));
-export const saveOffer = async (id: string, input: Parameters<typeof work.saveOffer>[2]) => done(await hrRun((me) => work.saveOffer(me, id, input), "Offer letter saved."));
+export const approveOffer = async (id: string) => done(await hrRun((me) => work.approveOffer(me, id), "Offer approved."));
+export const saveOffer = async (id: string, input: Parameters<typeof work.saveOffer>[2]) => done(await hrRun((me) => work.saveOffer(me, id, input), "Offer letter saved.", { partner: true }));
 
 // ── Leads
 export const setLeadStage = async (id: string, stage: string, lostReason = "") => done(await hrRun((me) => leads.setStage(me, id, stage, lostReason)));
@@ -249,29 +250,29 @@ export const chatSetAvatar = async (emoji: string) => hrRun((me) => chat.setChat
 
 // ── Letters (viewing only changes nothing, so these don't refresh the page)
 // During the joining-documents step a person may read only their own letters.
-export const getLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => { if (gateOf(me) && staffId !== "me" && staffId !== me.id) throw new UserError(auth.GATE_MESSAGE); return letters.letterFor(me, staffId === "me" ? me.id : staffId, type, lastDay); }, undefined, { during: ["docs"] });
+export const getLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => { if (gateOf(me) && staffId !== "me" && staffId !== me.id) throw new UserError(auth.GATE_MESSAGE); return letters.letterFor(me, staffId === "me" ? me.id : staffId, type, lastDay); }, undefined, { during: ["docs"], partner: true });
 /** The employee e-signs their own appointment letter or NDA (also during the joining-documents step). */
 export const signMyLetter = async (type: string, input: unknown) => {
   const h = await headers(), ip = clientIp(h), userAgent = h.get("user-agent") ?? "";
   return done(await hrRun((me) => letters.signJoiningLetter(me, type, input, { ip, userAgent }), "Signed. A copy has been emailed to you.", { during: ["docs"] }));
 };
 export const myLetterSignatures = async () => hrRun((me) => letters.letterSignatures(me.id), undefined, { during: ["docs"] });
-export const staffLetterSignatures = async (staffId: string) => hrRun((me) => { auth.need(me, "employees"); return letters.letterSignatures(staffId); });
-export const getOfferLetter = async (candidateId: string) => hrRun((me) => letters.candidateLetter(me, candidateId));
-export const emailLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => letters.emailLetter(me, staffId, type, lastDay));
-export const emailOffer = async (candidateId: string) => done(await hrRun((me) => letters.emailOffer(me, candidateId)));
+export const staffLetterSignatures = async (staffId: string) => hrRun((me) => { auth.need(me, "employees"); auth.inScope(me, staffId); return letters.letterSignatures(staffId); }, undefined, { partner: true });
+export const getOfferLetter = async (candidateId: string) => hrRun((me) => letters.candidateLetter(me, candidateId), undefined, { partner: true });
+export const emailLetter = async (staffId: string, type: string, lastDay?: string) => hrRun((me) => letters.emailLetter(me, staffId, type, lastDay), undefined, { partner: true });
+export const emailOffer = async (candidateId: string) => done(await hrRun((me) => letters.emailOffer(me, candidateId), undefined, { partner: true }));
 /** Sends the offer for e-signature: the link goes by email, and comes back here too so HR can share it another way. */
 export const sendOfferForSignature = async (candidateId: string) => {
   const h = await headers(), host = h.get("x-forwarded-host") ?? h.get("host"), proto = h.get("x-forwarded-proto")?.split(",")[0].trim() || "https";
-  return done(await hrRun((me) => offerSign.sendForSignature(me, candidateId, host ? `${proto}://${host}` : "")));
+  return done(await hrRun((me) => offerSign.sendForSignature(me, candidateId, host ? `${proto}://${host}` : ""), undefined, { partner: true }));
 };
-export const getOfferSigning = async (candidateId: string) => hrRun((me) => offerSign.signingStatus(me, candidateId));
-export const retryOfferHire = async (candidateId: string) => done(await hrRun((me) => offerSign.retryHire(me, candidateId), "Employee created."));
+export const getOfferSigning = async (candidateId: string) => hrRun((me) => offerSign.signingStatus(me, candidateId), undefined, { partner: true });
+export const retryOfferHire = async (candidateId: string) => done(await hrRun((me) => offerSign.retryHire(me, candidateId), "Employee created.", { partner: true }));
 
 // ── Master lead sheet (Google Sheets)
 export const saveLeadSheet = async (input: { url: string; auto: boolean; assign: boolean }) => done(await hrRun((me) => leadSheet.saveSheet(me, input), "Lead sheet saved."));
 export const syncLeadSheet = async () => done(await hrRun((me) => leadSheet.syncSheet(me)));
-export const sendLetters = async (staffId: string, types: string[], lastDay: string, email: boolean) => done(await hrRun((me) => letters.sendLetters(me, staffId, types, lastDay, email)));
+export const sendLetters = async (staffId: string, types: string[], lastDay: string, email: boolean) => done(await hrRun((me) => letters.sendLetters(me, staffId, types, lastDay, email), undefined, { partner: true }));
 
 // ── Promotions
 /** Records the promotion and puts the Letter of Promotion on the employee's screen. Emailing it is a separate step (sendLetters), so a mail failure never undoes a promotion. */

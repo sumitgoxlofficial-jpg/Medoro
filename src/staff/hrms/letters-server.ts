@@ -10,7 +10,7 @@ import { log } from "@/server/log";
 import { DISCLOSURE_VERSION, signSchema } from "./esign";
 import { clean } from "@/domain/sales/pdf";
 import { todayISO } from "@/lib/dates";
-import { audit, holders, loadSettings, need, notify, type Me } from "./auth";
+import { audit, holders, inScope, loadSettings, need, notify, ownCandidate, type Me } from "./auth";
 import { DATED_LETTERS, EXIT_LETTERS, JOINING_LETTERS, PROMOTION_LETTER, LETTER_TYPES, buildCandidateOffer, buildLetter, clauseParas, letterLabel, listLabel, type Letter, type LetterCompany, type LetterPerson, type LetterSigned, type LetterType, type OfferTerms } from "./letters";
 import { LOGO_ASPECT, LOGO_PNG_BASE64 } from "./logo";
 import { scheduleText } from "./constants";
@@ -42,6 +42,7 @@ export async function letterFor(me: Me, staffId: string, type: unknown, lastDay?
   if (EXIT_LETTERS.includes(type) && lastDay !== undefined && lastDay !== "" && !isDay(lastDay)) throw new UserError("Enter the last working day.");
   if (type === PROMOTION_LETTER && !day) throw new UserError("Choose the promotion.");
   const mine = staffId === me.id;
+  if (me.role === "partner") { inScope(me, staffId); if (!JOINING_LETTERS.includes(type)) throw new UserError("Exit and promotion letters are issued by Medoro."); } // an operating partner: own people, joining letters only
   let sent = null;
   if (mine && DATED_LETTERS.includes(type)) {
     sent = await db.hrLetter.findFirst({ where: { staffId, type, ...(day ? { lastDay: day } : {}) }, orderBy: { sentAt: "desc" } });
@@ -60,6 +61,7 @@ export async function letterFor(me: Me, staffId: string, type: unknown, lastDay?
 /** The offer HR prepared for a candidate. */
 export async function candidateLetter(me: Me, id: string): Promise<Letter> {
   need(me, "recruitment");
+  await ownCandidate(me, id);
   const c = await db.hrCandidate.findUnique({ where: { id } });
   if (!c?.offer) throw new UserError("Prepare the offer letter first.");
   return buildCandidateOffer(c.name, c.offer as unknown as OfferTerms, await companyOf());
@@ -300,8 +302,10 @@ export async function emailLetter(me: Me, staffId: string, type: unknown, lastDa
 /** Emails the prepared offer to the candidate and records that it was sent (acceptance pending). */
 export async function emailOffer(me: Me, id: string) {
   need(me, "recruitment");
+  await ownCandidate(me, id);
   const c = await db.hrCandidate.findUnique({ where: { id } });
   if (!c?.offer) throw new UserError("Prepare the offer letter first.");
+  if ((c.offer as { pendingApproval?: boolean } | null)?.pendingApproval) throw new UserError("Medoro has to approve this offer before it is sent.");
   if (!sendable(c.email)) throw new UserError("Add the candidate’s email address first.");
   if (!mailEnabled()) throw new UserError("Email isn’t set up on this server yet. Print or download the offer instead.");
   const letter = await candidateLetter(me, id);
@@ -325,6 +329,7 @@ export async function unreadLetters(staffId: string) { return db.hrLetter.count(
 export async function sendLetters(me: Me, staffId: string, types: unknown, lastDay: unknown, email: boolean) {
   need(me, "employees");
   const list = [...new Set(Array.isArray(types) ? types.filter(isType) : [])];
+  if (me.role === "partner") { inScope(me, staffId); if (list.some((t) => !JOINING_LETTERS.includes(t))) throw new UserError("Exit and promotion letters are issued by Medoro."); }
   if (!list.length) throw new UserError("Choose at least one letter to send.");
   const exit = list.filter((t) => EXIT_LETTERS.includes(t));
   if (exit.length && !isDay(lastDay)) throw new UserError("Enter the last working day for the exit letters.");
