@@ -105,7 +105,7 @@ export async function orgChart(me: Me) {
   const allowed = new Set(await visibleTo(me, staff.map((s) => s.id)));
   const shown = staff.filter((s) => allowed.has(s.id));
   const count = new Map<string, number>();
-  for (const s of staff) if (s.hr?.managerId) count.set(s.hr.managerId, (count.get(s.hr.managerId) ?? 0) + 1);
+  for (const s of staff) if (s.hr?.managerId && allowed.has(s.id)) count.set(s.hr.managerId, (count.get(s.hr.managerId) ?? 0) + 1);
   const nodes: OrgNode[] = shown.map((s) => ({
     id: s.id, name: s.name, empNo: s.empNo, designation: s.hr?.designation ?? "", dept: s.hr?.dept ?? "", photo: s.hr?.photo ?? null, reports: count.get(s.id) ?? 0,
     managerId: s.hr?.managerId && allowed.has(s.hr.managerId) ? s.hr.managerId : null,

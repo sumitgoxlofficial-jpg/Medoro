@@ -7,7 +7,7 @@ import { POLICY_CATEGORIES } from "./constants";
 
 // The company handbook: HR publishes policies; everyone reads them and acknowledges the current version of each mandatory one.
 
-const activeStaff = () => db.staffUser.findMany({ where: { kind: "team", status: "active" }, select: { id: true, name: true, empNo: true } });
+const activeStaff = (only?: string[]) => db.staffUser.findMany({ where: { kind: "team", status: "active", ...(only ? { id: { in: only } } : {}) }, select: { id: true, name: true, empNo: true } });
 
 /** Everyone's view: live policies, newest first, with whether I have acknowledged the current version. */
 export async function myPolicies(me: Me) {
@@ -35,7 +35,7 @@ export async function acknowledgePolicy(me: Me, id: string) {
 /** HR's view: every policy with who has and hasn't acknowledged the current version. */
 export async function allPolicies(me: Me) {
   need(me, "employees");
-  const [rows, staff, acks] = await Promise.all([db.hrPolicy.findMany({ orderBy: [{ archivedAt: "asc" }, { category: "asc" }, { title: "asc" }] }), activeStaff(), db.hrPolicyAck.findMany()]);
+  const [rows, staff, acks] = await Promise.all([db.hrPolicy.findMany({ orderBy: [{ archivedAt: "asc" }, { category: "asc" }, { title: "asc" }] }), activeStaff(me.role === "partner" ? me.scope ?? [] : undefined), db.hrPolicyAck.findMany()]); // a partner sees acknowledgements of their own people only
   return rows.map((p) => {
     const done = new Map(acks.filter((a) => a.policyId === p.id && a.version === p.version).map((a) => [a.staffId, a.ackedAt]));
     return {

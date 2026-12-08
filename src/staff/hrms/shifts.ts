@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { UserError } from "@/server/action";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, loadSettings, need, notify, type Me } from "./auth";
+import { audit, inScope, loadSettings, need, notify, type Me } from "./auth";
 import { bankStatus } from "./pay";
 
 // Shifts, the roster, overtime and payroll readiness.
@@ -53,6 +53,7 @@ export async function assignShift(me: Me, raw: z.input<typeof rosterInput>) {
   if (i.from < addDays(todayISO(), -31)) throw new UserError("A roster can start at most a month back.");
   const shift = await db.hrShift.findUnique({ where: { id: i.shiftId } });
   if (!shift || shift.archived) throw new UserError("Choose an active shift.");
+  if (me.role === "partner") inScope(me, ...i.staffIds); // an operating partner rosters only their own people
   const people = await db.staffUser.findMany({ where: { id: { in: i.staffIds }, kind: "team", status: "active", role: { notIn: ["partner", "super_admin"] } }, select: { id: true } });
   if (people.length !== new Set(i.staffIds).size) throw new UserError("Choose active employees only.");
   await db.$transaction(async (tx) => {
@@ -81,15 +82,17 @@ export async function lateAfterFor(staffId: string, day: string, fallback: { shi
 }
 
 /** Rosters: active shifts, and who is on which shift on a day. */
+/** For an operating partner: only their own people. Everyone else: no restriction. */
+const inTeam = (me: Pick<Me, "role" | "scope">) => (me.role === "partner" ? { id: { in: me.scope ?? [] } } : {});
 export async function rosterView(me: Me, day = todayISO()) {
   need(me, "attendance");
   const [shifts, staff] = await Promise.all([
     db.hrShift.findMany({ where: { archived: false }, orderBy: { start: "asc" } }),
-    db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null }, select: { id: true, name: true, empNo: true, hr: { select: { dept: true, shiftStart: true } } }, orderBy: { name: "asc" } }),
+    db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null, ...inTeam(me) }, select: { id: true, name: true, empNo: true, hr: { select: { dept: true, shiftStart: true } } }, orderBy: { name: "asc" } }),
   ]);
   const rows = await db.hrShiftAssignment.findMany({ where: { fromDay: { lte: dateOnly(day) }, OR: [{ toDay: null }, { toDay: { gte: dateOnly(day) } }] }, orderBy: [{ fromDay: "desc" }, { createdAt: "desc" }] });
   const on = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) if (!on.has(r.staffId)) on.set(r.staffId, r);
+  for (const r of rows) if (!on.has(r.staffId) && (!me.scope || me.scope.includes(r.staffId))) on.set(r.staffId, r);
   return {
     day,
     shifts: shifts.map((s) => ({ id: s.id, name: s.name, start: s.start, end: s.end, graceMin: s.graceMin, breakMin: s.breakMin, workMin: s.workMin, overnight: s.overnight, people: [...on.values()].filter((r) => r.shiftId === s.id).length })),
@@ -110,7 +113,7 @@ export async function overtimeReport(me: Me, ym: string) {
   const [att, breaks, staff, assigns] = await Promise.all([
     db.hrAttendance.findMany({ where: { day: { gte: dateOnly(first), lte: dateOnly(end) }, inAt: { not: null }, outAt: { not: null } } }),
     db.hrBreak.findMany({ where: { startAt: { gte: new Date(first + "T00:00:00+05:30"), lt: new Date(addDays(end, 2) + "T00:00:00+05:30") }, endAt: { not: null } } }),
-    db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] } }, select: { id: true, name: true, empNo: true } }),
+    db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, ...inTeam(me) }, select: { id: true, name: true, empNo: true } }),
     db.hrShiftAssignment.findMany({ where: { fromDay: { lte: dateOnly(end) }, OR: [{ toDay: null }, { toDay: { gte: dateOnly(first) } }] }, include: { shift: true }, orderBy: [{ fromDay: "desc" }, { createdAt: "desc" }] }),
   ]);
   const expected = (staffId: string, day: string) => assigns.find((a) => a.staffId === staffId && isoOf(a.fromDay) <= day && (!a.toDay || isoOf(a.toDay) >= day))?.shift.workMin ?? Math.round(s.workHours * 60);
