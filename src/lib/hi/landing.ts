@@ -291,6 +291,7 @@ export const hi: Record<string, string> = {
   "Operating partners": "ऑपरेटिंग पार्टनर",
   "Operating partner login": "ऑपरेटिंग पार्टनर लॉगिन",
   "Partner sign in": "पार्टनर साइन इन",
+  "Run a Medoro sales team and earn on the sales it brings in.": "Medoro की सेल्स टीम चलाएँ और उसकी बिक्री पर कमाएँ।",
   "Run a Medoro team. Earn on the sales it brings in.": "Medoro की टीम चलाएँ। उसकी बिक्री पर कमाएँ।",
   "For organisations that manage Medoro employees under a services agreement. You hire, monitor and coach your own team, and earn an incentive on the net sales revenue it delivers.": "उन संगठनों के लिए जो सेवा अनुबंध के तहत Medoro के कर्मचारियों को संभालते हैं। आप अपनी टीम को रखते हैं, उसकी निगरानी और कोचिंग करते हैं, और उसकी नेट बिक्री पर इंसेंटिव कमाते हैं।",
   "Apply to become a partner": "पार्टनर बनने के लिए आवेदन करें",

@@ -18,6 +18,7 @@ const STATIC: SearchHit[] = [
   { kind: "Company", name: "About Medoro", path: "/about-medoro", description: "What Medoro (medoro.in) is, its mission, product suite, security and company details." },
   { kind: "Pricing", name: "Medoro pricing and plans", path: "/pharmacy#pricing", description: "Starter, Professional and Multi-branch plans in rupees, with a 7-day free trial." },
   { kind: "Company", name: "Become a reference partner", path: "/partners", description: "Refer pharmacies to Medoro and earn on every plan they buy." },
+  { kind: "Company", name: "Operating partners", path: "/partner-with-medoro", description: "Run a Medoro sales team under a services agreement and earn an incentive on the net sales it brings in. Benefits, how it works and how to apply." },
   { kind: "Company", name: "Careers at Medoro", path: "/careers", description: "Open roles at Medoro." },
   { kind: "Help", name: "Help, contact, privacy and terms", path: "/legal", description: "Contact Medoro, help and setup, backup and recovery, privacy policy, terms, refunds and grievance officer." },
 ];

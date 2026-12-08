@@ -37,7 +37,7 @@ export function OperatingPartnerSection({ t, wrap, eyebrow, h2, lead }: { t: T; 
         <div className="grid grid-cols-12 gap-x-6 gap-y-10 items-center">
           <div data-reveal className="col-span-12 min-[960px]:col-span-7 flex flex-col gap-5">
             <span className={eyebrow}>{t("Operating partners")}</span>
-            <h2 id="op-title" className={h2}>{t("Run a Medoro team. Earn on the sales it brings in.")}</h2>
+            <h1 id="op-title" className={h2}>{t("Run a Medoro team. Earn on the sales it brings in.")}</h1>
             <p className={lead}>{t("For organisations that manage Medoro employees under a services agreement. You hire, monitor and coach your own team, and earn an incentive on the net sales revenue it delivers.")}</p>
             <div className="flex flex-wrap gap-3 pt-1">
               <a href={APPLY} className="site-cta site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[var(--s-brand)] text-white text-[15.5px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white"><FileSignature size={18} aria-hidden />{t("Apply to become a partner")}<ArrowRight size={18} aria-hidden /></a>
