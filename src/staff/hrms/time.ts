@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { UserError } from "@/server/action";
 import { ALLOWED, MAX_BYTES, MAX_LABEL, getObject, putObject, sniff } from "@/server/storage";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
-import { audit, can, holders, inScope, loadSettings, need, needAdmin, notify, type Me } from "./auth";
+import { audit, can, holders, inScope, partnersOf, loadSettings, need, needAdmin, notify, type Me } from "./auth";
 import { visibleTo } from "./visibility";
 import { closeIdle, idleToday, parseSelfie, purgeOld, saveSelfie } from "./monitor";
 import { APPLY_IDS, CLAIM_TYPES, LEAVE_IDS, LEAVE_TYPES, UNPAID, daysText, leaveDays, leaveLabel, toMin, type Settings } from "./constants";
@@ -207,7 +207,7 @@ export async function requestCorrection(me: Me, raw: { day: string; reason: stri
   if (joined && i.day < joined) throw new UserError(`You joined on ${joined}. Corrections are for days from then on.`);
   if (await db.hrCorrection.findFirst({ where: { staffId: me.id, day: dateOnly(i.day), status: "pending" } })) throw new UserError("You already asked for a correction on this day.");
   await db.hrCorrection.create({ data: { staffId: me.id, day: dateOnly(i.day), reason: i.reason } });
-  await notify((await holders("attendance")).filter((x) => x !== me.id), `${me.name} asked for an attendance correction on ${i.day}.`, "hrleave");
+  await notify([...(await holders("attendance")), ...(await partnersOf(me.id))].filter((x) => x !== me.id), `${me.name} asked for an attendance correction on ${i.day}.`, "hrleave");
 }
 export async function decideCorrection(me: Me, id: string, approve: boolean) {
   need(me, "attendance");
@@ -404,7 +404,7 @@ export async function applyLeave(me: Me, raw: { type: string; from: string; to: 
   await db.hrLeave.create({ data: { staffId: me.id, type: i.type, fromDay: dateOnly(i.from), toDay: dateOnly(i.to), days, half: i.half, reason: i.reason } });
   // HR and the person's reporting manager can decide it.
   const mgr = (await db.hrProfile.findUnique({ where: { staffId: me.id }, select: { managerId: true } }))?.managerId;
-  const tell = new Set([...(await holders("attendance")), ...(mgr ? [mgr] : [])]);
+  const tell = new Set([...(await holders("attendance")), ...(await partnersOf(me.id)), ...(mgr ? [mgr] : [])]);
   tell.delete(me.id);
   await notify([...tell], `${me.name} applied for ${daysText(need_)} of ${leaveLabel(i.type)}.`, mgr && tell.has(mgr) ? "leave" : "hrleave");
   return need_;

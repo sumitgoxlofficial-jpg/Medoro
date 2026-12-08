@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { UserError } from "@/server/action";
 import { addDays, dateOnly, isoOf, todayISO } from "@/lib/dates";
 import { rateLimit } from "@/server/rate-limit";
-import { audit, can, holders, loadSettings, need, notify, type Me } from "./auth";
+import { audit, can, holders, inScope, partnersOf, loadSettings, need, notify, type Me } from "./auth";
 import { APP_CATEGORIES, MONITOR_POLICY_VERSION, type AppCategory } from "./workforce-policy";
 
 // The workforce event engine: company PCs enrolled by HR, the agent API (status, events), and what employees and HR see.
@@ -34,6 +34,7 @@ const MESSAGES: Record<Why, string> = {
 /** HR issues a one-time code for an employee's company PC. The code is shown once and stored only hashed. */
 export async function issueDeviceCode(me: Me, staffId: string) {
   need(me, "attendance");
+  inScope(me, ...(me.role === "partner" ? [staffId] : [])); // an operating partner enrols PCs for their own people only
   const u = await db.staffUser.findFirst({ where: { id: staffId, kind: "team", status: "active", deletedAt: null, role: { notIn: ["partner", "super_admin"] } } });
   if (!u) throw new UserError("Choose an active employee.");
   const code = Array.from({ length: 3 }, () => String(randomInt(0, 10_000)).padStart(4, "0")).join("-");
@@ -144,7 +145,7 @@ const minutes = (s: number) => Math.round(s / 60);
  */
 export async function activityDay(me: Me, staffId: string, dayRaw: string) {
   const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(dayRaw);
-  if (staffId !== me.id) need(me, "attendance");
+  if (staffId !== me.id) { need(me, "attendance"); inScope(me, staffId); } // a partner opens only their own people's activity
   const [rows, cats] = await Promise.all([db.hrWorkEvent.findMany({ where: { staffId, day: dateOnly(day) }, orderBy: { startedAt: "asc" }, take: 3000 }), categories()]);
   if (staffId !== me.id) await audit(me, "Workforce activity opened", `${staffId} · ${day}`);
   const counted = rows.filter((r) => !r.excluded);
@@ -188,6 +189,7 @@ export async function acknowledgePolicy(me: Me) {
 export async function revokeDevice(me: Me, id: string, rawReason = "") {
   const d = await db.hrDevice.findUnique({ where: { id } });
   if (!d || (d.staffId !== me.id && !can(me, "attendance"))) throw new UserError("Device not found.");
+  if (me.role === "partner") inScope(me, d.staffId);
   if (d.revokedAt) throw new UserError("This PC was removed already.");
   await db.hrDevice.update({ where: { id }, data: { revokedAt: new Date(), revokedBy: me.id, revokeReason: String(rawReason ?? "").trim().slice(0, 200) } });
   if (d.staffId !== me.id) await notify([d.staffId], `HR removed the company PC ${d.name} from workforce tracking.`, "myactivity");
@@ -204,7 +206,7 @@ export async function raiseDispute(me: Me, raw: z.input<typeof disputeInput>) {
   if (i.day > todayISO() || i.day < addDays(todayISO(), -30)) throw new UserError("Disputes are for the last 30 days.");
   if ((await db.hrActivityDispute.count({ where: { staffId: me.id, status: "open" } })) >= 10) throw new UserError("You have 10 disputes waiting already.");
   await db.hrActivityDispute.create({ data: { staffId: me.id, day: dateOnly(i.day), fromTime: i.from, toTime: i.to, reason: i.reason } });
-  await notify(await holders("attendance"), `${me.name} disputed recorded activity on ${i.day} (${i.from}–${i.to}).`, "workforce");
+  await notify([...(await holders("attendance")), ...(await partnersOf(me.id))], `${me.name} disputed recorded activity on ${i.day} (${i.from}–${i.to}).`, "workforce");
 }
 
 const at = (day: string, t: string) => new Date(`${day}T${t}:00+05:30`);
@@ -214,6 +216,7 @@ export async function decideDispute(me: Me, id: string, accept: boolean, rawRepl
   const reply = String(rawReply ?? "").trim().slice(0, 500);
   if (!accept && reply.length < 5) throw new UserError("Say why you are rejecting it.");
   const x = await db.hrActivityDispute.findUnique({ where: { id } });
+  if (x && me.role === "partner") inScope(me, x.staffId);
   if (!x || x.status !== "open") throw new UserError("This dispute was already decided.");
   if (x.staffId === me.id && me.role !== "admin") throw new UserError("Someone else has to decide your own dispute.");
   const day = isoOf(x.day);
@@ -230,12 +233,13 @@ export async function decideDispute(me: Me, id: string, accept: boolean, rawRepl
 export async function workforceAdmin(me: Me, dayRaw = todayISO()) {
   need(me, "attendance");
   const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(dayRaw);
+  const mine = me.role === "partner" ? { staffId: { in: me.scope ?? [] } } : {}; // an operating partner: their own people only
   const [devices, disputes, rows, cats, recent, s] = await Promise.all([
-    db.hrDevice.findMany({ include: { staff: { select: { name: true, empNo: true } } }, orderBy: [{ revokedAt: "asc" }, { enrolledAt: "desc" }], take: 500 }),
-    db.hrActivityDispute.findMany({ where: { status: "open" }, orderBy: { createdAt: "asc" }, take: 200 }),
-    db.hrWorkEvent.groupBy({ by: ["staffId", "kind"], where: { day: dateOnly(day), excluded: false }, _sum: { seconds: true } }),
+    db.hrDevice.findMany({ where: mine, include: { staff: { select: { name: true, empNo: true } } }, orderBy: [{ revokedAt: "asc" }, { enrolledAt: "desc" }], take: 500 }),
+    db.hrActivityDispute.findMany({ where: { status: "open", ...mine }, orderBy: { createdAt: "asc" }, take: 200 }),
+    db.hrWorkEvent.groupBy({ by: ["staffId", "kind"], where: { day: dateOnly(day), excluded: false, ...mine }, _sum: { seconds: true } }),
     categories(),
-    db.hrWorkEvent.groupBy({ by: ["app"], where: { day: { gte: dateOnly(addDays(todayISO(), -30)) }, kind: "active", app: { not: null } }, _sum: { seconds: true }, orderBy: { _sum: { seconds: "desc" } }, take: 60 }),
+    db.hrWorkEvent.groupBy({ by: ["app"], where: { day: { gte: dateOnly(addDays(todayISO(), -30)) }, kind: "active", app: { not: null }, ...mine }, _sum: { seconds: true }, orderBy: { _sum: { seconds: "desc" } }, take: 60 }),
     loadSettings(),
   ]);
   const ids = [...new Set([...rows.map((r) => r.staffId), ...disputes.map((d) => d.staffId)])];

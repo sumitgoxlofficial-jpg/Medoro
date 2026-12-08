@@ -182,9 +182,9 @@ export function Frame({ sh, screen, title, sub, data, gate }: { sh: Shell; scree
           <div className="min-w-0"><h1 className="text-[20px] font-semibold tracking-[-.01em] truncate">{greet}</h1>{subtitle ? <p className="text-[12.5px] text-[#475569] truncate">{subtitle}</p> : null}</div>
         </div>}{sh.first && screen === sh.home ? <FirstDayCard f={sh.first} /> : null}<Screen screen={screen} data={data} sh={sh} /></main>
       </div>
-      {sh.me.role === "partner" ? null : <><ChatNotifier screen={screen} />
+      <ChatNotifier screen={screen} />
       <ChatHeads screen={screen} meId={sh.me.id} />
-      <NainaRinger screen={screen} /></>}
+      {sh.me.role === "partner" ? null : <NainaRinger screen={screen} />}
       <IdleWatcher minutes={sh.monitor} active={!!sh.att.inAt && !sh.att.outAt && !sh.onBreak} lunch={sh.lunch} />
       {sh.needsPhoto ? <PhotoCheckin lateAfter={sh.lateAfter} /> : null}
       {ally ? <AllyChat first={sh.me.first} onClose={() => setAlly(false)} /> : null}

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** A picture or document sent in a chat, for the people in that conversation (and the super admin through review). Never cached. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const me = await getReadyMe();
+  const me = await getReadyMe([], { partner: true });
   if (!me) return new Response("Sign in first.", { status: 401 });
   const img = await chatImage(me, (await params).id);
   if (!img) return new Response("Not found.", { status: 404 });

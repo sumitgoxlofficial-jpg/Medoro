@@ -70,7 +70,7 @@ export async function shell(me: Me) {
   if (!partner) await welcomeIfNew(me, isSalesMe(me)); // Naina sends a new joiner their first steps, once
   const f1 = admin ? null : await firstDay(me.id).catch(() => null), first = f1?.next ? f1 : null; // the "Your first day" checklist, until every step is done
   const firstNaina = first ? (await aiHr.loadConfig()).enabled : false;
-  const [s, notes, att, brk, chatUnread, learner, trainer, manages, prof] = await Promise.all([loadSettings(), notifications(me), today(me), db.hrBreak.findFirst({ where: { staffId: me.id, endAt: null }, orderBy: { startAt: "desc" } }), partner ? 0 : unreadTotal(me.id), partner ? false : hasAssignment(me.id), partner ? false : isTrainer(me.id), reportCount(me.id), db.hrProfile.findUnique({ where: { staffId: me.id }, select: { shiftStart: true } })]);
+  const [s, notes, att, brk, chatUnread, learner, trainer, manages, prof] = await Promise.all([loadSettings(), notifications(me), today(me), db.hrBreak.findFirst({ where: { staffId: me.id, endAt: null }, orderBy: { startAt: "desc" } }), unreadTotal(me.id), partner ? false : hasAssignment(me.id), partner ? false : isTrainer(me.id), reportCount(me.id), db.hrProfile.findUnique({ where: { staffId: me.id }, select: { shiftStart: true } })]);
   return {
     me: { id: me.id, phone: me.phone, personalEmail: me.personalEmail, name: me.name, first: me.first, empNo: me.empNo, email: me.email, role: me.role, dept: me.dept, designation: me.designation, photo: me.photo, growth: me.staffRole === "sales", console: me.staffRole === "super_admin" || me.staffRole === "care" },
     nav: navFor(me, { learner, trainer, manages: manages > 0 }), more: [] as { id: string; label: string }[],
@@ -105,14 +105,14 @@ export const loaders = {
   },
   myactivity: async (me: Me, q: Q = {}) => ({ ...(await myActivity(me, /^\d{4}-\d{2}-\d{2}$/.test(q.day ?? "") ? q.day! : todayISO())), policy: MONITOR_POLICY }),
   workforce: async (me: Me, q: Q = {}) => {
-    const staff = await db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null }, select: { id: true, name: true, empNo: true }, orderBy: { name: "asc" } });
+    const staff = await db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null, ...(me.role === "partner" ? { id: { in: me.scope ?? [] } } : {}) }, select: { id: true, name: true, empNo: true }, orderBy: { name: "asc" } });
     return { ...(await workforceAdmin(me, /^\d{4}-\d{2}-\d{2}$/.test(q.day ?? "") ? q.day! : todayISO())), people: staff };
   },
   mgmt: async (me: Me) => management(me),
   learning: async (me: Me) => {
-    const hr = can(me, "employees");
-    const staff = hr ? await db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null }, select: { id: true, name: true, empNo: true }, orderBy: { name: "asc" } }) : [];
-    return { mine: me.role === "admin" ? [] : await myLearning(me), sales: me.role === "admin" ? null : await myAcademyRow(me), admin: hr ? await learningAdmin(me) : null, people: staff };
+    const hr = can(me, "employees"), partner = me.role === "partner"; // a partner sees their own people's course progress, never the lessons or quiz answers
+    const staff = hr ? await db.staffUser.findMany({ where: { kind: "team", role: { notIn: ["partner", "super_admin"] }, status: "active", deletedAt: null, ...(partner ? { id: { in: me.scope ?? [] } } : {}) }, select: { id: true, name: true, empNo: true }, orderBy: { name: "asc" } }) : [];
+    return { mine: me.role === "admin" || partner ? [] : await myLearning(me), sales: me.role === "admin" || partner ? null : await myAcademyRow(me), admin: hr ? await learningAdmin(me) : null, people: staff };
   },
   engage: async (me: Me) => ({ mine: me.role === "admin" ? [] : await mySurveys(me), admin: can(me, "employees") ? await surveysAdmin(me) : null }),
   hrshifts: async (me: Me, q: Q = {}) => {
@@ -155,9 +155,9 @@ export const loaders = {
   payslips: async (me: Me) => ({ slips: await myPayslips(me.id) }),
   jobs: async () => ({ jobs: await jobs(true) }),
   chat: async (me: Me, q: Q) => {
-    await syncChannels();
-    await salesPulseTick();
-    const [chats, people, mine, g, backup, naina] = await Promise.all([chatList(me), chatPeople(me), myChatProfile(me), gcalStatus(me.id), backupStatus(me.id), aiHr.nainaInfo(me).catch(() => null)]);
+    const partner = me.role === "partner"; // an operating partner chats with their own people only: no company channels, sales pulse or Naina
+    if (!partner) { await syncChannels(); await salesPulseTick(); }
+    const [chats, people, mine, g, backup, naina] = await Promise.all([chatList(me), chatPeople(me), myChatProfile(me), gcalStatus(me.id), backupStatus(me.id), partner ? null : aiHr.nainaInfo(me).catch(() => null)]);
     const notice = q.backup === "connected" ? "Google Drive connected. Your first backup is running now, and from here on your chats back up by themselves every day." : q.backup === "denied" ? "Google Drive wasn’t connected: access was not allowed." : q.backup === "off" ? "Google isn’t set up on this server yet. Ask the super admin." : q.backup === "failed" ? (q.why ?? "Couldn’t connect Google Drive.").slice(0, 200) : q.backup === "error" ? "Couldn’t connect Google Drive. Try again." : "";
     return { chats, people, me: mine, open: q.c ?? "", google: g.connected, backup: { ...backup, notice }, isAdmin: me.role === "admin", reactions: [...REACTIONS], avatars: [...AVATARS], naina };
   },
@@ -180,7 +180,7 @@ export const loaders = {
   perf: async (me: Me, q: Q) => ({ ...(await performance(me, q.p === "week" || q.p === "month" ? q.p : "today")), people: await people(me) }),
   assigntasks: async (me: Me) => ({ tasks: await allTasks(me), people: await people(me), projects: (await projects(me)).map((p) => ({ id: p.id, name: p.name })) }),
   assignprojects: async (me: Me) => ({ projects: await projects(me), people: await people(me) }),
-  hrleads: async (me: Me) => ({ leads: await allLeads(me), team: await teamBoard(), plans: LEAD_PLANS, sheet: await sheetStatus(me) }),
+  hrleads: async (me: Me) => ({ leads: await allLeads(me), team: await teamBoard(undefined, me.role === "partner" ? me.scope ?? [] : undefined), plans: LEAD_PLANS, sheet: me.role === "partner" ? { ...(await sheetStatus(me)), url: "", auto: false, assign: false } : await sheetStatus(me) }),
   hremployees: async (me: Me) => ({ people: await roster({ includeInactive: true, viewer: me }), depts: await departments(), isAdmin: me.role === "admin", meId: me.id, mail: mailEnabled(), revisions: me.role === "partner" ? [] : await salaryRevisions(), promotions: me.role === "partner" ? [] : await promotions() }),
   hrnewemp: async (me: Me) => ({ depts: await departments(), managers: await people(me), isAdmin: me.role === "admin", domain: officialDomain(), mail: mailEnabled() }),
   departments: async (me: Me) => {

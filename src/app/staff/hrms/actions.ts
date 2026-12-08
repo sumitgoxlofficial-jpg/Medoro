@@ -208,10 +208,10 @@ export const resign = async (input: In<typeof exits.resign>) => done(await hrRun
 export const withdrawResignation = async () => done(await hrRun((me) => exits.withdrawResignation(me), "Resignation withdrawn."));
 export const decideResignation = async (id: string, input: { accept: boolean; lastDay?: string; note?: string }) => done(await hrRun((me) => exits.decideResignation(me, id, input), input.accept ? "Resignation accepted. The exit is recorded." : "Resignation declined."));
 export const saveExitInterview = async (answers: Record<string, string | number>) => done(await hrRun((me) => exits.saveInterview(me, answers), "Thank you. Your exit interview was sent to HR."));
-export const tickClearance = async (staffId: string, item: string, isDone: boolean) => done(await hrRun((me) => exits.tickClearance(me, staffId, item, isDone)));
+export const tickClearance = async (staffId: string, item: string, isDone: boolean) => done(await hrRun((me) => exits.tickClearance(me, staffId, item, isDone), undefined, { partner: true }));
 // ── Performance appraisals
 export const submitSelfReview = async (id: string, input: { rating: number; achievements: string; challenges: string; goals: string }) => done(await hrRun((me) => appraisals.submitSelf(me, id, input), "Self-assessment sent."));
-export const submitManagerReview = async (id: string, input: { rating: number; strengths: string; improve: string; comments: string }) => done(await hrRun((me) => appraisals.submitManager(me, id, input), "Review sent to HR."));
+export const submitManagerReview = async (id: string, input: { rating: number; strengths: string; improve: string; comments: string }) => done(await hrRun((me) => appraisals.submitManager(me, id, input), "Review sent to HR.", { partner: true }));
 export const acknowledgeReview = async (id: string) => done(await hrRun((me) => appraisals.acknowledgeReview(me, id), "Thank you. Your acknowledgement is recorded."));
 export const openReviewCycle = async (input: { name: string; periodFrom: string; periodTo: string; selfDue: string; managerDue: string }) => done(await hrRun((me) => appraisals.openCycle(me, input), "Review cycle opened. Everyone was told."));
 export const closeReviewCycle = async (id: string) => done(await hrRun((me) => appraisals.closeCycle(me, id), "Review cycle closed."));
@@ -226,26 +226,26 @@ export const reportAssetIssue = async (id: string, note: string) => done(await h
 export const setWorkflow = async (id: string, on: boolean) => done(await hrRun((me) => fin.setWorkflow(me, id, on)));
 
 // ── Team Chat (no revalidate: the chat screen keeps its own live state)
-export const chatOpenDm = async (otherId: string) => hrRun((me) => chat.openDm(me, otherId));
-export const chatCreateGroup = async (name: string, members: string[]) => hrRun((me) => chat.createGroup(me, name, members), "Group created.");
-export const chatSend = async (chatId: string, body: string) => hrRun((me) => chat.sendText(me, chatId, body));
-export const chatSendImage = async (chatId: string, form: FormData) => hrRun((me) => chat.sendImage(me, chatId, form));
-export const chatSendFile = async (chatId: string, form: FormData) => hrRun((me) => chat.sendFile(me, chatId, form));
-export const chatEdit = async (id: string, body: string) => hrRun((me) => chat.editMessage(me, id, body));
-export const chatDelete = async (id: string) => hrRun((me) => chat.deleteMessage(me, id), "Message deleted.");
+export const chatOpenDm = async (otherId: string) => hrRun((me) => chat.openDm(me, otherId), undefined, { partner: true });
+export const chatCreateGroup = async (name: string, members: string[]) => hrRun((me) => chat.createGroup(me, name, members), "Group created.", { partner: true });
+export const chatSend = async (chatId: string, body: string) => hrRun((me) => chat.sendText(me, chatId, body), undefined, { partner: true });
+export const chatSendImage = async (chatId: string, form: FormData) => hrRun((me) => chat.sendImage(me, chatId, form), undefined, { partner: true });
+export const chatSendFile = async (chatId: string, form: FormData) => hrRun((me) => chat.sendFile(me, chatId, form), undefined, { partner: true });
+export const chatEdit = async (id: string, body: string) => hrRun((me) => chat.editMessage(me, id, body), undefined, { partner: true });
+export const chatDelete = async (id: string) => hrRun((me) => chat.deleteMessage(me, id), "Message deleted.", { partner: true });
 export const chatMeet = async (chatId: string) => hrRun((me) => chat.startMeet(me, chatId));
-export const chatAddMembers = async (chatId: string, members: string[]) => hrRun((me) => chat.addToGroup(me, chatId, members), "People added.");
-export const chatLeave = async (chatId: string) => hrRun((me) => chat.leaveGroup(me, chatId), "You left the group.");
+export const chatAddMembers = async (chatId: string, members: string[]) => hrRun((me) => chat.addToGroup(me, chatId, members), "People added.", { partner: true });
+export const chatLeave = async (chatId: string) => hrRun((me) => chat.leaveGroup(me, chatId), "You left the group.", { partner: true });
 export const chatReviewOpen = async (staffId: string, chatId: string) => hrRun((me) => chat.reviewMessages(me, staffId, chatId));
-export const chatTyping = async (chatId: string) => hrRun((me) => chat.setTyping(me, chatId));
-export const chatReact = async (messageId: string, emoji: string) => hrRun((me) => chat.react(me, messageId, emoji));
-export const chatPoll = async (chatId: string, q: string, options: string[], multi: boolean) => hrRun((me) => chat.sendPoll(me, chatId, q, options, multi));
-export const chatVote = async (messageId: string, option: number) => hrRun((me) => chat.vote(me, messageId, option));
+export const chatTyping = async (chatId: string) => hrRun((me) => chat.setTyping(me, chatId), undefined, { partner: true });
+export const chatReact = async (messageId: string, emoji: string) => hrRun((me) => chat.react(me, messageId, emoji), undefined, { partner: true });
+export const chatPoll = async (chatId: string, q: string, options: string[], multi: boolean) => hrRun((me) => chat.sendPoll(me, chatId, q, options, multi), undefined, { partner: true });
+export const chatVote = async (messageId: string, option: number) => hrRun((me) => chat.vote(me, messageId, option), undefined, { partner: true });
 export const chatSalesBoard = async (chatId: string) => hrRun((me) => chat.salesBoard(me, chatId));
-export const chatGroupInfo = async (chatId: string) => hrRun((me) => chat.groupInfo(me, chatId));
-export const chatUpdateGroup = async (chatId: string, input: { name?: string; about?: string; photo?: string | null }) => hrRun((me) => chat.updateGroup(me, chatId, input), "Group updated.");
-export const chatRemoveMember = async (chatId: string, staffId: string) => hrRun((me) => chat.removeFromGroup(me, chatId, staffId), "Removed from the group.");
-export const chatDeleteGroup = async (chatId: string) => hrRun((me) => chat.deleteGroup(me, chatId), "Group deleted.");
+export const chatGroupInfo = async (chatId: string) => hrRun((me) => chat.groupInfo(me, chatId), undefined, { partner: true });
+export const chatUpdateGroup = async (chatId: string, input: { name?: string; about?: string; photo?: string | null }) => hrRun((me) => chat.updateGroup(me, chatId, input), "Group updated.", { partner: true });
+export const chatRemoveMember = async (chatId: string, staffId: string) => hrRun((me) => chat.removeFromGroup(me, chatId, staffId), "Removed from the group.", { partner: true });
+export const chatDeleteGroup = async (chatId: string) => hrRun((me) => chat.deleteGroup(me, chatId), "Group deleted.", { partner: true });
 export const chatSetAvatar = async (emoji: string) => hrRun((me) => chat.setChatAvatar(me, emoji), "Chat avatar saved.");
 
 // ── Letters (viewing only changes nothing, so these don't refresh the page)
@@ -298,12 +298,12 @@ export const mfaStart = async () => hrRun((me) => auth.mfaStart(me), undefined, 
 export const mfaConfirm = async (code: string) => done(await hrRun((me) => auth.mfaConfirm(me, code), undefined, { during: ["mfa"] }));
 
 // ── Workforce devices and activity (Enterprise HRMS Phase 4)
-export const issueDeviceCode = async (staffId: string) => done(await hrRun((me) => workforce.issueDeviceCode(me, staffId)));
-export const revokeDevice = async (id: string, reason = "") => done(await hrRun((me) => workforce.revokeDevice(me, id, reason), "PC removed. It stops at its next contact."));
+export const issueDeviceCode = async (staffId: string) => done(await hrRun((me) => workforce.issueDeviceCode(me, staffId), undefined, { partner: true }));
+export const revokeDevice = async (id: string, reason = "") => done(await hrRun((me) => workforce.revokeDevice(me, id, reason), "PC removed. It stops at its next contact.", { partner: true }));
 export const acknowledgeMonitorPolicy = async () => done(await hrRun((me) => workforce.acknowledgePolicy(me), "Thank you. Your acceptance is recorded."));
 export const raiseActivityDispute = async (input: Parameters<typeof workforce.raiseDispute>[1]) => done(await hrRun((me) => workforce.raiseDispute(me, input), "Dispute sent to HR."));
-export const decideActivityDispute = async (id: string, accept: boolean, reply = "") => done(await hrRun((me) => workforce.decideDispute(me, id, accept, reply), accept ? "Accepted. Those minutes are removed." : "Rejected."));
-export const activityFor = async (staffId: string, day: string) => hrRun((me) => workforce.activityDay(me, staffId, day));
+export const decideActivityDispute = async (id: string, accept: boolean, reply = "") => done(await hrRun((me) => workforce.decideDispute(me, id, accept, reply), accept ? "Accepted. Those minutes are removed." : "Rejected.", { partner: true }));
+export const activityFor = async (staffId: string, day: string) => hrRun((me) => workforce.activityDay(me, staffId, day), undefined, { partner: true });
 export const setAppCategory = async (app: string, category: string) => done(await hrRun((me) => workforce.setAppCategory(me, app, category), "Category saved."));
 
 // ── KPIs and suggestions (Enterprise HRMS Phase 5)
