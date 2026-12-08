@@ -105,9 +105,18 @@ export async function updateClinicalDoctor(ctx: HmsCtx, doctorId: string, raw: u
       if (!dept) throw new UserError("Department not found in selected hospital.");
     }
 
-    const updated = await tx.doctorProfile.updateMany({
+    // Linking a login account is what makes "my appointments" work on the doctor's dashboard.
+    if (i.userId) {
+      const u = await tx.user.findFirst({ where: { id: i.userId, tenantId: ctx.tenantId, active: true, isSupport: false } });
+      if (!u) throw new UserError("Linked user not found in tenant.");
+    }
+
+    let updated: { count: number };
+    try {
+      updated = await tx.doctorProfile.updateMany({
       where: { id: doctorId, tenantId: ctx.tenantId, version: i.version },
       data: {
+        ...(i.userId !== undefined ? { userId: i.userId } : {}),
         ...(i.primaryHospitalId !== undefined ? { primaryHospitalId: i.primaryHospitalId } : {}),
         ...(i.departmentId !== undefined ? { departmentId: i.departmentId } : {}),
         ...(i.employeeCode !== undefined ? { employeeCode: i.employeeCode || null } : {}),
@@ -128,6 +137,12 @@ export async function updateClinicalDoctor(ctx: HmsCtx, doctorId: string, raw: u
         version: { increment: 1 },
       },
     });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        throw new UserError("That login account is already linked to another doctor.");
+      }
+      throw e;
+    }
     if (!updated.count) throw new UserError("Doctor profile changed concurrently. Reload and try again.");
 
     await writeAudit(tx, {

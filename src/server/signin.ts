@@ -1,5 +1,5 @@
 import "server-only";
-import { defaultHomeForProduct, safeAuthNext } from "@/lib/auth-next";
+import { defaultHomeForUser, safeAuthNext } from "@/lib/auth-next";
 import { db } from "./db";
 import { writeAudit } from "./audit";
 import { clientInfo, createSession, isTrustedDevice } from "./auth";
@@ -23,9 +23,13 @@ export async function finishSignIn(
   const tenant = await db.$transaction(async (tx) => {
     await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     await writeAudit(tx, { tenantId: user.tenantId, userId: user.id, userName: user.name, action: needMfa ? "Password accepted, MFA pending" : "Signed in", entity: "session", detail: how, ip });
-    return tx.tenant.findUnique({ where: { id: user.tenantId }, select: { product: true } });
+    const [t, r] = await Promise.all([
+      tx.tenant.findUnique({ where: { id: user.tenantId }, select: { product: true } }),
+      tx.user.findUnique({ where: { id: user.id }, select: { role: { select: { name: true } } } }),
+    ]);
+    return { product: t?.product, roleName: r?.role?.name };
   });
-  const target = safeAuthNext(opts.nextPath) ?? defaultHomeForProduct(tenant?.product);
+  const target = safeAuthNext(opts.nextPath) ?? defaultHomeForUser(tenant.product, tenant.roleName);
   if (needMfa) return target !== "/app" ? `/signin/mfa?next=${encodeURIComponent(target)}` : "/signin/mfa";
   return target;
 }

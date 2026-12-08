@@ -24,7 +24,7 @@ import { sendSignupCode, verifySignupCode } from "@/domain/identity/signup-email
 import { mailEnabled } from "@/server/mail";
 import { adoptSetupDrive } from "@/server/setup-drive";
 import { isPasswordLoginRole, MOBILE_RE, inviteContact, passwordSchema, pinSchema, type SetupInput } from "@/domain/identity/contracts";
-import { defaultHomeForProduct, safeAuthNext } from "@/lib/auth-next";
+import { defaultHomeForUser, safeAuthNext } from "@/lib/auth-next";
 import { ZodError } from "zod";
 import { log } from "@/server/log";
 
@@ -180,8 +180,11 @@ export async function verifyMfa(code: string, trust: boolean, nextPath?: string 
     return codes;
   });
   if (trust) await setTrustedDevice(u.id, u.tokenVersion);
-  const tenant = await db.tenant.findUnique({ where: { id: u.tenantId }, select: { product: true } });
-  const next = safeAuthNext(nextPath) ?? defaultHomeForProduct(tenant?.product);
+  const [tenant, roleRow] = await Promise.all([
+    db.tenant.findUnique({ where: { id: u.tenantId }, select: { product: true } }),
+    db.user.findUnique({ where: { id: u.id }, select: { role: { select: { name: true } } } }),
+  ]);
+  const next = safeAuthNext(nextPath) ?? defaultHomeForUser(tenant?.product, roleRow?.role?.name);
   return { ok: true, data: { next, recoveryCodes, remaining: recovery ? remaining! : undefined } };
 }
 

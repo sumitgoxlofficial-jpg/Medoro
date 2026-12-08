@@ -280,6 +280,12 @@ export async function collectBloodUnit(ctx: HmsCtx, raw: unknown) {
   await authorizeHospitalScope(db, ctx, { perm: "hms.bloodbank.manage", hospitalId: i.hospitalId, write: true });
 
   return db.$transaction(async (tx) => {
+    // Tenant/hospital isolation: a donor id from input must belong to this hospital.
+    const donor = i.donorId
+      ? await tx.bloodDonor.findFirst({ where: { id: i.donorId, tenantId: ctx.tenantId, hospitalId: i.hospitalId }, select: { id: true } })
+      : null;
+    if (i.donorId && !donor) throw new UserError("Blood donor not found.");
+
     const year = todayISO().slice(0, 4);
     const seq = await nextSeq(tx, ctx.tenantId, `BBU:${i.hospitalId}:${year}`);
     const unitNo = `BBU-${year}-${pad(seq, 6)}`;
@@ -301,7 +307,7 @@ export async function collectBloodUnit(ctx: HmsCtx, raw: unknown) {
 
     if (i.donorId) {
       await tx.bloodDonor.update({
-        where: { id: i.donorId },
+        where: { id: donor!.id },
         data: {
           lastDonatedAt: new Date(),
           eligibleAfter: dateOnly(addDays(todayISO(), 90)),
@@ -319,8 +325,13 @@ export async function screenBloodUnit(ctx: HmsCtx, raw: unknown) {
   await authorizeHospitalScope(db, ctx, { perm: "hms.bloodbank.manage", hospitalId: i.hospitalId, write: true });
 
   const reactive = [i.hivStatus, i.hbvStatus, i.hcvStatus, i.syphilisStatus, i.malariaStatus].some((s) => s === "reactive");
+  const target = await db.bloodUnit.findFirst({
+    where: { id: i.unitId, tenantId: ctx.tenantId, hospitalId: i.hospitalId },
+    select: { id: true },
+  });
+  if (!target) throw new UserError("Blood unit not found.");
   return db.bloodUnit.update({
-    where: { id: i.unitId },
+    where: { id: target.id },
     data: {
       hivStatus: i.hivStatus,
       hbvStatus: i.hbvStatus,

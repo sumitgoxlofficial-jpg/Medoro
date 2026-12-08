@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultHomeForProduct, safeAuthNext } from "./auth-next";
+import { defaultHomeForProduct, defaultHomeForUser, HMS_ONLY_ROLES, safeAuthNext } from "./auth-next";
 
 describe("auth next routing", () => {
   it("allows internal workspace routes only and rejects open redirects", () => {
@@ -23,5 +23,14 @@ describe("auth next routing", () => {
     expect(defaultHomeForProduct("distribution")).toBe("/dist");
     expect(defaultHomeForProduct("pharmacy")).toBe("/app");
     expect(defaultHomeForProduct(null)).toBe("/app");
+  });
+
+  it("sends hospital-only roles to /hms whatever the tenant product, and leaves shared roles on the product home", () => {
+    for (const r of HMS_ONLY_ROLES) expect(defaultHomeForUser("pharmacy", r)).toBe("/hms");
+    expect(defaultHomeForUser("pharmacy", "Pharmacist")).toBe("/app");
+    expect(defaultHomeForUser("hospital", "Pharmacist")).toBe("/hms");
+    expect(defaultHomeForUser("pharmacy", "Cashier")).toBe("/app");
+    expect(defaultHomeForUser("distribution", "Owner")).toBe("/dist");
+    expect(defaultHomeForUser("pharmacy", null)).toBe("/app");
   });
 });

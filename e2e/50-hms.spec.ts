@@ -34,13 +34,14 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
     await page.goto("/hms");
     await expect(page).toHaveURL(/\/hms/);
 
-    // If the seeded owner tenant has not bootstrapped an HMS org yet, complete org bootstrap first
-    const initBtn = page.getByRole("button", { name: /Initialize Hospital Organization/i });
-    if ((await initBtn.count()) > 0 && (await initBtn.isVisible())) {
-      await page.getByPlaceholder("SAIL-RGH").fill("E2E-HMS");
-      await page.getByPlaceholder("SAIL Ispat General Hospital").fill("Medoro E2E General Hospital");
-      await page.getByPlaceholder("RGH-MAIN").fill("HMS-MAIN");
-      await page.getByPlaceholder("Ispat General Hospital - Main Unit").fill("Medoro E2E Main Campus");
+    // If the owner's tenant has not bootstrapped an HMS org yet, complete org bootstrap first.
+    // (Labels/button text match src/app/hms/bootstrap-view.tsx.)
+    const initBtn = page.getByRole("button", { name: /Initialize HMS Organization/i });
+    if (await initBtn.isVisible()) {
+      await page.getByLabel(/Organization Code/i).fill("E2E-HMS");
+      await page.getByLabel(/Organization Name/i).fill("Medoro E2E General Hospital");
+      await page.getByLabel(/Primary Hospital Code/i).fill("HMS-MAIN");
+      await page.getByLabel(/Primary Hospital Name/i).fill("Medoro E2E Main Campus");
       await initBtn.click();
       await expect(page.getByText(/Medoro E2E Main Campus/i).first()).toBeVisible({ timeout: 15_000 });
     }
@@ -82,9 +83,9 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
     expect(termRes.status()).toBe(200);
 
     await page.goto("/hms/services");
-    await page.getByRole("button", { name: /CSSD Autoclave/i }).click();
+    await page.getByRole("button", { name: /^CSSD Autoclave \(\d+\)/ }).click();
     await expect(page.getByText(/CSSD Autoclave Sterilization Cycles/i)).toBeVisible();
-    await page.getByRole("button", { name: /Bed & Patient Enquiry/i }).click();
+    await page.getByRole("button", { name: /^Bed & Patient Enquiry \(\d+\)/ }).click();
     await expect(page.getByText(/Live Ward & Bed Vacancy Enquiry/i)).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });

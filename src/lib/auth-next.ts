@@ -17,3 +17,27 @@ export function defaultHomeForProduct(product: string | null | undefined): strin
   if (product === "distribution") return "/dist";
   return "/app";
 }
+
+/**
+ * Roles that only exist in the hospital product. "Pharmacist" is deliberately absent: it is shared with the retail
+ * pharmacy product, so it keeps following the tenant's product.
+ */
+export const HMS_ONLY_ROLES = [
+  "MedicalSuperintendent",
+  "HospitalAdmin",
+  "Doctor",
+  "Nurse",
+  "Receptionist",
+  "Radiologist",
+  "BloodBankOfficer",
+  "BillingClerk",
+  "LabTechnician",
+  "Pathologist",
+  "MedicalRecordsOfficer",
+] as const;
+
+/** Landing route after sign-in: hospital-only roles always open the HMS, everyone else follows the tenant product. */
+export function defaultHomeForUser(product: string | null | undefined, roleName: string | null | undefined): string {
+  if (roleName && (HMS_ONLY_ROLES as readonly string[]).includes(roleName)) return "/hms";
+  return defaultHomeForProduct(product);
+}

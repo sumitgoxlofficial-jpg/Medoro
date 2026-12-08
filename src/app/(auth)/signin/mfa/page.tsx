@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { readSession } from "@/server/auth";
 import { openSecret, totpQr } from "@/server/totp";
 import { mfaResetOption } from "@/domain/identity/recovery";
-import { defaultHomeForProduct, safeAuthNext } from "@/lib/auth-next";
+import { defaultHomeForUser, safeAuthNext } from "@/lib/auth-next";
 import { ensureMfaSecret } from "../../actions";
 import { getT } from "@/server/lang";
 import { MfaForm } from "./mfa-form";
@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   // A verify action sets cookies, so Next re-renders this page in the same request. Redirecting then would
   // skip the one-time recovery codes on screen; only plain visits are sent on to the target workspace.
   if (s.mfaPassed && !(await headers()).get("next-action")) {
-    redirect(safeNext ?? defaultHomeForProduct(s.user.tenant?.product));
+    redirect(safeNext ?? defaultHomeForUser(s.user.tenant?.product, s.user.role?.name));
   }
   if (!s.user.mfaEnabled && !s.user.mfaSecret) { await ensureMfaSecret(); s = await readSession(true); }
   const u = s!.user;

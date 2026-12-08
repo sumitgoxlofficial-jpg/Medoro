@@ -143,8 +143,10 @@ export async function createHospitalServiceTicket(ctx: HmsCtx, raw: unknown) {
 
 export async function completeServiceTicket(ctx: HmsCtx, hospitalId: string, ticketId: string, nextStatus: "in_progress" | "completed" | "closed") {
   await authorizeHospitalScope(db, ctx, { perm: "hms.services.manage", hospitalId, write: true });
+  const ticket = await db.hospitalServiceTicket.findFirst({ where: { id: ticketId, tenantId: ctx.tenantId, hospitalId }, select: { id: true } });
+  if (!ticket) throw new UserError("Service ticket not found.");
   return db.hospitalServiceTicket.update({
-    where: { id: ticketId },
+    where: { id: ticket.id },
     data: { status: nextStatus, completedAt: nextStatus === "completed" || nextStatus === "closed" ? new Date() : null },
   });
 }
@@ -222,8 +224,10 @@ export async function filePatientGrievance(ctx: HmsCtx, raw: unknown) {
 
 export async function resolvePatientGrievance(ctx: HmsCtx, hospitalId: string, grievanceId: string, resolutionNotes: string) {
   await authorizeHospitalScope(db, ctx, { perm: "hms.grievance.manage", hospitalId, write: true });
+  const grievance = await db.patientGrievance.findFirst({ where: { id: grievanceId, tenantId: ctx.tenantId, hospitalId }, select: { id: true } });
+  if (!grievance) throw new UserError("Grievance not found.");
   return db.patientGrievance.update({
-    where: { id: grievanceId },
+    where: { id: grievance.id },
     data: { status: "resolved", assignedToName: ctx.userName, resolutionNotes, resolvedAt: new Date() },
   });
 }
