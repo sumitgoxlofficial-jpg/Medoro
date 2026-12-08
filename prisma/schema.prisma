@@ -153,6 +153,10 @@ model Invite {
   contact   String // email or mobile
   roleName  String
   branchId  String?
+  /// HMS: hospital whose access scope is granted when the invite is accepted.
+  hospitalId      String?
+  /// HMS Doctor invites: existing clinical doctor profile to bind to the new login on acceptance.
+  doctorProfileId String?
   createdBy String
   createdAt DateTime  @default(now())
   expiresAt DateTime

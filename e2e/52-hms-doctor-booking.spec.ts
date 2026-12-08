@@ -17,17 +17,7 @@ async function pickOption(select: Locator, re: RegExp) {
   await select.selectOption(values[texts.findIndex((t) => re.test(t))]);
 }
 
-/** Employees get no hospital access until an admin assigns a scope (ABAC), exactly as in a real rollout. */
-async function grantHospital(owner: Page, staffLabel: string) {
-  await owner.goto("/hms/admin");
-  await owner.getByRole("button", { name: "User ABAC Scope" }).click();
-  await owner.getByLabel("Staff User").selectOption({ label: staffLabel });
-  await owner.getByLabel("Scope Level").selectOption("hospital");
-  await owner.getByRole("button", { name: "Save Access Scope" }).click();
-  await expect(owner.getByRole("status").filter({ hasText: /scope|access|saved|granted/i })).toBeVisible({ timeout: 15_000 });
-}
-
-async function inviteStaff(owner: Page, browser: Browser, role: string, name: string) {
+async function inviteStaff(owner: Page, browser: Browser, role: string, name: string, doctorProfile?: RegExp) {
   const s = state();
   const contact = `${role.toLowerCase()}.${run}@e2e-hospital.in`;
   await owner.goto("/hms/admin");
@@ -35,6 +25,7 @@ async function inviteStaff(owner: Page, browser: Browser, role: string, name: st
   await owner.getByPlaceholder("Dr. Ananya Rao").fill(name);
   await owner.getByLabel("Role *").selectOption(role);
   await owner.getByPlaceholder(/doctor@hospital.in/).fill(contact);
+  if (doctorProfile) await pickOption(owner.getByLabel("Link to doctor profile (optional)"), doctorProfile);
   await owner.getByRole("button", { name: /Create Invite Code/i }).click();
   await expect(owner.getByText(/Share Join Credentials/)).toBeVisible();
   const inv = await db().invite.findFirstOrThrow({ where: { contact, usedAt: null }, orderBy: { createdAt: "desc" } });
@@ -65,13 +56,7 @@ test.describe.serial("HMS doctor appointment booking", () => {
   const patientA = `Aarav${run.slice(0, 4)}`;
   const patientB = `Bhavna${run.slice(0, 4)}`;
 
-  test("owner: create doctor profile, OPD schedule for today, link doctor login", async ({ page, browser }) => {
-    doctorEmp = await inviteStaff(page, browser, "Doctor", `Dr ${doctorName}`);
-    receptionEmp = await inviteStaff(page, browser, "Receptionist", "E2E Front Desk");
-
-    await grantHospital(page, `Dr ${doctorName} (Doctor)`);
-    await grantHospital(page, "E2E Front Desk (Receptionist)");
-
+  test("owner: create doctor profile + OPD schedule, invite doctor (bound to profile) and receptionist", async ({ page, browser }) => {
     await page.goto("/hms/doctors");
     await page.getByRole("button", { name: /Add Clinical Doctor/ }).click();
     await page.getByLabel("Full Name *").fill(doctorName);
@@ -92,13 +77,13 @@ test.describe.serial("HMS doctor appointment booking", () => {
     await page.getByRole("button", { name: "Save Schedule Slot" }).click();
     await expect(page.getByRole("button", { name: "Save Schedule Slot" })).toHaveCount(0, { timeout: 15_000 });
 
-    // Link the invited Doctor login to this profile.
-    await row.getByRole("button", { name: /Edit/ }).click();
-    await page.getByLabel("Link Login User (Doctor Portal)").selectOption({ label: `Dr ${doctorName} (Doctor)` });
-    await page.getByRole("button", { name: "Save Changes" }).click();
-    await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0, { timeout: 15_000 });
+    // Invite the doctor's login bound to this profile, and a receptionist; hospital access comes with the invite.
+    doctorEmp = await inviteStaff(page, browser, "Doctor", `Dr ${doctorName}`, new RegExp(doctorName));
+    receptionEmp = await inviteStaff(page, browser, "Receptionist", "E2E Front Desk");
     const profile = await db().doctorProfile.findFirstOrThrow({ where: { fullName: doctorName } });
     expect(profile.userId).not.toBeNull();
+    const access = await db().userHospitalAccess.count({ where: { userId: profile.userId!, active: true } });
+    expect(access).toBe(1);
   });
 
   test("receptionist: register two patients and book a slot; the booked slot is no longer offered", async ({ browser }) => {
@@ -161,5 +146,20 @@ test.describe.serial("HMS doctor appointment booking", () => {
     await expect(dash.getByText(new RegExp(patientA))).toBeVisible();
     await expect(dash.getByText(new RegExp(patientB))).toHaveCount(0);
     await ctx.close();
+  });
+
+  test("mobile 390px: the Book / Walk-In action is fully on screen; header status is a real health check", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/hms/opd");
+    const btn = page.getByRole("button", { name: /Book \/ Walk-In/ });
+    await expect(btn).toBeVisible();
+    const box = (await btn.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/hms");
+    await expect(page.getByTestId("server-health")).toHaveAttribute("data-state", "ok", { timeout: 15_000 });
   });
 });

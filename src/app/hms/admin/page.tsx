@@ -26,7 +26,7 @@ export default async function HmsAdminPage() {
   const canReviewBg = ctx.hmsPerms.has("hms.breakglass.review");
   const canRequestBg = ctx.hmsPerms.has("hms.breakglass.request");
 
-  const [hospitals, accesses, breakGlass, auditEvents, staffTeam, patients] = await Promise.all([
+  const [hospitals, accesses, breakGlass, auditEvents, staffTeam, patients, unlinkedDoctors] = await Promise.all([
     listHospitals(ctx),
     canManage ? listUserHospitalAccess(ctx) : Promise.resolve([]),
     canReviewBg ? listBreakGlassEvents(ctx) : Promise.resolve([]),
@@ -38,6 +38,13 @@ export default async function HmsAdminPage() {
           select: { id: true, uhid: true, fullName: true },
           orderBy: { createdAt: "desc" },
           take: 100,
+        })
+      : Promise.resolve([]),
+    canManage
+      ? db.doctorProfile.findMany({
+          where: { tenantId: ctx.tenantId, userId: null, status: "active" },
+          select: { id: true, fullName: true, specialization: true, primaryHospitalId: true },
+          orderBy: { fullName: "asc" },
         })
       : Promise.resolve([]),
   ]);
@@ -56,6 +63,7 @@ export default async function HmsAdminPage() {
         auditEvents={auditEvents}
         staffTeam={staffTeam}
         patients={patients}
+        unlinkedDoctors={unlinkedDoctors}
         canManage={canManage}
         canOrgManage={canOrgManage}
         canReviewBg={canReviewBg}

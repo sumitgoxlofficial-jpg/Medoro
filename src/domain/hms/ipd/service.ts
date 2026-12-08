@@ -93,6 +93,26 @@ export async function createWardWithBeds(ctx: HmsCtx, raw: unknown) {
   });
 }
 
+const TRIAGE_RANK: Record<string, number> = { red_resuscitation: 0, orange_emergent: 1, yellow_urgent: 2, green_less_urgent: 3, blue_non_urgent: 4 };
+const ER_OPEN_STATUSES = ["triaged", "in_resuscitation", "observation"];
+
+/** Live emergency board for one hospital: open cases, most critical triage level first, then longest waiting. */
+export async function listEmergencyBoard(ctx: HmsCtx, hospitalId: string, opts: { includeClosed?: boolean } = {}) {
+  await authorizeHospitalScope(db, ctx, { perm: "hms.er.triage", hospitalId });
+  const rows = await db.emergencyVisit.findMany({
+    where: { tenantId: ctx.tenantId, hospitalId, ...(opts.includeClosed ? {} : { status: { in: ER_OPEN_STATUSES } }) },
+    orderBy: { triagedAt: "asc" },
+    take: 200,
+    include: {
+      patient: { select: { id: true, uhid: true, fullName: true, gender: true } },
+      doctor: { select: { id: true, fullName: true } },
+    },
+  });
+  return rows
+    .map((r) => ({ ...r, waitingMinutes: Math.max(0, Math.round((Date.now() - r.triagedAt.getTime()) / 60_000)) }))
+    .sort((a, b) => (TRIAGE_RANK[a.triageLevel] ?? 9) - (TRIAGE_RANK[b.triageLevel] ?? 9) || a.triagedAt.getTime() - b.triagedAt.getTime());
+}
+
 export async function registerEmergencyVisit(ctx: HmsCtx, raw: unknown) {
   const i = registerEmergencySchema.parse(raw);
   await authorizeHospitalScope(db, ctx, { perm: "hms.er.triage", hospitalId: i.hospitalId, patientId: i.patientId, write: true });

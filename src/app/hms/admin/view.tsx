@@ -120,6 +120,7 @@ export function HmsAdminView({
   auditEvents,
   staffTeam,
   patients,
+  unlinkedDoctors,
   canManage,
   canOrgManage,
   canReviewBg,
@@ -131,6 +132,7 @@ export function HmsAdminView({
   auditEvents: AuditItem[];
   staffTeam: { staff: StaffMemberItem[]; invites: StaffInviteItem[]; roles: RoleItem[] };
   patients: { id: string; uhid: string; fullName: string }[];
+  unlinkedDoctors: { id: string; fullName: string; specialization: string; primaryHospitalId: string }[];
   canManage: boolean;
   canOrgManage: boolean;
   canReviewBg: boolean;
@@ -160,6 +162,7 @@ export function HmsAdminView({
     contact: "",
     roleName: "Doctor" as (typeof HMS_ROLE_OPTIONS)[number],
     hospitalId: hospitals[0]?.id ?? "",
+    doctorProfileId: "",
   });
   const [generatedCode, setGeneratedCode] = useState<{ code: string; tenantCode: string; name: string; note: string } | null>(null);
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
@@ -420,6 +423,23 @@ export function HmsAdminView({
                     ))}
                   </Select>
                 </Field>
+                <Field label="Hospital access">
+                  <Select value={inviteForm.hospitalId} onChange={(e) => setInviteForm({ ...inviteForm, hospitalId: e.target.value, doctorProfileId: "" })}>
+                    {hospitals.map((h) => (
+                      <option key={h.id} value={h.id}>{h.code} · {h.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+                {inviteForm.roleName === "Doctor" ? (
+                  <Field label="Link to doctor profile (optional)">
+                    <Select value={inviteForm.doctorProfileId} onChange={(e) => setInviteForm({ ...inviteForm, doctorProfileId: e.target.value })}>
+                      <option value="">Create / link later in Doctors</option>
+                      {unlinkedDoctors.filter((d) => d.primaryHospitalId === inviteForm.hospitalId).map((d) => (
+                        <option key={d.id} value={d.id}>Dr {d.fullName} ({d.specialization})</option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : null}
                 <Field label={inviteForm.roleName === "MedicalSuperintendent" || inviteForm.roleName === "HospitalAdmin" ? "Work Email (Required for 2FA) *" : "Email or 10-digit Mobile *"}>
                   <Input value={inviteForm.contact} onChange={(e) => setInviteForm({ ...inviteForm, contact: e.target.value })} placeholder="doctor@hospital.in or 98XXXXXXXX" />
                 </Field>
@@ -428,7 +448,7 @@ export function HmsAdminView({
                   disabled={pending}
                   onClick={() =>
                     start(async () => {
-                      const r = await inviteHmsStaffAction(inviteForm);
+                      const r = await inviteHmsStaffAction({ ...inviteForm, doctorProfileId: inviteForm.roleName === "Doctor" && inviteForm.doctorProfileId ? inviteForm.doctorProfileId : null });
                       if (toastR(r) && r.ok) {
                         const d = r.data as { inviteCode: string; tenantCode: string; name: string; loginMode: string };
                         setGeneratedCode({

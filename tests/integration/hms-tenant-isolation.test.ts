@@ -79,4 +79,20 @@ describe("HMS tenant + hospital isolation on id-addressed mutations", () => {
     await expect(collectBloodUnit(tenantA, { hospitalId: hospA1, donorId: donorB.id, bloodGroup: "O+", component: "prbc" })).rejects.toThrow(/donor not found/i);
     expect((await db.bloodDonor.findUniqueOrThrow({ where: { id: donorB.id } })).totalDonations).toBe(0);
   });
+
+  it("enforces donor safety: interval since last donation, deferral and blood-group match", async () => {
+    const donor = await registerBloodDonor(tenantA, { hospitalId: hospA1, fullName: "Eligible Donor", bloodGroup: "B+", gender: "male", phone: "9000000002" });
+    await collectBloodUnit(tenantA, { hospitalId: hospA1, donorId: donor.id, bloodGroup: "B+", component: "prbc" });
+    // Immediately donating again is inside the interval.
+    await expect(collectBloodUnit(tenantA, { hospitalId: hospA1, donorId: donor.id, bloodGroup: "B+", component: "prbc" })).rejects.toThrow(/not eligible to donate until/i);
+    expect((await db.bloodDonor.findUniqueOrThrow({ where: { id: donor.id } })).totalDonations).toBe(1);
+
+    const wrongGroup = await registerBloodDonor(tenantA, { hospitalId: hospA1, fullName: "Group Donor", bloodGroup: "A+", gender: "female", phone: "9000000003" });
+    await expect(collectBloodUnit(tenantA, { hospitalId: hospA1, donorId: wrongGroup.id, bloodGroup: "O-", component: "prbc" })).rejects.toThrow(/does not match donor/i);
+
+    const deferred = await registerBloodDonor(tenantA, { hospitalId: hospA1, fullName: "Deferred Donor", bloodGroup: "O+", gender: "male", phone: "9000000004" });
+    await db.bloodDonor.update({ where: { id: deferred.id }, data: { deferralReason: "Low haemoglobin" } });
+    await expect(collectBloodUnit(tenantA, { hospitalId: hospA1, donorId: deferred.id, bloodGroup: "O+", component: "prbc" })).rejects.toThrow(/deferred/i);
+    expect((await db.bloodUnit.count({ where: { donorId: deferred.id } }))).toBe(0);
+  });
 });

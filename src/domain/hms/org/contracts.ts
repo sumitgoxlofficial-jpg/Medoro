@@ -118,6 +118,7 @@ export const inviteHmsStaffSchema = z.object({
   contact: z.string().trim().min(3, "Enter a valid email or 10-digit mobile number."),
   roleName: z.enum(HMS_ROLE_OPTIONS),
   hospitalId: zId().optional().nullable(),
+  doctorProfileId: zId().optional().nullable(),
   departmentIds: z.array(zId()).default([]),
 });
 

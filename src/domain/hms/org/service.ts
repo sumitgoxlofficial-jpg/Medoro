@@ -594,6 +594,12 @@ export async function inviteHmsStaff(ctx: HmsCtx, raw: unknown) {
       const h = await tx.hospital.findFirst({ where: { id: i.hospitalId, tenantId: ctx.tenantId } });
       if (!h) throw new UserError("Hospital not found.");
     }
+    if (i.doctorProfileId) {
+      if (i.roleName !== "Doctor") throw new UserError("Only a Doctor invite can be bound to a doctor profile.");
+      const dp = await tx.doctorProfile.findFirst({ where: { id: i.doctorProfileId, tenantId: ctx.tenantId }, select: { userId: true } });
+      if (!dp) throw new UserError("Doctor profile not found.");
+      if (dp.userId) throw new UserError("That doctor profile is already linked to a login.");
+    }
 
     const contactKey = c.phone ?? c.email!;
     await tx.invite.updateMany({
@@ -608,6 +614,8 @@ export async function inviteHmsStaff(ctx: HmsCtx, raw: unknown) {
         name: i.name,
         contact: contactKey,
         roleName: i.roleName,
+        hospitalId: i.hospitalId ?? null,
+        doctorProfileId: i.doctorProfileId ?? null,
         createdBy: ctx.userId,
         expiresAt: new Date(Date.now() + 48 * 3600_000),
       },
