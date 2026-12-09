@@ -27,3 +27,50 @@ services:
         sync: false
       - key: MEDORO_AI_TOKEN
         sync: false
+
+  # The Medoro web app (medoro.in), moved off Vercel's Hobby plan. Builds the root Dockerfile (Next.js standalone server).
+  # Render dashboard > Blueprint > sync, then paste the secrets below (copy them from the Vercel project's env vars).
+  # Database and file storage stay on Supabase. See docs/RENDER_CLOUDFLARE.md for DNS, cron and keep-awake steps.
+  - type: web
+    name: medoro-app
+    runtime: docker
+    plan: free
+    region: singapore            # closest to India
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "3000"            # the image listens on 3000
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"               # Cloudflare and Render set X-Forwarded-For; used for sign-in throttling and audit IPs
+      - key: STORAGE_BACKEND
+        value: database          # Render's disk is ephemeral; ignored when SUPABASE_URL is set (Supabase Storage wins)
+      - key: DB_CONNECTION_LIMIT
+        value: "5"
+      - key: APP_URL
+        value: https://medoro.in
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://medoro.in
+      - key: ALLOWED_ORIGINS
+        value: medoro.in,www.medoro.in
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: HOST_KEY
+        sync: false              # must be the SAME value as on Vercel, or sealed integration secrets stop opening
+      - key: CRON_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        sync: false
+      # Add any other variable the Vercel project has (OTP_*, MAIL_*, RAZORPAY_*, GOOGLE_OAUTH_*, ...) the same way.
