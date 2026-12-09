@@ -7,6 +7,10 @@ import type { NextConfig } from "next";
  */
 const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || process.env.SOURCE_COMMIT?.slice(0, 12) || Date.now().toString(36);
 
+// The Docker image (NEXT_OUTPUT=standalone) is also built on small free-tier builders (Render) that report dozens of CPUs but
+// have little memory: Next then starts one prerender worker per CPU and the build is killed (OOM) at "Collecting page data".
+const dockerBuild = process.env.NEXT_OUTPUT === "standalone";
+
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
@@ -14,7 +18,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Builds type-check app code only (tsconfig.build.json): the Docker image has no tests/, and `pnpm typecheck` covers the rest.
   typescript: { tsconfigPath: "tsconfig.build.json" },
-  experimental: { serverActions: { bodySizeLimit: "11mb", allowedOrigins: process.env.ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) } },
+  enablePrerenderSourceMaps: dockerBuild ? false : undefined,
+  experimental: {
+    ...(dockerBuild ? { cpus: 2 } : {}),
+    serverActions: { bodySizeLimit: "11mb", allowedOrigins: process.env.ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) },
+  },
   outputFileTracingIncludes: { "/api/ready": ["./prisma/migrations/**/*"] },
   // Tour videos, thumbnails and captions are static files the CDN serves; never bundle them into server functions
   // (the tracer otherwise copies ~175 MB into every function and Vercel splits the app past its function limit).
