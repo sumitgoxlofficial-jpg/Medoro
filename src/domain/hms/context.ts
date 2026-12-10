@@ -49,7 +49,7 @@ export function toHmsCtx(
 
 export function authorizeHms(ctx: HmsCtx, perm: HmsPerm, opts: { write?: boolean } = {}) {
   if (opts.write && ctx.readOnly) {
-    throw new HmsForbiddenError("read_only", "Support access is read-only.");
+    throw new HmsForbiddenError("read_only", "This is a read-only session (Medoro support or the live demo): changes are turned off.");
   }
   if (!ctx.hmsPerms.has(perm)) {
     throw new HmsForbiddenError(perm);

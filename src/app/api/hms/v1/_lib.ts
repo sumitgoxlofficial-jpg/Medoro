@@ -33,7 +33,7 @@ export async function hmsApi(
   const ctx = await getHmsCtx();
   if (!ctx) return Response.json({ error: "Authentication required." }, { status: 401, headers: NO_STORE });
   if (opts.mutate && ctx.readOnly) {
-    return Response.json({ error: "Support access is read-only." }, { status: 403, headers: NO_STORE });
+    return Response.json({ error: "This is a read-only session (Medoro support or the live demo): changes are turned off." }, { status: 403, headers: NO_STORE });
   }
   // Per-user throttle: a stolen or runaway session cannot scrape PHI at machine speed.
   const throttled = (await limited("hmsApi", userKey(ctx))) ?? (opts.bucket ? await limited(opts.bucket, userKey(ctx)) : null);

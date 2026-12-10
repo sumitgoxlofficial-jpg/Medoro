@@ -641,4 +641,11 @@ export const hi: Record<string, string> = {
   "Custom quote for your campus": "आपके कैंपस के लिए कस्टम कोटेशन",
   "Every plan includes the complete HMIS: no module is locked to a plan. Prices exclude GST.":
     "हर प्लान में पूरा HMIS शामिल है: कोई मॉड्यूल किसी प्लान में बंद नहीं है। कीमतों में GST शामिल नहीं।",
+  "Try the live demo": "लाइव डेमो आज़माएँ",
+  "Live demo: a fictional hospital with sample patients, read-only, refreshed every day. No sign-up needed.":
+    "लाइव डेमो: नमूना मरीज़ों वाला एक काल्पनिक हॉस्पिटल, केवल देखने के लिए, रोज़ नया। साइन-अप की ज़रूरत नहीं।",
+  "The live demo is not available on this server.": "इस सर्वर पर लाइव डेमो उपलब्ध नहीं है।",
+  "Too many demo sign-ins from your network. Try again in an hour.": "आपके नेटवर्क से बहुत ज़्यादा डेमो साइन-इन हुए। एक घंटे बाद कोशिश करें।",
+  "The live demo could not start. Try again in a minute.": "लाइव डेमो शुरू नहीं हो सका। एक मिनट बाद कोशिश करें।",
+  "A real screen from the live demo hospital. All patients are fictional.": "लाइव डेमो हॉस्पिटल की असली स्क्रीन। सभी मरीज़ काल्पनिक हैं।",
 };
