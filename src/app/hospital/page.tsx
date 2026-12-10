@@ -110,7 +110,7 @@ const PAINS: [string, string][] = [
 
 const FACTS: [string, string, string, string][] = [
   ["14", "", " modules", "UHID, OPD, LIS, RIS, OT, IPD, Billing & HRMS"],
-  ["1000", "", "+ beds", "Multi-hospital group architecture load tested"],
+  ["1000", "", "+ beds", "Multi-hospital group architecture, one tenant per hospital"],
   ["49", "", " permissions", "Granular RBAC + hospital-scoped ABAC controls"],
   ["2", "", " modes", "Hosted cloud or local Docker on-premise server"],
 ];
@@ -123,50 +123,67 @@ const JOURNEY: [string, string][] = [
   ["Folio & Claim", "Unified OPD/IPD bill posts tariffs, beneficiary rules and TPA preauthorization before discharge."],
 ];
 
+// Every edition gets the complete HMIS (no module is locked to a plan); price follows hospital size and deployment.
+// Pricing basis (Dec 2026): estimated monthly cost to serve (hosting, database, backups, messaging, support and
+// onboarding amortised over 24 months) + 50% margin, cross-checked against listed Indian HMS prices.
 const EDITIONS = [
   {
     id: "clinic",
     name: "Polyclinic & Specialty Center",
     rec: false,
     for: "Single clinic, day-care center or OPD diagnostic hub",
-    cap: "1 hospital unit · UHID, OPD, Doctor Desk, LIS & Pharmacy",
+    price: "₹5,999",
+    per: "/ month per hospital unit + GST",
+    note: "Up to 50 beds · up to 25 staff logins",
+    cap: "Complete HMIS · Medoro cloud",
     feats: [
-      "Unique UHID registration with QR identity & DPDP consent",
-      "OPD appointment queue + live waiting-room TV token display",
-      "Doctor consultation desk with signed SOAP & allergy-safe e-Rx",
-      "Hospital pharmacy FEFO batch dispense & H1/X/NDPS registers",
-      "OPD billing, receipts and patient/doctor portal access",
+      "Every HMIS module: UHID, OPD, Doctor Desk, LIS, Pharmacy, Billing",
+      "OPD queue with live waiting-room TV token display",
+      "Signed SOAP notes, allergy-safe e-Rx and FEFO dispensing",
+      "Public pre-registration & online OPD booking page",
+      "Daily encrypted backups and full data export",
+      "Email & WhatsApp support, guided setup",
     ],
+    cta: "signup",
   },
   {
     id: "hospital",
     name: "Multi-Specialty Hospital",
     rec: true,
     for: "Full 50–300 bed hospital running IPD, ICU, ER, Labs & OT",
-    cap: "Multi-department campus · Full Clinical + Billing suite",
+    price: "₹18,999",
+    per: "/ month per hospital unit + GST",
+    note: "Up to 300 beds · unlimited staff logins",
+    cap: "Complete HMIS · cloud or your own domain",
     feats: [
-      "Everything in Polyclinic & Specialty Center",
+      "Everything in Polyclinic, with no module limits",
       "IPD, ICU & ER triage with atomic bed locking and nurse MAR",
-      "Complete LIS (barcodes, Westgard QC, HL7/ASTM analyzer ingest)",
-      "Radiology (RIS/PACS), OT checklists & ABO/Rh Blood Bank",
-      "IPD consolidated folios, beneficiary rules & TPA insurance claims",
-      "Command Centre KPI dashboard, ABAC & break-glass audit trail",
+      "LIS with barcodes, Westgard QC and HL7/ASTM analyzer ingest",
+      "Radiology, OT checklists, Blood Bank, TPA claims",
+      "Runs on your own domain (hmis.yourhospital.in) with SSL",
+      "Dedicated database, priority support & staff training",
     ],
+    cta: "signup",
   },
   {
     id: "enterprise",
     name: "Hospital Group & On-Premise",
     rec: false,
-    for: "Hospital networks, 500–1,000+ bed campuses & hybrid deployments",
-    cap: "Unlimited hospital units · Cloud + On-Prem Docker Sync",
+    for: "Hospital networks and 300–1,000+ bed campuses",
+    price: "Contact us",
+    per: "Partnership pricing for 1,000+ beds",
+    note: "Custom agreement · unlimited hospital units",
+    cap: "Complete HMIS · your server, your data",
     feats: [
-      "Everything in Multi-Specialty Hospital",
-      "Multi-hospital organization hierarchy & inter-unit controls",
-      "Dedicated on-premise Docker compose node with PostgreSQL",
-      "Hybrid bidirectional sync worker for continuous local resilience",
-      "Non-pharma stores, CSSD, diet, biomedical waste & MRD registries",
-      "ABAC-scoped draft AI assistant & assisted hospital onboarding",
+      "Everything in Multi-Specialty Hospital, across all your units",
+      "Install on your own server, data centre or private cloud",
+      "Works offline on the hospital LAN: no internet needed for care",
+      "Offline-verified licence that never locks clinical access",
+      "Signed, admin-approved updates with rollback",
+      "Hybrid sync with default-deny data flows; your keys, your backups",
+      "Data migration from your current HMIS & on-site go-live",
     ],
+    cta: "contact",
   },
 ] as const;
 
@@ -524,6 +541,14 @@ export default async function HospitalHome() {
                   <h3 className="m-0 text-[21px] font-semibold text-[var(--s-ink)]">{t(ed.name)}</h3>
                   <span className="text-[15px] text-[var(--s-muted)]">{t(ed.for)}</span>
                 </div>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span className="text-[34px] leading-none font-bold tracking-tight text-[var(--s-ink)]">{t(ed.price)}</span>
+                    {ed.cta === "signup" ? <span className="text-[14px] text-[var(--s-muted)]">{t(ed.per)}</span> : null}
+                  </div>
+                  {ed.cta === "contact" ? <span className="text-[14px] font-medium text-[var(--s-ink-2)]">{t(ed.per)}</span> : null}
+                  <span className="text-[13.5px] text-[var(--s-muted)]">{t(ed.note)}</span>
+                </div>
                 <span className="text-[14px] font-medium text-[var(--s-brand)]">{t(ed.cap)}</span>
                 <ul className="m-0 p-0 list-none flex flex-col gap-2.5 border-t border-[var(--s-line)] pt-5">
                   {ed.feats.map((f, j) => (
@@ -541,28 +566,45 @@ export default async function HospitalHome() {
                   ))}
                 </ul>
                 <div className="mt-auto pt-3 flex flex-col gap-2">
-                  <Link
-                    href="/hospital-signup"
-                    className={`site-link-arrow flex items-center justify-center gap-2 h-12 rounded-lg text-[15.5px] font-semibold no-underline transition-colors ${
-                      ed.rec
-                        ? "site-cta relative overflow-hidden bg-[var(--s-brand)] text-white hover:bg-[var(--s-brand-ink)] hover:text-white"
-                        : "border border-[#C9D1CF] text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-brand)]"
-                    }`}
-                  >
-                    {t("Create hospital workspace")}
-                    <ArrowRight size={16} aria-hidden />
-                  </Link>
-                  <a
-                    href={WA_HMS}
-                    className="flex items-center justify-center gap-1.5 h-10 text-[14.5px] font-semibold text-[var(--s-brand)] hover:underline underline-offset-4"
-                  >
-                    <MessageCircle size={15} aria-hidden />
-                    {t("Request custom quote on WhatsApp")}
-                  </a>
+                  {ed.cta === "signup" ? (
+                    <Link
+                      href="/hospital-signup"
+                      className={`site-link-arrow flex items-center justify-center gap-2 h-12 rounded-lg text-[15.5px] font-semibold no-underline transition-colors ${
+                        ed.rec
+                          ? "site-cta relative overflow-hidden bg-[var(--s-brand)] text-white hover:bg-[var(--s-brand-ink)] hover:text-white"
+                          : "border border-[#C9D1CF] text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-brand)]"
+                      }`}
+                    >
+                      {t("Create hospital workspace")}
+                      <ArrowRight size={16} aria-hidden />
+                    </Link>
+                  ) : (
+                    <a
+                      href={WA_HMS}
+                      className="site-link-arrow flex items-center justify-center gap-2 h-12 rounded-lg text-[15.5px] font-semibold no-underline transition-colors bg-[var(--s-ink)] text-white hover:bg-[var(--s-brand)] hover:text-white"
+                    >
+                      <MessageCircle size={16} aria-hidden />
+                      {t("Talk to us about a partnership")}
+                    </a>
+                  )}
+                  {ed.cta === "signup" ? (
+                    <a
+                      href={WA_HMS}
+                      className="flex items-center justify-center gap-1.5 h-10 text-[14.5px] font-semibold text-[var(--s-brand)] hover:underline underline-offset-4"
+                    >
+                      <MessageCircle size={15} aria-hidden />
+                      {t("Request custom quote on WhatsApp")}
+                    </a>
+                  ) : (
+                    <span className="text-center text-[13.5px] text-[var(--s-muted)] h-10 flex items-center justify-center">{t("Custom quote for your campus")}</span>
+                  )}
                 </div>
               </div>
             ))}
           </div>
+          <p data-reveal className="m-0 text-center text-[14.5px] text-[var(--s-muted)]">
+            {t("Every plan includes the complete HMIS: no module is locked to a plan. Prices exclude GST.")}
+          </p>
         </section>
 
         {/* Security & Architecture (Dark Section matching /pharmacy#security) */}
