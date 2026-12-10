@@ -16,6 +16,17 @@ invoices, dues). Create a distributor at `/distributor-signup` (same sign-up flo
 [docs/distribution](docs/distribution/README.md) for the audit, design, module status, real integration status, tests
 and deployment.
 
+## MEDORO HMIS (hospitals)
+A multi-hospital Hospital Management Information System in the same codebase: `/hms` for hospital staff (administration,
+patient registration/UHID, OPD and queues, doctor desk/EMR, emergency, IPD and nursing, LIS, radiology, OT, blood bank,
+internal pharmacy, billing/TPA, stores and support services, command centre), `/api/hms/v1` for its API and
+`/hospital/preregistration` for public pre-registration. Every hospital gets the complete HMIS (no feature tiers) as its own
+tenant, on Medoro cloud or on its own server and domain (`HMIS_DOMAINS`, `infra/onprem/`), with an offline-verified
+licence that never blocks clinical work, signed releases (`scripts/hmis-release.mts`) and default-deny outbound data flows.
+Several modules are still partial (ICU charts, hospital procurement chain, patient-authenticated portal, ABDM, RLS policies);
+the honest module-by-module status is in [docs/hmis/MEDORO_IMPLEMENTATION_ROADMAP.md](docs/hmis/MEDORO_IMPLEMENTATION_ROADMAP.md),
+and all HMIS documents are listed in [docs/hmis/README.md](docs/hmis/README.md).
+
 ## Run it locally
 ```bash
 cp .env.example .env              # set DATABASE_URL and SESSION_SECRET (32+ random chars); never commit .env
