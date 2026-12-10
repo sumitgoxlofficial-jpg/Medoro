@@ -95,4 +95,14 @@ describe("HMS public demo hospital", () => {
       expect(await db.patient.count({ where: { tenantId: id } })).toBe(20);
     } finally { process.env.DATABASE_URL = real; }
   });
+
+  it("a build that stopped part-way is not counted as today's demo and is rebuilt", async () => {
+    const t = await db.tenant.findUniqueOrThrow({ where: { code: DEMO_CODE } });
+    expect((t.settings as { seededOn?: string }).seededOn).toBeTruthy(); // set only once the build finished
+    await db.tenant.update({ where: { id: t.id }, data: { settings: { demo: true } } }); // as if it had failed half-way
+    await demoVisitor("doctor");
+    const after = await db.tenant.findUniqueOrThrow({ where: { code: DEMO_CODE } });
+    expect(after.id).not.toBe(t.id);
+    expect(await db.opdPreRegistration.count({ where: { tenantId: after.id } })).toBe(1);
+  });
 });
