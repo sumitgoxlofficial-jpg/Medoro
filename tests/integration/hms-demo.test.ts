@@ -86,4 +86,13 @@ describe("HMS public demo hospital", () => {
     const doc = await db.doctorProfile.findFirstOrThrow({ where: { userId: (await demoVisitor("doctor")).id } });
     expect(await db.opdAppointment.count({ where: { doctorId: doc.id } })).toBeGreaterThan(0);
   });
+
+  it("builds on a hosted database too (production runs on Supabase)", async () => {
+    const real = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = "postgresql://postgres:x@db.example123.supabase.co:5432/postgres"; // only read by the setup check
+    try {
+      const id = await resetDemoHospital();
+      expect(await db.patient.count({ where: { tenantId: id } })).toBe(20);
+    } finally { process.env.DATABASE_URL = real; }
+  });
 });
