@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
-import { DEMO_CODE, demoEnabled, demoTick, demoVisitor, resetDemoHospital } from "@/domain/hms/demo/service";
+import { DEMO_CODE, DEMO_LOGINS, demoEnabled, demoTick, demoVisitor, resetDemoHospital } from "@/domain/hms/demo/service";
 import { getCommandCentreMetrics } from "@/domain/hms/command/service";
 import { toHmsCtx } from "@/domain/hms/context";
 import { registerPatient } from "@/domain/hms/patient/service";
@@ -71,8 +71,19 @@ describe("HMS public demo hospital", () => {
     try {
       await demoTick(new Date());
       expect((await db.tenant.findUniqueOrThrow({ where: { code: DEMO_CODE } })).id).toBe(before.id);
-      await demoVisitor(new Date(Date.now() + 2 * 86_400_000));
+      await demoVisitor("admin", new Date(Date.now() + 2 * 86_400_000));
       expect((await db.tenant.findUniqueOrThrow({ where: { code: DEMO_CODE } })).id).not.toBe(before.id);
     } finally { delete process.env.HMS_DEMO; }
+  });
+
+  it("has a read-only login for every demo role, and the doctor login owns a doctor profile with patients", async () => {
+    for (const l of DEMO_LOGINS) {
+      const v = await demoVisitor(l.key);
+      const u = await db.user.findUniqueOrThrow({ where: { id: v.id }, include: { role: true } });
+      expect(u.isSupport).toBe(true);
+      expect(u.role.name).toBe(l.role);
+    }
+    const doc = await db.doctorProfile.findFirstOrThrow({ where: { userId: (await demoVisitor("doctor")).id } });
+    expect(await db.opdAppointment.count({ where: { doctorId: doc.id } })).toBeGreaterThan(0);
   });
 });

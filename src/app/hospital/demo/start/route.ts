@@ -7,7 +7,7 @@ import { demoEnabled, demoVisitor } from "@/domain/hms/demo/service";
 
 export const dynamic = "force-dynamic";
 
-const back = (req: Request, q: string) => NextResponse.redirect(new URL(`/hospital?demo=${q}#top`, req.url), 303);
+const back = (req: Request, q: string) => NextResponse.redirect(new URL(`/hospital/demo?demo=${q}`, req.url), 303);
 
 /**
  * "Try the live demo": signs the visitor in to the fictional Medoro Demo Hospital as a read-only user for one hour.
@@ -20,7 +20,8 @@ export async function POST(req: Request) {
   const { ip } = await clientInfo();
   if (!(await rateLimit("hms-demo:" + (ip ?? "unknown"), 20, 3600_000))) return back(req, "busy");
   try {
-    const v = await demoVisitor();
+    const as = String((await req.formData().catch(() => null))?.get("as") ?? "admin");
+    const v = await demoVisitor(as);
     await createSession(v.id, v.tokenVersion, { mfaPassed: true, expiresAt: new Date(Date.now() + 3600_000), device: "HMS live demo" });
     return NextResponse.redirect(new URL("/hms", req.url), 303);
   } catch (e) {

@@ -26,7 +26,17 @@ import { todayISO } from "@/lib/dates";
  * Off unless HMS_DEMO=1, so self-hosted hospital servers never get a demo tenant.
  */
 export const DEMO_CODE = "MEDORO-DEMO";
-export const DEMO_ROLE = "MedicalSuperintendent";
+/** The logins a visitor can try. `role` is the HMS role whose screens and permissions the visitor gets. */
+export const DEMO_LOGINS = [
+  { key: "admin", role: "MedicalSuperintendent", label: "Hospital administrator", blurb: "Every module, command centre, beds and revenue" },
+  { key: "doctor", role: "Doctor", label: "Doctor", blurb: "My OPD patients, doctor desk, notes and e-prescriptions" },
+  { key: "nurse", role: "Nurse", label: "Nurse", blurb: "Ward and ICU patients, vitals, MAR and handover" },
+  { key: "reception", role: "Receptionist", label: "Reception & registration", blurb: "UHID registration, appointments and OPD tokens" },
+  { key: "lab", role: "LabTechnician", label: "Laboratory", blurb: "Sample collection, processing and results" },
+  { key: "pharmacy", role: "Pharmacist", label: "Hospital pharmacy", blurb: "Prescription queue, FEFO dispensing and controlled drugs" },
+  { key: "billing", role: "BillingClerk", label: "Billing & cashier", blurb: "OPD and IPD bills, payments and TPA claims" },
+] as const;
+export type DemoLoginKey = (typeof DEMO_LOGINS)[number]["key"];
 export const demoEnabled = (env: Record<string, string | undefined> = process.env) => env.HMS_DEMO === "1";
 
 const FIRST = ["Aarav", "Diya", "Kabir", "Ishita", "Vihaan", "Ananya", "Reyansh", "Meher", "Arjun", "Saanvi", "Dhruv", "Kiara", "Yuvan", "Tara", "Neel", "Riya", "Advait", "Zoya", "Krish", "Myra"];
@@ -146,14 +156,17 @@ export async function seedDemoHospital(): Promise<string> {
     }
   }
 
-  // The read-only visitor.
-  const role = await db.role.upsert({
-    where: { tenantId_name: { tenantId: tenant.id, name: DEMO_ROLE } },
-    create: { tenantId: tenant.id, name: DEMO_ROLE, permissions: ["reports"], locked: true },
-    update: { permissions: ["reports"], locked: true },
-  });
-  const visitor = await db.user.create({ data: { tenantId: tenant.id, name: "Demo visitor (read-only)", roleId: role.id, isSupport: true, active: true, branchIds: [] } });
-  await grantUserHospitalAccess(c, { userId: visitor.id, hospitalId, scopeType: "hospital", canBreakGlass: false } as never);
+  // One read-only visitor per role. The demo Doctor login is Dr Nisha's account, so "my patients" is real.
+  for (const l of DEMO_LOGINS) {
+    const role = await db.role.upsert({
+      where: { tenantId_name: { tenantId: tenant.id, name: l.role } },
+      create: { tenantId: tenant.id, name: l.role, permissions: ["reports"], locked: true },
+      update: {},
+    });
+    const visitor = await db.user.create({ data: { tenantId: tenant.id, name: `Demo ${l.label} (read-only)`, employeeNo: `DEMO-${l.key.toUpperCase()}`, roleId: role.id, isSupport: true, active: true, branchIds: [] } });
+    await grantUserHospitalAccess(c, { userId: visitor.id, hospitalId, scopeType: "hospital", canBreakGlass: false } as never);
+    if (l.key === "doctor") await db.doctorProfile.update({ where: { id: doctors[0]!.id }, data: { userId: visitor.id } });
+  }
   return tenant.id;
 }
 
@@ -185,10 +198,11 @@ export async function demoTick(now = new Date()) {
   if (!t || stale(t.settings, now)) await resetDemoHospital();
 }
 
-/** The demo visitor, (re)building the demo first if it is missing or from an earlier day. */
-export async function demoVisitor(now = new Date()): Promise<{ id: string; tokenVersion: number }> {
+/** The read-only visitor for one demo login, (re)building the demo first if it is missing or from an earlier day. */
+export async function demoVisitor(key: string = "admin", now = new Date()): Promise<{ id: string; tokenVersion: number }> {
+  const login = DEMO_LOGINS.find((l) => l.key === key) ?? DEMO_LOGINS[0];
   let t = await db.tenant.findUnique({ where: { code: DEMO_CODE } });
   if (!t || stale(t.settings, now)) { await resetDemoHospital(); t = await db.tenant.findUniqueOrThrow({ where: { code: DEMO_CODE } }); }
   if (!(t.settings as { demo?: boolean } | null)?.demo) throw new Error("Demo tenant is not marked as a demo.");
-  return db.user.findFirstOrThrow({ where: { tenantId: t.id, isSupport: true, active: true }, select: { id: true, tokenVersion: true } });
+  return db.user.findFirstOrThrow({ where: { tenantId: t.id, isSupport: true, active: true, employeeNo: `DEMO-${login.key.toUpperCase()}` }, select: { id: true, tokenVersion: true } });
 }

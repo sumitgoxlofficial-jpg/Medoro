@@ -308,15 +308,13 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
                   <ArrowRight size={18} aria-hidden />
                 </Link>
                 {showDemo ? (
-                  <form action="/hospital/demo" method="post" className="contents">
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[#5EEAD4] text-[var(--s-ink)] text-[16px] font-semibold cursor-pointer hover:bg-white"
-                    >
-                      <Sparkles size={17} aria-hidden />
-                      {t("Try the live demo")}
-                    </button>
-                  </form>
+                  <Link
+                    href="/hospital/demo"
+                    className="inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[#5EEAD4] text-[var(--s-ink)] text-[16px] font-semibold no-underline hover:bg-white hover:text-[var(--s-ink)]"
+                  >
+                    <Sparkles size={17} aria-hidden />
+                    {t("Try the live demo")}
+                  </Link>
                 ) : null}
                 <Link
                   href="/signin?next=/hms"
@@ -340,7 +338,7 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
               </div>
               {showDemo ? (
                 <p className="site-up m-0 text-[14px] text-[#9FB5B1] [--d:4]">
-                  {t("Live demo: a fictional hospital with sample patients, read-only, refreshed every day. No sign-up needed.")}
+                  {t("Live demo: sign in as an administrator, doctor, nurse, receptionist, lab, pharmacy or billing user of a fictional hospital. Read-only, no sign-up.")}
                 </p>
               ) : null}
               {demoNotice ? (
