@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
 import { log } from "@/server/log";
 import { createPharmacy } from "@/domain/identity/service";
+import { signupDeployment } from "@/domain/identity/deployment";
 import { purgeTenant } from "@/domain/system/deletion";
 import { toHmsCtx, type HmsCtx } from "@/domain/hms/context";
 import { bootstrapHospitalOrg, grantUserHospitalAccess } from "@/domain/hms/org/service";
@@ -65,7 +66,7 @@ export async function seedDemoHospital(): Promise<string> {
   const r = await createPharmacy({
     pharmacy: { name: "Medoro Demo Hospital", code: DEMO_CODE, gstin: "", dl: "DEMO-REG-0001", pharmacist: "", address: "Demo Campus, Pune, Maharashtra", lang: "en" },
     owner: { name: "Demo Administrator", email: "demo-admin@medoro.invalid", phone: "9000000000", password: randomBytes(24).toString("base64url") },
-    deployment: "cloud",
+    deployment: signupDeployment(process.env.DEPLOYMENT_MODE, process.env.DATABASE_URL),
     branches: [{ name: "Main Campus", counters: 1 }],
     invites: [],
     backupKey: randomBytes(32).toString("base64url"),
