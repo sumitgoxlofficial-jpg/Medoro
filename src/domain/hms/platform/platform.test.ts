@@ -63,7 +63,7 @@ describe("hospital domain routing", () => {
   });
 
   it("verifies DNS TXT ownership tokens per hospital and host", () => {
-    const secret = "0123456789abcdef-secret";
+    const secret = "x".repeat(24); // test-only, not a credential
     const t = domainVerificationToken(secret, "BGH", "hmis.examplehospital.in");
     expect(verifyDomainTxt(secret, "BGH", "hmis.examplehospital.in", [["v=spf1"], [t.slice(0, 20), t.slice(20)]])).toBe(true);
     expect(verifyDomainTxt(secret, "CITY", "hmis.examplehospital.in", [[t]])).toBe(false);
