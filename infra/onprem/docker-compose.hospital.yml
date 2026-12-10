@@ -1,4 +1,13 @@
-# Medoro HMS — On-Premise Hospital Server & Hybrid Sync
+# Medoro HMIS on a hospital-owned server (Model B/C). Everything runs on the hospital LAN; nothing here
+# needs the internet after the images are loaded (see docs/hmis/MEDORO_ON_PREMISES_INSTALLATION.md).
+#
+#   cp infra/onprem/hospital.env.example infra/onprem/.env    # fill every value
+#   docker compose -f infra/onprem/docker-compose.hospital.yml --env-file infra/onprem/.env up -d --build
+#
+# Only the reverse proxy publishes ports. PostgreSQL, Redis and object storage are reachable from the app only.
+name: medoro-hmis
+
+x-db-url: &db-url postgresql://medoro:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/medoro_hms
 
 services:
   postgres:
@@ -7,57 +16,105 @@ services:
     environment:
       POSTGRES_DB: medoro_hms
       POSTGRES_USER: medoro
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-hospital-env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medoro -d medoro_hms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
 
   minio-pacs:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_USER:-medoropacs}
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-change-me-in-hospital-env}
+      MINIO_ROOT_USER: ${MINIO_USER:?set MINIO_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?set MINIO_PASSWORD}
     volumes:
       - pacsdata:/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
 
+  migrate:
+    build: { context: ../.., target: migrate }
+    image: medoro/migrate:${MEDORO_VERSION:-local}
+    environment:
+      DATABASE_URL: *db-url
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  hms-server:
+    build: { context: ../.., target: app }
+    image: medoro/app:${MEDORO_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: *db-url
+      DIRECT_URL: *db-url
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET (32+ random characters)}
+      HOST_KEY: ${HOST_KEY:?set HOST_KEY (32+ random characters, not SESSION_SECRET)}
+      APP_URL: ${APP_URL:?set APP_URL, e.g. https://hmis.examplehospital.in}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      TRUST_PROXY: "1"
+      DEPLOYMENT_MODE: onprem
+      STORAGE_DIR: /data/storage
+      HMIS_DOMAINS: ${HMIS_DOMAINS:-}
+      HMIS_LICENCE_PUBLIC_KEY: ${HMIS_LICENCE_PUBLIC_KEY:-}
+      HMIS_LICENCE_FILE: /etc/medoro/licence.json
+      HMIS_RELEASE_PUBLIC_KEY: ${HMIS_RELEASE_PUBLIC_KEY:-}
+      HMIS_DATA_FLOWS: ${HMIS_DATA_FLOWS:-}
+      MEDORO_LOCAL_AI_URL: ${MEDORO_LOCAL_AI_URL:-}
+      MEDORO_SYNC_NODE_CODE: ${SYNC_NODE_CODE:-ONPREM-HOSP-01}
+      MEDORO_CLOUD_HUB_URL: ${CLOUD_HUB_URL:-}
+    volumes:
+      - appdata:/data
+      - ./licence.json:/etc/medoro/licence.json:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      HMIS_SITES: ${HMIS_SITES:?set HMIS_SITES, e.g. hmis.examplehospital.in, patient.examplehospital.in}
+      TLS_MODE: ${TLS_MODE:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.hospital:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddydata:/data
+    depends_on:
+      hms-server: { condition: service_started }
+
+  # Optional: local LLM for drafting assistance only (never makes clinical decisions). Enable with --profile ai.
   ollama-local-ai:
+    profiles: ["ai"]
     image: ollama/ollama:latest
     restart: unless-stopped
     volumes:
       - ollamadata:/root/.ollama
-    ports:
-      - "11434:11434"
-
-  hms-server:
-    image: node:22-alpine
-    working_dir: /app
-    restart: unless-stopped
-    depends_on:
-      - postgres
-      - redis
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://medoro:${POSTGRES_PASSWORD:-change-me-in-hospital-env}@postgres:5432/medoro_hms
-      MEDORO_LOCAL_AI_URL: http://ollama-local-ai:11434
-      MEDORO_SYNC_NODE_CODE: ${SYNC_NODE_CODE:-ONPREM-HOSP-01}
-      MEDORO_CLOUD_HUB_URL: ${CLOUD_HUB_URL:-}
-    ports:
-      - "3000:3000"
-    command: sh -c "npx prisma migrate deploy && npm run start"
 
 volumes:
   pgdata:
+  redisdata:
   pacsdata:
+  appdata:
+  caddydata:
   ollamadata:

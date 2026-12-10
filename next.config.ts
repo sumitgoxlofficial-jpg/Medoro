@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   serverExternalPackages: ["@node-rs/argon2", "pg", "baileys"],
   poweredByHeader: false,
+  // Path-based hospital deployment (e.g. www.examplehospital.in/hmis): build with NEXT_BASE_PATH=/hmis.
+  // Unset for sub-domain deployments (hmis.examplehospital.in). See docs/hmis/MEDORO_DOMAIN_AND_SSL_SETUP.md.
+  basePath: process.env.NEXT_BASE_PATH && /^\/[a-z0-9-]+$/.test(process.env.NEXT_BASE_PATH) ? process.env.NEXT_BASE_PATH : undefined,
   // Builds type-check app code only (tsconfig.build.json): the Docker image has no tests/, and `pnpm typecheck` covers the rest.
   typescript: { tsconfigPath: "tsconfig.build.json" },
   enablePrerenderSourceMaps: dockerBuild ? false : undefined,

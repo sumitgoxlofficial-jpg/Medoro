@@ -1,0 +1,31 @@
+# Reverse proxy for a hospital-owned domain.
+# TLS_MODE:
+#   internal  - Caddy's own local CA (LAN-only; install /data/caddy/pki/authorities/local/root.crt on hospital PCs)
+#   acme      - public certificate from Let's Encrypt (needs inbound :80/:443 from the internet once per renewal)
+#   files     - hospital-supplied certificate at /certs/hmis.crt and /certs/hmis.key (enterprise CA)
+{
+	admin off
+}
+
+(tls_internal) {
+	tls internal
+}
+(tls_acme) {
+}
+(tls_files) {
+	tls /certs/hmis.crt /certs/hmis.key
+}
+
+{$HMIS_SITES} {
+	import tls_{$TLS_MODE}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy hms-server:3000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up -X-Medoro-Hospital
+		header_up -X-Medoro-Portal
+	}
+}

@@ -34,3 +34,7 @@ voice-engine/data/
 voice-engine/runs/
 voice-engine/results/
 voice-engine/prepared/
+
+# Hospital on-prem secrets
+infra/onprem/licence.json
+infra/onprem/certs/
