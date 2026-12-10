@@ -57,6 +57,8 @@ services:
         value: https://medoro.in
       - key: ALLOWED_ORIGINS
         value: medoro.in,www.medoro.in
+      - key: HMS_DEMO
+        value: "1"               # public read-only "Try the live demo" hospital (fictional data, rebuilt daily)
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL

@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { demoEnabled } from "@/domain/hms/demo/service";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -22,7 +24,7 @@ import {
 } from "lucide-react";
 import { SiteFooter, SiteHeader, SiteMotion, WhatsAppFab, WA_DEMO } from "@/components/site/chrome";
 import { Marquee } from "@/components/site/interactive";
-import { HmsFeatureTabs, HmsHeroShot, WA_HMS } from "@/components/site/hms-interactive";
+import { HmsFeatureTabs, WA_HMS } from "@/components/site/hms-interactive";
 import { HospitalCampusArt } from "@/components/site/hms-decor";
 import { Aurora, FloatingShapes, WhiteDecor } from "@/components/site/decor";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -248,7 +250,15 @@ const pageLd = {
 };
 const faqLd = faqSchema(FAQ);
 
-export default async function HospitalHome() {
+const DEMO_NOTICE: Record<string, string> = {
+  off: "The live demo is not available on this server.",
+  busy: "Too many demo sign-ins from your network. Try again in an hour.",
+  error: "The live demo could not start. Try again in a minute.",
+};
+
+export default async function HospitalHome({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
+  const demoNotice = DEMO_NOTICE[(await searchParams).demo ?? ""];
+  const showDemo = demoEnabled();
   const lang = await getLang();
   const t = tFor(lang);
 
@@ -297,6 +307,15 @@ export default async function HospitalHome() {
                   {t("Create hospital workspace")}
                   <ArrowRight size={18} aria-hidden />
                 </Link>
+                {showDemo ? (
+                  <Link
+                    href="/hospital/demo"
+                    className="inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[#5EEAD4] text-[var(--s-ink)] text-[16px] font-semibold no-underline hover:bg-white hover:text-[var(--s-ink)]"
+                  >
+                    <Sparkles size={17} aria-hidden />
+                    {t("Try the live demo")}
+                  </Link>
+                ) : null}
                 <Link
                   href="/signin?next=/hms"
                   className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[16px] font-semibold hover:border-white hover:text-white"
@@ -317,6 +336,14 @@ export default async function HospitalHome() {
                   {t("Book a demo on WhatsApp")}
                 </a>
               </div>
+              {showDemo ? (
+                <p className="site-up m-0 text-[14px] text-[#9FB5B1] [--d:4]">
+                  {t("Live demo: sign in as an administrator, doctor, nurse, receptionist, lab, pharmacy or billing user of a fictional hospital. Read-only, no sign-up.")}
+                </p>
+              ) : null}
+              {demoNotice ? (
+                <p role="status" className="m-0 text-[14.5px] font-medium text-[#FDE68A]">{t(demoNotice)}</p>
+              ) : null}
               <p className="site-up m-0 text-[14px] text-[#9FB5B1] [--d:4]">
                 {t("Cloud or hospital on-premise Docker · 14 clinical & operational modules.")}
               </p>
@@ -328,7 +355,22 @@ export default async function HospitalHome() {
               </a>
             </div>
             <div className="site-up [--d:3] col-span-12 min-[1000px]:col-span-6 min-[1000px]:col-start-7">
-              <HmsHeroShot />
+              <figure className="m-0 flex flex-col gap-3">
+                <div className="rounded-2xl overflow-hidden border border-white/15 shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)] bg-white">
+                  <Image
+                    src="/hms/live-demo-overview.webp"
+                    alt={t("Medoro HMS hospital overview from the live demo: today's OPD, beds occupied, lab pending, e-Rx queue and ward split")}
+                    width={1920}
+                    height={1200}
+                    priority
+                    sizes="(min-width: 1000px) 600px, 100vw"
+                    className="block w-full h-auto"
+                  />
+                </div>
+                <figcaption className="text-[13.5px] text-[#9FB5B1]">
+                  {t("A real screen from the live demo hospital. All patients are fictional.")}
+                </figcaption>
+              </figure>
             </div>
           </div>
         </section>

@@ -641,4 +641,34 @@ export const hi: Record<string, string> = {
   "Custom quote for your campus": "आपके कैंपस के लिए कस्टम कोटेशन",
   "Every plan includes the complete HMIS: no module is locked to a plan. Prices exclude GST.":
     "हर प्लान में पूरा HMIS शामिल है: कोई मॉड्यूल किसी प्लान में बंद नहीं है। कीमतों में GST शामिल नहीं।",
+  "Try the live demo": "लाइव डेमो आज़माएँ",
+  "Live demo: a fictional hospital with sample patients, read-only, refreshed every day. No sign-up needed.":
+    "लाइव डेमो: नमूना मरीज़ों वाला एक काल्पनिक हॉस्पिटल, केवल देखने के लिए, रोज़ नया। साइन-अप की ज़रूरत नहीं।",
+  "The live demo is not available on this server.": "इस सर्वर पर लाइव डेमो उपलब्ध नहीं है।",
+  "Too many demo sign-ins from your network. Try again in an hour.": "आपके नेटवर्क से बहुत ज़्यादा डेमो साइन-इन हुए। एक घंटे बाद कोशिश करें।",
+  "The live demo could not start. Try again in a minute.": "लाइव डेमो शुरू नहीं हो सका। एक मिनट बाद कोशिश करें।",
+  "A real screen from the live demo hospital. All patients are fictional.": "लाइव डेमो हॉस्पिटल की असली स्क्रीन। सभी मरीज़ काल्पनिक हैं।",
+  "Live demo: sign in as an administrator, doctor, nurse, receptionist, lab, pharmacy or billing user of a fictional hospital. Read-only, no sign-up.":
+    "लाइव डेमो: एक काल्पनिक हॉस्पिटल में एडमिन, डॉक्टर, नर्स, रिसेप्शन, लैब, फ़ार्मेसी या बिलिंग यूज़र बनकर साइन इन करें। केवल देखने के लिए, साइन-अप नहीं।",
+  "Back to Medoro HMS": "Medoro HMS पर वापस",
+  "Try Medoro HMS as any hospital role": "किसी भी हॉस्पिटल भूमिका में Medoro HMS आज़माएँ",
+  "Pick a login to enter Medoro Demo Hospital. Each role sees only its own screens, exactly as hospital staff do. Every patient is fictional, nothing can be changed, and the hospital is rebuilt every day.":
+    "Medoro Demo Hospital में जाने के लिए एक लॉगिन चुनें। हर भूमिका को केवल अपनी स्क्रीन दिखती हैं, जैसे हॉस्पिटल स्टाफ़ को। सभी मरीज़ काल्पनिक हैं, कुछ बदला नहीं जा सकता, और हॉस्पिटल रोज़ नए सिरे से बनता है।",
+  "Sign in as this role": "इस भूमिका में साइन इन करें",
+  "The demo session lasts one hour. To switch roles, come back to this page and pick another login.": "डेमो सत्र एक घंटे का है। भूमिका बदलने के लिए इस पेज पर लौटकर दूसरा लॉगिन चुनें।",
+  "Hospital administrator": "हॉस्पिटल एडमिनिस्ट्रेटर",
+  "Every module, command centre, beds and revenue": "सभी मॉड्यूल, कमांड सेंटर, बेड और राजस्व",
+  "My OPD patients, doctor desk, notes and e-prescriptions": "मेरे OPD मरीज़, डॉक्टर डेस्क, नोट्स और ई-प्रिस्क्रिप्शन",
+  "Nurse": "नर्स",
+  "Ward and ICU patients, vitals, MAR and handover": "वार्ड और ICU मरीज़, वाइटल्स, MAR और हैंडओवर",
+  "Reception & registration": "रिसेप्शन और पंजीकरण",
+  "UHID registration, appointments and OPD tokens": "UHID पंजीकरण, अपॉइंटमेंट और OPD टोकन",
+  "Laboratory": "प्रयोगशाला",
+  "Sample collection, processing and results": "सैंपल संग्रह, प्रोसेसिंग और रिज़ल्ट",
+  "Hospital pharmacy": "हॉस्पिटल फ़ार्मेसी",
+  "Prescription queue, FEFO dispensing and controlled drugs": "प्रिस्क्रिप्शन कतार, FEFO वितरण और नियंत्रित दवाएँ",
+  "Billing & cashier": "बिलिंग और कैशियर",
+  "OPD and IPD bills, payments and TPA claims": "OPD और IPD बिल, भुगतान और TPA क्लेम",
+  "Medoro HMS hospital overview from the live demo: today's OPD, beds occupied, lab pending, e-Rx queue and ward split":
+    "लाइव डेमो से Medoro HMS हॉस्पिटल ओवरव्यू: आज की OPD, भरे बेड, लंबित लैब, ई-Rx कतार और वार्ड विभाजन",
 };

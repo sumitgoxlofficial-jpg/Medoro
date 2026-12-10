@@ -85,7 +85,9 @@ export async function issueQueueTokenTx(
     slotMinutes: number;
   },
 ) {
-  const tokenSeq = await nextSeq(tx, params.tenantId, `OPD_TOK:${params.doctorId}:${params.dateIso}`);
+  // Numbered per hospital department and day: the label shows only the department, so two doctors in one
+  // department must never issue the same number (they did when this was counted per doctor).
+  const tokenSeq = await nextSeq(tx, params.tenantId, `OPD_TOK:${params.hospitalId}:${params.departmentId}:${params.dateIso}`);
   const tokenNo = `${params.deptCode}-${pad(tokenSeq, 3)}`;
   const priorityRank = PRIORITY_RANK[params.priority];
 
