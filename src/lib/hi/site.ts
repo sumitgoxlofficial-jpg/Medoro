@@ -637,4 +637,8 @@ export const hi: Record<string, string> = {
     "Medoro HMS पर अपना हॉस्पिटल संगठन शुरू करें या OPD, LIS, IPD और TPA बिलिंग का WhatsApp डेमो बुक करें।",
   "HMS login": "HMS लॉग इन",
   "HMS login@site": "HMS लॉग इन",
+  "Talk to us about a partnership": "साझेदारी के लिए हमसे बात करें",
+  "Custom quote for your campus": "आपके कैंपस के लिए कस्टम कोटेशन",
+  "Every plan includes the complete HMIS: no module is locked to a plan. Prices exclude GST.":
+    "हर प्लान में पूरा HMIS शामिल है: कोई मॉड्यूल किसी प्लान में बंद नहीं है। कीमतों में GST शामिल नहीं।",
 };
