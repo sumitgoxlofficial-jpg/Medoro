@@ -12,7 +12,10 @@ import { bookAppointment, checkInAppointment } from "@/domain/hms/opd/service";
 import { addDiagnosis, createPrescription, openEncounter, saveClinicalNote, signAndCompleteEncounter, signClinicalNote } from "@/domain/hms/encounter/service";
 import { collectLabSample, createLabTestCatalog, registerDirectLabOrder } from "@/domain/hms/lis/service";
 import { admitIpdPatient, createWardWithBeds, recordNursingEntry, registerEmergencyVisit } from "@/domain/hms/ipd/service";
-import { createHospitalInvoice, recordHospitalPayment } from "@/domain/hms/billing/service";
+import { createHospitalInvoice, createOrUpdateInsuranceClaim, createServiceItem, createTariffPlan, recordHospitalPayment } from "@/domain/hms/billing/service";
+import { collectBloodUnit, createOtRoom, createRadiologyOrderAndStudy, registerBloodDonor, reportRadiologyStudy, scheduleOtSurgery, screenBloodUnit } from "@/domain/hms/clinical-ops/service";
+import { createCssdCycle, createHospitalServiceTicket, filePatientGrievance, receiveStoreStock, upsertStaffRoster } from "@/domain/hms/operations/service";
+import { createPublicPreRegistration } from "@/domain/hms/preregistration/service";
 import { addDays, todayISO } from "@/lib/dates";
 import type { Ctx } from "@/server/context";
 import { createMedicine, receiveBatch } from "@/domain/inventory/service";
@@ -174,6 +177,52 @@ export async function seedDemoHospital(): Promise<string> {
       await recordHospitalPayment(c, { hospitalId, invoiceId: inv.id, kind: "payment", mode: "upi", amountRupees: 1500 });
     }
   }
+
+  // Radiology: one reported study, two waiting.
+  const studies = [];
+  for (const [i, [modality, studyName, bodyPart]] of ([["xray", "Chest X-Ray PA", "Chest"], ["usg", "USG Abdomen", "Abdomen"], ["ct", "CT Brain Plain", "Head"]] as const).entries()) {
+    studies.push(await createRadiologyOrderAndStudy(c, { hospitalId, patientId: patients[4 + i]!, doctorId: doctors[0]!.id, modality, studyName, bodyPart, priority: i === 2 ? "urgent" : "routine", clinicalIndication: COMPLAINTS[(4 + i) % COMPLAINTS.length] }));
+  }
+  await reportRadiologyStudy(c, { hospitalId, studyId: studies[0]!.study.id, findings: "Lung fields clear. No consolidation or effusion. Cardiac silhouette normal.", impression: "Normal chest radiograph.", dicomSeriesCount: 1 } as never);
+
+  // Operation theatre: two rooms, two cases today.
+  const ot1 = await createOtRoom(c, { hospitalId, code: "OT-1", name: "Main OT 1", specialty: "General Surgery", equipmentSummary: "Anaesthesia workstation, C-arm" });
+  await createOtRoom(c, { hospitalId, code: "OT-2", name: "Main OT 2", specialty: "Orthopaedics" });
+  for (const [i, [proc, h]] of ([["Laparoscopic cholecystectomy", 10], ["Knee arthroscopy", 14]] as const).entries()) {
+    await scheduleOtSurgery(c, { hospitalId, otRoomId: ot1.id, patientId: patients[15 + i]!, surgeonId: doctors[2]!.id, anaesthesiologistId: doctors[3]!.id, procedureName: proc, priority: "elective", scheduledStart: `${today}T${String(h).padStart(2, "0")}:00:00+05:30`, scheduledEnd: `${today}T${String(h + 2).padStart(2, "0")}:00:00+05:30`, preOpNotes: "Fit for surgery. Consent taken." } as never);
+  }
+
+  // Blood bank: donors and screened stock.
+  for (const [i, g] of (["O+", "B+", "A+", "O-"] as const).entries()) {
+    await registerBloodDonor(c, { hospitalId, fullName: `${FIRST[19 - i]} Demo-Donor`, bloodGroup: g, gender: i % 2 ? "female" : "male", phone: `90000${String(20001 + i).slice(-5)}` });
+    const unit = await collectBloodUnit(c, { hospitalId, bloodGroup: g, component: i % 2 ? "ffp" : "prbc", volumeMl: 350 } as never);
+    await screenBloodUnit(c, { hospitalId, unitId: unit.id } as never);
+  }
+
+  // Tariffs and an insurance claim on the ward bill.
+  await createTariffPlan(c, { code: "STD", name: "Standard tariff", planType: "standard" });
+  await createTariffPlan(c, { code: "CORP", name: "Corporate (demo)", planType: "corporate", discountPct: 10 });
+  for (const [code, name, category, rate] of [["CONS-GEN", "OPD consultation", "opd_consult", 500], ["BED-GEN", "General ward bed / day", "ipd_bed", 1500], ["BED-ICU", "ICU bed / day", "ipd_bed", 6500], ["LAB-CBC", "Complete blood count", "lab", 450], ["XR-CHEST", "Chest X-ray", "radiology", 600]] as const) {
+    await createServiceItem(c, { code, name, category, baseRateRupees: rate });
+  }
+  await createOrUpdateInsuranceClaim(c, { hospitalId, providerCode: "DEMO-TPA", providerName: "Demo Health TPA (fictional)", tpaType: "tpa", patientId: patients[15]!, admissionId: (await db.ipdAdmission.findFirstOrThrow({ where: { tenantId: tenant.id, patientId: patients[15]! } })).id, policyNumber: "DEMO-POL-000123", preauthAmountRupees: 40000, claimedAmountRupees: 38500 } as never);
+
+  // Stores, CSSD, support services, grievance, duty roster.
+  for (const [sku, name, category, qty] of [["GLV-7", "Surgical gloves size 7", "surgical", 400], ["IVS-500", "IV set 500 ml", "consumable", 180], ["LIN-BED", "Bed sheet", "linen", 60]] as const) {
+    await receiveStoreStock(c, { hospitalId, storeCode: "MAIN", storeName: "Main Store", skuCode: sku, itemName: name, category, batchOrAssetTag: `DEMO-${sku}`, qtyOnHand: qty, vendorName: "Demo Supplies (fictional)" } as never);
+  }
+  await receiveStoreStock(c, { hospitalId, storeCode: "BME", storeName: "Biomedical", storeType: "biomedical", skuCode: "VENT-01", itemName: "ICU ventilator", category: "biomedical_asset", isAsset: true, batchOrAssetTag: "DEMO-ASSET-VENT-01", qtyOnHand: 1, nextMaintDue: addDays(today, 12) } as never);
+  await createCssdCycle(c, { hospitalId, autoclaveUnit: "Autoclave A", packSummary: "General surgery set x4, dressing drums x6" } as never);
+  for (const [area, summary, priority] of [["housekeeping", "Terminal cleaning, ICU bed 2", "urgent"], ["diet_nutrition", "Diabetic diet, General Ward A bed 1", "normal"], ["ambulance", "Patient transfer to imaging", "normal"], ["facility_maintenance", "AC not cooling in OPD-12", "low"]] as const) {
+    await createHospitalServiceTicket(c, { hospitalId, serviceArea: area, summary, priority } as never);
+  }
+  await filePatientGrievance(c, { hospitalId, patientId: patients[6]!, category: "waiting_time", severity: "medium", description: "Waited 50 minutes past appointment time at OPD-12." } as never);
+  for (const [code, name, designation, shift] of [["N-101", "Sister Lata Demo-Pillai", "Staff Nurse", "morning"], ["N-102", "Brother Joseph Demo-Fernandes", "Staff Nurse", "evening"], ["T-201", "Imran Demo-Shaikh", "Lab Technician", "morning"]] as const) {
+    await upsertStaffRoster(c, { hospitalId, staffCode: code, staffName: name, designation, shiftName: shift, rosterDate: today, attendanceStatus: "present" } as never);
+  }
+
+  // Online pre-registration waiting to be converted at the counter.
+  await createPublicPreRegistration({ hospitalId, departmentId: doctors[0]!.departmentId, doctorId: doctors[0]!.id, patientName: "Pooja Demo-Verma", gender: "female", phone: "9000030001", preferredDate: today, chiefComplaint: "Thyroid follow-up" });
 
   // One read-only visitor per role. The demo Doctor login is Dr Nisha's account, so "my patients" is real.
   for (const l of DEMO_LOGINS) {
