@@ -63,6 +63,8 @@ async function ownerCtx(tenantId: string): Promise<{ hms: HmsCtx; ctx: Ctx }> {
 
 /** Builds the demo hospital from scratch. Returns the tenant id. */
 export async function seedDemoHospital(): Promise<string> {
+  // One business date for the whole build: on a slow server the build can cross midnight (IST).
+  const today = todayISO();
   const r = await createPharmacy({
     pharmacy: { name: "Medoro Demo Hospital", code: DEMO_CODE, gstin: "", dl: "DEMO-REG-0001", pharmacist: "", address: "Demo Campus, Pune, Maharashtra", lang: "en" },
     owner: { name: "Demo Administrator", email: "demo-admin@medoro.invalid", phone: "9000000000", password: randomBytes(24).toString("base64url") },
@@ -73,7 +75,7 @@ export async function seedDemoHospital(): Promise<string> {
     kitAck: true,
   } as never, { signup: true, product: "hospital" });
   const tenant = await db.tenant.findUniqueOrThrow({ where: { code: r.tenantCode } });
-  await db.tenant.update({ where: { id: tenant.id }, data: { settings: { ...((tenant.settings as object) ?? {}), demo: true, seededOn: todayISO() } } });
+  await db.tenant.update({ where: { id: tenant.id }, data: { settings: { ...((tenant.settings as object) ?? {}), demo: true } } });
   const { hms: c, ctx: shop } = await ownerCtx(tenant.id);
 
   const { hospital } = await bootstrapHospitalOrg(c, {
@@ -84,7 +86,6 @@ export async function seedDemoHospital(): Promise<string> {
   const depts = await db.hospitalDepartment.findMany({ where: { hospitalId }, orderBy: { code: "asc" } });
   const dept = (code: string) => depts.find((d) => d.code === code) ?? depts[0]!;
 
-  const today = todayISO();
   const dow = new Date(`${today}T00:00:00.000Z`).getUTCDay();
   const doctorSpecs = [
     ["Dr. Nisha Demo-Kulkarni", "MD General Medicine", "General Medicine", "GEN-MED", "OPD-11"],
@@ -223,7 +224,7 @@ export async function seedDemoHospital(): Promise<string> {
   }
 
   // Online pre-registration waiting to be converted at the counter.
-  await createPublicPreRegistration({ hospitalId, departmentId: doctors[0]!.departmentId, doctorId: doctors[0]!.id, patientName: "Pooja Demo-Verma", gender: "female", phone: "9000030001", preferredDate: today, chiefComplaint: "Thyroid follow-up" });
+  await createPublicPreRegistration({ hospitalId, departmentId: doctors[0]!.departmentId, doctorId: doctors[0]!.id, patientName: "Pooja Demo-Verma", gender: "female", phone: "9000030001", preferredDate: addDays(today, 1), chiefComplaint: "Thyroid follow-up" });
 
   // One read-only visitor per role. The demo Doctor login is Dr Nisha's account, so "my patients" is real.
   for (const l of DEMO_LOGINS) {
@@ -236,6 +237,9 @@ export async function seedDemoHospital(): Promise<string> {
     await grantUserHospitalAccess(c, { userId: visitor.id, hospitalId, scopeType: "hospital", canBreakGlass: false } as never);
     if (l.key === "doctor") await db.doctorProfile.update({ where: { id: doctors[0]!.id }, data: { userId: visitor.id } });
   }
+  // Only a finished build counts as today's demo: a build that failed part-way is rebuilt on the next run.
+  const done = await db.tenant.findUniqueOrThrow({ where: { id: tenant.id } });
+  await db.tenant.update({ where: { id: tenant.id }, data: { settings: { ...((done.settings as object) ?? {}), seededOn: today } } });
   return tenant.id;
 }
 
