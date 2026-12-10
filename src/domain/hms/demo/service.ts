@@ -13,7 +13,9 @@ import { addDiagnosis, createPrescription, openEncounter, saveClinicalNote, sign
 import { collectLabSample, createLabTestCatalog, registerDirectLabOrder } from "@/domain/hms/lis/service";
 import { admitIpdPatient, createWardWithBeds, recordNursingEntry, registerEmergencyVisit } from "@/domain/hms/ipd/service";
 import { createHospitalInvoice, recordHospitalPayment } from "@/domain/hms/billing/service";
-import { todayISO } from "@/lib/dates";
+import { addDays, todayISO } from "@/lib/dates";
+import type { Ctx } from "@/server/context";
+import { createMedicine, receiveBatch } from "@/domain/inventory/service";
 
 /**
  * The public "Try the live demo" hospital.
@@ -43,15 +45,16 @@ const FIRST = ["Aarav", "Diya", "Kabir", "Ishita", "Vihaan", "Ananya", "Reyansh"
 const LAST = ["Demo-Sharma", "Demo-Iyer", "Demo-Khan", "Demo-Patel", "Demo-Rao", "Demo-Singh", "Demo-Das", "Demo-Menon", "Demo-Gill", "Demo-Bose"];
 const COMPLAINTS = ["Fever for 3 days", "Chest pain on exertion", "Knee pain", "Persistent cough", "Headache and dizziness", "Abdominal pain", "Follow-up after surgery", "Skin rash", "Back pain", "Routine diabetes review"];
 
-async function ownerCtx(tenantId: string): Promise<HmsCtx> {
+async function ownerCtx(tenantId: string): Promise<{ hms: HmsCtx; ctx: Ctx }> {
   const t = await db.tenant.findUniqueOrThrow({ where: { id: tenantId } });
   const u = await db.user.findFirstOrThrow({ where: { tenantId, isSupport: false }, include: { role: true }, orderBy: { createdAt: "asc" } });
   const br = await db.branch.findFirstOrThrow({ where: { tenantId }, orderBy: { createdAt: "asc" } });
-  return toHmsCtx({
+  const ctx: Ctx = {
     tenantId, tenantName: t.name, userId: u.id, userName: u.name, userEmail: u.email ?? "", realRole: "Owner", role: "Owner",
     perms: u.role.permissions, branchId: br.id, branchName: br.name, branchCode: br.code, branches: [{ id: br.id, name: br.name, code: br.code }],
     lang: "en", sessionId: "demo-seed", counterId: null, counterName: null,
-  });
+  };
+  return { hms: toHmsCtx(ctx), ctx };
 }
 
 /** Builds the demo hospital from scratch. Returns the tenant id. */
@@ -67,11 +70,11 @@ export async function seedDemoHospital(): Promise<string> {
   } as never, { signup: true, product: "hospital" });
   const tenant = await db.tenant.findUniqueOrThrow({ where: { code: r.tenantCode } });
   await db.tenant.update({ where: { id: tenant.id }, data: { settings: { ...((tenant.settings as object) ?? {}), demo: true, seededOn: todayISO() } } });
-  const c = await ownerCtx(tenant.id);
+  const { hms: c, ctx: shop } = await ownerCtx(tenant.id);
 
   const { hospital } = await bootstrapHospitalOrg(c, {
     orgCode: "DEMO", orgName: "Medoro Demo Hospital", legalName: "Medoro Demo Hospital (fictional)",
-    firstHospital: { code: "MAIN", name: "Main Campus", city: "Pune", state: "Maharashtra", bedCapacity: 120 },
+    firstHospital: { code: "MAIN", name: "Main Campus", city: "Pune", state: "Maharashtra", bedCapacity: 120, branchId: shop.branchId },
   } as never);
   const hospitalId = hospital.id;
   const depts = await db.hospitalDepartment.findMany({ where: { hospitalId }, orderBy: { code: "asc" } });
@@ -112,6 +115,22 @@ export async function seedDemoHospital(): Promise<string> {
   }
   await addPatientAllergy(c, { patientId: patients[0]!, hospitalId, allergenType: "drug", allergenName: "Penicillin", severity: "severe" });
 
+  // Hospital pharmacy stock: two batches per medicine so FEFO picks the earlier expiry.
+  const base = { form: "Tablet" as const, manufacturer: "Demo Pharma (fictional)", pack: "10", gstRate: 12, reorderLevel: 20, hsn: "3004", rack: "P1" };
+  const meds: Record<string, string> = {};
+  for (const [name, generic, strength, mrp] of [["Demo-Paracetamol 650", "Paracetamol", "650 mg", "30.00"], ["Demo-Metformin 500", "Metformin", "500 mg", "45.00"], ["Demo-Azithromycin 500", "Azithromycin", "500 mg", "120.00"]] as const) {
+    const id = await createMedicine(shop, { ...base, name, generic, strength, mrp, barcode: "", schedule: generic === "Azithromycin" ? "H1" : "" } as never);
+    meds[generic] = id;
+    for (const [n, days, qty] of [["A", 75, 40], ["B", 400, 200]] as const) {
+      await receiveBatch(shop, { medicineId: id, batchNo: `DEMO-${generic.slice(0, 3).toUpperCase()}-${n}`, expiry: addDays(todayISO(), days), qty, cost: (Number(mrp) * 0.6).toFixed(2), mrp, supplierId: null, invoiceNo: "" } as never);
+    }
+  }
+  const RX = [
+    { medicineId: meds.Paracetamol, medicineName: "Demo-Paracetamol 650", genericName: "Paracetamol", dosage: "1 tab", frequency: "1-1-1", durationDays: 3, quantity: 9 },
+    { medicineId: meds.Metformin, medicineName: "Demo-Metformin 500", genericName: "Metformin", dosage: "1 tab", frequency: "1-0-1", durationDays: 30, quantity: 60 },
+    { medicineId: meds.Azithromycin, medicineName: "Demo-Azithromycin 500", genericName: "Azithromycin", dosage: "1 tab", frequency: "1-0-0", durationDays: 3, quantity: 3 },
+  ];
+
   // OPD: 12 appointments today, 8 checked in, 3 consulted with signed notes and prescriptions.
   for (let i = 0; i < 12; i++) {
     const doc = opdDoctors[i % opdDoctors.length]!;
@@ -129,7 +148,7 @@ export async function seedDemoHospital(): Promise<string> {
     const note = await saveClinicalNote(c, { encounterId: enc.id, hospitalId, subjective: COMPLAINTS[i % COMPLAINTS.length]!, objective: "Temp 37.9 C, SpO2 98%, BP 128/82", assessment: "Viral fever, under observation", plan: "Symptomatic care, CBC, review in 3 days", vitalsTempC: 37.9, vitalsSpo2: 98 } as never);
     await signClinicalNote(c, note.id, hospitalId);
     await addDiagnosis(c, { encounterId: enc.id, hospitalId, icdCode: "B34.9", description: "Viral infection, unspecified", diagnosisType: "provisional", isPrimary: true });
-    await createPrescription(c, { encounterId: enc.id, hospitalId, signNow: true, lines: [{ medicineName: "Paracetamol 650 mg", genericName: "Paracetamol", dosage: "1 tab", frequency: "1-1-1", durationDays: 3, quantity: 9 }] } as never);
+    await createPrescription(c, { encounterId: enc.id, hospitalId, signNow: true, lines: [RX[0]!, RX[i % 2 ? 1 : 2]!] } as never);
     await signAndCompleteEncounter(c, { encounterId: enc.id, hospitalId, followUpNotes: "Review with CBC report" } as never);
   }
 
