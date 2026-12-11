@@ -26,7 +26,8 @@ import { SiteFooter, SiteHeader, SiteMotion, WhatsAppFab, WA_DEMO } from "@/comp
 import { Marquee } from "@/components/site/interactive";
 import { HmsFeatureTabs, WA_HMS } from "@/components/site/hms-interactive";
 import { HospitalCampusArt } from "@/components/site/hms-decor";
-import { Aurora, FloatingShapes, WhiteDecor } from "@/components/site/decor";
+import { Aurora, WhiteDecor } from "@/components/site/decor";
+import { HeroVideo } from "@/components/site/hero-video";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
@@ -277,11 +278,10 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
 
       <main id="main">
         {/* Hero */}
-        <section aria-labelledby="hero-title" className="site-dark bg-[var(--s-dark)] text-white relative overflow-hidden">
-          <Aurora dark />
-          <FloatingShapes />
+        <section aria-labelledby="hero-title" className="site-dark relative overflow-hidden bg-[#061412] text-white min-[1000px]:min-h-[calc(100svh-65px)] min-[1000px]:flex min-[1000px]:items-center">
+          <HeroVideo file="hospital-hero-loop" poster="/site/hospital-hero-poster.webp" hasWebm={false} scrim="split" />
           <div
-            className={`relative ${wrap} pt-[clamp(56px,8vw,112px)] pb-[clamp(56px,8vw,104px)] grid grid-cols-12 gap-x-6 gap-y-12 items-center`}
+            className={`relative w-full ${wrap} pt-[clamp(56px,8vw,112px)] pb-[clamp(56px,8vw,104px)] grid grid-cols-12 gap-x-6 gap-y-12 items-center`}
           >
             <div className="col-span-12 min-[1000px]:col-span-6 flex flex-col gap-6">
               <h1 id="hero-title" className="m-0 flex flex-col gap-5">
