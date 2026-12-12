@@ -8,6 +8,13 @@ export const hi: Record<string, string> = {
   // Header, menu, footer
   "Medoro home": "Medoro होम",
   "Online OPD Pre-Registration": "ऑनलाइन ओपीडी पूर्व-पंजीकरण",
+  "Automation@site": "ऑटोमेशन",
+  "Patient communication · concept preview": "मरीज़ों से संवाद · कॉन्सेप्ट प्रीव्यू",
+  "Explore hospital and clinic automation journeys.": "अस्पताल और क्लिनिक के ऑटोमेशन के तरीके देखें।",
+  "Preview sample WhatsApp-style journeys for appointments, queues, reminders, laboratory and imaging requests, and secure report access. The demo is local-only and does not send messages or book appointments.": "अपॉइंटमेंट, क्यू, रिमाइंडर, लैब और इमेजिंग अनुरोध, और रिपोर्ट तक सुरक्षित पहुँच के नमूना WhatsApp-जैसे तरीके देखें। डेमो सिर्फ़ इसी पेज पर चलता है; यह संदेश नहीं भेजता या अपॉइंटमेंट बुक नहीं करता।",
+  "Explore the Automation preview": "ऑटोमेशन प्रीव्यू देखें",
+  "HMS messaging status": "HMS मैसेजिंग की स्थिति",
+  "HMS patient notifications currently use configured email or SMS providers. HMS WhatsApp delivery and appointment booking are not implemented; this page is an interaction concept, not a live integration.": "HMS के मरीज़ों को सूचनाएँ अभी कॉन्फ़िगर किए गए ईमेल या SMS प्रदाताओं से भेजी जाती हैं। HMS में WhatsApp संदेश या अपॉइंटमेंट बुकिंग लागू नहीं हैं; यह पेज इंटरैक्शन कॉन्सेप्ट है, लाइव इंटीग्रेशन नहीं।",
   Product: "प्रोडक्ट",
   "Switching": "Medoro पर आना",
   Security: "सुरक्षा",
