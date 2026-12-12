@@ -13,7 +13,7 @@ jobs:
     defaults: { run: { working-directory: agent } }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: "8.0.x" }
       - run: dotnet test tests/Medoro.Agent.Tests -c Release
       - run: dotnet publish src/Medoro.Agent.Windows -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
