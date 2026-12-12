@@ -122,10 +122,12 @@ function nowLabel() {
   return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" }).format(new Date());
 }
 
+const DEFAULT_SAMPLE_WEEK = buildSampleWeek(new Date(2026, 11, 15, 12));
+
 export function HmsAutomationDemo() {
   const [activeScenario, setActiveScenario] = useState<AutomationScenarioId>("booking");
-  const [days, setDays] = useState<SampleDay[]>([]);
-  const [selectedDay, setSelectedDay] = useState("");
+  const days = DEFAULT_SAMPLE_WEEK;
+  const [selectedDay, setSelectedDay] = useState(DEFAULT_SAMPLE_WEEK[0].id);
   const [selectedSlot, setSelectedSlot] = useState(SAMPLE_SLOTS[1]);
   const [department, setDepartment] = useState(DEPARTMENTS[0]);
   const [clinician, setClinician] = useState(CLINICIANS[DEPARTMENTS[0]][0]);
@@ -140,12 +142,6 @@ export function HmsAutomationDemo() {
   const [automatic, setAutomatic] = useState(false);
   const messageId = useRef(0);
   const advanceRef = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    const sampleDays = buildSampleWeek(new Date());
-    setDays(sampleDays);
-    setSelectedDay(sampleDays[0].id);
-  }, []);
 
   const scenario = AUTOMATION_SCENARIOS.find((item) => item.id === activeScenario) ?? AUTOMATION_SCENARIOS[0];
   const selectedSampleDay = days.find((day) => day.id === selectedDay);
@@ -424,7 +420,9 @@ export function HmsAutomationDemo() {
     if (nextReply) handleReply(nextReply);
   }
 
-  advanceRef.current = advance;
+  useEffect(() => {
+    advanceRef.current = advance;
+  });
 
   useEffect(() => {
     if (!automatic) return;

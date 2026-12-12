@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Bell,
+  CalendarDays,
   Check,
   ClipboardList,
   FlaskConical,
@@ -171,14 +172,14 @@ export default function HospitalAutomationPage() {
           <div className="relative flex flex-col gap-4">
             <span className="text-[14px] font-semibold text-[var(--s-brand)]">Availability & booking</span>
             <h2 id="availability-title" className={H2}>Availability should come from the hospital schedule.</h2>
-            <p className={LEAD}>A real booking must check the clinic's configured calendar and be confirmed by its authorized workflow. The sample calendar below is for interaction preview only; it does not query HMS availability or reserve a slot.</p>
+            <p className={LEAD}>A real booking must check the clinic’s configured calendar and be confirmed by its authorized workflow. The sample calendar below is for interaction preview only; it does not query HMS availability or reserve a slot.</p>
           </div>
           <div className="rounded-2xl border border-[#D5E7E2] bg-[#F2F9F8] p-5">
             <div className="flex items-start gap-3">
               <CalendarDays size={20} aria-hidden className="mt-0.5 flex-none text-[var(--s-brand)]" />
               <div>
                 <h3 className="m-0 text-[16px] font-semibold text-[var(--s-ink)]">No invented availability</h3>
-                <p className="mb-0 mt-1 text-[14px] leading-[1.55] text-[var(--s-ink-2)]">Only a connected, configured implementation can show real clinic slots. Staff and the hospital's schedule remain authoritative.</p>
+                <p className="mb-0 mt-1 text-[14px] leading-[1.55] text-[var(--s-ink-2)]">Only a connected, configured implementation can show real clinic slots. Staff and the hospital’s schedule remain authoritative.</p>
               </div>
             </div>
           </div>
@@ -220,7 +221,7 @@ export default function HospitalAutomationPage() {
             <div className="flex flex-col gap-4">
               <span className="text-[14px] font-semibold text-[var(--s-brand)]">HMS dashboard</span>
               <h2 id="dashboard-title" className={H2}>Keep the hospital team in control.</h2>
-              <p className={LEAD}>A connected workflow belongs inside the hospital's operational system. This dashboard illustration uses made-up counts and is not connected to a live HMS workspace.</p>
+              <p className={LEAD}>A connected workflow belongs inside the hospital’s operational system. This dashboard illustration uses made-up counts and is not connected to a live HMS workspace.</p>
               <Link href="/hospital" className="inline-flex items-center gap-2 self-start text-[15px] font-semibold text-[var(--s-brand)] underline underline-offset-4">
                 See the Medoro HMS platform <ArrowRight size={16} aria-hidden />
               </Link>
@@ -269,7 +270,7 @@ export default function HospitalAutomationPage() {
           <div className="site-dark relative overflow-hidden rounded-2xl bg-[var(--s-dark)] p-[clamp(28px,5vw,64px)] text-center text-white">
             <Aurora dark />
             <div className="relative mx-auto flex max-w-[760px] flex-col items-center gap-5">
-              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#8FD3C6]"><ShieldCheck size={16} aria-hidden />Built around your hospital's real workflows</span>
+              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#8FD3C6]"><ShieldCheck size={16} aria-hidden />Built around your hospital’s real workflows</span>
               <h2 id="cta-title" className="site-display m-0 text-[clamp(30px,3.8vw,48px)]">Explore Medoro HMS with your team.</h2>
               <p className="m-0 text-[16px] leading-[1.6] text-[#C3D3D0]">Discuss the current HMS capabilities, the notification boundary and what an official WhatsApp Business Platform integration would require.</p>
               <div className="flex flex-wrap justify-center gap-3">
@@ -280,7 +281,7 @@ export default function HospitalAutomationPage() {
                   <MessageCircle size={17} aria-hidden /> Request an HMS walkthrough
                 </a>
               </div>
-              <p className="m-0 text-[12px] text-[#9FB5B1]">The WhatsApp link opens Medoro's existing HMS demo contact; it does not activate hospital messaging.</p>
+              <p className="m-0 text-[12px] text-[#9FB5B1]">The WhatsApp link opens Medoro’s existing HMS demo contact; it does not activate hospital messaging.</p>
             </div>
           </div>
         </section>
