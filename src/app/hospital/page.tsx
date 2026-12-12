@@ -453,6 +453,28 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
           <HmsFeatureTabs />
         </section>
 
+        <section id="automation" aria-labelledby="automation-title" className="border-y border-[var(--s-line)] bg-[#F2F9F8]">
+          <div className={`${wrap} grid grid-cols-1 gap-8 py-[clamp(56px,8vw,96px)] min-[900px]:grid-cols-[minmax(0,1fr)_minmax(280px,.8fr)] min-[900px]:items-center`}>
+            <div className="flex flex-col gap-4">
+              <span className={eyebrow}>{t("Patient communication · concept preview")}</span>
+              <h2 id="automation-title" className={h2}>{t("Explore hospital and clinic automation journeys.")}</h2>
+              <p className={lead}>{t("Preview sample WhatsApp-style journeys for appointments, queues, reminders, laboratory and imaging requests, and secure report access. The demo is local-only and does not send messages or book appointments.")}</p>
+              <Link href="/hospital/automation" className="site-link-arrow inline-flex h-12 items-center gap-2 self-start rounded-lg bg-[var(--s-brand)] px-5 text-[15px] font-semibold text-white hover:bg-[var(--s-brand-ink)]">
+                {t("Explore the Automation preview")} <ArrowRight size={17} aria-hidden />
+              </Link>
+            </div>
+            <div className="rounded-2xl border border-[#B7DCD7] bg-white p-5">
+              <div className="mb-3 flex items-center gap-2 text-[14px] font-semibold text-[var(--s-ink)]">
+                <MessageCircle size={18} aria-hidden className="text-[var(--s-brand)]" />
+                {t("HMS messaging status")}
+              </div>
+              <p className="m-0 text-[14px] leading-[1.6] text-[var(--s-ink-2)]">
+                {t("HMS patient notifications currently use configured email or SMS providers. HMS WhatsApp delivery and appointment booking are not implemented; this page is an interaction concept, not a live integration.")}
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Numbers strip with CountUp */}
         <section aria-labelledby="facts-title" className="border-y border-[var(--s-line)] bg-[var(--s-soft)]">
           <h2 id="facts-title" className="sr-only">

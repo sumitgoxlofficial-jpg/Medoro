@@ -9,7 +9,7 @@ No integration below is claimed as certified or officially approved.
 | HL7 v2 / ASTM analyzers | `src/domain/hms/lis` analyzer adapter, `agent/` edge | Partial — parsing tested | MLLP/serial on real analyzer (Needs validation) |
 | DICOM / PACS | viewer link `/hms/clinical-ops/pacs/[studyId]`, MinIO store | Partial | hospital PACS (e.g. Orthanc) DICOMweb endpoint; no PACS server shipped |
 | ABDM / ABHA (M1–M3) | fields on Patient/DoctorProfile | Missing (blocked) | NHA sandbox client id/secret, then production approval; sandbox & production configs kept separate |
-| SMS / Email / WhatsApp | shared Medoro adapters (`src/server/sms.ts`, `mail.ts`, WhatsApp) | Working for pharmacy; HMS notifications via outbox Partial | provider accounts, DLT templates |
+| SMS / Email / WhatsApp | HMS notification outbox (`src/domain/hms/notifications.ts`); pharmacy Meta Cloud API (`src/domain/comms/`) | HMS outbox dispatches email and SMS only when providers are configured. HMS has no WhatsApp adapter, WhatsApp appointment booking, or WhatsApp report delivery. The official Meta WhatsApp Business Platform implementation is for pharmacy messaging and is not wired to HMS. No live Meta credentials have been tested. | provider accounts, DLT templates; a separately designed and validated HMS integration would be needed |
 | Payments | Razorpay webhook (HMAC verified) | Partial | merchant account |
 | Insurance / TPA | claim records | Partial | insurer/TPA portal APIs or NHCX |
 | Accounting | Tally XML export (pharmacy) | Partial for HMS | ledger map for hospital revenue heads |
