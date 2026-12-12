@@ -14,8 +14,6 @@ export type HeroVideoProps = {
   poster?: string;
   /** Whether a `.webm` sibling file exists alongside `.mp4`. */
   hasWebm?: boolean;
-  /** Dark scrim style over the video: "center" for centered hero copy, "split" for two-column heroes like /hospital. */
-  scrim?: "center" | "split";
 };
 
 /** Resolves ordered `<source>` candidates, prioritizing `videoHost` when set with `/site` fallback. */
@@ -32,13 +30,6 @@ export function heroVideoSources(
   return host ? [...build(`${host}/site`), ...build("/site")] : build("/site");
 }
 
-const SCRIM_CLASS: Record<NonNullable<HeroVideoProps["scrim"]>, string> = {
-  center:
-    "bg-[radial-gradient(ellipse_60%_55%_at_50%_45%,rgba(6,20,18,.72),rgba(6,20,18,.5)_60%,rgba(6,20,18,.3)_100%)] max-[640px]:bg-[rgba(6,20,18,.6)]",
-  split:
-    "bg-[radial-gradient(ellipse_75%_65%_at_35%_50%,rgba(6,20,18,.78),rgba(6,20,18,.56)_58%,rgba(6,20,18,.36)_100%)] max-[640px]:bg-[rgba(6,20,18,.68)]",
-};
-
 /**
  * Full-bleed looping, muted hero background video matching the Medoro landing aesthetic.
  * The poster shows first and stays still for visitors who ask for reduced motion.
@@ -47,7 +38,6 @@ export function HeroVideo({
   file = "hero-loop",
   poster = "/site/hero-poster.webp",
   hasWebm = true,
-  scrim = "center",
 }: HeroVideoProps = {}) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -68,7 +58,7 @@ export function HeroVideo({
         ))}
       </video>
       {/* Keep white and teal foreground hero text crisp and legible over the moving footage. */}
-      <div className={`absolute inset-0 ${SCRIM_CLASS[scrim]}`} />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_45%,rgba(6,20,18,.72),rgba(6,20,18,.5)_60%,rgba(6,20,18,.3)_100%)] max-[640px]:bg-[rgba(6,20,18,.6)]" />
       <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[rgba(6,20,18,.55)]" />
     </div>
   );

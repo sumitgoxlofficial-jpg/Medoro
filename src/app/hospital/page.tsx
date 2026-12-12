@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { demoEnabled } from "@/domain/hms/demo/service";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -279,99 +278,77 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
       <main id="main">
         {/* Hero */}
         <section aria-labelledby="hero-title" className="site-dark relative overflow-hidden bg-[#061412] text-white min-[1000px]:min-h-[calc(100svh-65px)] min-[1000px]:flex min-[1000px]:items-center">
-          <HeroVideo file="hospital-hero-loop" poster="/site/hospital-hero-poster.webp" hasWebm={false} scrim="split" />
-          <div
-            className={`relative w-full ${wrap} pt-[clamp(56px,8vw,112px)] pb-[clamp(56px,8vw,104px)] grid grid-cols-12 gap-x-6 gap-y-12 items-center`}
-          >
-            <div className="col-span-12 min-[1000px]:col-span-6 flex flex-col gap-6">
-              <h1 id="hero-title" className="m-0 flex flex-col gap-5">
-                <span className="site-up inline-flex self-start items-center gap-2 text-[14px] font-semibold text-[#8FD3C6]">
-                  <Hospital size={16} aria-hidden />
-                  {t("Medoro HMS: multi-hospital management system")}
-                </span>
-                <span className="site-display site-up block text-[clamp(38px,4.6vw,60px)] leading-[1.05] [--d:1]">
-                  <span className="block">{t("Run every ward, lab")}</span>
-                  <span className="block text-[#5EEAD4]">{t("and doctor desk as one.")}</span>
-                </span>
-              </h1>
-              <p className="site-up m-0 text-[clamp(17px,1.4vw,19px)] leading-[1.6] text-[#C3D3D0] max-w-[600px] [--d:2]">
-                {t(
-                  "UHID & EHR, live OPD queues, Doctor Desk e-Rx, LIS barcoded labs, Hospital Pharmacy, IPD/ICU & ER triage, Radiology, OT, Blood Bank, Billing & TPA insurance—with ABAC governance and on-premise Docker sync.",
-                )}
-              </p>
-              <div className="site-up flex gap-3 flex-wrap pt-1 [--d:3]">
-                <Link
-                  href="/hospital-signup"
-                  className="site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[16px] font-semibold hover:text-[var(--s-ink)]"
-                >
-                  {t("Create hospital workspace")}
-                  <ArrowRight size={18} aria-hidden />
-                </Link>
-                {showDemo ? (
-                  <Link
-                    href="/hospital/demo"
-                    className="inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[#5EEAD4] text-[var(--s-ink)] text-[16px] font-semibold no-underline hover:bg-white hover:text-[var(--s-ink)]"
-                  >
-                    <Sparkles size={17} aria-hidden />
-                    {t("Try the live demo")}
-                  </Link>
-                ) : null}
-                <Link
-                  href="/signin?next=/hms"
-                  className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/40 text-white text-[16px] font-semibold hover:border-white hover:text-white"
-                >
-                  {t("Sign in to HMS")}
-                </Link>
-                <Link
-                  href="/hospital/preregistration"
-                  className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-[#5EEAD4]/60 text-[#8FD3C6] text-[15.5px] font-semibold hover:border-white hover:text-white"
-                >
-                  {t("Online OPD Pre-Registration")}
-                </Link>
-                <a
-                  href={WA_HMS}
-                  className="inline-flex items-center gap-2 h-12 px-4 rounded-lg text-[#8FD3C6] text-[15.5px] font-semibold hover:text-white"
-                >
-                  <MessageCircle size={18} aria-hidden />
-                  {t("Book a demo on WhatsApp")}
-                </a>
-              </div>
-              {showDemo ? (
-                <p className="site-up m-0 text-[14px] text-[#9FB5B1] [--d:4]">
-                  {t("Live demo: sign in as an administrator, doctor, nurse, receptionist, lab, pharmacy or billing user of a fictional hospital. Read-only, no sign-up.")}
-                </p>
-              ) : null}
-              {demoNotice ? (
-                <p role="status" className="m-0 text-[14.5px] font-medium text-[#FDE68A]">{t(demoNotice)}</p>
-              ) : null}
-              <p className="site-up m-0 text-[14px] text-[#9FB5B1] [--d:4]">
-                {t("Cloud or hospital on-premise Docker · 14 clinical & operational modules.")}
-              </p>
-              <a
-                href="#features"
-                className="site-up [--d:4] self-start text-[15px] font-semibold text-white underline underline-offset-4 decoration-white/40 hover:decoration-white hover:text-white"
+          <HeroVideo file="hospital-hero-loop" poster="/site/hospital-hero-poster.webp" hasWebm={false} />
+          <div className={`relative w-full ${wrap} pt-[clamp(48px,7vw,88px)] pb-[clamp(72px,9vw,120px)] flex flex-col items-center text-center gap-6`}>
+            <span className="site-up inline-flex items-center gap-2 rounded-full bg-white/12 backdrop-blur border border-white/25 px-3.5 py-1.5 text-[14px] font-semibold text-[#8FF0DD]">
+              <Hospital size={15} aria-hidden />
+              {t("Medoro HMS: multi-hospital management system")}
+            </span>
+            <h1 id="hero-title" className="m-0 flex flex-col gap-4 items-center">
+              <span className="site-display site-up block text-[clamp(40px,5.6vw,70px)] leading-[1.04] max-w-[960px] [--d:1] [text-shadow:0_2px_24px_rgba(0,0,0,.35)]">
+                <span className="block">{t("Run every ward, lab")}</span>
+                <span className="block text-[#5EEAD4]">{t("and doctor desk as one.")}</span>
+              </span>
+            </h1>
+            <p className="site-up m-0 text-[clamp(17px,1.5vw,20px)] leading-[1.6] text-[#E2ECEA] max-w-[760px] [--d:2] [text-shadow:0_1px_12px_rgba(0,0,0,.5)]">
+              {t(
+                "UHID & EHR, live OPD queues, Doctor Desk e-Rx, LIS barcoded labs, Hospital Pharmacy, IPD/ICU & ER triage, Radiology, OT, Blood Bank, Billing & TPA insurance—with ABAC governance and on-premise Docker sync.",
+              )}
+            </p>
+            <div className="site-up flex gap-3 flex-wrap justify-center pt-1 [--d:3]">
+              <Link
+                href="/hospital-signup"
+                className="site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[16px] font-semibold hover:text-[var(--s-ink)]"
               >
-                {t("Explore all 14 HMS modules")} →
+                {t("Create hospital workspace")}
+                <ArrowRight size={18} aria-hidden />
+              </Link>
+              {showDemo ? (
+                <Link
+                  href="/hospital/demo"
+                  className="inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[#5EEAD4] text-[var(--s-ink)] text-[16px] font-semibold no-underline hover:bg-white hover:text-[var(--s-ink)]"
+                >
+                  <Sparkles size={17} aria-hidden />
+                  {t("Try the live demo")}
+                </Link>
+              ) : null}
+              <Link
+                href="/signin?next=/hms"
+                className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/45 bg-white/10 backdrop-blur text-white text-[16px] font-semibold hover:border-white hover:text-white"
+              >
+                {t("Sign in to HMS")}
+              </Link>
+              <Link
+                href="/hospital/preregistration"
+                className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-[#5EEAD4]/60 bg-white/10 backdrop-blur text-[#8FD3C6] text-[15.5px] font-semibold hover:border-white hover:text-white"
+              >
+                {t("Online OPD Pre-Registration")}
+              </Link>
+              <a
+                href={WA_HMS}
+                className="inline-flex items-center gap-2 h-12 px-4 rounded-lg text-[#8FD3C6] text-[15.5px] font-semibold hover:text-white"
+              >
+                <MessageCircle size={18} aria-hidden />
+                {t("Book a demo on WhatsApp")}
               </a>
             </div>
-            <div className="site-up [--d:3] col-span-12 min-[1000px]:col-span-6 min-[1000px]:col-start-7">
-              <figure className="m-0 flex flex-col gap-3">
-                <div className="rounded-2xl overflow-hidden border border-white/15 shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)] bg-white">
-                  <Image
-                    src="/hms/live-demo-overview.webp"
-                    alt={t("Medoro HMS hospital overview from the live demo: today's OPD, beds occupied, lab pending, e-Rx queue and ward split")}
-                    width={1920}
-                    height={1200}
-                    priority
-                    sizes="(min-width: 1000px) 600px, 100vw"
-                    className="block w-full h-auto"
-                  />
-                </div>
-                <figcaption className="text-[13.5px] text-[#9FB5B1]">
-                  {t("A real screen from the live demo hospital. All patients are fictional.")}
-                </figcaption>
-              </figure>
-            </div>
+            {showDemo ? (
+              <p className="site-up m-0 text-[14px] text-[#D3E2DF] max-w-[680px] [--d:4] [text-shadow:0_1px_10px_rgba(0,0,0,.45)]">
+                {t("Live demo: sign in as an administrator, doctor, nurse, receptionist, lab, pharmacy or billing user of a fictional hospital. Read-only, no sign-up.")}
+              </p>
+            ) : null}
+            {demoNotice ? (
+              <p role="status" className="m-0 text-[14.5px] font-medium text-[#FDE68A]">{t(demoNotice)}</p>
+            ) : null}
+            <p className="site-up m-0 text-[14px] text-[#B5C7C3] [--d:4]">
+              {t("Cloud or hospital on-premise Docker · 14 clinical & operational modules.")}
+            </p>
+            <a
+              href="#features"
+              className="site-up [--d:4] inline-flex items-center gap-1.5 text-[15px] font-semibold text-white underline underline-offset-4 decoration-white/40 hover:decoration-white hover:text-white"
+            >
+              {t("Explore all 14 HMS modules")} →
+            </a>
           </div>
         </section>
 
