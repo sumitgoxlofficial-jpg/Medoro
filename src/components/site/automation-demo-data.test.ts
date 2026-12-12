@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { AUTOMATION_SCENARIOS, buildSampleWeek } from "./automation-demo-data";
+import { AUTOMATION_FLOW_STEPS, AUTOMATION_SCENARIOS, buildSampleWeek } from "./automation-demo-data";
 
 describe("hospital automation sample data", () => {
-  it("covers the six requested patient journeys with sample-only messages", () => {
+  it("covers the six requested patient journeys with scenario-specific flow steps", () => {
     expect(AUTOMATION_SCENARIOS.map((scenario) => scenario.id)).toEqual([
       "booking",
       "queue",
@@ -11,8 +11,10 @@ describe("hospital automation sample data", () => {
       "imaging",
       "reports",
     ]);
-    expect(AUTOMATION_SCENARIOS.every((scenario) => scenario.messages.length > 0)).toBe(true);
-    expect(AUTOMATION_SCENARIOS.find((scenario) => scenario.id === "reports")?.messages[0].text).toContain("Results are not sent in this chat");
+    expect(AUTOMATION_FLOW_STEPS.booking).toEqual(["department", "clinician", "date", "time", "confirmation"]);
+    expect(AUTOMATION_FLOW_STEPS.lab).toEqual(["test category", "ordered test", "collection date", "collection time", "confirmation"]);
+    expect(AUTOMATION_FLOW_STEPS.imaging).toEqual(["exam type", "body area", "centre", "date", "time", "confirmation"]);
+    expect(AUTOMATION_FLOW_STEPS.reports).toEqual(["open viewer", "access requirements", "placeholder report"]);
   });
 
   it("builds a selectable seven-day calendar across month and year boundaries", () => {

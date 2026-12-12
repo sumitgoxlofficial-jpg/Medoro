@@ -189,7 +189,7 @@ export default function HospitalAutomationPage() {
             <div className="flex max-w-[780px] flex-col gap-4">
               <span className="text-[14px] font-semibold text-[var(--s-brand)]">Try a sample conversation</span>
               <h2 id="demo-title" className={H2}>Six patient journeys. One clearly labeled demo.</h2>
-              <p className={LEAD}>Select a scenario, choose a sample date and time, and preview the request in the chat. The controls only change this page's local display.</p>
+              <p className={LEAD}>Explore six local-only flows with interactive sample replies. Restart, advance one step at a time, or let the preview play automatically; nothing is sent to a clinic or hospital system.</p>
             </div>
             <div className="rounded-2xl border border-[#E6C57C] bg-[#FFF9E9] px-4 py-3 text-[13px] leading-[1.5] text-[#684B12]">
               <strong>Sample data only.</strong> No message is sent, no appointment is booked, no patient data is used, and no hospital system or WhatsApp account is contacted.
