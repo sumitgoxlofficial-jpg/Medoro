@@ -46,6 +46,7 @@ export type HmsScreenId =
   | "doctor_desk"
   | "lis"
   | "pharmacy"
+  | "pharmaflow"
   | "ipd"
   | "clinical_ops"
   | "billing"
@@ -64,6 +65,7 @@ export const HMS_SCREEN_ICONS: Record<HmsScreenId, LucideIcon> = {
   doctor_desk: ClipboardList,
   lis: FlaskConical,
   pharmacy: Pill,
+  pharmaflow: Pill,
   ipd: BedDouble,
   clinical_ops: ScanLine,
   billing: Receipt,

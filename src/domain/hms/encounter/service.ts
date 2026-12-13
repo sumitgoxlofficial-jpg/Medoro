@@ -3,6 +3,7 @@ import { db } from "@/server/db";
 import { writeAudit } from "@/server/audit";
 import { nextSeq, pad } from "@/server/sequence";
 import { UserError } from "@/server/action";
+import { enqueuePrescriptionFinalized, handOverSoon } from "@/domain/pharmaflow/intake";
 import { todayISO } from "@/lib/dates";
 import { HmsForbiddenError } from "../permissions";
 import {
@@ -400,6 +401,11 @@ export async function createPrescription(ctx: HmsCtx, raw: unknown) {
       detail: `${rxNo} · ${i.lines.length} medicine(s)${allergyWarnings.length ? ` · ${allergyWarnings.length} allergy warning(s)` : ""}`,
       ip: ctx.ip ?? null,
     });
+    // PharmaFlow: a signed prescription is handed to the hospital pharmacy through the transactional outbox.
+    if (i.signNow) await enqueuePrescriptionFinalized(tx, { id: rx.id, tenantId: ctx.tenantId, hospitalId: enc.hospitalId, version: rx.version });
+    return rx;
+  }).then((rx) => {
+    if (rx.isSigned) handOverSoon(rx.id);
     return rx;
   });
 }
@@ -543,10 +549,12 @@ export async function signAndCompleteEncounter(ctx: HmsCtx, raw: unknown) {
       where: { encounterId: enc.id, isSigned: false },
       data: { isSigned: true, signedBy: ctx.userId, signedByName: ctx.userName, signedAt: now },
     });
+    const unsignedRx = enc.prescriptions.filter((p) => !p.isSigned);
     await tx.prescriptionOrder.updateMany({
       where: { encounterId: enc.id, isSigned: false },
       data: { isSigned: true, status: "sent_to_pharmacy", signedBy: ctx.userId, signedByName: ctx.userName, signedAt: now },
     });
+    for (const p of unsignedRx) await enqueuePrescriptionFinalized(tx, { id: p.id, tenantId: ctx.tenantId, hospitalId: enc.hospitalId, version: p.version });
 
     const signatureHash = createHash("sha256")
       .update(
@@ -598,6 +606,9 @@ export async function signAndCompleteEncounter(ctx: HmsCtx, raw: unknown) {
       detail: `${enc.encounterNo} · sha256:${signatureHash.slice(0, 12)}`,
       ip: ctx.ip ?? null,
     });
+    return { signed, handedOver: unsignedRx.map((p) => p.id) };
+  }).then(({ signed, handedOver }) => {
+    for (const id of handedOver) handOverSoon(id);
     return signed;
   });
 }

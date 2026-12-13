@@ -20,11 +20,12 @@ export function hospitalRolePermissions(name: string): string[] {
   if (name === "Owner") return [...PERMS, ...HMS_PERMS];
   if (name === "MedicalSuperintendent" || name === "HospitalAdmin") return [...hms, "users", "reports"];
   if (name === "Pharmacist") return [...hms, "sale"];
+  if (name === "PharmacyManager") return [...hms, "sale", "reports"];
   if (name === "MedicalRecordsOfficer") return [...hms, "reports"];
   return hms;
 }
 
-/** Ensures all 13 standard HMS roles exist for a hospital tenant (backwards-compatible with older tenants). */
+/** Ensures every standard HMS role (incl. the PharmaFlow roles) exists for a hospital tenant (backwards-compatible with older tenants). */
 export async function ensureHmsRolesForTenant(tx: Tx, tenantId: string): Promise<Record<string, string>> {
   const existing = await tx.role.findMany({ where: { tenantId }, select: { id: true, name: true } });
   const map: Record<string, string> = Object.fromEntries(existing.map((r) => [r.name, r.id]));

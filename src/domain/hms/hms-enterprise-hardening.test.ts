@@ -10,7 +10,7 @@ import { checkoutSignatureOk, webhookSignatureOk } from "@/domain/system/razorpa
 import { evaluateBeneficiaryEligibility } from "./billing/service";
 
 describe("Medoro HMS Enterprise Security, RBAC & Clinical Invariants", () => {
-  it("classifies password + 2FA vs employee PIN roles across all 13 HMS roles", () => {
+  it("classifies password + 2FA vs employee PIN roles across all 16 HMS roles", () => {
     expect(isPasswordLoginRole("Owner")).toBe(true);
     expect(isPasswordLoginRole("Manager")).toBe(true);
     expect(isPasswordLoginRole("MedicalSuperintendent")).toBe(true);
@@ -27,12 +27,15 @@ describe("Medoro HMS Enterprise Security, RBAC & Clinical Invariants", () => {
       "Pathologist",
       "MedicalRecordsOfficer",
       "Pharmacist",
+      "PharmacyManager",
+      "PharmacyBillingOperator",
+      "PharmacyHelpdesk",
     ]) {
       expect(isPasswordLoginRole(role)).toBe(false);
     }
 
-    expect(HMS_ROLE_OPTIONS).toHaveLength(12);
-    expect(Object.keys(HMS_ROLE_DEFAULTS)).toHaveLength(13);
+    expect(HMS_ROLE_OPTIONS).toHaveLength(15);
+    expect(Object.keys(HMS_ROLE_DEFAULTS)).toHaveLength(16);
   });
 
   it("bridges Pharmacist and executive HMS roles to required Medoro core permissions", () => {
