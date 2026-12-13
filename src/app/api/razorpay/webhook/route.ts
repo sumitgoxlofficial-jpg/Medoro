@@ -1,5 +1,6 @@
 import { handleWebhook } from "@/domain/system/razorpay";
 import { handleHospitalRazorpayWebhook } from "@/domain/hms/billing/service";
+import { handlePfRazorpayWebhook } from "@/domain/pharmaflow/billing";
 import { cpWebhook } from "@/staff/online-pay";
 import { log } from "@/server/log";
 
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     const r = await handleWebhook(
       raw,
       req.headers.get("x-razorpay-signature"),
-      async (pay, event) => (await handleHospitalRazorpayWebhook(pay, event)) ?? (await cpWebhook(pay, event)),
+      async (pay, event) => (await handlePfRazorpayWebhook(pay, event)) ?? (await handleHospitalRazorpayWebhook(pay, event)) ?? (await cpWebhook(pay, event)),
     );
     if (r.status !== 200) log.warn("Razorpay webhook refused.", { note: r.note });
     return new Response(r.note, { status: r.status, headers: { "Cache-Control": "no-store" } });

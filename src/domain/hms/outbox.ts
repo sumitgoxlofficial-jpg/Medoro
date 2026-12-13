@@ -47,6 +47,9 @@ export async function hmsOutboxTick(now = new Date()) {
       if (evt.eventType === "hms.notification.dispatch" && typeof payload.notificationId === "string") {
         const { dispatchHmsNotification } = await import("./notifications");
         await dispatchHmsNotification(payload.notificationId);
+      } else if (evt.eventType.startsWith("pharmaflow.")) {
+        const { dispatchPfOutbox } = await import("@/domain/pharmaflow/jobs");
+        await dispatchPfOutbox(evt);
       }
       await db.hmsOutboxEvent.update({
         where: { id: evt.id },
