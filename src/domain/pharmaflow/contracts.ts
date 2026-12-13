@@ -2,7 +2,6 @@ import { z } from "zod";
 import { pfSettingsSchema } from "./settings";
 
 const id = () => z.string().uuid();
-const HHMM = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM");
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const idemKey = () => z.string().trim().min(16).max(80).regex(/^[A-Za-z0-9_-]+$/, "Idempotency key: letters, digits, - and _ only.");
 

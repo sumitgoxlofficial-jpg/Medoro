@@ -55,6 +55,9 @@ export const HMS_ROLE_OPTIONS = [
   "Pathologist",
   "MedicalRecordsOfficer",
   "Pharmacist",
+  "PharmacyManager",
+  "PharmacyBillingOperator",
+  "PharmacyHelpdesk",
 ] as const;
 export const PASSWORD_LOGIN_ROLES = ["Owner", "Manager", "MedicalSuperintendent", "HospitalAdmin"] as const;
 export const isPasswordLoginRole = (role: string) => (PASSWORD_LOGIN_ROLES as readonly string[]).includes(role);

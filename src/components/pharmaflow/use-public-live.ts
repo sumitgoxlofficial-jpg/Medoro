@@ -31,7 +31,10 @@ export function usePublicLive<T>(fetchUrl: string, eventsUrl: string | null, pol
       es.addEventListener("ready", () => setLive("live"));
       es.addEventListener("change", () => schedule(600));
       es.onerror = () => setLive("polling");
-    } else setLive("polling");
+    } else {
+      const t = setTimeout(() => setLive("polling"), 0);
+      timer.current = t;
+    }
     const vis = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", vis);
     return () => { stop = true; clearInterval(poll); es?.close(); if (timer.current) clearTimeout(timer.current); document.removeEventListener("visibilitychange", vis); };

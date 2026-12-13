@@ -51,7 +51,7 @@ export function OrderView({ d, counters }: { d: D; counters: { id: string; name:
   const [counterId, setCounterId] = useState(o.counterId ?? counters.find((c) => c.status === "open")?.id ?? "");
   const [cancel, setCancel] = useState<null | string>(null);
   const [reopen, setReopen] = useState("");
-  const dispenseKey = useMemo(newKey, []);
+  const dispenseKey = useMemo(() => newKey(), []);
 
   const critical = d.alerts.filter((a) => a.severity === "critical");
   const controlled = d.items.some((i) => i.medicine?.schedule && ["H1", "X", "NDPS"].includes(i.medicine.schedule));
@@ -91,7 +91,7 @@ export function OrderView({ d, counters }: { d: D; counters: { id: string; name:
               <div><div className="text-faint text-[11.5px]">Prescriber</div><div>Dr {o.prescription.doctor.fullName}</div><div className="text-muted">Reg {o.prescription.doctor.registrationNo} · {o.prescription.doctor.department.name}</div></div>
               <div><div className="text-faint text-[11.5px]">Prescription</div><div>{o.prescription.rxNo} v{o.prescriptionVersion}</div><div className="text-muted">signed {o.prescription.signedAt ? new Date(o.prescription.signedAt).toLocaleString("en-IN") : "—"}</div></div>
               {o.patient.allergies.length ? <div className="col-span-full flex items-center gap-2 flex-wrap"><ShieldAlert size={15} className="text-bad" /><span className="text-faint text-[11.5px]">Allergies:</span>{o.patient.allergies.map((a) => <Badge key={a.allergenName} tone="red">{a.allergenName} ({a.severity})</Badge>)}</div> : null}
-              {o.prescription.notes ? <div className="col-span-full text-muted">Doctor's note: {o.prescription.notes}</div> : null}
+              {o.prescription.notes ? <div className="col-span-full text-muted">Doctor&apos;s note: {o.prescription.notes}</div> : null}
             </div>
           </Card>
 

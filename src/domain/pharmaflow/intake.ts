@@ -267,7 +267,8 @@ async function externalEncounter(tx: Tx, p: { tenantId: string; hospitalId: stri
     });
   }
   const year = todayISO().slice(0, 4);
-  const seq = await nextSeq(tx, p.tenantId, `ENC:${p.organizationId}:${year}`);
+  const org = await tx.hospitalOrganization.findUniqueOrThrow({ where: { id: p.organizationId }, select: { code: true } });
+  const seq = await nextSeq(tx, p.tenantId, `ENC:${org.code}:${year}`);
   const enc = await tx.clinicalEncounter.create({
     data: { tenantId: p.tenantId, organizationId: p.organizationId, hospitalId: p.hospitalId, departmentId: doc.departmentId, doctorId: doc.id, patientId, encounterNo: `ENC-${year}-${pad(seq, 6)}`, encounterType: type, status: "signed", signedAt: new Date(), signedBy: createdBy, createdBy },
   });

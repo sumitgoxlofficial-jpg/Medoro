@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { openCheckout } from "@/components/razorpay";
-import { AvailBadge, PayBadge, StatusBadge, inr, label } from "@/components/pharmaflow/pf-ui";
+import { AvailBadge, PayBadge, StatusBadge, inr } from "@/components/pharmaflow/pf-ui";
 import { usePublicLive } from "@/components/pharmaflow/use-public-live";
 
 type View = {
