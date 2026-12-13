@@ -10,7 +10,7 @@ Run on 2026-12-13 against PostgreSQL 16.15 (local), Node 22, pnpm 10. Commands: 
 | Whole repository (`pnpm test`) | 272 files / 1,699 tests including the existing HMS, inventory, billing, WhatsApp and demo suites | 1,698 passed; the one failure (HMS role count after adding three PharmaFlow roles) was fixed and the file re-run: passed |
 | `pnpm typecheck` | whole project | 0 errors |
 | `pnpm lint` (PharmaFlow paths and touched HMS files) | ESLint incl. React compiler rules | 0 errors, 0 warnings |
-| `next build` | production build (NODE_OPTIONS=--max-old-space-size=8192) | passed; all 34 API routes and 12 screens registered. With the Dockerfile's 3 GB heap the type-check step ran out of memory on this machine: raise the heap or run `pnpm typecheck` separately |
+| `next build` | production build (NODE_OPTIONS=--max-old-space-size=8192) | passed; all 34 API routes and 12 screens registered. the Dockerfile heap was raised from 3 GB to 4 GB because the type-check step ran out of memory at 3 GB after PharmaFlow was added (verified locally at 4 GB) |
 
 ## Integration scenarios (real database, real transactions)
 
