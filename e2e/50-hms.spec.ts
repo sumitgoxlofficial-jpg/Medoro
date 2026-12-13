@@ -100,12 +100,28 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
     for (const vp of [
       { width: 360, height: 740 },
       { width: 1280, height: 800 },
+      { width: 1366, height: 768 },
+      { width: 1536, height: 864 },
+      { width: 1920, height: 1080 },
     ]) {
       await page.setViewportSize(vp);
       await page.goto("/hospital/automation");
       await expect(page.getByRole("heading", { level: 1 })).toContainText(/Everything on WhatsApp/i);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow, `Horizontal overflow at ${vp.width}x${vp.height}`).toBe(false);
+
+      if (vp.width >= 1180) {
+        const navCollides = await page.evaluate(() => {
+          const nav = document.querySelector("header nav");
+          const lang = document.querySelector('header [role="group"]');
+          if (!nav || !lang) return false;
+          const visibleLinks = [...nav.querySelectorAll("a")].filter((a) => getComputedStyle(a).display !== "none");
+          const last = visibleLinks.at(-1);
+          if (!last) return false;
+          return last.getBoundingClientRect().right > lang.getBoundingClientRect().left - 4;
+        });
+        expect(navCollides, `Header nav overlapped language switch at ${vp.width}px`).toBe(false);
+      }
     }
 
     await page.getByRole("button", { name: "Book Doctor Appointment" }).click();
