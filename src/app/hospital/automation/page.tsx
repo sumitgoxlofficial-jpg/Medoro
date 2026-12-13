@@ -135,7 +135,7 @@ export default function HospitalAutomationPage() {
   };
 
   return (
-    <div className="site-root min-h-screen bg-white text-[var(--s-ink)]">
+    <div className="site-root min-h-screen overflow-x-clip bg-white text-[var(--s-ink)]">
       <SiteMotion />
       <JsonLd data={[softwareSchema, faqSchema(AUTOMATION_FAQ)]} />
       <SiteHeader />
@@ -157,7 +157,7 @@ export default function HospitalAutomationPage() {
 
                 <h1
                   id="automation-hero-title"
-                  className="site-display m-0 text-[clamp(36px,4.8vw,60px)] leading-[1.06] tracking-[-0.025em] text-white"
+                  className="site-up site-display m-0 text-[clamp(30px,5.2vw,60px)] leading-[1.06] tracking-[-0.025em] text-white"
                 >
                   Your Hospital. Your Patients. Everything on WhatsApp.
                 </h1>
@@ -230,13 +230,15 @@ export default function HospitalAutomationPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {AUTOMATION_FEATURES_SHOWCASE.map((f, idx) => {
                 const Icon = FEATURE_ICONS[idx % FEATURE_ICONS.length];
                 return (
                   <div
                     key={f.num}
-                    className="group flex flex-col justify-between rounded-2xl border border-[var(--s-line)] bg-white p-5 transition-all hover:border-[var(--s-brand)] hover:shadow-md"
+                    data-reveal
+                    style={{ ["--d" as string]: idx % 5 }}
+                    className="site-lift group flex flex-col justify-between rounded-2xl border border-[var(--s-line)] bg-white p-5 transition-all hover:border-[var(--s-brand)]"
                   >
                     <div>
                       <div className="flex items-center justify-between">
@@ -420,7 +422,7 @@ export default function HospitalAutomationPage() {
         <section
           id="contact-cta"
           aria-labelledby="final-cta-title"
-          className="border-t border-[var(--s-line)] bg-[#0A1D1C] py-[clamp(64px,9vw,108px)] text-white"
+          className="site-pan border-t border-[var(--s-line)] py-[clamp(64px,9vw,108px)] text-white"
         >
           <div className={`${wrap} text-center`}>
             <h2 id="final-cta-title" className="site-display mx-auto m-0 max-w-[20ch] text-[clamp(32px,4.4vw,52px)] text-white">

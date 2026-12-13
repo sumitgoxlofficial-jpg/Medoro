@@ -92,4 +92,24 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
     await page.goto("/hospital/preregistration");
     await expect(page.getByText(/Online OPD Pre-Registration/i).first()).toBeVisible();
   });
+
+  test("automation page fits phone & laptop viewports with zero horizontal overflow", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+
+    for (const vp of [
+      { width: 360, height: 740 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto("/hospital/automation");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(/Everything on WhatsApp/i);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, `Horizontal overflow at ${vp.width}x${vp.height}`).toBe(false);
+    }
+
+    await page.getByRole("button", { name: "Book Doctor Appointment" }).click();
+    await expect(page.getByText(/Please select a hospital department/i)).toBeVisible();
+    await ctx.close();
+  });
 });

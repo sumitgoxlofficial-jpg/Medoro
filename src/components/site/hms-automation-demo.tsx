@@ -11,6 +11,7 @@ import {
   Clock,
   FileCheck2,
   FlaskConical,
+  ListChecks,
   Lock,
   Pause,
   Phone,
@@ -248,6 +249,7 @@ export function HmsAutomationDemo({
   const [typing, setTyping] = useState(false);
   const [automatic, setAutomatic] = useState(false);
   const [inputText, setInputText] = useState("");
+  const [listDrawerOpen, setListDrawerOpen] = useState(false);
 
   // Interactive selections across journeys
   const [department, setDepartment] = useState<string>("Cardiology");
@@ -325,6 +327,7 @@ export function HmsAutomationDemo({
     setSyncFeed(init.sync);
     setTyping(false);
     setAutomatic(false);
+    setListDrawerOpen(false);
     setReminderStatus("Scheduled");
     if (nextScenario === "reports") {
       setReportVerified(false);
@@ -845,9 +848,13 @@ export function HmsAutomationDemo({
 
   return (
     <div id="demo" className="scroll-mt-24">
-      {/* Top Scenario Switcher Pills */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="WhatsApp hospital scenarios">
+      {/* Top Scenario Switcher Pills (smooth horizontal snap rail on phone Chrome, wrapped on tablet/laptop) */}
+      <div className="mb-6 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-4">
+        <div
+          className="no-scrollbar flex snap-x gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
+          role="tablist"
+          aria-label="WhatsApp hospital scenarios"
+        >
           {AUTOMATION_SCENARIOS.map((s) => {
             const active = s.id === scenario;
             return (
@@ -857,13 +864,13 @@ export function HmsAutomationDemo({
                 role="tab"
                 aria-selected={active}
                 onClick={() => switchScenario(s.id)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-all ${
+                className={`inline-flex shrink-0 snap-start items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-all sm:px-4 sm:text-[13.5px] ${
                   active
                     ? "bg-[#0B5E5B] text-white shadow-[0_8px_20px_-6px_rgba(11,94,91,0.5)]"
                     : "border border-[#D5DEDB] bg-white text-[#36403E] hover:border-[#0B5E5B] hover:text-[#0B5E5B]"
                 }`}
               >
-                <span className={`font-mono text-[11.5px] ${active ? "text-[#9EE8DC]" : "text-[#556260]"}`}>{s.badge}</span>
+                <span className={`font-mono text-[11px] ${active ? "text-[#9EE8DC]" : "text-[#556260]"}`}>{s.badge}</span>
                 <span>{s.label}</span>
               </button>
             );
@@ -906,17 +913,17 @@ export function HmsAutomationDemo({
       </div>
 
       {/* Main Split: Authentic Smartphone WhatsApp Screen + Live HMS Connected Console */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(320px,410px)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
         {/* LEFT COLUMN: Realistic Smartphone Device with WhatsApp App UI */}
-        <div className="flex flex-col items-center">
-          <div className="w-full max-w-[395px] rounded-[40px] bg-[#111917] p-[11px] shadow-[0_32px_80px_-20px_rgba(14,22,20,0.48)] ring-1 ring-white/15">
-            {/* Inner Phone Display */}
-            <div className="flex h-[670px] flex-col overflow-hidden rounded-[31px] bg-[#EFEAE2]">
+        <div className="flex min-w-0 flex-col items-center">
+          <div className="w-full max-w-[392px] rounded-[28px] bg-[#111917] p-[7px] shadow-[0_32px_80px_-20px_rgba(14,22,20,0.48)] ring-1 ring-white/15 sm:rounded-[38px] sm:p-[10px]">
+            {/* Inner Phone Display — adapts height smoothly on mobile Chrome (dvh) & laptop Chrome */}
+            <div className="relative flex h-[min(74dvh,640px)] min-h-[450px] flex-col overflow-hidden rounded-[22px] bg-[#EFEAE2] sm:h-[660px] sm:rounded-[30px]">
               {/* Top Phone Status Bar */}
-              <div className="flex items-center justify-between bg-[#054D44] px-5 pt-2 pb-1 text-[11px] font-medium text-white/90">
+              <div className="flex items-center justify-between bg-[#054D44] px-4 pt-2 pb-1 text-[10.5px] font-medium text-white/90 sm:px-5 sm:text-[11px]">
                 <span>9:41 AM</span>
-                <div className="h-3.5 w-20 rounded-full bg-black/50" aria-hidden />
-                <span className="flex items-center gap-1.5 font-mono text-[10.5px]">5G · 94%</span>
+                <div className="h-3 w-16 rounded-full bg-black/50 sm:h-3.5 sm:w-20" aria-hidden />
+                <span className="flex items-center gap-1.5 font-mono text-[10px] sm:text-[10.5px]">5G · 94%</span>
               </div>
 
               {/* Authentic WhatsApp Business Header */}
@@ -958,29 +965,37 @@ export function HmsAutomationDemo({
               {/* WhatsApp Chat Wallpaper & Scrollable Messages */}
               <div
                 ref={chatScrollRef}
-                className="relative flex-1 space-y-2.5 overflow-y-auto px-3 py-3"
+                className="relative flex-1 space-y-2.5 overflow-y-auto px-2.5 py-3 sm:px-3"
                 style={{
+                  backgroundColor: "#EFEAE2",
                   backgroundImage:
-                    "radial-gradient(rgba(11,94,91,0.06) 1px, transparent 1px), radial-gradient(rgba(11,94,91,0.04) 1px, transparent 1px)",
-                  backgroundSize: "24px 24px",
-                  backgroundPosition: "0 0, 12px 12px",
+                    "url(\"data:image/svg+xml,%3Csvg width='88' height='88' viewBox='0 0 88 88' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230B5E5B' stroke-opacity='0.065' stroke-width='1.3'%3E%3Cpath d='M18 14v8M14 18h8M64 20a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM22 64h10l-3 5h-4zM66 56v10M61 61h10M44 38c3 0 5 2 5 5 0 4-5 8-5 8s-5-4-5-8c0-3 2-5 5-5z'/%3E%3C/g%3E%3C/svg%3E\")",
                 }}
               >
-                <div className="mx-auto mb-1 w-fit rounded-md bg-white/90 px-2.5 py-0.5 text-[10.5px] font-medium text-[#556260] shadow-xs">
+                <div className="mx-auto mb-1 w-fit rounded-md bg-white/95 px-2.5 py-0.5 text-[10px] font-medium text-[#556260] shadow-xs sm:text-[10.5px]">
                   TODAY · {selectedDay.label.toUpperCase()}
                 </div>
 
                 {messages.map((m) => {
                   const isPatient = m.sender === "patient";
                   return (
-                    <div key={m.id} className={`flex ${isPatient ? "justify-end" : "justify-start"}`}>
+                    <div key={m.id} className={`wa-bubble-in flex ${isPatient ? "justify-end" : "justify-start"}`}>
                       <div
-                        className={`max-w-[88%] rounded-xl px-3 py-2 text-[13px] leading-[1.45] shadow-xs ${
+                        className={`relative max-w-[90%] rounded-xl px-3 py-2 text-[12.5px] leading-[1.45] shadow-xs sm:max-w-[88%] sm:text-[13px] ${
                           isPatient
-                            ? "rounded-tr-xs bg-[#D9FDD3] text-[#111B21]"
-                            : "rounded-tl-xs bg-white text-[#111B21]"
+                            ? "rounded-tr-none bg-[#D9FDD3] text-[#111B21]"
+                            : "rounded-tl-none bg-white text-[#111B21]"
                         }`}
                       >
+                        {/* Authentic WhatsApp Bubble Corner Tail */}
+                        <span
+                          aria-hidden
+                          className={`absolute top-0 h-2.5 w-2.5 ${
+                            isPatient
+                              ? "-right-1.5 bg-[#D9FDD3] [clip-path:polygon(0_0,0_100%,100%_0)]"
+                              : "-left-1.5 bg-white [clip-path:polygon(0_0,100%_0,100%_100%)]"
+                          }`}
+                        />
                         <p className="m-0 whitespace-pre-line">{m.text}</p>
 
                         {/* Embedded Rich Interactive WhatsApp Card */}
@@ -1032,6 +1047,27 @@ export function HmsAutomationDemo({
                               </div>
                             )}
 
+                            {m.card.kind === "confirmation" && (
+                              <div className="flex items-center justify-between gap-2 border-t border-[#D8E5E2] bg-white px-3 py-2">
+                                <div className="text-[10.5px] text-[#36403E]">
+                                  <div className="font-semibold text-[#0B5E5B]">OPD Fast Check-In QR</div>
+                                  <div>Scan at Medoro Kiosk on arrival</div>
+                                </div>
+                                <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0 rounded border border-[#D8E5E2] p-0.5" aria-hidden>
+                                  <rect x="2" y="2" width="10" height="10" fill="#0E1614" />
+                                  <rect x="4" y="4" width="6" height="6" fill="#fff" />
+                                  <rect x="5" y="5" width="4" height="4" fill="#0B5E5B" />
+                                  <rect x="24" y="2" width="10" height="10" fill="#0E1614" />
+                                  <rect x="26" y="4" width="6" height="6" fill="#fff" />
+                                  <rect x="27" y="5" width="4" height="4" fill="#0B5E5B" />
+                                  <rect x="2" y="24" width="10" height="10" fill="#0E1614" />
+                                  <rect x="4" y="26" width="6" height="6" fill="#fff" />
+                                  <rect x="5" y="27" width="4" height="4" fill="#0B5E5B" />
+                                  <path d="M16 4h4v4h-4zM14 14h8v4h-4v4h-4zM24 16h10v4h-4v6h-4zM16 26h6v8h-6z" fill="#0E1614" />
+                                </svg>
+                              </div>
+                            )}
+
                             {m.card.kind === "report" && (
                               <div className="border-t border-[#D8E5E2] bg-white p-2">
                                 <button
@@ -1070,10 +1106,21 @@ export function HmsAutomationDemo({
               {/* Interactive Reply Quick-Actions inside Phone */}
               {options.length > 0 && (
                 <div className="border-t border-black/10 bg-[#F4F6F5] px-2.5 py-2">
-                  <p className="m-0 mb-1.5 px-1 text-[10.5px] font-semibold tracking-wide text-[#556260] uppercase">
-                    Tap an interactive WhatsApp option
-                  </p>
-                  <div className="flex max-h-[118px] flex-wrap gap-1.5 overflow-y-auto">
+                  <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                    <p className="m-0 text-[10px] font-semibold tracking-wide text-[#556260] uppercase sm:text-[10.5px]">
+                      Tap an interactive WhatsApp option
+                    </p>
+                    {options.length >= 4 && (
+                      <button
+                        type="button"
+                        onClick={() => setListDrawerOpen(true)}
+                        className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#075E54] hover:underline"
+                      >
+                        <ListChecks size={12} aria-hidden /> Open List View
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex max-h-[108px] flex-wrap gap-1.5 overflow-y-auto">
                     {options.map((opt) => {
                       const booked = opt.endsWith("(Booked)");
                       return (
@@ -1082,7 +1129,7 @@ export function HmsAutomationDemo({
                           type="button"
                           disabled={booked}
                           onClick={() => handleOptionClick(opt)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-left text-[12px] font-semibold transition-all ${
+                          className={`rounded-lg border px-2.5 py-1.5 text-left text-[11.5px] font-semibold transition-all sm:text-[12px] ${
                             booked
                               ? "cursor-not-allowed border-[#D9E0DE] bg-[#EAEFED] text-[#84918E] line-through"
                               : "border-[#B8D7D2] bg-white text-[#075E54] shadow-2xs hover:border-[#075E54] hover:bg-[#E7F2F0]"
@@ -1092,6 +1139,45 @@ export function HmsAutomationDemo({
                         </button>
                       );
                     })}
+                  </div>
+                </div>
+              )}
+
+              {/* Native-style WhatsApp Interactive List Bottom Sheet inside Phone */}
+              {listDrawerOpen && options.length > 0 && (
+                <div className="absolute inset-0 z-20 flex flex-col justify-end bg-black/45">
+                  <div className="wa-sheet-up max-h-[75%] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-[#E5EAE8] px-4 py-3">
+                      <span className="text-[13.5px] font-semibold text-[#0E1614]">Choose an option</span>
+                      <button
+                        type="button"
+                        onClick={() => setListDrawerOpen(false)}
+                        aria-label="Close WhatsApp list menu"
+                        className="rounded-md p-1 text-[#556260] hover:bg-[#F5F7F6]"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <div className="max-h-[260px] divide-y divide-[#EEF2F1] overflow-y-auto px-2 py-1">
+                      {options.map((opt) => {
+                        const booked = opt.endsWith("(Booked)");
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            disabled={booked}
+                            onClick={() => {
+                              setListDrawerOpen(false);
+                              handleOptionClick(opt);
+                            }}
+                            className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-[#F3FAF8] disabled:opacity-45"
+                          >
+                            <span className="text-[13px] font-medium text-[#0E1614]">{opt}</span>
+                            <span className="h-4 w-4 shrink-0 rounded-full border-2 border-[#075E54]" aria-hidden />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1123,21 +1209,21 @@ export function HmsAutomationDemo({
         </div>
 
         {/* RIGHT COLUMN: Live Medoro HMS Backend & Operational State Monitor */}
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           {/* Scenario Context Card */}
-          <div className="rounded-2xl border border-[#DCE5E2] bg-white p-6 shadow-xs">
+          <div className="rounded-2xl border border-[#DCE5E2] bg-white p-4 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E7F2F0] px-3 py-1 text-[11.5px] font-semibold text-[#084744]">
                   <Sparkles size={12} aria-hidden />
                   Scenario {activeScenarioObj.badge} · Connected HMS Automation
                 </span>
-                <h3 className="mt-2.5 mb-1 text-[21px] font-semibold tracking-tight text-[#0E1614]">
+                <h3 className="mt-2.5 mb-1 text-[19px] font-semibold tracking-tight text-[#0E1614] sm:text-[21px]">
                   {activeScenarioObj.shortTitle}
                 </h3>
-                <p className="m-0 text-[14.5px] leading-relaxed text-[#556260]">{activeScenarioObj.summary}</p>
+                <p className="m-0 text-[14px] leading-relaxed text-[#556260] sm:text-[14.5px]">{activeScenarioObj.summary}</p>
               </div>
-              <code className="rounded-lg border border-[#E2E6E5] bg-[#F5F7F6] px-3 py-1.5 text-[11.5px] font-medium text-[#084744]">
+              <code className="max-w-full break-all rounded-lg border border-[#E2E6E5] bg-[#F5F7F6] px-2.5 py-1.5 text-[11px] font-medium text-[#084744] sm:break-normal sm:px-3 sm:text-[11.5px]">
                 {activeScenarioObj.hmsEndpoint}
               </code>
             </div>

@@ -25,14 +25,19 @@ import {
   DOCTOR_CATALOG,
 } from "./automation-demo-data";
 import { HmsAutomationDemo } from "./hms-automation-demo";
+import {
+  AdminAnalyticsGraphic,
+  HeroSignalBridgeArt,
+  LiveArchitectureGraphic,
+} from "./hms-automation-graphics";
 
 export function AutomationHeroVisual() {
   return (
-    <div className="relative mx-auto w-full max-w-[600px]">
-      <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[minmax(250px,285px)_minmax(0,1fr)]">
+    <div className="relative mx-auto w-full max-w-[650px]">
+      <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,268px)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,256px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,275px)_auto_minmax(0,1fr)]">
         {/* Realistic Hero Smartphone */}
-        <div className="site-up mx-auto w-full max-w-[285px] rounded-[34px] bg-[#101917] p-[9px] shadow-[0_28px_64px_-18px_rgba(0,0,0,0.65)] ring-1 ring-white/15">
-          <div className="overflow-hidden rounded-[26px] bg-[#EFEAE2] text-[#111B21]">
+        <div className="site-up site-bob mx-auto w-full max-w-[285px] rounded-[28px] bg-[#101917] p-[7px] shadow-[0_28px_64px_-18px_rgba(0,0,0,0.65)] ring-1 ring-white/15 sm:rounded-[34px] sm:p-[9px]">
+          <div className="overflow-hidden rounded-[22px] bg-[#EFEAE2] text-[#111B21] sm:rounded-[26px]">
             {/* WhatsApp Header */}
             <div className="flex items-center justify-between bg-[#075E54] px-3 py-2.5 text-white">
               <div className="flex min-w-0 items-center gap-2">
@@ -53,8 +58,15 @@ export function AutomationHeroVisual() {
             </div>
 
             {/* Hero Messages */}
-            <div className="space-y-2 p-2.5 text-[11px]">
-              <div className="site-swap rounded-xl rounded-tl-xs bg-white p-2.5 shadow-2xs">
+            <div
+              className="space-y-2 p-2.5 text-[11px]"
+              style={{
+                backgroundColor: "#EFEAE2",
+                backgroundImage:
+                  "url(\"data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230B5E5B' stroke-opacity='0.065' stroke-width='1.2'%3E%3Cpath d='M16 12v6M13 15h6M54 18a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM54 48v8M50 52h8'/%3E%3C/g%3E%3C/svg%3E\")",
+              }}
+            >
+              <div className="site-swap relative rounded-xl rounded-tl-none bg-white p-2.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-1 text-[10.5px] font-semibold text-[#0B5E5B]">
                   <span>Appointment Confirmed</span>
                   <span className="rounded bg-[#E7F2F0] px-1.5 py-0.5 font-mono text-[9.5px]">Queue A-012</span>
@@ -64,21 +76,21 @@ export function AutomationHeroVisual() {
                 <div className="mt-1 flex justify-end text-[9px] text-[#667781]">10:15 AM</div>
               </div>
 
-              <div className="site-swap rounded-xl rounded-tl-xs bg-white p-2.5 shadow-2xs">
+              <div className="site-swap rounded-xl rounded-tl-none bg-white p-2.5 shadow-2xs">
                 <div className="flex items-center gap-1.5 font-semibold text-[#0B5E5B]">
                   <FlaskConical size={12} aria-hidden /> Diagnostic Slot Locked
                 </div>
                 <p className="mt-0.5 mb-0 text-[#36403E]">CBC · 09:00 AM · Ref LAB-20261215-024</p>
               </div>
 
-              <div className="site-swap ml-auto w-fit rounded-xl rounded-tr-xs bg-[#D9FDD3] px-2.5 py-1.5 shadow-2xs">
+              <div className="site-swap ml-auto w-fit rounded-xl rounded-tr-none bg-[#D9FDD3] px-2.5 py-1.5 shadow-2xs">
                 <span>View Report · LAB-20261215-024</span>
                 <span className="ml-1.5 inline-flex align-middle text-[#53BDEB]">
                   <CheckCheck size={12} aria-hidden />
                 </span>
               </div>
 
-              <div className="site-swap rounded-xl rounded-tl-xs bg-white p-2.5 shadow-2xs">
+              <div className="site-swap rounded-xl rounded-tl-none bg-white p-2.5 shadow-2xs">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#0E1614]">Report Ready ✓</span>
                   <span className="rounded bg-[#0B5E5B] px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
@@ -91,8 +103,11 @@ export function AutomationHeroVisual() {
           </div>
         </div>
 
+        {/* Animated SVG Data Flow Bridge */}
+        <HeroSignalBridgeArt />
+
         {/* Connected Medoro HMS Live Sync Card */}
-        <div className="site-up space-y-3" style={{ ["--d" as string]: 1 }}>
+        <div className="site-up min-w-0 space-y-3" style={{ ["--d" as string]: 1 }}>
           <div className="rounded-2xl border border-white/15 bg-[#0F2C2A]/95 p-4 text-white shadow-2xl backdrop-blur-xs">
             <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
               <div className="flex items-center gap-2 text-[12.5px] font-semibold">
@@ -132,6 +147,11 @@ export function AutomationHeroVisual() {
                 <div className="mt-0.5 font-semibold">CBC + MRI Slot · LAB-20261215-024</div>
               </div>
             </div>
+          </div>
+
+          <div className="site-chip flex items-center justify-between rounded-xl border border-[#25D366]/30 bg-[#0A2622]/95 px-3.5 py-2 text-[11.5px] text-[#BFF5EA] shadow-lg">
+            <span>Webhook Latency</span>
+            <span className="font-mono font-semibold text-[#25D366]">&lt; 120ms · HMAC ✓</span>
           </div>
         </div>
       </div>
@@ -193,7 +213,7 @@ export function LiveAvailabilityShowcase({
     <section
       id="availability"
       aria-labelledby="availability-title"
-      className="scroll-mt-24 rounded-3xl border border-[#DCE5E2] bg-[#F7FAF9] p-6 sm:p-10"
+      className="scroll-mt-24 rounded-2xl border border-[#DCE5E2] bg-[#F7FAF9] p-4 sm:rounded-3xl sm:p-10"
     >
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DDE6E3] pb-6">
         <div className="max-w-[680px]">
@@ -231,10 +251,10 @@ export function LiveAvailabilityShowcase({
       </div>
 
       {/* Calendar Date Strip */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#36403E]">
-            <Calendar size={15} className="text-[#0B5E5B]" aria-hidden /> Schedule Date:
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[#36403E]">
+            <Calendar size={15} className="text-[#0B5E5B]" aria-hidden /> Date:
           </span>
           {days.map((d) => {
             const active = d.id === selectedDay.id;
@@ -243,7 +263,7 @@ export function LiveAvailabilityShowcase({
                 key={d.id}
                 type="button"
                 onClick={() => setSelectedDay(d)}
-                className={`rounded-xl border px-3 py-1.5 text-left transition-all ${
+                className={`shrink-0 rounded-xl border px-3 py-1.5 text-left transition-all ${
                   active
                     ? "border-[#0B5E5B] bg-[#0B5E5B] text-white shadow-xs"
                     : "border-[#D7E1DE] bg-white text-[#36403E] hover:border-[#0B5E5B]"
@@ -281,7 +301,7 @@ export function LiveAvailabilityShowcase({
             ).length;
 
             return (
-              <div key={doc.id} className="rounded-2xl border border-[#DCE5E2] bg-white p-5 shadow-2xs">
+              <div key={doc.id} className="site-lift rounded-2xl border border-[#DCE5E2] bg-white p-4 shadow-2xs sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E7F2F0] text-[15px] font-bold text-[#0B5E5B]">
@@ -424,6 +444,10 @@ export function HmsAdminDashboardPreview() {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="mt-6">
+        <AdminAnalyticsGraphic />
       </div>
 
       {moduleTab === "appointments" && (
@@ -583,32 +607,36 @@ const WORKFLOW_STEPS = [
 
 export function AutomationWorkflowSteps() {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
-      {WORKFLOW_STEPS.map((w, i) => {
-        const Icon = w.Icon;
-        return (
-          <div
-            key={w.step}
-            data-reveal
-            style={{ ["--d" as string]: i }}
-            className="relative flex flex-col justify-between rounded-2xl border border-white/15 bg-white/6 p-5 text-white transition-transform duration-300 hover:-translate-y-0.5"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[12px] font-semibold text-[#8FD3C6]">STEP {w.step}</span>
-                <Icon size={17} className="text-[#8FD3C6]" aria-hidden />
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-5">
+        {WORKFLOW_STEPS.map((w, i) => {
+          const Icon = w.Icon;
+          return (
+            <div
+              key={w.step}
+              data-reveal
+              style={{ ["--d" as string]: i }}
+              className="relative flex flex-col justify-between rounded-2xl border border-white/15 bg-white/6 p-5 text-white transition-transform duration-300 hover:-translate-y-0.5"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[12px] font-semibold text-[#8FD3C6]">STEP {w.step}</span>
+                  <Icon size={17} className="text-[#8FD3C6]" aria-hidden />
+                </div>
+                <h3 className="mt-3 mb-2 text-[17px] font-semibold leading-snug">{w.title}</h3>
+                <p className="m-0 text-[13.5px] leading-relaxed text-[#B8CCC8]">{w.desc}</p>
               </div>
-              <h3 className="mt-3 mb-2 text-[17px] font-semibold leading-snug">{w.title}</h3>
-              <p className="m-0 text-[13.5px] leading-relaxed text-[#B8CCC8]">{w.desc}</p>
+              {i < WORKFLOW_STEPS.length - 1 && (
+                <div className="mt-4 hidden items-center justify-end text-[#8FD3C6]/60 md:flex" aria-hidden>
+                  <ArrowRight size={16} />
+                </div>
+              )}
             </div>
-            {i < WORKFLOW_STEPS.length - 1 && (
-              <div className="mt-4 hidden items-center justify-end text-[#8FD3C6]/60 md:flex" aria-hidden>
-                <ArrowRight size={16} />
-              </div>
-            )}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+
+      <LiveArchitectureGraphic />
     </div>
   );
 }

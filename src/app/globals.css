@@ -544,3 +544,15 @@ html:has(.site-root) { scroll-behavior: smooth; background: #fff; }
 @media (prefers-reduced-motion: reduce) { .hr-app .tr-lift:hover { transform: none; } }
 @keyframes hr-fill-y { from { height: 0; } }
 .hr-app .hr-fill-y { animation: hr-fill-y 1s cubic-bezier(.22,1,.36,1) both; }
+
+/* ───── WhatsApp Automation showcase motion & mobile-adaptive utilities ───── */
+@keyframes wa-bubble-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.wa-bubble-in { animation: wa-bubble-in .28s cubic-bezier(.22,1,.36,1) both; }
+@keyframes wa-sheet-up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+.wa-sheet-up { animation: wa-sheet-up .26s cubic-bezier(.22,1,.36,1) both; }
+@keyframes wa-ring { 0% { transform: scale(.85); opacity: .75; } 100% { transform: scale(1.65); opacity: 0; } }
+.wa-ring { transform-box: fill-box; transform-origin: center; animation: wa-ring 2.2s ease-out infinite; }
+@keyframes wa-bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.wa-bar-rise { transform-box: fill-box; transform-origin: bottom; animation: wa-bar-rise .75s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--d, 0) * 70ms); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
