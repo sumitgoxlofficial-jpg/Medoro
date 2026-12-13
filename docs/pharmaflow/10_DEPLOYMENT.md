@@ -7,8 +7,8 @@ and add the PharmaFlow steps below.
 ## Any deployment
 
 1. Apply migrations: `pnpm prisma migrate deploy` (Docker: the `migrate` service runs it before the app starts).
-2. Make sure the minute scheduler runs: self-hosted containers run it in-process; Vercel/Render call
-   `GET /api/cron/minute` every minute with `Authorization: Bearer $CRON_SECRET`. Without it, hand-over still happens
+2. Make sure the minute scheduler runs: self-hosted containers run it in-process; on Render an outside scheduler (or a Render
+   cron job) calls `GET /api/cron/minute` every minute with `Authorization: Bearer $CRON_SECRET`. Without it, hand-over still happens
    immediately on sign, but reminders, no-shows, delays and retries wait.
 3. Set `APP_URL` to the public address patients will open.
 4. Optional: connect WhatsApp (HMS → WhatsApp), SMS provider, Razorpay, and point the Razorpay webhook at
@@ -38,6 +38,12 @@ Dispensing, queueing, verification, billing and the display board need only the 
 needed for WhatsApp, SMS, Razorpay and the central licence check-in (which tolerates outages per the HMIS licence
 policy). Patients on the hospital Wi-Fi reach their tracking page through the LAN address in `APP_URL`; helpdesk prints
 slips for everyone else. Offline operation of the full UI without the server is **not** provided.
+
+## Render notes
+
+The Render service builds the root Dockerfile; the Next build runs with a 4 GB Node heap (raised for PharmaFlow). Free
+instances sleep when idle, which pauses the in-process scheduler and SSE streams: for a pilot use a paid instance or an
+outside pinger (`docs/RENDER_CLOUDFLARE.md`). Patient pages fall back to polling while a stream reconnects.
 
 ## Scaling notes
 
