@@ -4,7 +4,7 @@ import { externalPrescriptionSchema, patientBookingSchema, queueActionSchema } f
 import { fhirBundleToPrescription, hl7ToPrescription } from "./fhir";
 import { DEFAULT_TEMPLATES, PF_NOTIFICATION_EVENTS, renderTemplate } from "./notify";
 import { tokenLabel } from "./queue";
-import { hoursFor, localMinutes, nowBookingOpen, parseSettings, slotTimesFor } from "./settings";
+import { hoursFor, localMinutes, nowBookingOpen, parseSettings, slotTimesFor, zonedInstant } from "./settings";
 import { assertTokenTransition, assertTransition, canTransition, dispensingAllowedByPayment, ORDER_STATUSES, ORDER_TRANSITIONS, PATIENT_STATUS_TEXT } from "./state";
 import { classifyAvailability } from "./stock";
 
@@ -45,6 +45,12 @@ describe("PharmaFlow settings & slots", () => {
     expect(slotTimesFor(s, monday)).toHaveLength(12);
     expect(slotTimesFor(s, monday)[0]).toEqual({ startTime: "08:00", endTime: "09:00" });
     expect(slotTimesFor(parseSettings({ holidays: [monday] }), monday)).toEqual([]);
+  });
+  it("turns a pharmacy-local slot time into the right instant in any zone", () => {
+    expect(zonedInstant("2026-12-14", "10:00", "Asia/Kolkata").toISOString()).toBe("2026-12-14T04:30:00.000Z");
+    expect(zonedInstant("2026-12-14", "00:30", "Asia/Kolkata").toISOString()).toBe("2026-12-13T19:00:00.000Z");
+    expect(zonedInstant("2026-07-01", "09:00", "Europe/London").toISOString()).toBe("2026-07-01T08:00:00.000Z");
+    expect(zonedInstant("2026-12-14", "09:00", "UTC").toISOString()).toBe("2026-12-14T09:00:00.000Z");
   });
   it("opens and closes 'collect now' by local time with the closing cut-off", () => {
     const s = parseSettings({});

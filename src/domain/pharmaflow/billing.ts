@@ -90,7 +90,8 @@ async function settleTx(tx: Tx, p: PharmacyRecord, order: { id: string; orderNo:
   await tx.$executeRaw`SELECT id FROM "HospitalInvoice" WHERE id = ${order.invoiceId} FOR UPDATE`;
   const inv = await tx.hospitalInvoice.findUniqueOrThrow({ where: { id: order.invoiceId } });
   if (inv.status === "cancelled") throw new UserError("The bill was cancelled; raise a new one.");
-  if (pay.referenceNo) {
+  // Gateway payments are identified by the provider's payment id; counter payments by the caller's idempotency key.
+  if (pay.mode === "online" && pay.referenceNo) {
     const dup = await tx.hospitalPayment.findFirst({ where: { invoiceId: inv.id, referenceNo: pay.referenceNo, kind: "payment" } });
     if (dup) return { payment: dup, invoice: inv, replayed: true };
   }

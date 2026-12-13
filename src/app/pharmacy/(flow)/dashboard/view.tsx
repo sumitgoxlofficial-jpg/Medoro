@@ -38,7 +38,7 @@ const SECTIONS: { key: string; title: string; sub: string }[] = [
   { key: "exceptions", title: "J · Exceptions & delays", sub: "Clarifications, delays, partial supply" },
 ];
 
-export function DashboardView({ data, pharmacies, filters }: { data: Data; pharmacies: { id: string; name: string }[]; filters: Record<string, string | undefined> }) {
+export function DashboardView({ data, pharmacies, filters, now }: { data: Data; pharmacies: { id: string; name: string }[]; filters: Record<string, string | undefined>; now: number }) {
   const router = useRouter();
   const toast = useActionToast();
   const [pending, start] = useTransition();
@@ -91,7 +91,7 @@ export function DashboardView({ data, pharmacies, filters }: { data: Data; pharm
             <div className="text-[12.5px] text-faint">{SECTIONS.find((x) => x.key === section)?.sub}</div>
           </div>
           <div className="px-4 pb-4 flex flex-col gap-2">
-            {rows.length === 0 ? <Empty title="Nothing here right now" body="Orders move between sections automatically as pharmacists work." /> : rows.map((o) => <OrderCard key={o.id} o={o} right={<Link href={`/pharmacy/orders/${o.id}`} className="text-teal font-medium">Open</Link>} />)}
+            {rows.length === 0 ? <Empty title="Nothing here right now" body="Orders move between sections automatically as pharmacists work." /> : rows.map((o) => <OrderCard key={o.id} o={o} now={now} right={<Link href={`/pharmacy/orders/${o.id}`} className="text-teal font-medium">Open</Link>} />)}
           </div>
         </Card>
         <div className="flex flex-col gap-5">

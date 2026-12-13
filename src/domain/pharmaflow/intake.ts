@@ -59,8 +59,8 @@ export async function receivePrescription(prescriptionId: string, opts: { pharma
 
   const pharmacy = await pharmacyForHospital(db, rx.tenantId, rx.hospitalId, opts.pharmacyCode);
   if (!pharmacy) {
-    log.warn("PharmaFlow: hospital has no active pharmacy; prescription waits", { prescriptionId, hospitalId: rx.hospitalId });
-    throw new UserError("No active PharmaFlow pharmacy is configured for this hospital.");
+    // The hospital does not use PharmaFlow (yet): nothing to do, nothing to retry. sweepUnreceived hands over once a pharmacy exists.
+    return { skipped: "no_pharmacy" as const, order: null };
   }
 
   const medIds = rx.lines.map((l) => l.medicineId).filter((x): x is string => !!x);

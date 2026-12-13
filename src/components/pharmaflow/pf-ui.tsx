@@ -39,7 +39,7 @@ export type OrderRow = {
 
 /** One order line used by every queue section. */
 export function OrderCard({ o, right, now }: { o: OrderRow; right?: React.ReactNode; now?: number }) {
-  const late = o.promisedAt && new Date(o.promisedAt).getTime() < (now ?? new Date(o.updatedAt).getTime()) && !["ready", "arrived", "dispensed", "partially_dispensed", "cancelled", "no_show"].includes(o.status);
+  const late = o.promisedAt && now !== undefined && new Date(o.promisedAt).getTime() < now && !["ready", "arrived", "dispensed", "partially_dispensed", "cancelled", "no_show"].includes(o.status);
   const short = o.items.filter((i) => i.availability === "partial" || i.availability === "unavailable").length;
   return (
     <div className={`border rounded-lg px-3.5 py-2.5 flex items-start gap-3 bg-white ${late ? "border-[#F0C8C3]" : "border-line"}`}>

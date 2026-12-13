@@ -284,6 +284,39 @@ describe("MEDORO PharmaFlow end-to-end", () => {
     await expect(trackingView("not-a-real-token")).rejects.toThrow(/not valid/);
   });
 
+  it("books hospital credit as a credit sale and keeps a scheduled order verifiable ahead of its window", async () => {
+    const rx = await signedRx(patients[2], [{ medicineId: meds.Paracetamol, medicineName: "Para 650", quantity: 2 }]);
+    const order = await orderFor(rx.id);
+    const p = await admin.getPharmacyAdmin(hms, pharmacyId);
+    const slots = await booking.slotsFor(db, p.pharmacy, addDays(todayISO(), 2));
+    await booking.staffBook(hms, { orderId: order.id, bookingType: "scheduled", slotId: slots[3].id, source: "helpdesk" });
+    expect((await db.pfOrder.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("booked");
+    // Prepare ahead: verification from "booked" issues the token and proceeds
+    await verifyOrder(hms, { orderId: order.id, decision: "verified" });
+    const after = await db.pfOrder.findUniqueOrThrow({ where: { id: order.id }, include: { tokens: true } });
+    expect(after.status).toBe("verified");
+    expect(after.tokens).toHaveLength(1);
+    await startPreparation(hms, { orderId: order.id });
+    const it = await db.pfOrderItem.findFirstOrThrow({ where: { orderId: order.id } });
+    await completePreparation(hms, { orderId: order.id, items: [{ itemId: it.id, preparedQty: 2 }] });
+    await billing.createInvoice(hms, { orderId: order.id });
+    await billing.approveCredit(hms, { orderId: order.id, note: "Employee scheme, approval E-77" });
+    const d = await dispenseOrder(hms, { orderId: order.id, idempotencyKey: key(), identityCheck: "id_proof" });
+    const sale = await db.sale.findUniqueOrThrow({ where: { id: d.saleId! }, include: { customer: true } });
+    expect(sale.payMode).toBe("credit");
+    expect(sale.customer?.name).toContain("Pat2");
+    expect(await db.payment.count({ where: { saleId: sale.id, mode: "upi" } })).toBe(0);
+  });
+
+  it("skips hand-over quietly for a hospital without a PharmaFlow pharmacy", async () => {
+    await db.pfPharmacy.update({ where: { id: pharmacyId }, data: { active: false } });
+    const rx = await signedRx(patients[3], [{ medicineId: meds.Paracetamol, medicineName: "Para 650", quantity: 1 }]);
+    const r = await receivePrescription(rx.id);
+    expect(r).toMatchObject({ skipped: "no_pharmacy", order: null });
+    await db.pfPharmacy.update({ where: { id: pharmacyId }, data: { active: true } });
+    expect((await receivePrescription(rx.id)).order).toBeTruthy();
+  });
+
   it("detects no-shows after the grace period and reports real analytics", async () => {
     const ready = await db.pfOrder.findFirstOrThrow({ where: { pharmacyId, status: "ready" } });
     await db.pfOrder.update({ where: { id: ready.id }, data: { readyAt: new Date(Date.now() - 10 * 3_600_000), promisedAt: new Date(Date.now() - 10 * 3_600_000) } });
@@ -292,7 +325,7 @@ describe("MEDORO PharmaFlow end-to-end", () => {
     expect((await db.pfOrder.findUniqueOrThrow({ where: { id: ready.id } })).status).toBe("no_show");
     expect(await db.pfStockReservation.count({ where: { orderId: ready.id, status: "active" } })).toBe(0);
     const a = await analytics(hms, pharmacyId, { from: todayISO(), to: todayISO() });
-    expect(a.volume.dispensed).toBe(1);
+    expect(a.volume.dispensed).toBe(2); // the paid NOW order and the credit order
     expect(a.volume.noShow).toBe(1);
     expect(a.times.processingMinutes).not.toBeNull();
     expect(a.revenue.collectedPaise).toBe(20000);

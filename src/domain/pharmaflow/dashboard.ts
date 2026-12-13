@@ -34,8 +34,7 @@ export async function dashboard(ctx: HmsCtx, pharmacyId: string, f: DashboardFil
   const where = {
     tenantId: ctx.tenantId, pharmacyId: p.id,
     ...(f.q ? { OR: [{ orderNo: { contains: f.q, mode: "insensitive" as const } }, { patient: { OR: [{ uhid: { contains: f.q, mode: "insensitive" as const } }, { fullName: { contains: f.q, mode: "insensitive" as const } }] } }, { prescription: { rxNo: { contains: f.q, mode: "insensitive" as const } } }, { tokens: { some: { tokenNo: { contains: f.q.toUpperCase() } } } }] } : {}),
-    ...(f.departmentId ? { prescription: { doctor: { departmentId: f.departmentId } } } : {}),
-    ...(f.doctorId ? { prescription: { doctorId: f.doctorId } } : {}),
+    ...(f.departmentId || f.doctorId ? { prescription: { ...(f.doctorId ? { doctorId: f.doctorId } : {}), ...(f.departmentId ? { doctor: { departmentId: f.departmentId } } : {}) } } : {}),
     ...(f.priority ? { priorityRank: f.priority } : {}),
     ...(f.counterId ? { counterId: f.counterId } : {}),
     ...(f.bookingType ? { bookingType: f.bookingType } : {}),

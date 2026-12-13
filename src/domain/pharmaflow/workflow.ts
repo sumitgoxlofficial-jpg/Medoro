@@ -9,7 +9,7 @@ import { requirePharmacy, type PharmacyRecord } from "./context";
 import { publishPfEvent, recordOrderEvent } from "./events";
 import { hospitalName } from "./intake";
 import { queuePfNotification, trackingUrl } from "./notify";
-import { lockOrder } from "./queue";
+import { issueTokenTx, lockOrder } from "./queue";
 import { assertTransition } from "./state";
 import { availabilityFor, classifyAvailability, releaseReservations, reserveForOrder } from "./stock";
 
@@ -85,7 +85,12 @@ export async function verifyOrder(ctx: HmsCtx, raw: unknown) {
   const p = await requirePharmacy(db, ctx, o.pharmacyId, "hms.pharmaflow.operate", { write: true, patientId: o.patientId });
   if (!ctx.hmsPerms.has("hms.pharmacy.dispense")) throw new UserError("Only a pharmacist can verify a prescription.");
   return db.$transaction(async (tx) => {
-    const order = await lockOrder(tx, o.id);
+    let order = await lockOrder(tx, o.id);
+    if (order.status === "booked") {
+      // Preparing a scheduled order ahead of its window: it joins the queue now (smart preparation scheduling).
+      await issueTokenTx(tx, p, order, order.categoryId, { id: ctx.userId, name: ctx.userName }, "prepared ahead of the collection slot");
+      order = await tx.pfOrder.findUniqueOrThrow({ where: { id: order.id } });
+    }
     const rx = await tx.prescriptionOrder.findUniqueOrThrow({ where: { id: order.prescriptionId }, select: { version: true, isSigned: true, status: true } });
     if (!rx.isSigned) throw new UserError("Unsigned prescription cannot be verified.");
     if (rx.version !== order.prescriptionVersion) throw new UserError("The prescription was amended. This order is obsolete and will be replaced.");

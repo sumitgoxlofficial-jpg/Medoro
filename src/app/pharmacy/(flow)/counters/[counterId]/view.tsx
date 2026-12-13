@@ -19,7 +19,7 @@ type Data = {
   perms: { operate: boolean; dispense: boolean; billing: boolean; override: boolean }; isMine: boolean;
 };
 
-export function CounterView({ data }: { data: Data }) {
+export function CounterView({ data, now }: { data: Data; now: number }) {
   const router = useRouter();
   const toast = useActionToast();
   const [pending, start] = useTransition();
@@ -79,11 +79,11 @@ export function CounterView({ data }: { data: Data }) {
         </Card>
         <Card>
           <CardHead title={`Scheduled today (${data.scheduled.length})`} sub="Prepare in advance without disrupting the immediate queue" />
-          <div className="px-4 pb-4 flex flex-col gap-2">{data.scheduled.length === 0 ? <div className="text-[13px] text-faint">No scheduled collections today.</div> : data.scheduled.map((o) => <OrderCard key={o.id} o={o} right={<Link href={`/pharmacy/orders/${o.id}`} className="text-teal font-medium">Prepare</Link>} />)}</div>
+          <div className="px-4 pb-4 flex flex-col gap-2">{data.scheduled.length === 0 ? <div className="text-[13px] text-faint">No scheduled collections today.</div> : data.scheduled.map((o) => <OrderCard key={o.id} o={o} now={now} right={<Link href={`/pharmacy/orders/${o.id}`} className="text-teal font-medium">Prepare</Link>} />)}</div>
         </Card>
         <Card className="xl:col-span-2">
           <CardHead title={`Delayed (${data.delayed.length})`} sub="Past their promised time" />
-          <div className="px-4 pb-4 flex flex-col gap-2">{data.delayed.length === 0 ? <div className="text-[13px] text-faint">Nothing is late.</div> : data.delayed.map((o) => <OrderCard key={o.id} o={o} right={<span className="text-bad">{label(o.status)}</span>} />)}</div>
+          <div className="px-4 pb-4 flex flex-col gap-2">{data.delayed.length === 0 ? <div className="text-[13px] text-faint">Nothing is late.</div> : data.delayed.map((o) => <OrderCard key={o.id} o={o} now={now} right={<span className="text-bad">{label(o.status)}</span>} />)}</div>
         </Card>
       </div>
     </div>

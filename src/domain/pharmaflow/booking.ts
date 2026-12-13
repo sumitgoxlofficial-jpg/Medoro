@@ -10,7 +10,7 @@ import { publishPfEvent, recordOrderEvent } from "./events";
 import { hospitalName, receivePrescription } from "./intake";
 import { bookingUrl, queuePfNotification, trackingUrl } from "./notify";
 import { cancelOrderTx, defaultCategory, issueTokenTx, lockOrder } from "./queue";
-import { hoursFor, localMinutes, nowBookingOpen, toMinutes } from "./settings";
+import { hoursFor, localMinutes, nowBookingOpen, toMinutes, zonedInstant } from "./settings";
 import { assertTransition } from "./state";
 import { availabilityFor, classifyAvailability } from "./stock";
 
@@ -132,7 +132,7 @@ export async function createBookingTx(
     },
   });
 
-  const promisedAt = collectionStart ? new Date(new Date(`${collectionDate}T${collectionStart}:00`).getTime()) : null;
+  const promisedAt = collectionStart ? zonedInstant(collectionDate, collectionStart, p.timezone) : null;
   await tx.pfOrder.update({
     where: { id: order.id },
     data: { status: statusAfter === "booked" ? "booked" : order.status, bookingType: input.bookingType, categoryId: cat.id, priorityRank: cat.priorityRank, collectionDate: new Date(`${collectionDate}T00:00:00.000Z`), collectionStart, promisedAt, noShowAt: null, version: { increment: 1 } },
@@ -203,7 +203,7 @@ export async function patientBookingView(token: string, now = new Date()) {
 function canPatientChange(p: PharmacyRecord, b: { bookingType: string; collectionDate: Date; slot: { startTime: string } | null; rescheduleCount: number }, now: Date): { ok: boolean; reason?: string } {
   if (b.bookingType === "now") return { ok: false, reason: "An immediate collection cannot be rescheduled; ask the helpdesk." };
   if (!b.slot) return { ok: true };
-  const start = new Date(`${b.collectionDate.toISOString().slice(0, 10)}T${b.slot.startTime}:00`);
+  const start = zonedInstant(b.collectionDate.toISOString().slice(0, 10), b.slot.startTime, p.timezone);
   if (start.getTime() - now.getTime() < p.settings.booking.cancelWindowMinutes * 60_000) return { ok: false, reason: `Changes close ${p.settings.booking.cancelWindowMinutes} minutes before the slot.` };
   return { ok: true };
 }
@@ -319,7 +319,7 @@ export async function walkIn(ctx: HmsCtx, raw: unknown) {
   let order = await db.pfOrder.findFirst({ where: { prescriptionId: rx.id, status: { in: REBOOKABLE } } });
   if (!order) {
     const r = await receivePrescription(rx.id, { pharmacyCode: p.code });
-    if (!r.order) throw new UserError(r.skipped === "fully_dispensed" ? "This prescription has already been fully dispensed." : "This prescription is already in progress at the pharmacy.");
+    if (!r.order) throw new UserError(r.skipped === "fully_dispensed" ? "This prescription has already been fully dispensed." : r.skipped === "no_pharmacy" ? "No active PharmaFlow pharmacy is configured for this hospital." : "This prescription is already in progress at the pharmacy.");
     if (!REBOOKABLE.includes(r.order.status)) throw new UserError(`This prescription already has an active order (${r.order.status.replace(/_/g, " ")}).`);
     order = r.order;
   }

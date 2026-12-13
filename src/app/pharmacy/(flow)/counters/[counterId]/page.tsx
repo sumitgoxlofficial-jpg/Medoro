@@ -15,7 +15,7 @@ export default async function CounterPage({ params }: { params: Promise<{ counte
   return (
     <div className="flex flex-col gap-5">
       <PageHead icon={Store} title={`${data.counter.name} · ${data.pharmacy.name}`} sub={`Counter #${data.counter.number} · ${data.counter.status}${data.counter.assigneeName ? ` · ${data.counter.assigneeName}` : ""} · served today: ${data.servedToday}`} />
-      <CounterView data={serialize(data)} />
+      <CounterView data={serialize(data)} now={Date.now()} />
     </div>
   );
 }

@@ -189,7 +189,7 @@ export async function sendWhatsAppTemplate(tenantId: string, phone: string, temp
  * first when configured, then WhatsApp text, and an SMS fallback when WhatsApp cannot deliver. A failure is recorded,
  * never silently dropped; the patient's web tracking link is unaffected.
  */
-export async function dispatchPfNotification(payload: { notificationId: string; orderId?: string; pharmacyId?: string; channel: string; metaTemplateName?: string | null; language?: string; params?: string[]; fallbackSms?: boolean }) {
+export async function dispatchPfNotification(payload: { notificationId: string; orderId?: string; pharmacyId?: string; channel: string; metaTemplateName?: string | null; language?: string; params?: string[]; fallbackSms?: boolean }, attempt = 0, maxAttempts = 5) {
   const n = await db.hmsNotification.findUnique({ where: { id: payload.notificationId } });
   if (!n || n.status !== "queued") return n;
   if (n.channel === "whatsapp") {
@@ -211,7 +211,9 @@ export async function dispatchPfNotification(payload: { notificationId: string; 
       await db.hmsNotification.update({ where: { id: n.id }, data: { status: "not_configured", error: res.status === "opted_out" ? "Patient opted out of WhatsApp." : "WhatsApp not configured." } });
     } catch (e) {
       const msg = e instanceof Error ? e.message.slice(0, 300) : "WhatsApp send failed";
-      await db.hmsNotification.update({ where: { id: n.id }, data: { status: "failed", error: msg } });
+      const finalAttempt = attempt + 1 >= maxAttempts || !!payload.fallbackSms;
+      // Stay "queued" while the outbox will retry, so the retry actually resends; "failed" only on the last attempt.
+      await db.hmsNotification.update({ where: { id: n.id }, data: { status: finalAttempt ? "failed" : "queued", error: msg } });
       if (!payload.fallbackSms) throw e; // the outbox retries
     }
     if (payload.fallbackSms && smsEnabled()) {

@@ -28,7 +28,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-col gap-5">
       <PageHead icon={LayoutDashboard} title="PharmaFlow Command Centre" sub={`${pharmacy.name} · ${data.today} · every prescription from Doctor Desk, every booking, every counter — live.`} />
-      <DashboardView data={serialize(data)} pharmacies={pharmacies.map((p) => ({ id: p.id, name: p.name }))} filters={sp} />
+      <DashboardView data={serialize(data)} pharmacies={pharmacies.map((p) => ({ id: p.id, name: p.name }))} filters={sp} now={Date.now()} />
     </div>
   );
 }

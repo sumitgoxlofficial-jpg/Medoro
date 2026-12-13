@@ -16,10 +16,10 @@ import { releaseReservations } from "./stock";
  * Outbox dispatcher for PharmaFlow events (wired into hmsOutboxTick). Returns true when the event was handled here.
  * Every branch is idempotent: receivePrescription dedupes on the open order, notifications on their row status.
  */
-export async function dispatchPfOutbox(evt: { eventType: string; payloadJson: unknown; tenantId: string }): Promise<boolean> {
+export async function dispatchPfOutbox(evt: { eventType: string; payloadJson: unknown; tenantId: string; attempts?: number }): Promise<boolean> {
   const payload = (evt.payloadJson ?? {}) as Record<string, unknown>;
   if (evt.eventType === "pharmaflow.notification.dispatch" && typeof payload.notificationId === "string") {
-    await dispatchPfNotification(payload as { notificationId: string; channel: string });
+    await dispatchPfNotification(payload as { notificationId: string; channel: string }, evt.attempts ?? 0);
     return true;
   }
   if (evt.eventType === "pharmaflow.PRESCRIPTION_FINALIZED" && typeof payload.prescriptionId === "string") {

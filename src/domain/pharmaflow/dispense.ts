@@ -69,19 +69,21 @@ export async function dispenseOrder(ctx: HmsCtx, raw: unknown) {
 
   // Phase 2: the stock-deducting sale (own transaction, idempotent on the key). Pay mode mirrors how the bill was settled.
   const payments = o.invoiceId ? await db.hospitalPayment.findMany({ where: { invoiceId: o.invoiceId, kind: "payment" } }) : [];
-  const modes = new Set(payments.map((x) => x.mode));
-  const mode: "cash" | "upi" | "card" | "split" = modes.size === 1 ? (([...modes][0] === "card" ? "card" : [...modes][0] === "cash" ? "cash" : "upi") as "cash" | "upi" | "card") : modes.size > 1 && payments.some((x) => x.mode === "cash") ? "split" : "upi";
-  const cashPaise = mode === "split" ? payments.filter((x) => x.mode === "cash").reduce((s, x) => s + Number(x.amountPaise), 0) : undefined;
   const invoice = o.invoiceId ? await db.hospitalInvoice.findUnique({ where: { id: o.invoiceId } }) : null;
+  const unpaid = !invoice || invoice.duePaise > 0n; // hospital credit / pay-at-counter: the sale is a receivable, never a fabricated cash or UPI receipt
+  const modes = new Set(payments.map((x) => x.mode));
+  const mode: "cash" | "upi" | "card" | "split" | "credit" = unpaid ? "credit" : modes.size === 1 ? (([...modes][0] === "card" ? "card" : [...modes][0] === "cash" ? "cash" : "upi") as "cash" | "upi" | "card") : modes.size > 1 && payments.some((x) => x.mode === "cash") ? "split" : "upi";
+  const cashPaise = mode === "split" ? payments.filter((x) => x.mode === "cash").reduce((s, x) => s + Number(x.amountPaise), 0) : undefined;
   const discountPct = invoice && invoice.subtotalPaise > 0n ? Math.round((Number(invoice.discountPaise) / Number(invoice.subtotalPaise)) * 10000) / 100 : 0;
-  const retail = retailCtxFor(ctx, p, branch, discountPct > 5 ? ["disc"] : []);
+  const retail = retailCtxFor(ctx, p, branch, [...(discountPct > 5 ? ["disc"] : []), ...(unpaid ? ["credit"] : [])]);
+  const customerId = unpaid ? await creditCustomerFor(ctx.tenantId, o.patient, prep.reservations.reduce((s, r) => s + Number(r.batch.mrpPaise) * r.qty, 0)) : null;
   const saleLines = prep.reservations.map((r) => {
     const item = o.items.find((it) => it.id === r.orderItemId)!;
     const loose = item.unit === "loose";
     return { medicineId: r.medicineId, batchId: r.batchId, qty: loose ? r.qty : Math.floor(r.qty / Math.max(1, r.batch.medicine.packSize)), unit: item.unit as "pack" | "loose" };
   }).filter((l) => l.qty > 0);
   const sale = await commitSale(retail, {
-    idempotencyKey: i.idempotencyKey, lines: saleLines, customerId: null, discountPct,
+    idempotencyKey: i.idempotencyKey, lines: saleLines, customerId, discountPct,
     pay: { mode, ...(cashPaise !== undefined && cashPaise > 0 ? { cashPaise } : {}), ref: invoice?.invoiceNo },
     prescriber: `Dr. ${o.prescription.doctor.fullName}${o.prescription.doctor.registrationNo ? ` (Reg ${o.prescription.doctor.registrationNo})` : ""}`,
     rxNo: o.prescription.rxNo, prescriberReg: o.prescription.doctor.registrationNo ?? undefined, patientName: `${o.patient.fullName} (${o.patient.uhid})`, doctorId: o.prescription.doctor.legacyDoctorId ?? null,
@@ -89,6 +91,17 @@ export async function dispenseOrder(ctx: HmsCtx, raw: unknown) {
 
   // Phase 3: close the order against the sale. Retried by the reconciliation job if this process dies here.
   return finishDispense(ctx, p, o.id, sale.saleId, sale.invoiceNo, Number(sale.total), { identityCheck: i.identityCheck, identityNote: i.identityNote ?? null, witnessName: i.witnessName ?? null, counselingNotes: i.counselingNotes ?? null, barcodeVerified: i.barcodeVerified, counterId: i.counterId ?? null });
+}
+
+/**
+ * Hospital credit is booked as a credit sale against the patient's retail customer record (created on demand), so the
+ * receivable is visible in accounts. The limit is raised by the order value because the credit was approved in PharmaFlow.
+ */
+async function creditCustomerFor(tenantId: string, patient: { id: string; uhid: string; fullName: string; phone: string | null }, upToPaise: number) {
+  const existing = patient.phone ? await db.customer.findFirst({ where: { tenantId, phone: patient.phone, erasedAt: null } }) : await db.customer.findFirst({ where: { tenantId, name: `${patient.fullName} (${patient.uhid})`, erasedAt: null } });
+  const c = existing ?? (await db.customer.create({ data: { tenantId, name: `${patient.fullName} (${patient.uhid})`, phone: patient.phone } }));
+  await db.customer.update({ where: { id: c.id }, data: { creditLimitPaise: { increment: BigInt(Math.max(0, upToPaise)) } } });
+  return c.id;
 }
 
 export async function finishDispense(ctx: { tenantId: string; userId: string | null; userName: string; ip?: string | null }, p: PharmacyRecord, orderId: string, saleId: string, saleInvoiceNo: string, totalPaise: number, meta: { identityCheck: string; identityNote: string | null; witnessName: string | null; counselingNotes: string | null; barcodeVerified: boolean; counterId: string | null }) {

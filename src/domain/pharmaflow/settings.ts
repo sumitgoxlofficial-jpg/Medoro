@@ -113,6 +113,16 @@ export function localMinutes(now: Date, timezone: string): { dateIso: string; mi
   return { dateIso: `${get("year")}-${get("month")}-${get("day")}`, minutes: hour * 60 + Number(get("minute")) };
 }
 
+/** The instant a pharmacy-local date + HH:MM refers to, for any IANA timezone (no server-zone assumption). */
+export function zonedInstant(dateIso: string, hhmm: string, timezone: string): Date {
+  const guess = new Date(`${dateIso}T${hhmm}:00.000Z`);
+  const local = localMinutes(guess, timezone);
+  const wantMinutes = toMinutes(hhmm);
+  const dayDiff = Math.round((new Date(`${local.dateIso}T00:00:00.000Z`).getTime() - new Date(`${dateIso}T00:00:00.000Z`).getTime()) / 86_400_000);
+  const offsetMinutes = dayDiff * 1440 + local.minutes - wantMinutes; // how far the zone is ahead of UTC
+  return new Date(guess.getTime() - offsetMinutes * 60_000);
+}
+
 /** Whether "Collect now" is open right now. */
 export function nowBookingOpen(settings: PfSettings, now: Date, timezone: string): { open: boolean; reason?: string } {
   if (!settings.booking.allowNow) return { open: false, reason: "Immediate collection is not offered by this pharmacy." };
