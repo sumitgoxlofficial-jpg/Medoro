@@ -10,7 +10,7 @@
 | Payments | gateway results verified with Razorpay before recording; webhook idempotent; payment and dispensing are separate states | billing.ts |
 | Patient tracking | 192-bit random tracking id, revocable (`trackingRevokedAt`); response has no UHID/phone/address, masked name; booking actions confirm mobile digits; IP rate limits | tracking.ts, booking.ts, ratelimit.ts |
 | Public display | tokens and counter numbers only; needs display key or staff session | dashboard.ts |
-| Connectors | API keys hashed (SHA-256), prefix shown; pausable; every message stored; rate-limited | admin.ts, intake.ts |
+| Connectors | API keys stored as HMAC-SHA256 digests keyed with the server secret, prefix shown; pausable; every message stored; rate-limited | admin.ts, intake.ts |
 | WhatsApp | Meta webhook signature verified (existing); opt-outs honoured before every send; tokens sealed server-side | notify.ts, whatsapp/automation.ts |
 | CSRF / headers | mutations require same-site Origin; CSP with nonces; Razorpay allowed only on checkout paths (`/pharmacy/track`) | csrf.ts, security-headers.ts |
 | Audit | hash-chained `AuditEvent` for configuration, bills, payments, dispensing; append-only `PfOrderEvent`; `PatientRecordAccessLog` on order views and dispensing | throughout |

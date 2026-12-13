@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { authorizeHms, authorizeHospitalScope, type HmsCtx } from "@/domain/hms/context";
 import { UserError } from "@/server/action";
 import { writeAudit } from "@/server/audit";
@@ -28,7 +28,7 @@ export const STARTER_CATEGORIES = [
   { code: "SCH", name: "Scheduled Collection", tokenPrefix: "C", priorityRank: 4, isDefault: false, color: "purple" },
 ] as const;
 
-export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+import { keyDigest } from "./keys";
 
 export async function listPharmacies(ctx: HmsCtx) {
   const pharmacies = await visiblePharmacies(db, ctx);
@@ -99,10 +99,13 @@ export async function updatePharmacy(ctx: HmsCtx, raw: unknown) {
   });
 }
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+/** Merges a settings patch into the stored settings. Only own, non-prototype keys are written; the result is re-validated by the schema. */
 function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...base };
   for (const [k, v] of Object.entries(patch)) {
-    if (v === undefined) continue;
+    if (v === undefined || UNSAFE_KEYS.has(k) || !Object.prototype.hasOwnProperty.call(patch, k)) continue;
     const cur = out[k];
     out[k] = v && typeof v === "object" && !Array.isArray(v) && cur && typeof cur === "object" && !Array.isArray(cur) ? deepMerge(cur as Record<string, unknown>, v as Record<string, unknown>) : v;
   }
@@ -113,7 +116,7 @@ function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>
 export async function rotateDisplayKey(ctx: HmsCtx, pharmacyId: string) {
   const p = await requirePharmacy(db, ctx, pharmacyId, "hms.pharmaflow.manage", { write: true });
   const key = randomBytes(18).toString("base64url");
-  await db.pfPharmacy.update({ where: { id: p.id }, data: { displayTokenHash: sha256(key) } });
+  await db.pfPharmacy.update({ where: { id: p.id }, data: { displayTokenHash: keyDigest(key) } });
   await writeAudit(db, { tenantId: ctx.tenantId, userId: ctx.userId, userName: ctx.userName, action: "PharmaFlow display key rotated", entity: "PfPharmacy", entityId: p.id, ip: ctx.ip ?? null });
   return { key, url: `/pharmacy/display/${p.id}?key=${key}` };
 }
@@ -254,7 +257,7 @@ export async function createConnection(ctx: HmsCtx, raw: unknown) {
   await authorizeHospitalScope(db, ctx, { perm: "hms.pharmaflow.manage", hospitalId: i.hospitalId, write: true });
   const key = `pfk_${randomBytes(24).toString("base64url")}`;
   const row = await db.pfIntegrationConnection.create({
-    data: { tenantId: ctx.tenantId, hospitalId: i.hospitalId, kind: i.kind, name: i.name, config: i.config as object, apiKeyHash: sha256(key), apiKeyPrefix: key.slice(0, 10), createdBy: ctx.userId },
+    data: { tenantId: ctx.tenantId, hospitalId: i.hospitalId, kind: i.kind, name: i.name, config: i.config as object, apiKeyHash: keyDigest(key), apiKeyPrefix: key.slice(0, 10), createdBy: ctx.userId },
   });
   await writeAudit(db, { tenantId: ctx.tenantId, userId: ctx.userId, userName: ctx.userName, action: "PharmaFlow HMIS connector created", entity: "PfIntegrationConnection", entityId: row.id, detail: `${i.kind} · ${i.name}`, ip: ctx.ip ?? null });
   return { connection: row, apiKey: key };

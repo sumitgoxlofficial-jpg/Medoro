@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import type { HmsCtx } from "@/domain/hms/context";
 import { authorizeHospitalScope } from "@/domain/hms/context";
 import { UserError } from "@/server/action";
 import { db } from "@/server/db";
 import { requirePharmacy, type PharmacyRecord } from "./context";
+import { keyMatches } from "./keys";
 import { localMinutes } from "./settings";
 import { OPEN_ORDER_STATUSES } from "./state";
 
@@ -108,7 +108,7 @@ export async function displayBoard(pharmacyId: string, auth: { ctx?: HmsCtx | nu
   const row = await db.pfPharmacy.findUnique({ where: { id: pharmacyId }, include: { hospital: { select: { name: true } } } });
   if (!row) throw new UserError("Pharmacy not found.");
   let allowed = false;
-  if (auth.key && row.displayTokenHash && createHash("sha256").update(auth.key).digest("hex") === row.displayTokenHash) allowed = true;
+  if (keyMatches(auth.key, row.displayTokenHash)) allowed = true;
   if (!allowed && auth.ctx) { await requirePharmacy(db, auth.ctx, row.id, "hms.pharmaflow.view"); allowed = true; }
   if (!allowed) throw new UserError("This display needs the pharmacy's display key.");
   const { toRecord } = await import("./context");

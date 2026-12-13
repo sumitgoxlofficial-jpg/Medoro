@@ -389,8 +389,8 @@ export async function retryIntegrationEvent(ctx: HmsCtx, eventId: string) {
 /** Resolves a connector from its API key (constant-time hash comparison happens in the DB lookup of the hash). */
 export async function connectionForApiKey(apiKey: string | null) {
   if (!apiKey || !apiKey.startsWith("pfk_")) return null;
-  const { createHash } = await import("node:crypto");
-  const c = await db.pfIntegrationConnection.findUnique({ where: { apiKeyHash: createHash("sha256").update(apiKey).digest("hex") } });
+  const { keyDigest } = await import("./keys");
+  const c = await db.pfIntegrationConnection.findUnique({ where: { apiKeyHash: keyDigest(apiKey) } });
   return c && c.status !== "paused" ? c : null;
 }
 
