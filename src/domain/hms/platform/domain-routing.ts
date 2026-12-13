@@ -117,7 +117,7 @@ export function portalAllowsPath(portal: Portal, pathWithinApp: string): boolean
   if (common) return true;
   switch (portal) {
     case "patient":
-      return p === "/" || p.startsWith("/hospital") || p.startsWith("/api/public/hospital");
+      return p === "/" || p.startsWith("/hospital") || p.startsWith("/api/public/hospital") || p.startsWith("/pharmacy/track") || p.startsWith("/pharmacy/book") || p.startsWith("/api/v1/pharmacy/tracking");
     case "appointments":
       return p === "/" || p.startsWith("/hospital/preregistration") || p.startsWith("/api/public/hospital/preregistration");
     case "staff":

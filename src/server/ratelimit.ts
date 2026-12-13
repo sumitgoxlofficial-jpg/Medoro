@@ -27,6 +27,10 @@ export const RULES = {
   hmsExport: { limit: 30, windowSec: 10 * 60, what: "patient record exports" },
   preReg: { limit: 15, windowSec: 15 * 60, what: "online OPD pre-registrations" },
   preRegLookup: { limit: 30, windowSec: 15 * 60, what: "pre-registration slip lookups" },
+  pfTrack: { limit: 240, windowSec: 10 * 60, what: "pharmacy tracking requests" },
+  pfBook: { limit: 30, windowSec: 15 * 60, what: "pharmacy booking changes" },
+  pfSync: { limit: 600, windowSec: 10 * 60, what: "prescription sync calls" },
+  pfDisplay: { limit: 600, windowSec: 10 * 60, what: "waiting-area display requests" },
 } as const satisfies Record<string, Rule>;
 export type Bucket = keyof typeof RULES;
 

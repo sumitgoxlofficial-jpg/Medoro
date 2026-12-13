@@ -20,6 +20,9 @@ import { createPublicPreRegistration } from "@/domain/hms/preregistration/servic
 import { addDays, todayISO } from "@/lib/dates";
 import type { Ctx } from "@/server/context";
 import { createMedicine, receiveBatch } from "@/domain/inventory/service";
+import { createPharmacy as createPfPharmacy, setCounterStatus as setPfCounterStatus, updatePharmacy as updatePfPharmacy } from "@/domain/pharmaflow/admin";
+import { walkIn as pfWalkIn } from "@/domain/pharmaflow/booking";
+import { receivePrescription as pfReceive } from "@/domain/pharmaflow/intake";
 
 /**
  * The public "Try the live demo" hospital.
@@ -156,6 +159,15 @@ export async function seedDemoHospital(): Promise<string> {
     await createPrescription(c, { encounterId: enc.id, hospitalId, signNow: true, lines: [RX[0]!, RX[i % 2 ? 1 : 2]!] } as never);
     await signAndCompleteEncounter(c, { encounterId: enc.id, hospitalId, followUpNotes: "Review with CBC report" } as never);
   }
+
+  // MEDORO PharmaFlow: a pharmacy branch with two counters; signed prescriptions land in its queue and one walks in.
+  const pf = await createPfPharmacy(c, { hospitalId, code: "MAIN", name: "Main OPD Pharmacy", location: "Ground floor, OPD block" });
+  await updatePfPharmacy(c, { pharmacyId: pf.id, settings: { operatingHours: { 0: { open: "00:00", close: "23:59" }, 1: { open: "00:00", close: "23:59" }, 2: { open: "00:00", close: "23:59" }, 3: { open: "00:00", close: "23:59" }, 4: { open: "00:00", close: "23:59" }, 5: { open: "00:00", close: "23:59" }, 6: { open: "00:00", close: "23:59" } }, booking: { nowCutoffMinutes: 0 }, notifications: { hospitalDisplayName: "Medoro Demo Hospital" } } });
+  const pfCounter = await db.pfCounter.findFirstOrThrow({ where: { pharmacyId: pf.id } });
+  await setPfCounterStatus(c, { pharmacyId: pf.id, counterId: pfCounter.id, status: "open" });
+  const signedRx = await db.prescriptionOrder.findMany({ where: { tenantId: tenant.id, isSigned: true }, orderBy: { createdAt: "asc" } });
+  for (const rx of signedRx) await pfReceive(rx.id).catch(() => undefined);
+  if (signedRx[0]) await pfWalkIn(c, { pharmacyId: pf.id, prescriptionId: signedRx[0].id }).catch(() => undefined);
 
   // Laboratory: catalogue + pending samples.
   const cbc = await createLabTestCatalog(c, {

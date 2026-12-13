@@ -8,7 +8,7 @@ const FRAMEABLE = /^\/api\/documents\//;
  * installations paying Medoro) (a script that frames Razorpay and
  * may open bank popups). All of /app, because client-side navigation keeps the policy of the page first loaded.
  */
-const CHECKOUT = /^\/(app|pay)(\/|$)/;
+const CHECKOUT = /^\/(app|pay|pharmacy\/track)(\/|$)/;
 const RZP = "https://checkout.razorpay.com https://api.razorpay.com";
 /**
  * The DriveDB device database worker and its SQLite build. A worker gets its own policy from its script's response:

@@ -47,6 +47,13 @@ export const HMS_PERMS = [
   "hms.command.view",
   "hms.ai.use",
   "hms.sync.manage",
+  // MEDORO PharmaFlow
+  "hms.pharmaflow.view",
+  "hms.pharmaflow.operate",
+  "hms.pharmaflow.billing",
+  "hms.pharmaflow.helpdesk",
+  "hms.pharmaflow.override",
+  "hms.pharmaflow.manage",
 ] as const;
 
 export type HmsPerm = (typeof HMS_PERMS)[number];
@@ -100,12 +107,20 @@ export const HMS_PERM_LABEL: Record<HmsPerm, string> = {
   "hms.command.view": "Access Medical Superintendent Management Command Centre",
   "hms.ai.use": "Use ABAC-scoped clinical & operational AI assistance drafts",
   "hms.sync.manage": "Manage on-premise hospital server nodes & hybrid cloud sync",
+  "hms.pharmaflow.view": "PharmaFlow: view pharmacy orders, queues, counters & reports",
+  "hms.pharmaflow.operate": "PharmaFlow: verify, prepare, call tokens, mark ready & run a counter",
+  "hms.pharmaflow.billing": "PharmaFlow: raise pharmacy bills, collect payments & reconcile",
+  "hms.pharmaflow.helpdesk": "PharmaFlow: walk-in bookings, tokens & patient assistance at the kiosk",
+  "hms.pharmaflow.override": "PharmaFlow: approve substitutions, partial supply, credit, reassignment & exceptions",
+  "hms.pharmaflow.manage": "PharmaFlow: configure pharmacies, counters, slots, templates & HMIS connectors",
 };
 
 export const HMS_ROLE_DEFAULTS: Record<string, readonly HmsPerm[]> = {
   Owner: [...HMS_PERMS],
   MedicalSuperintendent: [...HMS_PERMS],
   HospitalAdmin: [
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.manage",
     "hms.hospital.manage",
     "hms.audit.view",
     "hms.breakglass.review",
@@ -178,6 +193,8 @@ export const HMS_ROLE_DEFAULTS: Record<string, readonly HmsPerm[]> = {
     "hms.services.manage",
   ],
   Receptionist: [
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.helpdesk",
     "hms.patient.view",
     "hms.patient.register",
     "hms.patient.edit",
@@ -205,6 +222,8 @@ export const HMS_ROLE_DEFAULTS: Record<string, readonly HmsPerm[]> = {
     "hms.bloodbank.manage",
   ],
   BillingClerk: [
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.billing",
     "hms.patient.view",
     "hms.ipd.view",
     "hms.billing.view",
@@ -240,6 +259,36 @@ export const HMS_ROLE_DEFAULTS: Record<string, readonly HmsPerm[]> = {
     "hms.pharmacy.view",
     "hms.pharmacy.dispense",
     "hms.pharmacy.controlled",
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.operate",
+  ],
+  PharmacyManager: [
+    "hms.patient.view",
+    "hms.doctor.view",
+    "hms.pharmacy.view",
+    "hms.pharmacy.dispense",
+    "hms.pharmacy.controlled",
+    "hms.billing.view",
+    "hms.billing.manage",
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.operate",
+    "hms.pharmaflow.billing",
+    "hms.pharmaflow.helpdesk",
+    "hms.pharmaflow.override",
+    "hms.pharmaflow.manage",
+  ],
+  PharmacyBillingOperator: [
+    "hms.patient.view",
+    "hms.billing.view",
+    "hms.billing.manage",
+    "hms.billing.refund",
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.billing",
+  ],
+  PharmacyHelpdesk: [
+    "hms.patient.view",
+    "hms.pharmaflow.view",
+    "hms.pharmaflow.helpdesk",
   ],
 };
 

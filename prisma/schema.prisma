@@ -342,6 +342,7 @@ model Batch {
   version        Int             @default(0)
   createdAt      DateTime        @default(now())
   movements      StockMovement[]
+  pfReservations PfStockReservation[]
 
   @@unique([tenantId, branchId, medicineId, batchNo])
   @@index([branchId, medicineId, expiryDate])
@@ -4740,6 +4741,9 @@ model Hospital {
   syncNodes         SyncNode[]
   preRegistrations  OpdPreRegistration[]
   cssdCycles        CssdSterilizationCycle[]
+  pfPharmacies      PfPharmacy[]
+  pfOrders          PfOrder[]
+  pfIntegrations    PfIntegrationConnection[]
 
   @@unique([tenantId, code])
   @@index([organizationId, active])
@@ -4946,6 +4950,8 @@ model Patient {
   insuranceClaims          InsuranceClaim[]
   serviceTickets           HospitalServiceTicket[]
   grievances               PatientGrievance[]
+  pfOrders                 PfOrder[]
+  pfBookings               PfBooking[]
 
   @@unique([organizationId, uhid])
   @@index([tenantId, phone])
@@ -5347,16 +5353,32 @@ model PrescriptionOrder {
   doctorId        String
   doctor          DoctorProfile        @relation(fields: [doctorId], references: [id])
   rxNo            String
-  status          String               @default("draft") // draft, signed, sent_to_pharmacy, partially_dispensed, dispensed, cancelled
+  /// draft, signed, sent_to_pharmacy, received_by_pharmacy, under_verification, verified, clarification_required,
+  /// preparing, ready, dispensing, partially_dispensed, dispensed, cancelled, superseded
+  status          String               @default("draft")
   allergyWarnings String[]             @default([])
   notes           String?
   isSigned        Boolean              @default(false)
   signedBy        String?
   signedByName    String?
   signedAt        DateTime?
+  /// PharmaFlow: every controlled amendment of a signed prescription bumps the version and snapshots the old one.
+  version            Int       @default(1)
+  /// hms (Doctor Desk), external (HMIS connector), manual (authorised pharmacy entry of a paper prescription)
+  source             String    @default("hms")
+  externalRef        String?
+  supersededById     String?
+  transmittedAt      DateTime?
+  pharmacyReceivedAt DateTime?
+  amendedAt          DateTime?
+  cancelledAt        DateTime?
+  cancelReason       String?
   createdAt       DateTime                   @default(now())
   lines           PrescriptionLine[]
   dispenses       HospitalPharmacyDispense[]
+  versions        PrescriptionVersion[]
+  pfOrders        PfOrder[]
+  pfBookings      PfBooking[]
 
   @@unique([organizationId, rxNo])
   @@index([tenantId, hospitalId, status])
@@ -5379,6 +5401,9 @@ model PrescriptionLine {
   route          String            @default("oral")
   instructions   String?
   dispensedQty   Int               @default(0)
+  strength       String?
+  dosageForm     String?
+  refills        Int               @default(0)
 
   @@index([tenantId, prescriptionId])
 }
@@ -6255,6 +6280,7 @@ model HospitalInvoice {
   lines               HospitalInvoiceLine[]
   payments            HospitalPayment[]
   claims              InsuranceClaim[]
+  pfOrders            PfOrder[]
 
   @@unique([organizationId, invoiceNo])
   @@index([tenantId, hospitalId, status, createdAt])
@@ -6916,4 +6942,423 @@ model OpPartnerApplication {
 
   @@index([status, createdAt])
   @@index([email])
+}
+
+// ───────────── MEDORO PharmaFlow — Smart Hospital Pharmacy & Patient Flow ─────────────
+// One pharmacy branch per Hospital + inventory Branch. Orders are the pharmacy's view of a finalised prescription:
+// booked (now / later today / tomorrow / walk-in), queued, verified, prepared, billed, dispensed. Stock stays in Batch /
+// StockMovement; PfStockReservation only earmarks units until the dispensing transaction deducts them through commitSale.
+
+/// A pharmacy branch inside a hospital. `settings` holds the tenant-specific PharmaFlow configuration (src/domain/pharmaflow/settings.ts).
+model PfPharmacy {
+  id               String   @id @default(uuid())
+  tenantId         String
+  hospitalId       String
+  hospital         Hospital @relation(fields: [hospitalId], references: [id])
+  branchId         String // inventory Branch whose batches this pharmacy dispenses from
+  code             String
+  name             String
+  location         String?
+  timezone         String   @default("Asia/Kolkata")
+  active           Boolean  @default(true)
+  displayTokenHash String? // sha256 of the waiting-area display key (public TV board without a staff session)
+  settings         Json     @default("{}")
+  version          Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  counters         PfCounter[]
+  categories       PfQueueCategory[]
+  staff            PfStaffAssignment[]
+  slots            PfCollectionSlot[]
+  orders           PfOrder[]
+  bookings         PfBooking[]
+  tokens           PfQueueToken[]
+  templates        PfMessageTemplate[]
+  events           PfOrderEvent[]
+
+  @@unique([hospitalId, code])
+  @@index([tenantId, hospitalId, active])
+}
+
+/// Configurable queue categories (General, Senior Citizen, Priority, Emergency, Scheduled …). Never hard-coded.
+model PfQueueCategory {
+  id           String     @id @default(uuid())
+  tenantId     String
+  pharmacyId   String
+  pharmacy     PfPharmacy @relation(fields: [pharmacyId], references: [id])
+  code         String
+  name         String
+  tokenPrefix  String
+  priorityRank Int        @default(4) // 1 = served first
+  color        String?
+  isDefault    Boolean    @default(false)
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  tokens       PfQueueToken[]
+  orders       PfOrder[]
+
+  @@unique([pharmacyId, code])
+  @@index([tenantId, pharmacyId, active])
+}
+
+model PfCounter {
+  id             String     @id @default(uuid())
+  tenantId       String
+  pharmacyId     String
+  pharmacy       PfPharmacy @relation(fields: [pharmacyId], references: [id])
+  number         Int
+  name           String
+  categoryIds    String[]   @default([]) // empty = serves every category
+  assignedUserId String?
+  status         String     @default("closed") // open, paused, closed
+  maxWorkload    Int        @default(5)
+  avgServiceSec  Int        @default(240) // rolling average, updated at dispensing
+  active         Boolean    @default(true)
+  version        Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  tokens         PfQueueToken[]
+  orders         PfOrder[]
+
+  @@unique([pharmacyId, number])
+  @@index([tenantId, pharmacyId, status])
+}
+
+model PfStaffAssignment {
+  id         String     @id @default(uuid())
+  tenantId   String
+  pharmacyId String
+  pharmacy   PfPharmacy @relation(fields: [pharmacyId], references: [id])
+  userId     String
+  role       String // manager, pharmacist, billing, helpdesk
+  counterId  String?
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@unique([pharmacyId, userId])
+  @@index([tenantId, userId])
+}
+
+/// Collection slots with capacity. `booked` is advanced with a conditional UPDATE so the last seat is never sold twice.
+model PfCollectionSlot {
+  id         String     @id @default(uuid())
+  tenantId   String
+  pharmacyId String
+  pharmacy   PfPharmacy @relation(fields: [pharmacyId], references: [id])
+  slotDate   DateTime   @db.Date
+  startTime  String // HH:MM
+  endTime    String // HH:MM
+  capacity   Int
+  booked     Int        @default(0)
+  status     String     @default("open") // open, closed
+  createdAt  DateTime   @default(now())
+  bookings   PfBooking[]
+
+  @@unique([pharmacyId, slotDate, startTime])
+  @@index([tenantId, pharmacyId, slotDate])
+}
+
+/// The pharmacy order for one prescription version. One open order per prescription (partial unique index in SQL).
+model PfOrder {
+  id                   String            @id @default(uuid())
+  tenantId             String
+  hospitalId           String
+  hospital             Hospital          @relation(fields: [hospitalId], references: [id])
+  pharmacyId           String
+  pharmacy             PfPharmacy        @relation(fields: [pharmacyId], references: [id])
+  prescriptionId       String
+  prescription         PrescriptionOrder @relation(fields: [prescriptionId], references: [id])
+  prescriptionVersion  Int
+  patientId            String
+  patient              Patient           @relation(fields: [patientId], references: [id])
+  orderNo              String
+  /// received, booked, queued, verifying, clarification, verified, preparing, ready, arrived, dispensed,
+  /// partially_dispensed, cancelled, no_show, expired, superseded
+  status               String            @default("received")
+  bookingType          String? // now, scheduled, walk_in
+  categoryId           String?
+  category             PfQueueCategory?  @relation(fields: [categoryId], references: [id])
+  counterId            String?
+  counter              PfCounter?        @relation(fields: [counterId], references: [id])
+  priorityRank         Int               @default(4)
+  collectionDate       DateTime?         @db.Date
+  collectionStart      String? // HH:MM of the booked slot
+  source               String            @default("hms") // hms, external, manual
+  trackingToken        String            @unique
+  trackingRevokedAt    DateTime?
+  verifiedBy           String?
+  verifiedByName       String?
+  verifiedAt           DateTime?
+  clarificationNote    String?
+  preparationStartedAt DateTime?
+  preparedBy           String?
+  preparedByName       String?
+  preparedAt           DateTime?
+  readyAt              DateTime?
+  arrivedAt            DateTime?
+  dispensedAt          DateTime?
+  dispensedBy          String?
+  cancelledAt          DateTime?
+  cancelReason         String?
+  noShowAt             DateTime?
+  promisedAt           DateTime?
+  delayAlertedAt       DateTime?
+  invoiceId            String?
+  invoice              HospitalInvoice?  @relation(fields: [invoiceId], references: [id])
+  saleId               String?
+  dispenseId           String?
+  /// unbilled, invoiced, partially_paid, paid, credit_approved, waived, refunded
+  paymentStatus        String            @default("unbilled")
+  /// pending, full, partial (some medicines could not be supplied)
+  fulfilment           String            @default("pending")
+  safetyAlerts         Json              @default("[]")
+  version              Int               @default(0)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  items                PfOrderItem[]
+  events               PfOrderEvent[]
+  bookings             PfBooking[]
+  tokens               PfQueueToken[]
+  reservations         PfStockReservation[]
+  preparations         PfPreparation[]
+
+  @@unique([tenantId, orderNo])
+  @@index([tenantId, pharmacyId, status])
+  @@index([tenantId, pharmacyId, collectionDate])
+  @@index([tenantId, patientId, createdAt])
+  @@index([prescriptionId])
+}
+
+model PfOrderItem {
+  id                     String   @id @default(uuid())
+  tenantId               String
+  orderId                String
+  order                  PfOrder  @relation(fields: [orderId], references: [id])
+  prescriptionLineId     String?
+  medicineId             String?
+  medicineName           String
+  genericName            String?
+  strength               String?
+  dosage                 String?
+  frequency              String?
+  durationDays           Int?
+  instructions           String?
+  requestedQty           Int
+  unit                   String   @default("pack") // pack | loose, as sold by the inventory engine
+  verifiedQty            Int?
+  preparedQty            Int      @default(0)
+  dispensedQty           Int      @default(0)
+  availability           String   @default("unknown") // unknown, available, partial, unavailable
+  /// pending, verified, withheld, short, prepared, dispensed, substituted
+  status                 String   @default("pending")
+  substituteMedicineId   String?
+  substitutionNote       String?
+  substitutionApprovedBy String?
+  shortageNote           String?
+  unitPricePaise         BigInt?
+  gstRate                Int?
+
+  @@index([tenantId, orderId])
+}
+
+model PfBooking {
+  id                  String            @id @default(uuid())
+  tenantId            String
+  pharmacyId          String
+  pharmacy            PfPharmacy        @relation(fields: [pharmacyId], references: [id])
+  orderId             String
+  order               PfOrder           @relation(fields: [orderId], references: [id])
+  patientId           String
+  patient             Patient           @relation(fields: [patientId], references: [id])
+  prescriptionId      String
+  prescription        PrescriptionOrder @relation(fields: [prescriptionId], references: [id])
+  prescriptionVersion Int
+  bookingNo           String
+  bookingType         String // now, scheduled, walk_in
+  collectionDate      DateTime          @db.Date
+  slotId              String?
+  slot                PfCollectionSlot? @relation(fields: [slotId], references: [id])
+  /// confirmed, rescheduled, cancelled, no_show, completed, expired
+  status              String            @default("confirmed")
+  source              String // whatsapp, sms, web, portal, kiosk, helpdesk, system
+  rescheduledFromId   String?
+  rescheduleCount     Int               @default(0)
+  reminderSentAt      DateTime?
+  cancelReason        String?
+  createdBy           String? // staff user id, or "patient"
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@unique([tenantId, bookingNo])
+  @@index([tenantId, pharmacyId, collectionDate, status])
+  @@index([orderId])
+}
+
+model PfQueueToken {
+  id                   String          @id @default(uuid())
+  tenantId             String
+  pharmacyId           String
+  pharmacy             PfPharmacy      @relation(fields: [pharmacyId], references: [id])
+  orderId              String
+  order                PfOrder         @relation(fields: [orderId], references: [id])
+  categoryId           String
+  category             PfQueueCategory @relation(fields: [categoryId], references: [id])
+  counterId            String?
+  counter              PfCounter?      @relation(fields: [counterId], references: [id])
+  queueDate            DateTime        @db.Date
+  tokenSeq             Int
+  tokenNo              String
+  priorityRank         Int             @default(4)
+  /// waiting, called, in_progress, ready, served, skipped, cancelled
+  status               String          @default("waiting")
+  calledAt             DateTime?
+  callCount            Int             @default(0)
+  servedAt             DateTime?
+  estimatedWaitMinutes Int             @default(0)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@unique([pharmacyId, categoryId, queueDate, tokenSeq])
+  @@index([tenantId, pharmacyId, queueDate, status, priorityRank])
+  @@index([orderId])
+}
+
+/// Append-only history of every order, booking, queue, payment and notification transition (DB trigger blocks changes).
+model PfOrderEvent {
+  id         String     @id @default(uuid())
+  tenantId   String
+  pharmacyId String
+  pharmacy   PfPharmacy @relation(fields: [pharmacyId], references: [id])
+  orderId    String
+  order      PfOrder    @relation(fields: [orderId], references: [id])
+  kind       String // order, booking, queue, payment, notification, integration, safety
+  action     String
+  fromStatus String?
+  toStatus   String?
+  actorId    String?
+  actorName  String?
+  note       String?
+  meta       Json?
+  at         DateTime   @default(now())
+
+  @@index([orderId, at])
+  @@index([tenantId, pharmacyId, at])
+}
+
+/// Units earmarked for an order on a batch. available = Batch.qtyAvailable − Σ active reservations (computed under FOR UPDATE).
+model PfStockReservation {
+  id          String    @id @default(uuid())
+  tenantId    String
+  branchId    String
+  orderId     String
+  order       PfOrder   @relation(fields: [orderId], references: [id])
+  orderItemId String
+  batchId     String
+  batch       Batch     @relation(fields: [batchId], references: [id])
+  medicineId  String
+  qty         Int // stock units
+  status      String    @default("active") // active, consumed, released
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  releasedAt  DateTime?
+  consumedAt  DateTime?
+
+  @@index([batchId, status])
+  @@index([orderId, status])
+  @@index([tenantId, branchId, status, expiresAt])
+}
+
+model PfPreparation {
+  id             String    @id @default(uuid())
+  tenantId       String
+  orderId        String
+  order          PfOrder   @relation(fields: [orderId], references: [id])
+  pharmacistId   String
+  pharmacistName String
+  startedAt      DateTime  @default(now())
+  completedAt    DateTime?
+  shortages      Json      @default("[]")
+  notes          String?
+
+  @@index([orderId])
+}
+
+/// Per-pharmacy message templates. `metaTemplateName` names the approved WhatsApp template for business-initiated sends.
+model PfMessageTemplate {
+  id               String     @id @default(uuid())
+  tenantId         String
+  pharmacyId       String
+  pharmacy         PfPharmacy @relation(fields: [pharmacyId], references: [id])
+  eventType        String
+  channel          String // whatsapp, sms, email
+  language         String     @default("en")
+  body             String
+  metaTemplateName String?
+  active           Boolean    @default(true)
+  updatedAt        DateTime   @updatedAt
+
+  @@unique([pharmacyId, eventType, channel, language])
+}
+
+/// An external HMIS feeding prescriptions into PharmaFlow (REST, FHIR R4, HL7 v2, CSV). The API key is stored hashed.
+model PfIntegrationConnection {
+  id            String    @id @default(uuid())
+  tenantId      String
+  hospitalId    String
+  hospital      Hospital  @relation(fields: [hospitalId], references: [id])
+  kind          String // medoro_hms, fhir_r4, hl7_v2, rest, csv
+  name          String
+  apiKeyHash    String?   @unique
+  apiKeyPrefix  String?
+  config        Json      @default("{}")
+  status        String    @default("active") // active, paused, error
+  lastEventAt   DateTime?
+  lastSuccessAt DateTime?
+  lastError     String?
+  lastErrorAt   DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  events        PfIntegrationEvent[]
+
+  @@index([tenantId, hospitalId, status])
+}
+
+/// Every inbound/outbound integration message, deduplicated on (connection, externalId); failures are kept, never dropped.
+model PfIntegrationEvent {
+  id             String                  @id @default(uuid())
+  tenantId       String
+  connectionId   String
+  connection     PfIntegrationConnection @relation(fields: [connectionId], references: [id])
+  externalId     String
+  direction      String                  @default("inbound")
+  eventType      String
+  payload        Json
+  status         String                  @default("received") // received, processed, failed, quarantined
+  prescriptionId String?
+  orderId        String?
+  error          String?
+  attempts       Int                     @default(0)
+  processedAt    DateTime?
+  createdAt      DateTime                @default(now())
+
+  @@unique([connectionId, externalId])
+  @@index([tenantId, status, createdAt])
+}
+
+/// Snapshot of a prescription before each controlled amendment, so a pharmacist can never dispense an obsolete version unknowingly.
+model PrescriptionVersion {
+  id             String            @id @default(uuid())
+  tenantId       String
+  prescriptionId String
+  prescription   PrescriptionOrder @relation(fields: [prescriptionId], references: [id])
+  version        Int
+  snapshot       Json
+  reason         String?
+  createdBy      String
+  createdByName  String
+  createdAt      DateTime          @default(now())
+
+  @@unique([prescriptionId, version])
 }

@@ -4,6 +4,14 @@
 
 > **Status:** every screen in the design handoff ([`design/`](design/HANDOFF.md)) is built. The app ships with **no demo data**: a fresh install opens the setup wizard, where you create your pharmacy, branches and owner account. Integrations that need outside accounts (WhatsApp Cloud API, Google Drive, SMS OTP, remote OCR, a local LLM) work once you add your own credentials in `.env` or in the app; until then the screens say they're not connected.
 
+## MEDORO PharmaFlow (hospital pharmacy & patient flow)
+
+Doctor signs → pharmacy receives → patient books NOW / later today / tomorrow → pharmacist verifies and prepares (FEFO
+stock reservation) → bill and payment → READY notification → counter call → identity check → dispensing deducts stock.
+Staff screens under `/pharmacy/dashboard`, `/pharmacy/counters`, `/pharmacy/kiosk`, `/pharmacy/admin`; patient pages
+under `/pharmacy/book/<token>` and `/pharmacy/track/<token>`; TV board under `/pharmacy/display/<pharmacy>`.
+API at `/api/v1` (OpenAPI at `/api/v1/openapi`). Documentation: [docs/pharmaflow](docs/pharmaflow/README.md).
+
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind 4 · Prisma 6 · PostgreSQL 16 · Zod · Vitest · lucide-react.
 

@@ -96,6 +96,15 @@ export default async function HmsLayout({ children }: { children: React.ReactNod
       show: ctx.hmsPerms.has("hms.pharmacy.view"),
     },
     {
+      id: "pharmaflow",
+      href: "/pharmacy/dashboard",
+      label: "PharmaFlow",
+      abbr: "Flow",
+      group: "Diagnostics & Rx",
+      sub: "Bookings, queue, counters & tracking",
+      show: ctx.hmsPerms.has("hms.pharmaflow.view"),
+    },
+    {
       id: "billing",
       href: "/hms/billing",
       label: "Billing & Beneficiaries",
