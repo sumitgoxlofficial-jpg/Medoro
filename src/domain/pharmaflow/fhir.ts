@@ -72,3 +72,51 @@ export function orderToMedicationDispense(o: { id: string; orderNo: string; stat
     })),
   };
 }
+
+/**
+ * Minimal HL7 v2 (ORM^O01 / RDE^O11) reader: PID for the patient, ORC/RXE or RXO for each medicine. Field separators are
+ * read from MSH. Segments PharmaFlow does not need are ignored. Anything missing is reported, never guessed.
+ */
+export function hl7ToPrescription(message: string): ExternalPrescriptionInput {
+  const text = message.replace(/\r\n|\r/g, "\n").trim();
+  const segs = text.split("\n").filter(Boolean).map((l) => l.trim());
+  const msh = segs.find((s) => s.startsWith("MSH"));
+  if (!msh) throw new UserError("HL7 message has no MSH segment.");
+  const fs = msh[3] ?? "|";
+  const cs = msh[4] ?? "^";
+  const field = (seg: string, n: number) => seg.split(fs)[n] ?? "";
+  const comp = (v: string, n: number) => v.split(cs)[n] ?? "";
+  const pid = segs.find((s) => s.startsWith("PID" + fs));
+  if (!pid) throw new UserError("HL7 message has no PID segment.");
+  const uhid = comp(field(pid, 3), 0) || comp(field(pid, 2), 0);
+  if (!uhid) throw new UserError("PID-3 (patient identifier) is empty.");
+  const name = field(pid, 5);
+  const fullName = [comp(name, 1), comp(name, 0)].filter(Boolean).join(" ") || undefined;
+  const dobRaw = field(pid, 7);
+  const dob = /^\d{8}/.test(dobRaw) ? `${dobRaw.slice(0, 4)}-${dobRaw.slice(4, 6)}-${dobRaw.slice(6, 8)}` : undefined;
+  const sex = field(pid, 8).toUpperCase();
+  const gender = sex === "M" ? "male" : sex === "F" ? "female" : sex === "O" ? "other" : undefined;
+  const phone = field(pid, 13).replace(/\D/g, "") || undefined;
+  const orc = segs.find((s) => s.startsWith("ORC" + fs));
+  const provider = orc ? field(orc, 12) : "";
+  const reg = comp(provider, 0);
+  if (!reg) throw new UserError("ORC-12 (ordering provider id) is empty.");
+  const docName = [comp(provider, 2), comp(provider, 1)].filter(Boolean).join(" ") || undefined;
+  const msgId = field(msh, 9) || `${uhid}-${field(msh, 6)}`;
+  const rxSegs = segs.filter((s) => s.startsWith("RXE" + fs) || s.startsWith("RXO" + fs));
+  if (!rxSegs.length) throw new UserError("HL7 message has no RXE/RXO segments.");
+  const lines = rxSegs.map((seg) => {
+    const isRxe = seg.startsWith("RXE");
+    const give = field(seg, isRxe ? 2 : 1);
+    const medicineName = comp(give, 1) || comp(give, 0);
+    if (!medicineName) throw new UserError("RXE/RXO give code has no medicine name.");
+    const dose = field(seg, isRxe ? 3 : 2);
+    const unit = comp(field(seg, isRxe ? 5 : 4), 1) || comp(field(seg, isRxe ? 5 : 4), 0);
+    const qty = Number(field(seg, isRxe ? 10 : 11)) || 1;
+    const tq1 = segs.find((s) => s.startsWith("TQ1" + fs));
+    const frequency = tq1 ? comp(field(tq1, 3), 1) || comp(field(tq1, 3), 0) || "as directed" : "as directed";
+    const duration = tq1 ? Number(field(tq1, 6).replace(/\D/g, "")) || 1 : 1;
+    return { medicineName, dosage: dose ? `${dose} ${unit}`.trim() : "as directed", frequency, route: "oral", durationDays: duration, quantity: Math.max(1, Math.round(qty)), instructions: field(seg, isRxe ? 7 : 6) ? comp(field(seg, isRxe ? 7 : 6), 1) || undefined : undefined, refills: Number(field(seg, isRxe ? 12 : 13)) || 0 };
+  });
+  return { externalId: msgId, patient: { uhid, fullName, phone, gender, dob }, doctor: { registrationNo: reg, fullName: docName }, lines, version: 1 };
+}

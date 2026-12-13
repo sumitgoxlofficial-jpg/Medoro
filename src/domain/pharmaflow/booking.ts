@@ -276,6 +276,27 @@ export async function staffReschedule(ctx: HmsCtx, raw: unknown) {
   });
 }
 
+/** Helpdesk cancels a booking but keeps the prescription open for rebooking (order returns to "received"). */
+export async function staffCancelBooking(ctx: HmsCtx, bookingId: string, reason: string) {
+  const b = await db.pfBooking.findFirst({ where: { id: bookingId, tenantId: ctx.tenantId }, include: { order: true } });
+  if (!b || !["confirmed", "rescheduled"].includes(b.status)) throw new UserError("Active booking not found.");
+  const p = await requirePharmacy(db, ctx, b.pharmacyId, "hms.pharmaflow.helpdesk", { write: true, patientId: b.patientId });
+  if (!["booked", "queued"].includes(b.order.status)) throw new UserError("Preparation has started; cancel the order instead.");
+  if (!reason.trim()) throw new UserError("Give a reason.");
+  return db.$transaction(async (tx) => {
+    const o = await lockOrder(tx, b.orderId);
+    await tx.pfBooking.update({ where: { id: b.id }, data: { status: "cancelled", cancelReason: reason } });
+    if (b.slotId) await releaseSeat(tx, b.slotId);
+    await tx.pfQueueToken.updateMany({ where: { orderId: o.id, status: { in: ["waiting", "called", "in_progress"] } }, data: { status: "cancelled" } });
+    await tx.pfOrder.update({ where: { id: o.id }, data: { status: "received", bookingType: null, collectionDate: null, collectionStart: null, promisedAt: null, counterId: null, version: { increment: 1 } } });
+    await recordOrderEvent(tx, { tenantId: p.tenantId, pharmacyId: p.id, orderId: o.id, kind: "booking", action: "cancelled_by_staff", fromStatus: o.status, toStatus: "received", actorId: ctx.userId, actorName: ctx.userName, note: reason, meta: { bookingId: b.id } });
+    await publishPfEvent(tx, { tenantId: p.tenantId, hospitalId: p.hospitalId, pharmacyId: p.id, orderId: o.id, event: "BOOKING_CANCELLED" });
+    const patient = await tx.patient.findUniqueOrThrow({ where: { id: o.patientId }, select: { id: true, fullName: true, phone: true, email: true } });
+    await queuePfNotification(tx, { tenantId: p.tenantId, hospitalId: p.hospitalId, pharmacyId: p.id, orderId: o.id, settings: p.settings, event: "booking_cancelled", patient, vars: { hospital: hospitalName(p), pharmacy: p.name, orderNo: o.orderNo, link: bookingUrl(o.trackingToken) } });
+    return { ok: true };
+  });
+}
+
 export async function staffCancelOrder(ctx: HmsCtx, orderId: string, reason: string) {
   const o = await db.pfOrder.findFirst({ where: { id: orderId, tenantId: ctx.tenantId } });
   if (!o) throw new UserError("Order not found.");
