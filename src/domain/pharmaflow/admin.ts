@@ -17,7 +17,7 @@ import {
   upsertTemplateSchema,
 } from "./contracts";
 import { requirePharmacy, toRecord, visiblePharmacies } from "./context";
-import { parseSettings, pfSettingsSchema, slotTimesFor } from "./settings";
+import { parseSettings, pfSettingsSchema, slotTimesFor, type PfSettingsInput } from "./settings";
 
 /** Starter categories for a new pharmacy. Hospitals rename, add or remove them freely; nothing else refers to these codes. */
 export const STARTER_CATEGORIES = [
@@ -81,7 +81,7 @@ export async function createPharmacy(ctx: HmsCtx, raw: unknown) {
 export async function updatePharmacy(ctx: HmsCtx, raw: unknown) {
   const i = updatePharmacySchema.parse(raw);
   const p = await requirePharmacy(db, ctx, i.pharmacyId, "hms.pharmaflow.manage", { write: true });
-  const merged = i.settings ? pfSettingsSchema.parse(deepMerge(p.settings as unknown as Record<string, unknown>, i.settings as Record<string, unknown>)) : undefined;
+  const merged = i.settings ? mergeSettings(p.settings, i.settings as Partial<PfSettingsInput>) : undefined;
   return db.$transaction(async (tx) => {
     const row = await tx.pfPharmacy.update({
       where: { id: p.id },
@@ -99,17 +99,17 @@ export async function updatePharmacy(ctx: HmsCtx, raw: unknown) {
   });
 }
 
-const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-
-/** Merges a settings patch into the stored settings. Only own, non-prototype keys are written; the result is re-validated by the schema. */
-function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...base };
-  for (const [k, v] of Object.entries(patch)) {
-    if (v === undefined || UNSAFE_KEYS.has(k) || !Object.prototype.hasOwnProperty.call(patch, k)) continue;
-    const cur = out[k];
-    out[k] = v && typeof v === "object" && !Array.isArray(v) && cur && typeof cur === "object" && !Array.isArray(cur) ? deepMerge(cur as Record<string, unknown>, v as Record<string, unknown>) : v;
-  }
-  return out;
+/** Merges a validated settings patch group by group (fixed keys only, re-validated by the schema). */
+function mergeSettings(cur: ReturnType<typeof parseSettings>, patch: Partial<PfSettingsInput>) {
+  return pfSettingsSchema.parse({
+    operatingHours: { ...cur.operatingHours, ...(patch.operatingHours ?? {}) },
+    holidays: patch.holidays ?? cur.holidays,
+    booking: { ...cur.booking, ...(patch.booking ?? {}) },
+    payment: { ...cur.payment, ...(patch.payment ?? {}) },
+    notifications: { ...cur.notifications, ...(patch.notifications ?? {}) },
+    queue: { ...cur.queue, ...(patch.queue ?? {}) },
+    display: { ...cur.display, ...(patch.display ?? {}) },
+  });
 }
 
 /** Rotates the waiting-area display key. The key is shown once; only its hash is stored. */
