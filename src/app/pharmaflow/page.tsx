@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Bell, Building2, CalendarCheck, Check, ClipboardCheck, Database, Landmark, Lock, Monitor, Pill, Plug, Receipt, ShieldCheck, Smartphone, Sparkles, Stethoscope, Store, Tablet, Timer, Users } from "lucide-react";
+import { ArrowRight, BarChart3, Bell, Building2, CalendarCheck, Check, ClipboardCheck, Database, HeartPulse, Landmark, Lock, MessageCircle, Monitor, Pill, Plug, Receipt, ShieldCheck, Smartphone, Sparkles, Stethoscope, Store, Tablet, Timer, Users, Wallet } from "lucide-react";
 import { SiteFooter, SiteHeader, SiteMotion, WA_DEMO, WhatsAppFab } from "@/components/site/chrome";
 import { Aurora, WhiteDecor } from "@/components/site/decor";
 import { PharmaFlowJourney } from "@/components/site/pharmaflow-journey";
+import { PharmaFlowWhatsAppDemo } from "@/components/site/pharmaflow-whatsapp-demo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 
@@ -46,6 +47,26 @@ const BIG_HOSPITAL = [
   ["Visibility for management", "Live counts and timings per pharmacy, counter and pharmacist; delay detection against promised times; no-show tracking; audit trail for every configuration change, bill, payment and dispense."],
 ];
 
+const BENEFITS: { icon: typeof Users; who: string; title: string; points: string[] }[] = [
+  { icon: HeartPulse, who: "Patients", title: "Less waiting, more certainty", points: ["Choose Collect now, later today, tomorrow or another date right after the consultation", "Private link on WhatsApp or SMS; no app, no password, works on any phone", "Live token, counter number, bill and receipt; pay online or at the counter", "Messages in the patient's language; a printed slip at the helpdesk for those without a phone"] },
+  { icon: Pill, who: "Pharmacists", title: "Prepare before the crowd arrives", points: ["Prescriptions arrive sorted by promised time, not by who shouts loudest", "Allergy, duplicate-ingredient, interaction and controlled-drug alerts at verification", "FEFO batch reservation under a lock: two orders never claim the same strip", "Counter console: call next, recall, skip, requeue, reassign, one tap each"] },
+  { icon: Building2, who: "Hospital management", title: "Control over the whole process", points: ["Live counts, waiting and preparation times per pharmacy, counter and pharmacist", "Delay detection against promised times; no-show tracking; exceptions panel", "Several pharmacy branches per hospital, several hospitals per group", "Configurable categories, counters, slots, cancellation and no-show rules"] },
+  { icon: Wallet, who: "Finance & compliance", title: "Every rupee and every strip accounted for", points: ["GST-inclusive pharmacy bill; cash, UPI, card, Razorpay or approved hospital credit", "Payment and dispensing are separate states; no dispense without payment or credit", "Daily cashier reconciliation; refunds only with permission and a recorded reason", "Hash-chained audit trail and append-only order history for inspections"] },
+  { icon: Plug, who: "IT & integration", title: "Fits the hospital you already run", points: ["Native inside Medoro HMS, or standalone next to any HMIS", "HL7 v2, FHIR R4 and REST connectors with stored, de-duplicated, retryable messages", "Cloud, hospital server or on-premise Docker; works on the hospital LAN without internet", "Tenant isolation, server-side permissions, revocable patient links, no ID numbers stored"] },
+  { icon: MessageCircle, who: "Communication", title: "Reaches the patient, every time", points: ["Official Meta WhatsApp Cloud API with approved templates and signature verification", "Automatic SMS fallback when WhatsApp cannot deliver; the web link always works", "STOP opt-outs honoured; templates editable per hospital in any language", "Reminders before the slot, delay notices, ready and counter calls, receipts"] },
+];
+
+const BEFORE_AFTER: [string, string, string][] = [
+  ["After the consultation", "Patient walks to the pharmacy with a paper slip and joins a line", "Patient receives a WhatsApp link and chooses when to collect"],
+  ["Preparation", "Starts only when the patient reaches the counter; the queue waits", "Starts before the slot; the counter hands over ready medicines"],
+  ["Queue", "Physical line, shouting of names, no estimate", "Atomic tokens, counter allocation, TV board and phone call-outs with estimates"],
+  ["Stock", "Deducted at sale; shortages found with the patient standing there", "Reserved FEFO at preparation, deducted only at dispensing; shortages told in advance"],
+  ["Billing", "Cash desk and dispensing mixed on one counter", "Bill after verification; pay online, at the counter or on approved credit; dispense only when settled"],
+  ["Safety", "Allergy and interaction checks depend on memory", "Recorded allergies, duplicate ingredients, hospital rules and controlled-drug rules shown before verification; overrides audited"],
+  ["Visibility", "Nobody knows how long patients waited yesterday", "Waiting, preparation and service times per counter and pharmacist; no-shows; slot utilisation"],
+  ["Record", "Paper register, partial", "Append-only order history and hash-chained audit trail for every step"],
+];
+
 const FAQ: [string, string][] = [
   ["Does PharmaFlow need a separate system from Medoro HMS?", "No. It is a module inside Medoro HMIS: it reuses the patient master and UHID, doctor accounts, Doctor Desk e-prescriptions, the batch and expiry inventory ledger, hospital billing and the audit trail. Nothing is duplicated."],
   ["Our hospital runs another HMIS. Can we use PharmaFlow standalone?", "Yes. The same deployment accepts prescriptions from an external HMIS through a secured connector: PharmaFlow JSON over REST, FHIR R4 Bundles (Patient, Practitioner, MedicationRequest) or HL7 v2 messages. Every inbound message is stored, duplicates are ignored, bad messages are quarantined for retry, and pharmacists can enter a verified paper prescription."],
@@ -84,7 +105,8 @@ export default function PharmaFlowPage() {
                 <p className="m-0 max-w-[56ch] text-[15.5px] leading-[1.65] text-[#B0C6C2]">PharmaFlow removes the walk from OPD to pharmacy counter and the wait in front of it: bookings for now, later today or tomorrow, atomic queue tokens, pharmacist verification with safety alerts, first-expiry-first-out stock reservation, billing kept separate from dispensing, WhatsApp and SMS updates, and a live tracking page for every patient.</p>
                 <div className="flex flex-wrap items-center gap-3.5 pt-1">
                   <a href="#journey" className="site-link-arrow inline-flex h-12 items-center gap-2 rounded-xl bg-[#25D366] px-6 text-[15px] font-semibold text-[#062E29] shadow-lg hover:bg-[#3BE078]">See the end-to-end journey <ArrowRight size={17} aria-hidden /></a>
-                  <a href={WA_DEMO} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 text-[15px] font-semibold text-white hover:bg-white/18">Book a hospital demo</a>
+                  <a href="#whatsapp-demo" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 text-[15px] font-semibold text-white hover:bg-white/18"><MessageCircle size={17} aria-hidden /> Try the WhatsApp demo</a>
+                  <a href={WA_DEMO} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 px-2 text-[15px] font-semibold text-[#9EE8DC] hover:underline">Book a hospital demo</a>
                   <Link href="/pharmacy/dashboard" className="inline-flex h-12 items-center gap-2 px-2 text-[15px] font-semibold text-[#9EE8DC] hover:underline">Open PharmaFlow (sign in)</Link>
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-[13px] text-[#9BC0BA]">
@@ -112,6 +134,32 @@ export default function PharmaFlowPage() {
               <p className={lead}>Mrs. Anjali Rao sees Dr. Mehta at 10:12, has a blood test afterwards, and collects three medicines at 12:31 without standing in a single queue. Click through each step to see what the doctor, the pharmacist, the counter, the waiting-area display and the patient see.</p>
             </div>
             <PharmaFlowJourney />
+          </div>
+        </section>
+
+        <section id="whatsapp-demo" aria-labelledby="pf-wa-title" className="scroll-mt-20 border-y border-[var(--s-line)] bg-[linear-gradient(180deg,#F5F7F6_0%,#FFFFFF_100%)] py-[clamp(64px,9vw,104px)]">
+          <div className={wrap}>
+            <div className="mb-10 flex flex-col gap-3"><span className={eyebrow}>Live WhatsApp demo</span><h2 id="pf-wa-title" className={h2}>What the patient actually sees on WhatsApp</h2><p className={lead}>Mrs. Anjali Rao leaves Dr. Mehta&apos;s room at City General Hospital with three medicines prescribed. Press play, or step through the conversation and choose when she collects. Every message is one of PharmaFlow&apos;s real templates; the panel beside the phone shows what happened inside the hospital at that moment.</p></div>
+            <PharmaFlowWhatsAppDemo />
+          </div>
+        </section>
+
+        <section id="benefits" aria-labelledby="pf-benefits-title" className="scroll-mt-20 py-[clamp(64px,9vw,104px)]">
+          <div className={wrap}>
+            <div className="mb-10 flex flex-col gap-3"><span className={eyebrow}>Benefits</span><h2 id="pf-benefits-title" className={h2}>What the hospital gains, for everyone in the chain</h2><p className={lead}>PharmaFlow is not a token display bolted onto a pharmacy. It changes when preparation starts, who waits where, how stock is promised and how money and medicines are kept apart, and it records all of it.</p></div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {BENEFITS.map((b) => { const Icon = b.icon; return (
+                <article key={b.who} className="flex flex-col gap-3 rounded-2xl border border-[var(--s-line)] bg-white p-5">
+                  <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-[var(--s-soft)] text-[var(--s-brand)]"><Icon size={20} aria-hidden /></span><div><div className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--s-muted)]">{b.who}</div><h3 className="m-0 text-[17px] font-semibold leading-tight">{b.title}</h3></div></div>
+                  <ul className="m-0 list-none space-y-1.5 p-0 text-[14px] leading-[1.55] text-[var(--s-ink-2)]">{b.points.map((pt) => <li key={pt} className="flex items-start gap-2"><Check size={15} className="mt-[4px] flex-none text-[var(--s-brand)]" aria-hidden />{pt}</li>)}</ul>
+                </article>
+              ); })}
+            </div>
+            <div className="mt-12 overflow-hidden rounded-3xl border border-[var(--s-line)]">
+              <div className="grid grid-cols-[1fr_1.4fr_1.6fr] bg-[var(--s-dark)] text-[13px] font-semibold uppercase tracking-wider text-white max-[640px]:text-[11.5px]"><div className="px-4 py-3">Moment</div><div className="px-4 py-3 text-[#F3B9B9]">Pharmacy today</div><div className="px-4 py-3 text-[#9EE8DC]">With PharmaFlow</div></div>
+              {BEFORE_AFTER.map(([m, a, b], i) => <div key={m} className={`grid grid-cols-[1fr_1.4fr_1.6fr] text-[14px] leading-[1.5] max-[640px]:text-[12.5px] ${i % 2 ? "bg-[var(--s-soft)]" : "bg-white"}`}><div className="px-4 py-3 font-semibold">{m}</div><div className="px-4 py-3 text-[var(--s-muted)]">{a}</div><div className="px-4 py-3 text-[var(--s-ink)]">{b}</div></div>)}
+            </div>
+            <p className="mt-4 text-[13px] text-[var(--s-muted)]">Every item in the right-hand column is a working feature in this release, covered by the test suite, not a roadmap promise. Waiting-time improvements depend on the hospital&apos;s counters, staffing and slot design; PharmaFlow measures them from day one so the pilot can prove its own numbers.</p>
           </div>
         </section>
 
