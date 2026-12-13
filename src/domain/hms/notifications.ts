@@ -122,6 +122,21 @@ export async function dispatchHmsNotification(notificationId: string) {
       });
     }
 
+    if (n.channel === "whatsapp") {
+      const { sendHmsWhatsAppText } = await import("./whatsapp/automation");
+      const res = await sendHmsWhatsAppText(n.tenantId, n.recipient, n.message);
+      if (res.status === "not_configured" || res.status === "opted_out") {
+        return await db.hmsNotification.update({
+          where: { id: n.id },
+          data: { status: "not_configured", error: res.status === "opted_out" ? "Patient opted out via STOP." : null },
+        });
+      }
+      return await db.hmsNotification.update({
+        where: { id: n.id },
+        data: { status: "sent", providerRef: res.providerRef ?? null, error: null },
+      });
+    }
+
     if (n.channel === "sms") {
       if (!process.env.SMS_PROVIDER || !smsEnabled()) {
         return await db.hmsNotification.update({ where: { id: n.id }, data: { status: "not_configured" } });
@@ -166,7 +181,7 @@ export async function listHospitalNotifications(ctx: HmsCtx, hospitalId: string,
 export async function flushHospitalNotifications(ctx: HmsCtx, hospitalId: string) {
   await authorizeHospitalScope(db, ctx, { perm: "hms.command.view", hospitalId, write: true });
   const queued = await db.hmsNotification.findMany({
-    where: { tenantId: ctx.tenantId, hospitalId, status: "queued", channel: { in: ["email", "sms"] } },
+    where: { tenantId: ctx.tenantId, hospitalId, status: "queued", channel: { in: ["email", "sms", "whatsapp"] } },
     select: { id: true },
     take: 50,
   });

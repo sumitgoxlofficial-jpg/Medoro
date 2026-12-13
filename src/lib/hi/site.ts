@@ -678,4 +678,12 @@ export const hi: Record<string, string> = {
   "OPD and IPD bills, payments and TPA claims": "OPD और IPD बिल, भुगतान और TPA क्लेम",
   "Medoro HMS hospital overview from the live demo: today's OPD, beds occupied, lab pending, e-Rx queue and ward split":
     "लाइव डेमो से Medoro HMS हॉस्पिटल ओवरव्यू: आज की OPD, भरे बेड, लंबित लैब, ई-Rx कतार और वार्ड विभाजन",
+  "WhatsApp patient automation": "WhatsApp मरीज़ ऑटोमेशन",
+  "Let patients book doctors, queues & reports right on WhatsApp.": "मरीज़ों को सीधे WhatsApp पर डॉक्टर, कतार और रिपोर्ट बुक करने दें।",
+  "Try the interactive WhatsApp smartphone experience for doctor appointments, live queue tokens, blood tests, MRI scans and expiring report links.":
+    "डॉक्टर अपॉइंटमेंट, लाइव कतार टोकन, ब्लड टेस्ट, MRI स्कैन और सुरक्षित रिपोर्ट लिंक के लिए इंटरैक्टिव WhatsApp फ़ोन अनुभव आज़माएँ।",
+  "Open WhatsApp Automation": "WhatsApp ऑटोमेशन खोलें",
+  "Official Meta Cloud API integration": "आधिकारिक Meta Cloud API एकीकरण",
+  "Medoro HMS includes signed webhook verification, tenant-isolated WhatsApp notifications, opt-out handling and transaction-safe OPD slot locking once Meta Cloud API credentials are connected.":
+    "Meta Cloud API क्रेडेंशियल जुड़ने के बाद Medoro HMS में हस्ताक्षरित वेबहुक सत्यापन, टेनेंट-आइसोलेटेड WhatsApp सूचनाएँ, ऑप्ट-आउट प्रबंधन और सुरक्षित OPD स्लॉट लॉकिंग शामिल है।",
 };
