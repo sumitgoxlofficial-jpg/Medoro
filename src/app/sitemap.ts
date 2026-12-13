@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/distribution", 0.9, "weekly"),
     page("/hospital", 0.9, "weekly"),
     page("/hospital/automation", 0.8, "monthly"),
+    page("/pharmaflow", 0.8, "monthly"),
     // The category pillar pages (/medical-billing-saas, /pharmacy-billing-software,
     // /medical-store-stock-management-software and the other search landing pages).
     ...LANDING_LINKS.map(([, path]) => page(path, 0.9, "monthly")),

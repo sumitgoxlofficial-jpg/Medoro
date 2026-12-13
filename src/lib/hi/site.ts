@@ -9,6 +9,7 @@ export const hi: Record<string, string> = {
   "Medoro home": "Medoro होम",
   "Online OPD Pre-Registration": "ऑनलाइन ओपीडी पूर्व-पंजीकरण",
   "Automation@site": "ऑटोमेशन",
+  "PharmaFlow@site": "फार्माफ्लो",
   "Patient communication · concept preview": "मरीज़ों से संवाद · कॉन्सेप्ट प्रीव्यू",
   "Explore hospital and clinic automation journeys.": "अस्पताल और क्लिनिक के ऑटोमेशन के तरीके देखें।",
   "Preview sample WhatsApp-style journeys for appointments, queues, reminders, laboratory and imaging requests, and secure report access. The demo is local-only and does not send messages or book appointments.": "अपॉइंटमेंट, क्यू, रिमाइंडर, लैब और इमेजिंग अनुरोध, और रिपोर्ट तक सुरक्षित पहुँच के नमूना WhatsApp-जैसे तरीके देखें। डेमो सिर्फ़ इसी पेज पर चलता है; यह संदेश नहीं भेजता या अपॉइंटमेंट बुक नहीं करता।",
