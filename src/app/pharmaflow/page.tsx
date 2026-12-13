@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Bell, Building2, CalendarCheck, Check, ClipboardCheck, Database, HeartPulse, Landmark, Lock, MessageCircle, Monitor, Pill, Plug, Receipt, ShieldCheck, Smartphone, Sparkles, Stethoscope, Store, Tablet, Timer, Users, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, Bell, Building2, CalendarCheck, Check, CheckCheck, ClipboardCheck, Database, HeartPulse, Landmark, Lock, MessageCircle, Monitor, Pill, Plug, Receipt, ShieldCheck, Smartphone, Sparkles, Stethoscope, Store, Tablet, Timer, Users, Wallet } from "lucide-react";
 import { SiteFooter, SiteHeader, SiteMotion, WA_DEMO, WhatsAppFab } from "@/components/site/chrome";
 import { Aurora, WhiteDecor } from "@/components/site/decor";
+import { HeroSignalBridgeArt } from "@/components/site/hms-automation-graphics";
+import { HospitalWhatsappDp, PharmaFlowPipelineGraphic, PharmaFlowTelemetryGraphic } from "@/components/site/pharmaflow-graphics";
 import { PharmaFlowJourney } from "@/components/site/pharmaflow-journey";
 import { PharmaFlowWhatsAppDemo } from "@/components/site/pharmaflow-whatsapp-demo";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -89,7 +91,7 @@ export default function PharmaFlowPage() {
     isPartOf: { "@id": WEBSITE_ID },
   };
   return (
-    <div className="site-root min-h-screen bg-white text-[var(--s-ink)]">
+    <div className="site-root min-h-screen overflow-x-clip bg-white text-[var(--s-ink)]">
       <SiteMotion />
       <JsonLd data={[softwareSchema, faqSchema(FAQ)]} />
       <SiteHeader />
@@ -97,11 +99,11 @@ export default function PharmaFlowPage() {
         <section aria-labelledby="pf-hero-title" className="relative overflow-hidden bg-[var(--s-dark)] text-white">
           <Aurora dark />
           <div className={`relative ${wrap} py-[clamp(56px,8vw,96px)]`}>
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
               <div className="flex flex-col gap-6">
-                <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold text-[#9EE8DC]"><Sparkles size={14} aria-hidden /> MEDORO PharmaFlow · Hospital Pharmacy &amp; Patient Flow</div>
-                <h1 id="pf-hero-title" className="site-display m-0 text-[clamp(36px,4.8vw,60px)] leading-[1.06] tracking-[-0.025em] text-white">One Prescription. One Connected Journey.</h1>
-                <p className="m-0 text-[clamp(18px,2vw,21px)] font-medium leading-[1.45] text-[#D8EBE7]">The doctor prescribes once. The pharmacy receives it automatically. The patient chooses when to collect. The pharmacy prepares in advance. The patient tracks everything live. The hospital controls the entire process.</p>
+                <div className="site-up inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold text-[#9EE8DC]"><Sparkles size={14} aria-hidden /> MEDORO PharmaFlow · Hospital Pharmacy &amp; Patient Flow</div>
+                <h1 id="pf-hero-title" className="site-up site-display m-0 text-[clamp(30px,5.2vw,60px)] leading-[1.06] tracking-[-0.025em] text-white">One Prescription. One Connected Journey.</h1>
+                <p className="m-0 text-[clamp(17.5px,2vw,21px)] font-medium leading-[1.45] text-[#D8EBE7]">The doctor prescribes once. The pharmacy receives it automatically. The patient chooses when to collect. The pharmacy prepares in advance. The patient tracks everything live. The hospital controls the entire process.</p>
                 <p className="m-0 max-w-[56ch] text-[15.5px] leading-[1.65] text-[#B0C6C2]">PharmaFlow removes the walk from OPD to pharmacy counter and the wait in front of it: bookings for now, later today or tomorrow, atomic queue tokens, pharmacist verification with safety alerts, first-expiry-first-out stock reservation, billing kept separate from dispensing, WhatsApp and SMS updates, and a live tracking page for every patient.</p>
                 <div className="flex flex-wrap items-center gap-3.5 pt-1">
                   <a href="#journey" className="site-link-arrow inline-flex h-12 items-center gap-2 rounded-xl bg-[#25D366] px-6 text-[15px] font-semibold text-[#062E29] shadow-lg hover:bg-[#3BE078]">See the end-to-end journey <ArrowRight size={17} aria-hidden /></a>
@@ -113,13 +115,100 @@ export default function PharmaFlowPage() {
                   {["Inside Medoro HMS or standalone", "HL7 v2 · FHIR R4 · REST connectors", "Official WhatsApp Cloud API", "Cloud, hospital server or on-premise"].map((t) => <span key={t} className="inline-flex items-center gap-1.5"><Check size={14} className="text-[#25D366]" aria-hidden /> {t}</span>)}
                 </div>
               </div>
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur">
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-[#9EE8DC]">The journey, in one glance</div>
-                <ol className="m-0 mt-3 list-none space-y-2 p-0 text-[14.5px]">
-                  {[["Doctor signs", "Doctor Desk, or an external HMIS"], ["Pharmacy receives", "automatic hand-over, under a second"], ["Patient books", "now · later today · tomorrow · another day"], ["Queue & counter", "atomic token, counter allocated by workload"], ["Verify & prepare", "safety alerts, FEFO stock reservation"], ["Bill & pay", "counter, online, or hospital credit"], ["Ready → called", "WhatsApp, SMS, tracking page, TV board"], ["Identity → dispense", "stock deducted only now, history updated"]].map(([a, b], i) => (
-                    <li key={a} className="flex items-start gap-3 rounded-xl bg-white/5 px-3 py-2"><span className="flex size-6 flex-none items-center justify-center rounded-full bg-[#25D366] text-[12px] font-bold text-[#062E29]">{i + 1}</span><span><span className="font-semibold text-white">{a}</span> <span className="text-[#B0C6C2]">· {b}</span></span></li>
-                  ))}
-                </ol>
+
+              {/* Hero WhatsApp Smartphone + Signal Bridge + Live Pharmacist Console */}
+              <div className="relative mx-auto w-full max-w-[650px]">
+                <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,268px)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,256px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,272px)_auto_minmax(0,1fr)]">
+                  <div className="site-up site-bob mx-auto w-full max-w-[285px] rounded-[28px] bg-[#101413] p-[7px] shadow-[0_28px_64px_-18px_rgba(0,0,0,0.65)] ring-1 ring-white/15 sm:rounded-[34px] sm:p-[9px]">
+                    <div className="overflow-hidden rounded-[22px] bg-[#EFEAE2] text-[#111B21] sm:rounded-[26px]">
+                      <div className="flex items-center justify-between bg-[#075E54] px-3 py-2 text-white">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <HospitalWhatsappDp size={28} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1">
+                              <span className="truncate text-[12px] font-semibold">City General Hospital</span>
+                              <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white"><Check size={8} strokeWidth={3} aria-hidden /></span>
+                            </div>
+                            <p className="m-0 text-[9.5px] text-[#BEE6DF]">Official Business Account</p>
+                          </div>
+                        </div>
+                        <Lock size={11} className="opacity-80" aria-hidden />
+                      </div>
+                      <div className="space-y-2 p-2.5 text-[11px]" style={{ backgroundColor: "#EFEAE2", backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230B5E5B' stroke-opacity='0.065' stroke-width='1.2'%3E%3Cpath d='M16 12v6M13 15h6M54 18a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM54 48v8M50 52h8'/%3E%3C/g%3E%3C/svg%3E\")" }}>
+                        <div className="site-swap rounded-xl rounded-tl-none bg-white p-2.5 shadow-2xs">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-[#0B5E5B]">
+                            <span>Rx Received Automatically</span>
+                            <span className="rounded bg-[#E7F2F0] px-1.5 py-0.5 font-mono text-[9.5px]">PF-0042</span>
+                          </div>
+                          <p className="mt-1 mb-0 font-semibold text-[#0E1614]">3 medicines in stock</p>
+                          <p className="m-0 text-[#556260]">Book slot: Now · 12:30 PM · Tomorrow</p>
+                        </div>
+                        <div className="site-swap ml-auto w-fit rounded-xl rounded-tr-none bg-[#D9FDD3] px-2.5 py-1.5 shadow-2xs">
+                          <span>Later today · 12:30 PM</span>
+                          <span className="ml-1.5 inline-flex align-middle text-[#53BDEB]"><CheckCheck size={12} aria-hidden /></span>
+                        </div>
+                        <div className="site-swap rounded-xl rounded-tl-none bg-white p-2.5 shadow-2xs">
+                          <div className="flex items-center justify-between font-semibold text-[#0B5E5B]">
+                            <span>Medicines Ready</span>
+                            <span className="rounded bg-[#0B5E5B] px-1.5 py-0.5 font-mono text-[9.5px] text-white">C-014 → Desk 2</span>
+                          </div>
+                          <p className="mt-0.5 mb-0 text-[10.5px] text-[#556260]">Razorpay Paid · ₹1,214.00 ✓</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 px-2 pb-2 pt-1" style={{ backgroundColor: "#EFEAE2" }} aria-hidden>
+                        <div className="flex h-7 flex-1 items-center rounded-full bg-white px-2.5 text-[10px] text-[#667781] shadow-2xs">Message</div>
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#00A884] text-white shadow-xs"><Check size={11} /></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <HeroSignalBridgeArt />
+
+                  <div className="site-up min-w-0 space-y-3" style={{ ["--d" as string]: 1 }}>
+                    <div className="rounded-2xl border border-white/15 bg-[#0F2C2A]/95 p-4 text-white shadow-2xl backdrop-blur-xs">
+                      <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+                        <div className="flex items-center gap-2 text-[12.5px] font-semibold">
+                          <Pill size={15} className="text-[#8FD3C6]" aria-hidden />
+                          Main OPD Pharmacy
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#134E4A] px-2 py-0.5 font-mono text-[10px] text-[#8FD3C6]">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#25D366]" /> LIVE SYNC
+                        </span>
+                      </div>
+                      <div className="mt-3 space-y-2.5 text-[12px]">
+                        <div className="rounded-xl bg-white/7 p-2.5">
+                          <div className="flex items-center justify-between text-[11px] text-[#9EE8DC]">
+                            <span>Transactional Outbox</span>
+                            <span>Signed &lt; 1s</span>
+                          </div>
+                          <div className="mt-0.5 font-semibold">Dr. Mehta → PF-MAIN-20261213-0042</div>
+                        </div>
+                        <div className="rounded-xl bg-white/7 p-2.5">
+                          <div className="flex items-center justify-between text-[11px] text-[#9EE8DC]">
+                            <span>FEFO Row Lock</span>
+                            <span>Zero Collisions</span>
+                          </div>
+                          <div className="mt-0.5 font-semibold">Metformin MT-2271 · Telma TL-0912</div>
+                        </div>
+                        <div className="rounded-xl bg-white/7 p-2.5">
+                          <div className="flex items-center justify-between text-[11px] text-[#9EE8DC]">
+                            <span>Counter Allocation</span>
+                            <span>Ready · Paid</span>
+                          </div>
+                          <div className="mt-0.5 flex items-baseline justify-between">
+                            <span className="font-semibold">Counter 2 Call-out</span>
+                            <span className="font-mono text-[#7CE5D5]">Token C-014</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="site-chip flex items-center justify-between rounded-xl border border-[#25D366]/30 bg-[#0A2622]/95 px-3.5 py-2 text-[11.5px] text-[#BFF5EA] shadow-lg">
+                      <span>Bill vs. Dispense Guard</span>
+                      <span className="font-mono font-semibold text-[#25D366]">Separated ✓</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -132,6 +221,9 @@ export default function PharmaFlowPage() {
               <span className={eyebrow}>Real example · end to end</span>
               <h2 id="pf-journey-title" className={h2}>Follow one prescription from the consulting room to the counter</h2>
               <p className={lead}>Mrs. Anjali Rao sees Dr. Mehta at 10:12, has a blood test afterwards, and collects three medicines at 12:31 without standing in a single queue. Click through each step to see what the doctor, the pharmacist, the counter, the waiting-area display and the patient see.</p>
+            </div>
+            <div className="mb-10">
+              <PharmaFlowPipelineGraphic />
             </div>
             <PharmaFlowJourney />
           </div>
@@ -147,17 +239,20 @@ export default function PharmaFlowPage() {
         <section id="benefits" aria-labelledby="pf-benefits-title" className="scroll-mt-20 py-[clamp(64px,9vw,104px)]">
           <div className={wrap}>
             <div className="mb-10 flex flex-col gap-3"><span className={eyebrow}>Benefits</span><h2 id="pf-benefits-title" className={h2}>What the hospital gains, for everyone in the chain</h2><p className={lead}>PharmaFlow is not a token display bolted onto a pharmacy. It changes when preparation starts, who waits where, how stock is promised and how money and medicines are kept apart, and it records all of it.</p></div>
+            <PharmaFlowTelemetryGraphic />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {BENEFITS.map((b) => { const Icon = b.icon; return (
-                <article key={b.who} className="flex flex-col gap-3 rounded-2xl border border-[var(--s-line)] bg-white p-5">
+              {BENEFITS.map((b, idx) => { const Icon = b.icon; return (
+                <article key={b.who} data-reveal style={{ ["--d" as string]: idx % 3 }} className="site-lift flex flex-col gap-3 rounded-2xl border border-[var(--s-line)] bg-white p-5">
                   <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-[var(--s-soft)] text-[var(--s-brand)]"><Icon size={20} aria-hidden /></span><div><div className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--s-muted)]">{b.who}</div><h3 className="m-0 text-[17px] font-semibold leading-tight">{b.title}</h3></div></div>
                   <ul className="m-0 list-none space-y-1.5 p-0 text-[14px] leading-[1.55] text-[var(--s-ink-2)]">{b.points.map((pt) => <li key={pt} className="flex items-start gap-2"><Check size={15} className="mt-[4px] flex-none text-[var(--s-brand)]" aria-hidden />{pt}</li>)}</ul>
                 </article>
               ); })}
             </div>
-            <div className="mt-12 overflow-hidden rounded-3xl border border-[var(--s-line)]">
-              <div className="grid grid-cols-[1fr_1.4fr_1.6fr] bg-[var(--s-dark)] text-[13px] font-semibold uppercase tracking-wider text-white max-[640px]:text-[11.5px]"><div className="px-4 py-3">Moment</div><div className="px-4 py-3 text-[#F3B9B9]">Pharmacy today</div><div className="px-4 py-3 text-[#9EE8DC]">With PharmaFlow</div></div>
-              {BEFORE_AFTER.map(([m, a, b], i) => <div key={m} className={`grid grid-cols-[1fr_1.4fr_1.6fr] text-[14px] leading-[1.5] max-[640px]:text-[12.5px] ${i % 2 ? "bg-[var(--s-soft)]" : "bg-white"}`}><div className="px-4 py-3 font-semibold">{m}</div><div className="px-4 py-3 text-[var(--s-muted)]">{a}</div><div className="px-4 py-3 text-[var(--s-ink)]">{b}</div></div>)}
+            <div className="mt-12 overflow-x-auto rounded-3xl border border-[var(--s-line)]">
+              <div className="min-w-[540px]">
+                <div className="grid grid-cols-[1fr_1.4fr_1.6fr] bg-[var(--s-dark)] text-[13px] font-semibold uppercase tracking-wider text-white"><div className="px-4 py-3">Moment</div><div className="px-4 py-3 text-[#F3B9B9]">Pharmacy today</div><div className="px-4 py-3 text-[#9EE8DC]">With PharmaFlow</div></div>
+                {BEFORE_AFTER.map(([m, a, b], i) => <div key={m} className={`grid grid-cols-[1fr_1.4fr_1.6fr] text-[14px] leading-[1.5] ${i % 2 ? "bg-[var(--s-soft)]" : "bg-white"}`}><div className="px-4 py-3 font-semibold">{m}</div><div className="px-4 py-3 text-[var(--s-muted)]">{a}</div><div className="px-4 py-3 text-[var(--s-ink)]">{b}</div></div>)}
+              </div>
             </div>
             <p className="mt-4 text-[13px] text-[var(--s-muted)]">Every item in the right-hand column is a working feature in this release, covered by the test suite, not a roadmap promise. Waiting-time improvements depend on the hospital&apos;s counters, staffing and slot design; PharmaFlow measures them from day one so the pilot can prove its own numbers.</p>
           </div>
@@ -167,8 +262,8 @@ export default function PharmaFlowPage() {
           <div className={wrap}>
             <div className="mb-10 flex flex-col gap-3"><span className={eyebrow}>Nine experiences, one system</span><h2 id="pf-screens-title" className={h2}>A screen for every role, all on the same orders</h2><p className={lead}>Patient, doctor, pharmacist, manager, counter, display, helpdesk, administrator and Medoro operations each get their own experience. Every button performs a real, audited transaction; permissions are enforced on the server.</p></div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {SCREENS.map(({ icon: Icon, title, who, text }) => (
-                <article key={title} className="flex flex-col gap-2 rounded-2xl border border-[var(--s-line)] bg-white p-5 shadow-[0_18px_40px_-30px_rgba(11,94,91,.4)]"><span className="flex size-10 items-center justify-center rounded-xl bg-[var(--s-soft)] text-[var(--s-brand)]"><Icon size={20} aria-hidden /></span><div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--s-muted)]">{who}</div><h3 className="m-0 text-[18px] font-semibold">{title}</h3><p className="m-0 text-[14.5px] leading-[1.6] text-[var(--s-muted)]">{text}</p></article>
+              {SCREENS.map(({ icon: Icon, title, who, text }, idx) => (
+                <article key={title} data-reveal style={{ ["--d" as string]: idx % 3 }} className="site-lift flex flex-col gap-2 rounded-2xl border border-[var(--s-line)] bg-white p-5 shadow-[0_18px_40px_-30px_rgba(11,94,91,.4)]"><span className="flex size-10 items-center justify-center rounded-xl bg-[var(--s-soft)] text-[var(--s-brand)]"><Icon size={20} aria-hidden /></span><div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--s-muted)]">{who}</div><h3 className="m-0 text-[18px] font-semibold">{title}</h3><p className="m-0 text-[14.5px] leading-[1.6] text-[var(--s-muted)]">{text}</p></article>
               ))}
             </div>
           </div>
@@ -204,7 +299,7 @@ export default function PharmaFlowPage() {
           </div>
         </section>
 
-        <section aria-labelledby="pf-cta-title" className="relative overflow-hidden bg-[var(--s-dark)] py-[clamp(64px,9vw,104px)] text-center text-white">
+        <section aria-labelledby="pf-cta-title" className="site-pan relative overflow-hidden py-[clamp(64px,9vw,104px)] text-center text-white">
           <Aurora dark />
           <div className={`relative ${wrap} flex flex-col items-center gap-6`}>
             <h2 id="pf-cta-title" className="site-display mx-auto m-0 max-w-[20ch] text-[clamp(32px,4.4vw,52px)] text-white">Give your pharmacy counter its queue back.</h2>

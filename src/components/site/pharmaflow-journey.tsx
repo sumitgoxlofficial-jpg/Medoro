@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Bell, CheckCircle2, ClipboardCheck, MessageCircle, Monitor, Pill, Receipt, Smartphone, Stethoscope, Store } from "lucide-react";
+import { ArrowRight, Bell, Check, CheckCheck, CheckCircle2, ClipboardCheck, MessageCircle, Monitor, Pill, Receipt, Smartphone, Stethoscope, Store } from "lucide-react";
+import { HospitalWhatsappDp } from "./pharmaflow-graphics";
 
 /**
  * Interactive end-to-end walkthrough of one prescription through PharmaFlow. Runs in the browser with a sample
@@ -74,8 +75,8 @@ export function PharmaFlowJourney() {
             <button type="button" disabled={i === STEPS.length - 1} onClick={() => setI(i + 1)} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--s-brand)] px-4 text-[14px] font-semibold text-white disabled:opacity-40">Next step <ArrowRight size={15} aria-hidden /></button>
           </div>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-[var(--s-line)] bg-[#0c1a1a] shadow-xl">
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-[12.5px] text-[#9EE8DC]"><span className="size-2 rounded-full bg-[#25D366]" /> {SCREEN[s.screen].title} · sample data</div>
+        <div className="site-swap overflow-hidden rounded-2xl border border-[var(--s-line)] bg-[#0c1a1a] shadow-xl">
+          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-[12.5px] text-[#9EE8DC]"><span className="size-2 animate-pulse rounded-full bg-[#25D366]" /> {SCREEN[s.screen].title} · sample data</div>
           <div className="bg-white p-4 text-[13.5px] text-[var(--s-ink)]">{SCREEN[s.screen].body}</div>
         </div>
         <p className="m-0 text-[12.5px] text-[var(--s-muted)]">Mrs. Anjali Rao, Dr. Mehta and City General Hospital are fictional. The screens are simplified copies of the live PharmaFlow screens; the walkthrough runs in your browser.</p>
@@ -90,7 +91,41 @@ function MockRx() {
   return (<div><div className="text-[12px] text-[var(--s-muted)]">RX-2026-004812 · Anjali Rao · UHID CGH-2026-003214 · Medicine OPD</div><Row a="Metformin 500 mg · 1-0-1 · 30 days · 60 tab" b="prescribed" /><Row a="Telmisartan 40 mg · 1-0-0 · 30 days · 30 tab" b="prescribed" /><Row a="Atorvastatin 10 mg · 0-0-1 · 30 days · 30 tab" b="prescribed" /><div className="mt-3 flex items-center gap-2"><span className="rounded-lg bg-[var(--s-brand)] px-3 py-1.5 text-[13px] font-semibold text-white">Sign &amp; send to pharmacy</span><span className="text-[12px] text-[#1E7F4F]">Allergy check: Penicillin recorded, no conflict</span></div></div>);
 }
 function MockChat({ lines }: { lines: string[] }) {
-  return (<div className="flex flex-col gap-2 rounded-xl bg-[#E5DDD5] p-3">{lines.map((l, k) => <div key={k} className={`max-w-[85%] rounded-xl px-3 py-2 text-[13px] shadow ${l.startsWith("You:") ? "self-end bg-[#DCF8C6]" : "bg-white"}`}>{l.replace(/^You: /, "")}</div>)}</div>);
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#DCE5E2] bg-[#EFEAE2]">
+      <div className="flex items-center gap-2 bg-[#075E54] px-3 py-2 text-white">
+        <HospitalWhatsappDp size={28} />
+        <div className="min-w-0 leading-tight">
+          <div className="flex items-center gap-1 text-[12.5px] font-semibold">
+            <span className="truncate">City General Hospital</span>
+            <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
+              <Check size={8} strokeWidth={3} aria-hidden />
+            </span>
+          </div>
+          <div className="text-[10px] text-[#CBEFE8]">Official Business Account</div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 p-3">
+        {lines.map((l, k) => {
+          const out = l.startsWith("You:");
+          return (
+            <div
+              key={k}
+              className={`wa-bubble-in relative max-w-[88%] rounded-xl px-3 py-2 text-[12.5px] shadow-2xs ${
+                out ? "self-end rounded-tr-none bg-[#D9FDD3]" : "self-start rounded-tl-none bg-white"
+              }`}
+            >
+              <div>{l.replace(/^You: /, "")}</div>
+              <div className="mt-0.5 flex items-center justify-end gap-1 text-[9.5px] text-[#667781]">
+                <span>10:12</span>
+                {out && <CheckCheck size={12} className="text-[#53BDEB]" aria-hidden />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 function MockBooking() {
   return (<div><div className="text-[12px] text-[var(--s-muted)]">City General Hospital · Main OPD Pharmacy · Anjali R.</div><Row a="Metformin 500 mg × 60" b="available" tone="ok" /><Row a="Telmisartan 40 mg × 30" b="available" tone="ok" /><Row a="Atorvastatin 10 mg × 30" b="available" tone="ok" /><div className="mt-3 grid grid-cols-2 gap-2"><span className="rounded-lg bg-[var(--s-brand)] px-3 py-2 text-center text-[13px] font-semibold text-white">Collect now · ~12 min</span><span className="rounded-lg border border-[var(--s-brand)] px-3 py-2 text-center text-[13px] font-semibold text-[var(--s-brand)]">Later today · 12:30 ✓</span><span className="rounded-lg border border-[var(--s-line)] px-3 py-2 text-center text-[13px]">Tomorrow</span><span className="rounded-lg border border-[var(--s-line)] px-3 py-2 text-center text-[13px]">Another day</span></div><div className="mt-2 text-[12px] text-[var(--s-muted)]">Confirm with the last 4 digits of your registered mobile · ••••</div></div>);

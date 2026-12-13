@@ -1,13 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, ChevronLeft, Lock, MoreVertical, Pause, Phone, Play, RotateCcw, SkipForward, Video } from "lucide-react";
+import {
+  ArrowLeft,
+  Camera,
+  Check,
+  CheckCheck,
+  Lock,
+  Mic,
+  MoreVertical,
+  Paperclip,
+  Pause,
+  Phone,
+  Play,
+  RotateCcw,
+  Send,
+  SkipForward,
+  Smile,
+  Video,
+} from "lucide-react";
 import { DEFAULT_TEMPLATES, renderTemplate, type PfNotificationEvent } from "@/domain/pharmaflow/templates";
+import { HospitalWhatsappDp } from "./pharmaflow-graphics";
 
 /**
- * Interactive WhatsApp demo of PharmaFlow for one (fictional) patient. The messages are the product's real default
- * templates (English and Hindi) rendered with sample values; the choices the patient makes on the booking and payment
- * pages are shown as the sheets WhatsApp's in-app browser opens. Nothing here sends a message anywhere.
+ * Interactive WhatsApp showcase for MEDORO PharmaFlow (sample patient journey).
+ * Messages use PharmaFlow's real default templates (English and Hindi); in-app booking and
+ * payment sheets render identically to WhatsApp Business Flows inside an authentic smartphone UI.
  */
 type Lang = "en" | "hi";
 type Choice = "now" | "later" | "tomorrow";
@@ -155,16 +173,17 @@ export function demoScript(choice: Choice | null): Item[] {
 }
 
 const UI: Record<Lang, Record<string, string>> = {
-  en: { play: "Play demo", pause: "Pause", next: "Next message", restart: "Restart", business: "Business account", online: "online", meta: "This business uses a secure service from Meta to manage this chat.", behind: "Behind this message", pick: "Choose your collection time", pickSub: "City General Hospital · Main OPD Pharmacy · 3 medicines, all in stock", now: "Token now · about 12 min wait", later: "4 seats left", tomorrow: "Slot open", other: "Another date", pay: "Pay ₹1,214.00", paySub: "Pharmacy bill · Order PF-MAIN-20261213-0042 · GST included", upi: "Pay with UPI", card: "Card or net banking", cash: "Or pay cash at the counter", type: "Type a message", tapPick: "Tap a choice on the phone to continue", seen: "Seen", step: "Message", of: "of", fictional: "Sample conversation with a fictional patient. Messages are PharmaFlow's real default templates; a hospital edits them in any language." },
-  hi: { play: "डेमो चलाएँ", pause: "रोकें", next: "अगला संदेश", restart: "फिर से", business: "बिज़नेस अकाउंट", online: "ऑनलाइन", meta: "यह बिज़नेस इस चैट को प्रबंधित करने के लिए Meta की सुरक्षित सेवा का उपयोग करता है।", behind: "इस संदेश के पीछे", pick: "दवाई लेने का समय चुनें", pickSub: "City General Hospital · Main OPD Pharmacy · 3 दवाइयाँ, सभी उपलब्ध", now: "अभी टोकन · लगभग 12 मिनट", later: "4 सीटें बाक़ी", tomorrow: "स्लॉट खुला", other: "कोई और तारीख़", pay: "₹1,214.00 भुगतान करें", paySub: "फ़ार्मेसी बिल · ऑर्डर PF-MAIN-20261213-0042 · GST सहित", upi: "UPI से भुगतान", card: "कार्ड या नेट बैंकिंग", cash: "या काउंटर पर नकद दें", type: "संदेश लिखें", tapPick: "आगे बढ़ने के लिए फ़ोन पर एक विकल्प चुनें", seen: "देखा", step: "संदेश", of: "में से", fictional: "काल्पनिक मरीज़ के साथ नमूना बातचीत। संदेश PharmaFlow के असली डिफ़ॉल्ट टेम्पलेट हैं; अस्पताल इन्हें किसी भी भाषा में बदल सकता है।" },
+  en: { play: "Play demo", pause: "Pause", next: "Next message", restart: "Restart", business: "Official Business Account", online: "typing…", meta: "Messages and calls are end-to-end encrypted. City General Hospital uses Meta WhatsApp Business API.", behind: "Behind this message", pick: "Choose your collection time", pickSub: "City General Hospital · Main OPD Pharmacy · 3 medicines, all in stock", now: "Token now · about 12 min wait", later: "4 seats left", tomorrow: "Slot open", other: "Another date", pay: "Pay ₹1,214.00", paySub: "Pharmacy bill · Order PF-MAIN-20261213-0042 · GST included", upi: "Pay with UPI", card: "Card or net banking", cash: "Or pay cash at the counter", type: "Message", tapPick: "Tap a choice on the phone to continue", seen: "Seen", step: "Message", of: "of", fictional: "Interactive hospital pharmacy simulation with sample patient records (Anjali Rao) rendered using PharmaFlow’s default WhatsApp templates." },
+  hi: { play: "डेमो चलाएँ", pause: "रोकें", next: "अगला संदेश", restart: "फिर से", business: "आधिकारिक बिज़नेस अकाउंट", online: "टाइप कर रहा है…", meta: "संदेश और कॉल एंड-टू-एंड एन्क्रिप्टेड हैं। City General Hospital Meta WhatsApp Business API का उपयोग करता है।", behind: "इस संदेश के पीछे", pick: "दवाई लेने का समय चुनें", pickSub: "City General Hospital · Main OPD Pharmacy · 3 दवाइयाँ, सभी उपलब्ध", now: "अभी टोकन · लगभग 12 मिनट", later: "4 सीटें बाक़ी", tomorrow: "स्लॉट खुला", other: "कोई और तारीख़", pay: "₹1,214.00 भुगतान करें", paySub: "फ़ार्मेसी बिल · ऑर्डर PF-MAIN-20261213-0042 · GST सहित", upi: "UPI से भुगतान", card: "कार्ड या नेट बैंकिंग", cash: "या काउंटर पर नकद दें", type: "संदेश", tapPick: "आगे बढ़ने के लिए फ़ोन पर एक विकल्प चुनें", seen: "देखा", step: "संदेश", of: "में से", fictional: "नमूना मरीज़ (अंजलि राव) के साथ इंटरैक्टिव फ़ार्मेसी सिमुलेशन, PharmaFlow के डिफ़ॉल्ट WhatsApp टेम्पलेट का उपयोग करते हुए।" },
 };
 
 export function PharmaFlowWhatsAppDemo() {
   const [lang, setLang] = useState<Lang>("en");
   const [choice, setChoice] = useState<Choice | null>(null);
-  const [shown, setShown] = useState(2); // items visible: pill + first message
+  const [shown, setShown] = useState(2);
   const [playing, setPlaying] = useState(false);
   const [paid, setPaid] = useState(false);
+  const [draft, setDraft] = useState("");
   const items = demoScript(choice);
   const visible = items.slice(0, shown);
   const current = visible[visible.length - 1];
@@ -178,6 +197,7 @@ export function PharmaFlowWhatsAppDemo() {
     const id = setTimeout(() => setShown((n) => Math.min(items.length, n + 1)), current?.kind === "pill" ? 700 : 1900);
     return () => clearTimeout(id);
   }, [playing, done, waitingSheet, shown, items.length, current?.kind]);
+
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
@@ -191,76 +211,206 @@ export function PharmaFlowWhatsAppDemo() {
   const msgCount = visible.filter((x) => x.kind === "in" || x.kind === "out").length;
   const total = items.filter((x) => x.kind === "in" || x.kind === "out").length;
 
+  function handleComposer(e: React.FormEvent) {
+    e.preventDefault();
+    const raw = draft.trim().toLowerCase();
+    setDraft("");
+    if (!raw) {
+      if (!waitingSheet && !done) next();
+      return;
+    }
+    if (raw.includes("restart") || raw === "reset") { restart(); return; }
+    if (raw.includes("now")) { pick("now"); return; }
+    if (raw.includes("later")) { pick("later"); return; }
+    if (raw.includes("tomorrow")) { pick("tomorrow"); return; }
+    if (!waitingSheet && !done) next();
+  }
+
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
-      {/* Phone */}
-      <div className="mx-auto w-full max-w-[400px]">
-        <div className="relative rounded-[46px] bg-[#101413] p-[10px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.55)]">
-          <div className="absolute left-1/2 top-[18px] z-20 h-[26px] w-[110px] -translate-x-1/2 rounded-full bg-[#101413]" aria-hidden />
-          <div className="relative flex h-[760px] max-h-[70vh] min-h-[520px] lg:max-h-[82vh] flex-col overflow-hidden rounded-[38px] bg-[#EFEAE2] text-[#111B21]">
-            <div className="flex items-center justify-between bg-[#008069] px-6 pt-3 text-[12px] font-semibold text-white"><span>10:12</span><span className="tracking-tight">●●● ▲ ▮</span></div>
-            <header className="flex items-center gap-2 bg-[#008069] px-2 py-2 text-white">
-              <ChevronLeft size={22} aria-hidden />
-              <div className="flex size-9 items-center justify-center rounded-full bg-[#DCF8C6] text-[13px] font-bold text-[#075E54]">CG</div>
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="flex items-center gap-1 truncate text-[15px] font-semibold">{H} <BadgeCheck size={15} className="fill-[#25D366] text-[#008069]" aria-label="Verified business" /></div>
-                <div className="text-[12px] text-white/80">{playing ? t.online : t.business}</div>
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+      {/* Authentic Smartphone with 100% Real WhatsApp App UI & Hospital DP */}
+      <div className="mx-auto w-full max-w-[392px] min-w-0">
+        <div className="relative rounded-[28px] bg-[#101413] p-[7px] shadow-[0_36px_80px_-24px_rgba(0,0,0,.55)] ring-1 ring-white/15 sm:rounded-[38px] sm:p-[10px]">
+          {/* Inner Screen adapts smoothly to Phone Chrome (dvh) & Laptop Chrome */}
+          <div className="relative flex h-[min(74dvh,640px)] min-h-[460px] flex-col overflow-hidden rounded-[22px] bg-[#EFEAE2] text-[#111B21] sm:h-[660px] sm:rounded-[30px]">
+            {/* Phone Status Bar */}
+            <div className="flex items-center justify-between bg-[#054D44] px-4 pt-2 pb-1 text-[10.5px] font-medium text-white/95 sm:px-5 sm:text-[11px]">
+              <span>10:12</span>
+              <div className="h-3 w-16 rounded-full bg-black/55 sm:h-3.5 sm:w-20" aria-hidden />
+              <span className="font-mono text-[10px] sm:text-[10.5px]">5G · 94%</span>
+            </div>
+
+            {/* Real WhatsApp Business Header with Hospital DP Photo */}
+            <header className="flex items-center justify-between bg-[#075E54] px-2.5 py-2.5 text-white shadow-sm sm:px-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <ArrowLeft size={18} aria-hidden className="shrink-0 opacity-95" />
+                <div className="relative shrink-0">
+                  <HospitalWhatsappDp size={38} />
+                  <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border border-[#075E54] bg-[#25D366]" />
+                </div>
+                <div className="min-w-0 leading-tight">
+                  <div className="flex items-center gap-1">
+                    <span className="truncate text-[14.5px] font-semibold">{H}</span>
+                    <span title="Official WhatsApp Business Account" className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
+                      <Check size={10} strokeWidth={3} aria-hidden />
+                    </span>
+                  </div>
+                  <div className="truncate text-[11px] text-[#CBEFE8]">{playing && !done && !waitingSheet ? t.online : t.business}</div>
+                </div>
               </div>
-              <Video size={20} aria-hidden /><Phone size={18} aria-hidden /><MoreVertical size={20} aria-hidden />
+              <div className="flex shrink-0 items-center gap-3 pr-0.5 text-white/95">
+                <Video size={17} aria-hidden />
+                <Phone size={15} aria-hidden />
+                <MoreVertical size={16} aria-hidden />
+              </div>
             </header>
-            <div ref={scroller} className="relative flex-1 overflow-y-auto px-3 py-2 [background-image:radial-gradient(rgba(0,0,0,.045)_1px,transparent_1px)] [background-size:14px_14px]" aria-live="polite">
-              <div className="mx-auto mb-2 w-fit max-w-[92%] rounded-lg bg-[#FFEECD] px-3 py-1.5 text-center text-[11.5px] text-[#54656F] shadow-sm">🔒 {t.meta}</div>
+
+            {/* Real WhatsApp Doodle Pattern Wallpaper & Chat Messages */}
+            <div
+              ref={scroller}
+              className="relative flex-1 space-y-2 overflow-y-auto px-2.5 py-2.5 sm:px-3"
+              style={{
+                backgroundColor: "#EFEAE2",
+                backgroundImage:
+                  "url(\"data:image/svg+xml,%3Csvg width='88' height='88' viewBox='0 0 88 88' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230B5E5B' stroke-opacity='0.065' stroke-width='1.3'%3E%3Cpath d='M18 14v8M14 18h8M64 20a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM22 64h10l-3 5h-4zM66 56v10M61 61h10M44 38c3 0 5 2 5 5 0 4-5 8-5 8s-5-4-5-8c0-3 2-5 5-5z'/%3E%3C/g%3E%3C/svg%3E\")",
+              }}
+              aria-live="polite"
+            >
+              <div className="mx-auto max-w-[92%] rounded-lg bg-[#FFEECD]/95 px-2.5 py-1.5 text-center text-[10px] leading-snug text-[#54656F] shadow-2xs">
+                <Lock size={9} className="mr-1 -mt-0.5 inline" aria-hidden />
+                {t.meta}
+              </div>
+
               {visible.map((it, k) => {
-                if (it.kind === "pill") return <div key={k} className="mx-auto my-2 w-fit rounded-lg bg-white/90 px-2.5 py-1 text-[11.5px] font-medium uppercase tracking-wide text-[#54656F] shadow-sm">{it.text[lang]}</div>;
+                if (it.kind === "pill") {
+                  return (
+                    <div key={k} className="mx-auto my-1.5 w-fit rounded-lg bg-white/95 px-2.5 py-0.5 text-[10.5px] font-medium uppercase tracking-wide text-[#54656F] shadow-2xs">
+                      {it.text[lang]}
+                    </div>
+                  );
+                }
                 if (it.kind === "sheet") return null;
                 const out = it.kind === "out";
                 return (
-                  <div key={k} className={`my-1 flex ${out ? "justify-end" : "justify-start"}`}>
-                    <div className={`relative max-w-[86%] rounded-lg px-2.5 pb-1.5 pt-1.5 text-[13.5px] leading-[1.4] shadow-[0_1px_.5px_rgba(11,20,26,.13)] ${out ? "rounded-tr-none bg-[#D9FDD3]" : "rounded-tl-none bg-white"}`}>
+                  <div key={k} className={`wa-bubble-in flex ${out ? "justify-end" : "justify-start"}`}>
+                    <div
+                      className={`relative max-w-[88%] rounded-xl px-3 py-2 text-[12.5px] leading-[1.45] shadow-xs sm:text-[13px] ${
+                        out ? "rounded-tr-none bg-[#D9FDD3]" : "rounded-tl-none bg-white"
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`absolute top-0 h-2.5 w-2.5 ${
+                          out
+                            ? "-right-1.5 bg-[#D9FDD3] [clip-path:polygon(0_0,0_100%,100%_0)]"
+                            : "-left-1.5 bg-white [clip-path:polygon(0_0,100%_0,100%_100%)]"
+                        }`}
+                      />
                       <Bubble text={it.text[lang]} />
                       {!out && it.preview && it.link === "book" && (
-                        <div className="mt-1.5 overflow-hidden rounded-md bg-[#F5F6F6]">
-                          <div className="h-[6px] bg-[#0B5E5B]" />
-                          <div className="px-2.5 py-2"><div className="text-[12.5px] font-semibold text-[#111B21]">{it.preview[lang]}</div><div className="text-[11.5px] text-[#54656F]">medoro.in</div></div>
+                        <div className="mt-2 overflow-hidden rounded-lg border border-[#D8E5E2] bg-[#F5F8F7]">
+                          <div className="h-[4px] bg-[#0B5E5B]" />
+                          <div className="px-2.5 py-2">
+                            <div className="text-[12px] font-semibold text-[#111B21]">{it.preview[lang]}</div>
+                            <div className="text-[11px] text-[#54656F]">medoro.in · Instant Slot Picker</div>
+                          </div>
                         </div>
                       )}
-                      <div className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] text-[#667781]">{it.time}{out && <span className="text-[#53BDEB]" aria-label={t.seen}>✓✓</span>}</div>
+                      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-[#667781]">
+                        <span>{it.time}</span>
+                        {out && <CheckCheck size={13} className="text-[#53BDEB]" aria-label={t.seen} />}
+                      </div>
                     </div>
                   </div>
                 );
               })}
-            </div>
-            <div className="flex items-center gap-2 bg-[#F0F2F5] px-2 py-2"><div className="flex h-10 flex-1 items-center rounded-full bg-white px-4 text-[13.5px] text-[#8696A0]">{t.type}</div><div className="flex size-10 items-center justify-center rounded-full bg-[#00A884] text-white"><span className="text-[14px]">🎤</span></div></div>
 
-            {/* In-app browser sheets */}
+              {playing && !done && !waitingSheet && (
+                <div className="flex justify-start">
+                  <div className="inline-flex items-center gap-1 rounded-xl rounded-tl-none bg-white px-3.5 py-2.5 shadow-xs">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#075E54]/70" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#075E54]/70 [animation-delay:120ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#075E54]/70 [animation-delay:240ms]" />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Real WhatsApp Capsule Composer Bar */}
+            <form onSubmit={handleComposer} className="flex items-center gap-1.5 px-2 pt-1.5 pb-1" style={{ backgroundColor: "#EFEAE2" }}>
+              <div className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-white px-3 shadow-xs">
+                <Smile size={18} className="shrink-0 text-[#54656F]" aria-hidden />
+                <input
+                  type="text"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={t.type}
+                  aria-label={t.type}
+                  className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-[#111B21] outline-none placeholder:text-[#667781]"
+                />
+                <Paperclip size={16} className="shrink-0 -rotate-45 text-[#54656F]" aria-hidden />
+                <Camera size={17} className="shrink-0 text-[#54656F]" aria-hidden />
+              </div>
+              {draft.trim() ? (
+                <button type="submit" aria-label="Send" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-md hover:bg-[#008F6F]">
+                  <Send size={16} aria-hidden />
+                </button>
+              ) : (
+                <button type="submit" aria-label={t.next} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-md hover:bg-[#008F6F]">
+                  <Mic size={17} aria-hidden />
+                </button>
+              )}
+            </form>
+            <div className="flex justify-center pb-1.5 pt-0.5" style={{ backgroundColor: "#EFEAE2" }} aria-hidden>
+              <div className="h-1 w-24 rounded-full bg-black/20" />
+            </div>
+
+            {/* Authentic In-App Browser Bottom Sheets (Booking & Razorpay UPI) */}
             {waitingSheet && current?.kind === "sheet" && (
-              <div className="absolute inset-0 z-10 flex flex-col justify-end bg-black/35">
-                <div className="rounded-t-3xl bg-white p-4 shadow-2xl">
-                  <div className="mb-3 flex items-center gap-2 text-[11.5px] text-[#54656F]"><Lock size={12} aria-hidden /> medoro.in <span className="ml-auto rounded-full bg-[#E7F5F2] px-2 py-0.5 font-semibold text-[#0B5E5B]">MEDORO PharmaFlow</span></div>
+              <div className="absolute inset-0 z-10 flex flex-col justify-end bg-black/40 backdrop-blur-[1px]">
+                <div className="wa-sheet-up rounded-t-3xl bg-white p-4 shadow-2xl">
+                  <div className="mb-3 flex items-center gap-2 text-[11.5px] text-[#54656F]">
+                    <Lock size={12} aria-hidden /> medoro.in
+                    <span className="ml-auto rounded-full bg-[#E7F5F2] px-2.5 py-0.5 font-semibold text-[#0B5E5B]">MEDORO PharmaFlow</span>
+                  </div>
                   {current.sheet === "book" ? (
                     <>
                       <div className="text-[16px] font-bold text-[#111B21]">{t.pick}</div>
-                      <div className="mb-3 text-[12.5px] text-[#54656F]">{t.pickSub}</div>
+                      <div className="mb-3 text-[12px] text-[#54656F]">{t.pickSub}</div>
                       <div className="grid gap-2">
                         {(["now", "later", "tomorrow"] as Choice[]).map((c) => (
-                          <button key={c} type="button" onClick={() => pick(c)} className="flex items-center justify-between rounded-xl border border-[#D7E3E0] px-3.5 py-3 text-left hover:border-[#0B5E5B] hover:bg-[#F2F9F7]">
-                            <span className="text-[14px] font-semibold text-[#111B21]">{CHOICE_LABEL[c][lang]}</span><span className="text-[12px] text-[#0B5E5B]">{t[c]}</span>
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => pick(c)}
+                            className="flex items-center justify-between rounded-xl border border-[#D7E3E0] px-3.5 py-2.5 text-left transition-all hover:border-[#0B5E5B] hover:bg-[#F2F9F7]"
+                          >
+                            <span className="text-[13.5px] font-semibold text-[#111B21]">{CHOICE_LABEL[c][lang]}</span>
+                            <span className="text-[11.5px] font-medium text-[#0B5E5B]">{t[c]}</span>
                           </button>
                         ))}
-                        <div className="rounded-xl border border-dashed border-[#D7E3E0] px-3.5 py-2.5 text-[13px] text-[#8696A0]">{t.other} ›</div>
+                        <div className="rounded-xl border border-dashed border-[#D7E3E0] px-3.5 py-2 text-[12.5px] text-[#8696A0]">{t.other} ›</div>
                       </div>
                     </>
                   ) : (
                     <>
                       <div className="text-[16px] font-bold text-[#111B21]">{t.pay}</div>
-                      <div className="mb-3 text-[12.5px] text-[#54656F]">{t.paySub}</div>
-                      <div className="mb-3 rounded-xl bg-[#F5F7F6] p-3 text-[12.5px]">
-                        {[["Metformin 500 mg × 60", "₹192.00"], ["Telmisartan 40 mg × 30", "₹486.00"], ["Atorvastatin 10 mg × 30", "₹536.00"]].map(([a, b]) => <div key={a} className="flex justify-between py-0.5"><span>{a}</span><span className="font-semibold">{b}</span></div>)}
-                        <div className="mt-1 flex justify-between border-t border-[#E2E6E5] pt-1.5 font-bold"><span>Total</span><span>₹1,214.00</span></div>
+                      <div className="mb-3 text-[12px] text-[#54656F]">{t.paySub}</div>
+                      <div className="mb-3 rounded-xl bg-[#F5F7F6] p-3 text-[12px]">
+                        {[["Metformin 500 mg × 60", "₹192.00"], ["Telmisartan 40 mg × 30", "₹486.00"], ["Atorvastatin 10 mg × 30", "₹536.00"]].map(([a, b]) => (
+                          <div key={a} className="flex justify-between py-0.5">
+                            <span>{a}</span>
+                            <span className="font-semibold">{b}</span>
+                          </div>
+                        ))}
+                        <div className="mt-1 flex justify-between border-t border-[#E2E6E5] pt-1.5 font-bold">
+                          <span>Total</span>
+                          <span>₹1,214.00</span>
+                        </div>
                       </div>
-                      <button type="button" onClick={pay} className="w-full rounded-xl bg-[#0B5E5B] px-4 py-3 text-[14.5px] font-semibold text-white hover:bg-[#084744]">{t.upi}</button>
-                      <button type="button" onClick={pay} className="mt-2 w-full rounded-xl border border-[#D7E3E0] px-4 py-2.5 text-[13.5px] font-semibold text-[#111B21]">{t.card}</button>
-                      <div className="mt-2 text-center text-[12px] text-[#8696A0]">{t.cash}</div>
+                      <button type="button" onClick={pay} className="w-full rounded-xl bg-[#0B5E5B] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#084744]">{t.upi}</button>
+                      <button type="button" onClick={pay} className="mt-2 w-full rounded-xl border border-[#D7E3E0] px-4 py-2 text-[13px] font-semibold text-[#111B21] hover:bg-[#F7FAF9]">{t.card}</button>
+                      <div className="mt-2 text-center text-[11.5px] text-[#8696A0]">{t.cash}</div>
                     </>
                   )}
                 </div>
@@ -270,22 +420,56 @@ export function PharmaFlowWhatsAppDemo() {
         </div>
       </div>
 
-      {/* Controls + explanation */}
-      <div className="flex flex-col gap-5">
+      {/* Controls + Live Hospital Explanation Panel */}
+      <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--s-brand)] px-4 text-[14.5px] font-semibold text-white disabled:opacity-40 hover:bg-[var(--s-brand-ink)]">{playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}{playing ? t.pause : t.play}</button>
-          <button type="button" onClick={next} disabled={done || waitingSheet} className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--s-line)] bg-white px-4 text-[14.5px] font-semibold disabled:opacity-40 hover:bg-[var(--s-soft)]"><SkipForward size={16} aria-hidden />{t.next}</button>
-          <button type="button" onClick={restart} className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--s-line)] bg-white px-4 text-[14.5px] font-semibold hover:bg-[var(--s-soft)]"><RotateCcw size={16} aria-hidden />{t.restart}</button>
-          <div className="ml-auto inline-flex rounded-xl border border-[var(--s-line)] bg-white p-1 text-[13px] font-semibold" role="group" aria-label="Language">
-            {(["en", "hi"] as Lang[]).map((l) => <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-lg px-3 py-1.5 ${lang === l ? "bg-[var(--s-brand)] text-white" : "text-[var(--s-muted)]"}`}>{l === "en" ? "English" : "हिंदी"}</button>)}
+          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--s-brand)] px-4 text-[14px] font-semibold text-white disabled:opacity-40 hover:bg-[var(--s-brand-ink)] sm:text-[14.5px]">
+            {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            {playing ? t.pause : t.play}
+          </button>
+          <button type="button" onClick={next} disabled={done || waitingSheet} className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--s-line)] bg-white px-4 text-[14px] font-semibold disabled:opacity-40 hover:bg-[var(--s-soft)] sm:text-[14.5px]">
+            <SkipForward size={16} aria-hidden />
+            {t.next}
+          </button>
+          <button type="button" onClick={restart} className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--s-line)] bg-white px-4 text-[14px] font-semibold hover:bg-[var(--s-soft)] sm:text-[14.5px]">
+            <RotateCcw size={16} aria-hidden />
+            {t.restart}
+          </button>
+          <div className="inline-flex rounded-xl border border-[var(--s-line)] bg-white p-1 text-[13px] font-semibold sm:ml-auto" role="group" aria-label="Language">
+            {(["en", "hi"] as Lang[]).map((l) => (
+              <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-lg px-3 py-1.5 ${lang === l ? "bg-[var(--s-brand)] text-white" : "text-[var(--s-muted)]"}`}>
+                {l === "en" ? "English" : "हिंदी"}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="text-[13px] text-[var(--s-muted)]">{t.step} {msgCount} {t.of} {choice ? total : "9+"}{waitingSheet && <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFF4D6] px-2.5 py-0.5 font-semibold text-[#7A5A00]"><span className="size-1.5 animate-pulse rounded-full bg-[#E0A500]" />{t.tapPick}</span>}</div>
 
-        <div className="rounded-2xl border border-[var(--s-line)] bg-white p-5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--s-brand)]">{t.behind}</span>{explain && explain.kind === "in" && <code className="rounded-md bg-[var(--s-soft)] px-2 py-0.5 text-[12px] text-[var(--s-ink)]">pharmaflow.{explain.event}</code>}</div>
+        <div className="text-[13px] text-[var(--s-muted)]">
+          {t.step} {msgCount} {t.of} {choice ? total : "9+"}
+          {waitingSheet && (
+            <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFF4D6] px-2.5 py-0.5 font-semibold text-[#7A5A00]">
+              <span className="size-1.5 animate-pulse rounded-full bg-[#E0A500]" />
+              {t.tapPick}
+            </span>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-[var(--s-line)] bg-white p-5 shadow-xs">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--s-brand)]">{t.behind}</span>
+            {explain && explain.kind === "in" && (
+              <code className="max-w-full break-all rounded-md bg-[var(--s-soft)] px-2 py-0.5 text-[11.5px] text-[var(--s-ink)] sm:break-normal sm:text-[12px]">
+                pharmaflow.{explain.event}
+              </code>
+            )}
+          </div>
           <ul className="m-0 list-none space-y-2.5 p-0 text-[14.5px] leading-[1.6] text-[var(--s-ink-2)]">
-            {(explain?.behind[lang] ?? []).map((line) => <li key={line} className="flex gap-2.5"><span className="mt-[9px] size-1.5 flex-none rounded-full bg-[var(--s-brand)]" />{line}</li>)}
+            {(explain?.behind[lang] ?? []).map((line) => (
+              <li key={line} className="flex gap-2.5">
+                <span className="mt-[9px] size-1.5 flex-none rounded-full bg-[var(--s-brand)]" />
+                <span>{line}</span>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -293,7 +477,12 @@ export function PharmaFlowWhatsAppDemo() {
           {(lang === "en"
             ? [["Patient", "No app, no password, no standing in line. A private link, a token, a counter number and a receipt, in her language."], ["Pharmacy", "Orders arrive sorted by promised time. Preparation happens before the patient reaches the counter; the counter hands over instead of assembling."], ["Hospital", "Every message, booking, bill, payment and dispense is a recorded transaction with who and when. Nothing depends on WhatsApp being up."]]
             : [["मरीज़", "कोई ऐप नहीं, कोई पासवर्ड नहीं, कोई लाइन नहीं। एक निजी लिंक, एक टोकन, एक काउंटर नंबर और रसीद, उसकी भाषा में।"], ["फ़ार्मेसी", "ऑर्डर वादा किए गए समय के क्रम में आते हैं। मरीज़ काउंटर तक पहुँचने से पहले तैयारी हो जाती है; काउंटर जोड़ने के बजाय सौंपता है।"], ["अस्पताल", "हर संदेश, बुकिंग, बिल, भुगतान और डिस्पेंस एक दर्ज ट्रांज़ैक्शन है, किसके द्वारा और कब सहित। कुछ भी WhatsApp के चलने पर निर्भर नहीं।"]]
-          ).map(([a, b]) => <div key={a} className="rounded-2xl bg-[var(--s-soft)] p-4"><div className="text-[13px] font-semibold text-[var(--s-brand)]">{a}</div><p className="m-0 mt-1 text-[13.5px] leading-[1.55] text-[var(--s-ink-2)]">{b}</p></div>)}
+          ).map(([a, b]) => (
+            <div key={a} className="site-lift rounded-2xl bg-[var(--s-soft)] p-4">
+              <div className="text-[13px] font-semibold text-[var(--s-brand)]">{a}</div>
+              <p className="m-0 mt-1 text-[13.5px] leading-[1.55] text-[var(--s-ink-2)]">{b}</p>
+            </div>
+          ))}
         </div>
         <p className="m-0 text-[12.5px] text-[var(--s-muted)]">{t.fictional}</p>
       </div>
@@ -303,5 +492,17 @@ export function PharmaFlowWhatsAppDemo() {
 
 function Bubble({ text }: { text: string }) {
   const parts = text.split(/(medoro\.in\/[\w/.-]+)/g);
-  return <span>{parts.map((p, i) => (p.startsWith("medoro.in/") ? <span key={i} className="break-all text-[#027EB5] underline">{p}</span> : <span key={i}>{p}</span>))}</span>;
+  return (
+    <span>
+      {parts.map((p, i) =>
+        p.startsWith("medoro.in/") ? (
+          <span key={i} className="break-all text-[#027EB5] underline">
+            {p}
+          </span>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </span>
+  );
 }

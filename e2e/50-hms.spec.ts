@@ -126,6 +126,18 @@ test.describe("Medoro HMS — Landing, Auth Guards & Clinical Routes", () => {
 
     await page.getByRole("button", { name: "Book Doctor Appointment" }).click();
     await expect(page.getByText(/Please select a hospital department/i)).toBeVisible();
+
+    for (const vp of [
+      { width: 360, height: 740 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto("/pharmaflow");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(/One Connected Journey/i);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, `PharmaFlow overflow at ${vp.width}x${vp.height}`).toBe(false);
+    }
+
     await ctx.close();
   });
 });
