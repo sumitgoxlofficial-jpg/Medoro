@@ -100,6 +100,16 @@ export function AutomationHeroVisual() {
                 <p className="mt-0.5 mb-0 text-[10.5px] text-[#556260]">Verify OTP to unlock CBC PDF</p>
               </div>
             </div>
+
+            {/* Hero Mini WhatsApp Composer Bar */}
+            <div className="flex items-center gap-1.5 px-2 pb-2 pt-1" style={{ backgroundColor: "#EFEAE2" }} aria-hidden>
+              <div className="flex h-7 flex-1 items-center rounded-full bg-white px-2.5 text-[10px] text-[#667781] shadow-2xs">
+                Message
+              </div>
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#00A884] text-white shadow-xs">
+                <Check size={11} />
+              </div>
+            </div>
           </div>
         </div>
 

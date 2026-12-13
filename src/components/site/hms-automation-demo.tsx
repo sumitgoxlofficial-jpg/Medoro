@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bell,
   Calendar,
+  Camera,
   Check,
   CheckCheck,
   Clock,
@@ -13,14 +14,19 @@ import {
   FlaskConical,
   ListChecks,
   Lock,
+  Mic,
+  MoreVertical,
+  Paperclip,
   Pause,
   Phone,
   Play,
   RefreshCw,
+  Reply,
   RotateCcw,
   Scan,
   Send,
   ShieldCheck,
+  Smile,
   Sparkles,
   Stethoscope,
   UserCheck,
@@ -920,83 +926,90 @@ export function HmsAutomationDemo({
             {/* Inner Phone Display — adapts height smoothly on mobile Chrome (dvh) & laptop Chrome */}
             <div className="relative flex h-[min(74dvh,640px)] min-h-[450px] flex-col overflow-hidden rounded-[22px] bg-[#EFEAE2] sm:h-[660px] sm:rounded-[30px]">
               {/* Top Phone Status Bar */}
-              <div className="flex items-center justify-between bg-[#054D44] px-4 pt-2 pb-1 text-[10.5px] font-medium text-white/90 sm:px-5 sm:text-[11px]">
-                <span>9:41 AM</span>
-                <div className="h-3 w-16 rounded-full bg-black/50 sm:h-3.5 sm:w-20" aria-hidden />
+              <div className="flex items-center justify-between bg-[#054D44] px-4 pt-2 pb-1 text-[10.5px] font-medium text-white/95 sm:px-5 sm:text-[11px]">
+                <span>9:41</span>
+                <div className="h-3 w-16 rounded-full bg-black/55 sm:h-3.5 sm:w-20" aria-hidden />
                 <span className="flex items-center gap-1.5 font-mono text-[10px] sm:text-[10.5px]">5G · 94%</span>
               </div>
 
-              {/* Authentic WhatsApp Business Header */}
-              <div className="flex items-center justify-between bg-[#075E54] px-3 py-2.5 text-white shadow-sm">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <ArrowLeft size={18} aria-hidden className="shrink-0 opacity-90" />
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[14px] font-bold text-[#075E54] shadow-inner">
+              {/* Authentic WhatsApp Business App Top Bar */}
+              <div className="flex items-center justify-between bg-[#075E54] px-2.5 py-2.5 text-white shadow-sm sm:px-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <ArrowLeft size={18} aria-hidden className="shrink-0 opacity-95" />
+                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[14px] font-bold text-[#075E54] shadow-inner">
                     M
+                    <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border border-[#075E54] bg-[#25D366]" />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <span className="truncate text-[14.5px] font-semibold leading-tight">Medoro City Hospital</span>
                       <span
-                        title="Official WhatsApp Business Identity"
+                        title="Official WhatsApp Business Account"
                         className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white"
                       >
                         <Check size={10} strokeWidth={3} aria-hidden />
                       </span>
                     </div>
-                    <p className="m-0 truncate text-[11.5px] text-[#C5EBE4]">
-                      {typing ? "typing…" : "online · Official HMS Helpdesk"}
+                    <p className="m-0 truncate text-[11px] text-[#CBEFE8]">
+                      {typing ? "typing…" : "Official Business Account"}
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-3 pr-1 text-white/90">
+                <div className="flex shrink-0 items-center gap-3 pr-0.5 text-white/95">
                   <Video size={17} aria-hidden />
-                  <Phone size={16} aria-hidden />
+                  <Phone size={15} aria-hidden />
+                  <MoreVertical size={16} aria-hidden />
                 </div>
-              </div>
-
-              {/* Subtle Interactive Context Strip */}
-              <div className="flex items-center justify-between border-b border-black/5 bg-[#E7F2F0]/90 px-3 py-1 text-[10.5px] font-medium text-[#084744]">
-                <span className="inline-flex items-center gap-1">
-                  <Lock size={10} aria-hidden /> End-to-end encrypted · Verified Account
-                </span>
-                <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold">Interactive Demo</span>
               </div>
 
               {/* WhatsApp Chat Wallpaper & Scrollable Messages */}
               <div
                 ref={chatScrollRef}
-                className="relative flex-1 space-y-2.5 overflow-y-auto px-2.5 py-3 sm:px-3"
+                className="relative flex-1 space-y-2 overflow-y-auto px-2.5 py-2.5 sm:px-3"
                 style={{
                   backgroundColor: "#EFEAE2",
                   backgroundImage:
                     "url(\"data:image/svg+xml,%3Csvg width='88' height='88' viewBox='0 0 88 88' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230B5E5B' stroke-opacity='0.065' stroke-width='1.3'%3E%3Cpath d='M18 14v8M14 18h8M64 20a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM22 64h10l-3 5h-4zM66 56v10M61 61h10M44 38c3 0 5 2 5 5 0 4-5 8-5 8s-5-4-5-8c0-3 2-5 5-5z'/%3E%3C/g%3E%3C/svg%3E\")",
                 }}
               >
-                <div className="mx-auto mb-1 w-fit rounded-md bg-white/95 px-2.5 py-0.5 text-[10px] font-medium text-[#556260] shadow-xs sm:text-[10.5px]">
-                  TODAY · {selectedDay.label.toUpperCase()}
+                <div className="mx-auto w-fit rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-medium text-[#54656F] shadow-2xs sm:text-[10.5px]">
+                  TODAY
                 </div>
 
-                {messages.map((m) => {
+                {/* Authentic WhatsApp System Encryption Notice inside chat */}
+                <div className="mx-auto max-w-[92%] rounded-lg bg-[#FFEECD]/95 px-2.5 py-1.5 text-center text-[10px] leading-snug text-[#54656F] shadow-2xs">
+                  <Lock size={9} className="mr-1 -mt-0.5 inline" aria-hidden />
+                  Messages are end-to-end encrypted. Medoro City Hospital is an official WhatsApp Business account.
+                </div>
+
+                {messages.map((m, msgIdx) => {
                   const isPatient = m.sender === "patient";
+                  const isLatestBotWithOptions =
+                    !isPatient &&
+                    msgIdx === messages.length - 1 &&
+                    !typing &&
+                    options.length > 0;
+
                   return (
-                    <div key={m.id} className={`wa-bubble-in flex ${isPatient ? "justify-end" : "justify-start"}`}>
-                      <div
-                        className={`relative max-w-[90%] rounded-xl px-3 py-2 text-[12.5px] leading-[1.45] shadow-xs sm:max-w-[88%] sm:text-[13px] ${
-                          isPatient
-                            ? "rounded-tr-none bg-[#D9FDD3] text-[#111B21]"
-                            : "rounded-tl-none bg-white text-[#111B21]"
-                        }`}
-                      >
-                        {/* Authentic WhatsApp Bubble Corner Tail */}
-                        <span
-                          aria-hidden
-                          className={`absolute top-0 h-2.5 w-2.5 ${
+                    <div key={m.id} className="wa-bubble-in space-y-1.5">
+                      <div className={`flex ${isPatient ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className={`relative max-w-[90%] rounded-xl px-3 py-2 text-[12.5px] leading-[1.45] shadow-xs sm:max-w-[88%] sm:text-[13px] ${
                             isPatient
-                              ? "-right-1.5 bg-[#D9FDD3] [clip-path:polygon(0_0,0_100%,100%_0)]"
-                              : "-left-1.5 bg-white [clip-path:polygon(0_0,100%_0,100%_100%)]"
+                              ? "rounded-tr-none bg-[#D9FDD3] text-[#111B21]"
+                              : "rounded-tl-none bg-white text-[#111B21]"
                           }`}
-                        />
-                        <p className="m-0 whitespace-pre-line">{m.text}</p>
+                        >
+                          {/* Authentic WhatsApp Bubble Corner Tail */}
+                          <span
+                            aria-hidden
+                            className={`absolute top-0 h-2.5 w-2.5 ${
+                              isPatient
+                                ? "-right-1.5 bg-[#D9FDD3] [clip-path:polygon(0_0,0_100%,100%_0)]"
+                                : "-left-1.5 bg-white [clip-path:polygon(0_0,100%_0,100%_100%)]"
+                            }`}
+                          />
+                          <p className="m-0 whitespace-pre-line">{m.text}</p>
 
                         {/* Embedded Rich Interactive WhatsApp Card */}
                         {m.card && (
@@ -1089,6 +1102,43 @@ export function HmsAutomationDemo({
                         </div>
                       </div>
                     </div>
+
+                    {/* Real WhatsApp Business Inline Reply Buttons directly attached under the active bot bubble */}
+                    {isLatestBotWithOptions && (
+                      <div className="ml-0.5 max-w-[90%] space-y-1 sm:max-w-[88%]">
+                        {options.length >= 4 && (
+                          <button
+                            type="button"
+                            onClick={() => setListDrawerOpen(true)}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12px] font-semibold text-[#008069] shadow-xs transition-colors hover:bg-[#F3FAF8]"
+                          >
+                            <ListChecks size={14} aria-hidden /> Select from WhatsApp List
+                          </button>
+                        )}
+                        <div className="overflow-hidden rounded-xl bg-white shadow-xs divide-y divide-[#EEF2F1]">
+                          {options.map((opt) => {
+                            const booked = opt.endsWith("(Booked)");
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                disabled={booked}
+                                onClick={() => handleOptionClick(opt)}
+                                className={`flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[12px] font-semibold transition-colors ${
+                                  booked
+                                    ? "cursor-not-allowed bg-[#F6F8F7] text-[#8E9B98] line-through"
+                                    : "text-[#008069] hover:bg-[#F2FAF8] active:bg-[#E7F2F0]"
+                                }`}
+                              >
+                                <Reply size={13} className="shrink-0 opacity-75" aria-hidden />
+                                <span className="truncate">{opt}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    </div>
                   );
                 })}
 
@@ -1103,62 +1153,22 @@ export function HmsAutomationDemo({
                 )}
               </div>
 
-              {/* Interactive Reply Quick-Actions inside Phone */}
-              {options.length > 0 && (
-                <div className="border-t border-black/10 bg-[#F4F6F5] px-2.5 py-2">
-                  <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-                    <p className="m-0 text-[10px] font-semibold tracking-wide text-[#556260] uppercase sm:text-[10.5px]">
-                      Tap an interactive WhatsApp option
-                    </p>
-                    {options.length >= 4 && (
-                      <button
-                        type="button"
-                        onClick={() => setListDrawerOpen(true)}
-                        className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#075E54] hover:underline"
-                      >
-                        <ListChecks size={12} aria-hidden /> Open List View
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex max-h-[108px] flex-wrap gap-1.5 overflow-y-auto">
-                    {options.map((opt) => {
-                      const booked = opt.endsWith("(Booked)");
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          disabled={booked}
-                          onClick={() => handleOptionClick(opt)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-left text-[11.5px] font-semibold transition-all sm:text-[12px] ${
-                            booked
-                              ? "cursor-not-allowed border-[#D9E0DE] bg-[#EAEFED] text-[#84918E] line-through"
-                              : "border-[#B8D7D2] bg-white text-[#075E54] shadow-2xs hover:border-[#075E54] hover:bg-[#E7F2F0]"
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Native-style WhatsApp Interactive List Bottom Sheet inside Phone */}
+              {/* Native WhatsApp Interactive List Bottom Sheet inside Phone */}
               {listDrawerOpen && options.length > 0 && (
                 <div className="absolute inset-0 z-20 flex flex-col justify-end bg-black/45">
-                  <div className="wa-sheet-up max-h-[75%] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
+                  <div className="wa-sheet-up max-h-[76%] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
                     <div className="flex items-center justify-between border-b border-[#E5EAE8] px-4 py-3">
-                      <span className="text-[13.5px] font-semibold text-[#0E1614]">Choose an option</span>
+                      <span className="text-[13.5px] font-semibold text-[#111B21]">Select an option</span>
                       <button
                         type="button"
                         onClick={() => setListDrawerOpen(false)}
                         aria-label="Close WhatsApp list menu"
-                        className="rounded-md p-1 text-[#556260] hover:bg-[#F5F7F6]"
+                        className="rounded-md p-1 text-[#54656F] hover:bg-[#F5F7F6]"
                       >
                         <X size={16} />
                       </button>
                     </div>
-                    <div className="max-h-[260px] divide-y divide-[#EEF2F1] overflow-y-auto px-2 py-1">
+                    <div className="max-h-[270px] divide-y divide-[#EEF2F1] overflow-y-auto px-2 py-1">
                       {options.map((opt) => {
                         const booked = opt.endsWith("(Booked)");
                         return (
@@ -1170,10 +1180,10 @@ export function HmsAutomationDemo({
                               setListDrawerOpen(false);
                               handleOptionClick(opt);
                             }}
-                            className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-[#F3FAF8] disabled:opacity-45"
+                            className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-[#F2FAF8] disabled:opacity-45"
                           >
-                            <span className="text-[13px] font-medium text-[#0E1614]">{opt}</span>
-                            <span className="h-4 w-4 shrink-0 rounded-full border-2 border-[#075E54]" aria-hidden />
+                            <span className="text-[13px] font-medium text-[#111B21]">{opt}</span>
+                            <span className="h-4 w-4 shrink-0 rounded-full border-2 border-[#008069]" aria-hidden />
                           </button>
                         );
                       })}
@@ -1182,24 +1192,53 @@ export function HmsAutomationDemo({
                 </div>
               )}
 
-              {/* Bottom WhatsApp Text Composer */}
-              <form onSubmit={handleTextSubmit} className="flex items-center gap-2 bg-[#F0F2F5] px-2.5 py-2">
-                <input
-                  type="text"
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Type Hi, Book, Queue, MRI, STOP…"
-                  aria-label="Send a WhatsApp message"
-                  className="h-9 min-w-0 flex-1 rounded-full border border-[#D8DFDD] bg-white px-3.5 text-[12.5px] text-[#0E1614] outline-none focus:border-[#075E54]"
-                />
-                <button
-                  type="submit"
-                  aria-label="Send message"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E54] text-white hover:bg-[#054D44]"
-                >
-                  <Send size={15} aria-hidden />
-                </button>
+              {/* Native WhatsApp Mobile App Composer Bar */}
+              <form
+                onSubmit={handleTextSubmit}
+                className="flex items-center gap-1.5 px-2 pt-1.5 pb-1"
+                style={{ backgroundColor: "#EFEAE2" }}
+              >
+                <div className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-white px-3 shadow-xs">
+                  <Smile size={18} className="shrink-0 text-[#54656F]" aria-hidden />
+                  <input
+                    type="text"
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    placeholder="Message"
+                    aria-label="Send a WhatsApp message"
+                    className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-[#111B21] outline-none placeholder:text-[#667781]"
+                  />
+                  <Paperclip size={16} className="shrink-0 -rotate-45 text-[#54656F]" aria-hidden />
+                  <Camera size={17} className="shrink-0 text-[#54656F]" aria-hidden />
+                </div>
+                {inputText.trim() ? (
+                  <button
+                    type="submit"
+                    aria-label="Send message"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-md hover:bg-[#008F6F]"
+                  >
+                    <Send size={16} aria-hidden />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Quick greeting Hi"
+                    onClick={() => {
+                      if (options[0] && !options[0].endsWith("(Booked)")) {
+                        handleOptionClick(options[0]);
+                      } else {
+                        switchScenario(scenario);
+                      }
+                    }}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-md hover:bg-[#008F6F]"
+                  >
+                    <Mic size={17} aria-hidden />
+                  </button>
+                )}
               </form>
+              <div className="flex justify-center pb-1.5 pt-0.5" style={{ backgroundColor: "#EFEAE2" }} aria-hidden>
+                <div className="h-1 w-24 rounded-full bg-black/20" />
+              </div>
             </div>
           </div>
 
