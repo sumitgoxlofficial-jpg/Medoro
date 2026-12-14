@@ -959,4 +959,75 @@ export const hi: Record<string, string> = {
   "e-Prescriptions route directly to pharmacist verification, preparation & pickup queues.": "ई-प्रिस्क्रिप्शन सीधे फ़ार्मासिस्ट सत्यापन, दवा तैयारी और पिकअप कतारों तक पहुँचते हैं।",
   "Pharmacy & Supply": "फ़ार्मेसी और आपूर्ति",
   "Retail medical stores & wholesale distributors manage GST billing, FEFO batches & dispatch.": "रिटेल मेडिकल स्टोर और थोक वितरक GST बिलिंग, FEFO बैच और डिस्पैच प्रबंधित करते हैं।",
+
+  // Three.js PBR Stage & Product 3D Tours
+  "Interactive product overview": "इंटरैक्टिव प्रोडक्ट ओवरव्यू",
+  "Initializing 3D environment…": "3D वातावरण लोड हो रहा है…",
+  "Resume 3D motion": "3D मोशन चलाएँ",
+  "Pause 3D motion": "3D मोशन रोकें",
+  "Zoom in": "ज़ूम इन",
+  "Zoom out": "ज़ूम आउट",
+  "Reset 3D camera": "3D कैमरा रीसेट करें",
+  "Drag to orbit · Click hotspots to inspect departments": "घुमाने के लिए ड्रैग करें · विभाग देखने के लिए हॉटस्पॉट पर क्लिक करें",
+  "Hospital walkthrough stations": "हॉस्पिटल वॉकथ्रू स्टेशन",
+  "Scroll camera active": "स्क्रॉल कैमरा सक्रिय",
+  "Resume scroll tour": "स्क्रॉल टूर फिर शुरू करें",
+  "Medoro 3D connected hospital and pharmacy architecture walkthrough": "Medoro 3D कनेक्टेड हॉस्पिटल और फ़ार्मेसी आर्किटेक्चर वॉकथ्रू",
+  "Interactive 3D healthcare facility corridor connecting reception, doctors, laboratory, MRI, hospital pharmacy and retail operations":
+    "रिसेप्शन, डॉक्टर, प्रयोगशाला, MRI, हॉस्पिटल फ़ार्मेसी और रिटेल संचालन को जोड़ने वाला इंटरैक्टिव 3D हेल्थकेयर कॉरिडोर",
+  "Interactive 3D product tour stops": "इंटरैक्टिव 3D प्रोडक्ट टूर स्टॉप",
+  "Interactive 3D Hospital Walkthrough": "इंटरैक्टिव 3D हॉस्पिटल वॉकथ्रू",
+  "Interactive 3D Chemist Environment": "इंटरैक्टिव 3D केमिस्ट वातावरण",
+  "Interactive 3D Warehouse & Dispatch Tour": "इंटरैक्टिव 3D वेयरहाउस और डिस्पैच टूर",
+  "Reception": "रिसेप्शन",
+  "Doctor Room": "डॉक्टर कक्ष",
+  "Diagnostic Lab": "डायग्नोस्टिक लैब",
+  "MRI & Imaging": "MRI और इमेजिंग",
+  "01 · Front Desk": "01 · फ़्रंट डेस्क",
+  "Hospital Reception & Patient Intake": "हॉस्पिटल रिसेप्शन और मरीज़ पंजीकरण",
+  "Patients check in via WhatsApp self-registration or front-desk reception without waiting for manual paper entry.":
+    "मरीज़ बिना कागज़ी इंतज़ार के WhatsApp सेल्फ़-रजिस्ट्रेशन या फ़्रंट-डेस्क रिसेप्शन से चेक-इन करते हैं।",
+  "Connects WhatsApp slot booking & queue tokens with hospital reception schedules.":
+    "WhatsApp स्लॉट बुकिंग और कतार टोकन को हॉस्पिटल रिसेप्शन शेड्यूल से जोड़ता है।",
+  "02 · OPD Desk": "02 · OPD डेस्क",
+  "Consultation Room & Digital e-Rx": "परामर्श कक्ष और डिजिटल ई-प्रिस्क्रिप्शन",
+  "Clinicians review unified UHID history, vitals, and examination findings before issuing structured e-Prescriptions.":
+    "चिकित्सक व्यवस्थित ई-प्रिस्क्रिप्शन जारी करने से पहले एकीकृत UHID इतिहास, वाइटल्स और जांच निष्कर्ष देखते हैं।",
+  "Real clinical workspaces for UHID, SOAP notes, OPD queues and IPD orders.":
+    "UHID, SOAP नोट्स, OPD कतार और IPD ऑर्डर के लिए वास्तविक क्लिनिकल वर्कस्पेस।",
+  "03 · Pathology LIS": "03 · पैथोलॉजी LIS",
+  "Clinical Laboratory & Auto-Analyzers": "क्लिनिकल प्रयोगशाला और ऑटो-एनालाइज़र",
+  "Barcoded specimens route through LIS analyzers with structured sample tracking and verified report publishing.":
+    "बारकोडेड सैंपल व्यवस्थित सैंपल ट्रैकिंग और सत्यापित रिपोर्ट प्रकाशन के साथ LIS एनालाइज़र से गुज़रते हैं।",
+  "Medoro HMS LIS": "Medoro HMS LIS",
+  "Links doctor lab orders directly to sample verification and billing folios.":
+    "डॉक्टर के लैब ऑर्डर को सीधे सैंपल सत्यापन और बिलिंग फ़ोलियो से जोड़ता है।",
+  "04 · Radiology RIS": "04 · रेडियोलॉजी RIS",
+  "Radiology Suite & MRI / CT Diagnostics": "रेडियोलॉजी सुइट और MRI / CT डायग्नोस्टिक्स",
+  "Imaging slots, modality prep instructions, and scan status stay synchronized across clinical and patient desks.":
+    "इमेजिंग स्लॉट, तैयारी निर्देश और स्कैन स्थिति क्लिनिकल और मरीज़ डेस्क पर सिंक्रनाइज़ रहते हैं।",
+  "Schedules diagnostic slots and delivers expiring, verified report access.":
+    "डायग्नोस्टिक स्लॉट शेड्यूल करता है और समय-सीमित, सत्यापित रिपोर्ट एक्सेस देता है।",
+  "05 · PharmaFlow": "05 · फार्माफ़्लो",
+  "Hospital Dispensary & Queue Control": "हॉस्पिटल डिस्पेंसरी और कतार नियंत्रण",
+  "Signed e-Prescriptions arrive on pharmacy terminals for verification, FEFO preparation, and live token calling.":
+    "हस्ताक्षरित ई-प्रिस्क्रिप्शन सत्यापन, FEFO तैयारी और लाइव टोकन कॉलिंग के लिए फ़ार्मेसी टर्मिनल पर आते हैं।",
+  "Receives e-Prescriptions via supported integrations so preparation starts before arrival.":
+    "समर्थित इंटीग्रेशन से ई-प्रिस्क्रिप्शन प्राप्त करता है ताकि मरीज़ के पहुँचने से पहले तैयारी शुरू हो।",
+  "06 · Counter & Godown": "06 · काउंटर और गोदाम",
+  "Retail Pharmacy & Wholesale Resupply": "रिटेल फ़ार्मेसी और थोक पुनःपूर्ति",
+  "Counter GST billing, batch expiry tracking, and pharmaceutical distribution godowns keep essential medicines stocked.":
+    "काउंटर GST बिलिंग, बैच एक्सपायरी ट्रैकिंग और फ़ार्मास्युटिकल डिस्ट्रीब्यूशन गोदाम आवश्यक दवाओं का स्टॉक बनाए रखते हैं।",
+  "Medoro Pharmacy & Distribution": "Medoro फ़ार्मेसी और डिस्ट्रीब्यूशन",
+  "Deployable standalone at retail stores or wholesale godowns with offline resilience.":
+    "ऑफ़लाइन क्षमता के साथ रिटेल स्टोर या थोक गोदामों में स्वतंत्र रूप से उपयोग योग्य।",
+  "Explore every hospital department in 3D before opening the demo.": "डेमो खोलने से पहले 3D में अस्पताल के हर विभाग को देखें।",
+  "Click any 3D hotspot inside the architectural hospital corridor or pick a department below to see the hardware, clinical workflow, and corresponding Medoro HMS dashboard.":
+    "हार्डवेयर, क्लिनिकल वर्कफ़्लो और संबंधित Medoro HMS डैशबोर्ड देखने के लिए 3D कॉरिडोर में किसी हॉटस्पॉट पर क्लिक करें या नीचे से विभाग चुनें।",
+  "Explore the pharmacy counter, scanners and FEFO bays in 3D.": "3D में फ़ार्मेसी काउंटर, स्कैनर और FEFO रैक देखें।",
+  "Rotate around a realistic Indian retail pharmacy workstation and click hotspots to inspect POS billing, expiry prevention, purchase import, and GST accounting.":
+    "एक वास्तविक भारतीय रिटेल फ़ार्मेसी वर्कस्टेशन के चारों ओर घूमें और POS बिलिंग, एक्सपायरी रोकथाम, खरीद आयात और GST अकाउंटिंग देखने के लिए हॉटस्पॉट पर क्लिक करें।",
+  "Walk through a pharmaceutical godown and dispatch desk in 3D.": "3D में फ़ार्मास्युटिकल गोदाम और डिस्पैच डेस्क देखें।",
+  "Rotate and inspect multi-tier batch racking, cold-chain vaccine chillers, wholesale billing terminals, and route dispatch operations synced with real Medoro Distribution views.":
+    "मल्टी-टियर बैच रैकिंग, कोल्ड-चेन वैक्सीन चिलर, थोक बिलिंग टर्मिनल और रूट डिस्पैच को वास्तविक Medoro Distribution स्क्रीन के साथ देखें।",
 };

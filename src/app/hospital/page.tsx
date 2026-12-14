@@ -27,6 +27,7 @@ import { HmsFeatureTabs, WA_HMS } from "@/components/site/hms-interactive";
 import { HospitalCampusArt } from "@/components/site/hms-decor";
 import { Aurora, WhiteDecor } from "@/components/site/decor";
 import { HeroVideo } from "@/components/site/hero-video";
+import { Hms3DWalkthrough } from "@/components/site/three/product-tours-3d";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
@@ -413,6 +414,13 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* Interactive 3D Hospital Walkthrough */}
+        <section id="tour-3d" aria-label={t("Interactive 3D Hospital Walkthrough")} className="border-t border-[var(--s-line)] bg-[var(--s-soft)] py-[clamp(64px,9vw,108px)]">
+          <div className={wrap}>
+            <Hms3DWalkthrough />
+          </div>
         </section>
 
         {/* Interactive Feature Tabs */}

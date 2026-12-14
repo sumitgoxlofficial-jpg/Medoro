@@ -14,6 +14,7 @@ import { VideoShowcase } from "@/components/site/video-showcase";
 import { googleLoginConfigured } from "@/server/google-oidc";
 import { tFor } from "@/lib/tr";
 import { Aurora, FloatingShapes, SavingsArt, WhiteDecor } from "@/components/site/decor";
+import { Pharmacy3DExperience } from "@/components/site/three/product-tours-3d";
 import { MotivationArt } from "@/components/site/motivation-art";
 
 // The brand name first, then the category phrases people search for.
@@ -255,7 +256,13 @@ export default async function PharmacyHome() {
           <FeatureTabs />
         </section>
 
-        <section id="tour" aria-labelledby="tour-title" className="bg-[var(--s-soft)] border-t border-[var(--s-line)]">
+        <section id="tour-3d" aria-label={t("Interactive 3D Chemist Environment")} className="border-t border-[var(--s-line)] bg-[var(--s-soft)] py-[clamp(64px,9vw,104px)]">
+          <div className={wrap}>
+            <Pharmacy3DExperience />
+          </div>
+        </section>
+
+        <section id="tour" aria-labelledby="tour-title" className="bg-white border-t border-[var(--s-line)]">
           <div className={`${wrap} py-[clamp(56px,8vw,96px)] flex flex-col gap-10`}>
             <div data-reveal className="flex flex-col gap-5 max-w-[760px]">
               <span className={eyebrow}>{t("Product tour")}</span>
