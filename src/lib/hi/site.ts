@@ -938,4 +938,26 @@ export const hi: Record<string, string> = {
   "Discover how Medoro can transform your healthcare operations through intelligent medical software and connected technology.":
     "जानें कि Medoro स्मार्ट मेडिकल सॉफ़्टवेयर और कनेक्टेड टेक्नोलॉजी के ज़रिए आपके हेल्थकेयर संचालन को कैसे बेहतर बना सकता है।",
   "Contact Us": "हमसे संपर्क करें",
+
+  // 3D & 4D Connected Healthcare Topology UI
+  "Interactive 3D and 4D connected healthcare topology visualization": "इंटरैक्टिव 3D और 4D कनेक्टेड हेल्थकेयर टोपोलॉजी विज़ुअलाइज़ेशन",
+  "3D & 4D Interactive Topology": "3D और 4D इंटरैक्टिव टोपोलॉजी",
+  "Play 4D motion": "4D मोशन चलाएँ",
+  "Pause 4D motion": "4D मोशन रोकें",
+  "Play": "चलाएँ",
+  "Pause": "रोकें",
+  "Move cursor or select a phase to rotate in 3D & fold the 4D axis": "3D में घुमाने और 4D अक्ष मोड़ने के लिए कर्सर घुमाएँ या चरण चुनें",
+  "4th Dimension: Workflow Time": "चौथा आयाम: वर्कफ़्लो समय",
+  "Workflow time phases": "वर्कफ़्लो समय चरण",
+  "4D W-Axis Fold Depth": "4D W-अक्ष फ़ोल्ड गहराई",
+  "Medoro HMS": "Medoro HMS",
+  "Supply Chain": "आपूर्ति श्रृंखला",
+  "Patient Intake": "मरीज़ पंजीकरण",
+  "Patients book doctors & diagnostic slots via WhatsApp with real-time queue visibility.": "मरीज़ रीयल-टाइम कतार स्थिति के साथ WhatsApp पर डॉक्टर और डायग्नोस्टिक स्लॉट बुक करते हैं।",
+  "Clinical & Diagnostics": "क्लिनिकल और डायग्नोस्टिक्स",
+  "Doctors review UHID records, sign e-Prescriptions & track LIS/RIS diagnostic orders.": "डॉक्टर UHID रिकॉर्ड देखते हैं, ई-प्रिस्क्रिप्शन जारी करते हैं और LIS/RIS जांच ऑर्डर ट्रैक करते हैं।",
+  "Hospital Pharmacy Flow": "हॉस्पिटल फ़ार्मेसी फ़्लो",
+  "e-Prescriptions route directly to pharmacist verification, preparation & pickup queues.": "ई-प्रिस्क्रिप्शन सीधे फ़ार्मासिस्ट सत्यापन, दवा तैयारी और पिकअप कतारों तक पहुँचते हैं।",
+  "Pharmacy & Supply": "फ़ार्मेसी और आपूर्ति",
+  "Retail medical stores & wholesale distributors manage GST billing, FEFO batches & dispatch.": "रिटेल मेडिकल स्टोर और थोक वितरक GST बिलिंग, FEFO बैच और डिस्पैच प्रबंधित करते हैं।",
 };

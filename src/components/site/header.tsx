@@ -395,7 +395,7 @@ export function SiteMotion() {
     );
 
     if (!native && !reduce)
-      document.querySelectorAll<HTMLElement>(".site-root [data-reveal]").forEach((el) => {
+      document.querySelectorAll<HTMLElement>(".site-root [data-reveal], .site-root [data-reveal-3d]").forEach((el) => {
         if (below(el)) {
           el.classList.add("will-reveal");
           io.observe(el);

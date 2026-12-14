@@ -6,7 +6,7 @@
 
 const T = "#0B5E5B", T2 = "#14B8A6", T3 = "#8FD3C6", GOLD = "#F5C451", ROSE = "#F28B82";
 
-/** Soft drifting colour blobs and a dot grid behind a section. `dark` for the dark sections. */
+/** Soft drifting colour blobs, dot grid, and 3D gyroscopic spatial rings behind a section. `dark` for dark sections. */
 export function Aurora({ dark = false }: { dark?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -14,6 +14,8 @@ export function Aurora({ dark = false }: { dark?: boolean }) {
       <div className={`site-blob site-blob-a ${dark ? "bg-[#14B8A6]/25" : "bg-[#14B8A6]/15"}`} />
       <div className={`site-blob site-blob-b ${dark ? "bg-[#0EA5E9]/15" : "bg-[#F5C451]/20"}`} />
       <div className={`site-blob site-blob-c ${dark ? "bg-[#4ADE80]/12" : "bg-[#8FD3C6]/25"}`} />
+      <div className={`site-gyro-a absolute -right-24 -top-24 size-[340px] rounded-full border border-dashed ${dark ? "border-[#5EEAD4]/20" : "border-[#14B8A6]/18"}`} />
+      <div className={`site-gyro-b absolute -left-28 -bottom-28 size-[380px] rounded-full border ${dark ? "border-[#F5C451]/14" : "border-[#8FD3C6]/22"}`} />
     </div>
   );
 }
