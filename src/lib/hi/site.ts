@@ -1040,8 +1040,6 @@ export const hi: Record<string, string> = {
   "Play with Voice": "आवाज़ के साथ चलाएं",
   "Pause tour": "टूर रोकें",
   "Play tour": "टूर चलाएं",
-  "Pause": "रोकें",
-  "Play": "चलाएं",
   "Scroll-Hold On": "स्क्रॉल-होल्ड चालू",
   "Sync Scroll-Hold": "स्क्रॉल-होल्ड जोड़ें",
   "Restart tour": "टूर फिर से शुरू करें",
