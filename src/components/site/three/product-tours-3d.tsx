@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Layers, MonitorPlay, ShieldCheck } from "lucide-react";
 import type * as ThreeTypes from "three";
-import { useLang, useT } from "@/lib/i18n-client";
+import { useT } from "@/lib/i18n-client";
 import {
   buildConsultationSuite,
   buildDiagnosticLabBench,
@@ -193,9 +193,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Live OPD queue tokens across consultation rooms", "Visit check-in & department routing", "Priority & emergency triage flagging"],
     actionLabel: "Open live hospital demo",
     actionHref: "/hospital/demo",
-    camPos: [-1.4, 2.1, 4.7],
-    lookAt: [0.1, 1.15, -0.3],
-    pinPos: [0.15, 1.55, 0.25],
+    camPos: [0.0, 1.88, 4.35],
+    lookAt: [0.0, 1.82, 0.0],
+    pinPos: [0.0, 1.55, 0.35],
   },
   {
     id: "hms-registration",
@@ -209,9 +209,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Single lifetime UHID across visits", "QR patient portal & emergency contact lookup", "DPDP consent recording and audit logs"],
     actionLabel: "Launch Reception demo role",
     actionHref: "/hospital/demo",
-    camPos: [1.3, 2.0, 3.6],
-    lookAt: [0.3, 1.2, -0.1],
-    pinPos: [-0.8, 1.35, 0.35],
+    camPos: [0.45, 1.76, 3.05],
+    lookAt: [0.35, 1.58, 0.15],
+    pinPos: [0.85, 1.52, 0.38],
   },
   {
     id: "hms-consult",
@@ -225,9 +225,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Structured SOAP notes & ICD coding", "e-Prescription order entry with drug interaction cues", "One-click lab, radiology & IPD admission requests"],
     actionLabel: "Try Doctor Desk in live demo",
     actionHref: "/hms/portal/doctor",
-    camPos: [4.6, 2.0, 3.5],
-    lookAt: [5.6, 1.15, -0.45],
-    pinPos: [5.35, 1.48, -0.35],
+    camPos: [6.85, 1.74, 3.05],
+    lookAt: [6.65, 1.58, 0.15],
+    pinPos: [6.55, 1.54, 0.38],
   },
   {
     id: "hms-exam",
@@ -241,9 +241,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Real-time nursing vitals & triage documentation", "MAR medication administration schedule", "Seamless handoff into IPD ward or ICU bed management"],
     actionLabel: "Explore Nurse & Ward tools",
     actionHref: "/hospital/demo",
-    camPos: [6.8, 2.15, 2.9],
-    lookAt: [7.2, 0.95, -1.7],
-    pinPos: [7.2, 1.25, -1.6],
+    camPos: [8.65, 1.82, 3.35],
+    lookAt: [8.85, 1.48, 0.1],
+    pinPos: [9.25, 1.38, 0.38],
   },
   {
     id: "hms-lab",
@@ -257,9 +257,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Barcode sample lifecycle & analyzer queues", "Critical value flagging & pathologist sign-off", "Auto-posts validated charges to patient billing"],
     actionLabel: "Open Laboratory demo",
     actionHref: "/hospital/demo",
-    camPos: [10.8, 1.95, 3.3],
-    lookAt: [12.0, 1.15, -0.8],
-    pinPos: [12.0, 1.65, -0.8],
+    camPos: [15.1, 1.86, 3.85],
+    lookAt: [15.05, 1.72, 0.1],
+    pinPos: [14.3, 1.75, 0.38],
   },
   {
     id: "hms-radiology",
@@ -273,9 +273,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Modality slot scheduling & protocol queues", "RIS structured impression drafting", "Synced OT, ICU & OPD image status"],
     actionLabel: "Inspect HMS modules",
     actionHref: "#features",
-    camPos: [16.2, 2.15, 4.3],
-    lookAt: [18.3, 1.25, -0.7],
-    pinPos: [18.3, 2.25, -1.1],
+    camPos: [22.95, 1.92, 3.95],
+    lookAt: [22.95, 1.84, 0.08],
+    pinPos: [23.45, 2.08, 0.38],
   },
   {
     id: "hms-pharmacy",
@@ -289,9 +289,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Live prescription queue from Doctor Desk", "FEFO earliest-expiry-first picking controls", "Ward stock indents & Schedule H1 logs"],
     actionLabel: "See Medoro PharmaFlow",
     actionHref: "/pharmaflow",
-    camPos: [22.8, 2.25, 4.3],
-    lookAt: [24.0, 1.2, -0.2],
-    pinPos: [24.0, 2.2, -0.25],
+    camPos: [30.4, 1.88, 4.15],
+    lookAt: [30.4, 1.78, 0.0],
+    pinPos: [30.05, 1.62, 0.38],
   },
   {
     id: "hms-admin",
@@ -305,9 +305,9 @@ const HMS_SPOTS: ProductTourSpot[] = [
     highlights: ["Unified OPD/IPD billing & TPA claims", "Role-scoped ABAC access & immutable audit trails", "Real-time multi-unit hospital analytics"],
     actionLabel: "Open Command Centre",
     actionHref: "/hms/command-centre",
-    camPos: [4.2, 2.9, 6.2],
-    lookAt: [12.0, 1.4, -0.5],
-    pinPos: [10.0, 2.35, -0.6],
+    camPos: [-0.4, 1.98, 4.45],
+    lookAt: [0.0, 1.86, 0.0],
+    pinPos: [-0.4, 1.68, 0.38],
   },
 ];
 
@@ -315,12 +315,12 @@ export function Hms3DWalkthrough() {
   const buildScene = useCallback((THREE: THREE, scene: ThreeTypes.Scene): SceneAnimHandles => {
     const mats = createSharedPBR(THREE);
     const anim: SceneAnimHandles = {};
-    scene.add(buildHospitalShell(THREE, mats, 38, 11.5, 12));
-    scene.add(buildReceptionDesk(THREE, mats, 0, 0));
-    scene.add(buildConsultationSuite(THREE, mats, 6, 0));
-    scene.add(buildDiagnosticLabBench(THREE, mats, anim, 12, 0));
-    scene.add(buildMriImagingRoom(THREE, mats, anim, 18, 0));
-    scene.add(buildHospitalPharmacyBay(THREE, mats, 24, 0));
+    scene.add(buildHospitalShell(THREE, mats, 48, 12, 15));
+    scene.add(buildReceptionDesk(THREE, mats, 0, 0, anim));
+    scene.add(buildConsultationSuite(THREE, mats, 7.6, 0, anim));
+    scene.add(buildDiagnosticLabBench(THREE, mats, anim, 15.2, 0));
+    scene.add(buildMriImagingRoom(THREE, mats, anim, 22.8, 0));
+    scene.add(buildHospitalPharmacyBay(THREE, mats, 30.4, 0, anim));
     return anim;
   }, []);
 
@@ -331,7 +331,7 @@ export function Hms3DWalkthrough() {
       leadText="Click any 3D hotspot inside the architectural hospital corridor or pick a department below to see the hardware, clinical workflow, and corresponding Medoro HMS dashboard."
       spots={HMS_SPOTS}
       buildScene={buildScene}
-      fallbackImage="/hms/live-demo-overview.webp"
+      fallbackImage="/three/reception.webp"
       disclosure="Screenshot shown is from Medoro Demo Hospital using fictional sample data; live HMS operational screens run in the demo portal."
       ariaLabel="Interactive 3D Medoro HMS multi-department hospital walkthrough"
     />
@@ -351,9 +351,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     highlights: ["Works on official WhatsApp Business Platform webhooks", "No app download required for patients", "Tenant-isolated consent logging"],
     actionLabel: "Try WhatsApp Demo below",
     actionHref: "#live-demo",
-    camPos: [-1.4, 2.05, 4.6],
-    lookAt: [0.0, 1.05, 0.2],
-    pinPos: [-0.4, 1.5, 0.45],
+    camPos: [0.0, 1.88, 4.35],
+    lookAt: [0.0, 1.82, 0.0],
+    pinPos: [0.0, 1.5, 0.35],
   },
   {
     id: "auto-2",
@@ -365,9 +365,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     highlights: ["Zero free-text confusion", "Supports hospital-approved specialties", "Opt-out & session state safeguards"],
     actionLabel: "Launch interactive scenario",
     actionHref: "#live-demo",
-    camPos: [1.5, 2.1, 4.1],
-    lookAt: [0.2, 1.25, -0.4],
-    pinPos: [0.35, 1.5, -0.05],
+    camPos: [0.35, 1.76, 3.05],
+    lookAt: [0.35, 1.58, 0.15],
+    pinPos: [0.3, 1.62, 0.38],
   },
   {
     id: "auto-3",
@@ -379,9 +379,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     highlights: ["Real-time schedule consultation slots", "Prevents double-booked timeslots", "Configurable consultation duration"],
     actionLabel: "Inspect live calendar grid",
     actionHref: "#live-demo",
-    camPos: [4.6, 2.05, 3.6],
-    lookAt: [5.6, 1.15, -0.45],
-    pinPos: [5.4, 1.48, -0.38],
+    camPos: [7.4, 1.86, 4.15],
+    lookAt: [7.4, 1.78, 0.0],
+    pinPos: [6.75, 1.56, 0.38],
   },
   {
     id: "auto-4",
@@ -393,9 +393,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     highlights: ["Transaction-safe slot reservation", "Duplicate booking prevention", "Immediate WhatsApp confirmation receipt"],
     actionLabel: "Test booking confirmation",
     actionHref: "#live-demo",
-    camPos: [5.5, 1.9, 3.1],
-    lookAt: [6.0, 1.15, -0.45],
-    pinPos: [6.05, 1.42, -0.42],
+    camPos: [6.85, 1.74, 3.05],
+    lookAt: [6.65, 1.58, 0.15],
+    pinPos: [6.55, 1.52, 0.38],
   },
   {
     id: "auto-5",
@@ -405,9 +405,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     title: "Automated pre-visit WhatsApp reminders",
     description: "Sends approved reminders (e.g. 24h or 2h prior) with interactive Reschedule or Cancel quick replies.",
     highlights: ["Reduces no-shows and missed OPD visits", "Hospital-configured reminder intervals", "One-tap confirm or reschedule actions"],
-    camPos: [0.0, 2.4, 5.2],
-    lookAt: [0.0, 1.5, -2.5],
-    pinPos: [0.0, 2.3, -3.1],
+    camPos: [-0.2, 1.92, 3.85],
+    lookAt: [-0.15, 1.76, 0.1],
+    pinPos: [-0.45, 1.72, 0.38],
   },
   {
     id: "auto-6",
@@ -417,9 +417,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     title: "Live queue number & waiting-time updates",
     description: "Patients check their live token (e.g. A-012) vs current consultation number on WhatsApp alongside the hospital TV display.",
     highlights: ["Synchronized with waiting room display board", "Shows patients ahead & estimated wait", "Relieves front-desk crowd queries"],
-    camPos: [0.4, 1.95, 3.4],
-    lookAt: [0.35, 1.32, -0.05],
-    pinPos: [0.35, 1.38, -0.05],
+    camPos: [0.45, 1.78, 3.15],
+    lookAt: [0.2, 1.62, 0.15],
+    pinPos: [0.45, 1.58, 0.38],
   },
   {
     id: "auto-7",
@@ -429,9 +429,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     title: "MRI, CT, X-Ray & pathology test scheduling",
     description: "Guides patients through body region, diagnostic centre slot, and hospital-approved scan preparation notes.",
     highlights: ["CBC, HbA1c, MRI, CT & Ultrasound booking", "Hospital-approved preparation notes only", "Modality capacity protection"],
-    camPos: [16.2, 2.15, 4.3],
-    lookAt: [18.3, 1.25, -0.6],
-    pinPos: [18.3, 2.2, -1.1],
+    camPos: [22.95, 1.92, 4.05],
+    lookAt: [22.95, 1.84, 0.08],
+    pinPos: [23.45, 2.08, 0.38],
   },
   {
     id: "auto-8",
@@ -441,9 +441,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     title: "Verified laboratory report ready notification",
     description: "Once laboratory verification completes inside the diagnostic department, a secure report-ready alert is dispatched.",
     highlights: ["Triggered only after verified report sign-off", "No sensitive clinical values in notification preview", "Audited delivery status"],
-    camPos: [10.8, 2.0, 3.3],
-    lookAt: [12.0, 1.15, -0.8],
-    pinPos: [12.0, 1.65, -0.8],
+    camPos: [15.1, 1.86, 3.95],
+    lookAt: [15.05, 1.74, 0.1],
+    pinPos: [14.25, 1.75, 0.38],
   },
   {
     id: "auto-9",
@@ -455,9 +455,9 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     highlights: ["Patient-scoped & expiring access tokens", "Complete access log & DPDP alignment", "Zero publicly accessible diagnostic URLs"],
     actionLabel: "Test report OTP in demo",
     actionHref: "#live-demo",
-    camPos: [12.9, 1.95, 2.9],
-    lookAt: [12.95, 1.2, -0.9],
-    pinPos: [12.95, 1.45, -0.9],
+    camPos: [16.1, 1.78, 3.05],
+    lookAt: [16.25, 1.62, 0.15],
+    pinPos: [16.45, 1.62, 0.38],
   },
 ];
 
@@ -465,11 +465,11 @@ export function Automation3DJourney() {
   const buildScene = useCallback((THREE: THREE, scene: ThreeTypes.Scene): SceneAnimHandles => {
     const mats = createSharedPBR(THREE);
     const anim: SceneAnimHandles = {};
-    scene.add(buildHospitalShell(THREE, mats, 30, 11.5, 9));
-    scene.add(buildReceptionDesk(THREE, mats, 0, 0));
-    scene.add(buildConsultationSuite(THREE, mats, 6, 0));
-    scene.add(buildDiagnosticLabBench(THREE, mats, anim, 12, 0));
-    scene.add(buildMriImagingRoom(THREE, mats, anim, 18, 0));
+    scene.add(buildHospitalShell(THREE, mats, 40, 12, 11.4));
+    scene.add(buildReceptionDesk(THREE, mats, 0, 0, anim));
+    scene.add(buildConsultationSuite(THREE, mats, 7.6, 0, anim));
+    scene.add(buildDiagnosticLabBench(THREE, mats, anim, 15.2, 0));
+    scene.add(buildMriImagingRoom(THREE, mats, anim, 22.8, 0));
     return anim;
   }, []);
 
@@ -480,7 +480,7 @@ export function Automation3DJourney() {
       leadText="Select each of the nine automation stages below to move the 3D camera from reception and doctor scheduling through MRI imaging, LIS verification and digital report access."
       spots={AUTOMATION_SPOTS}
       buildScene={buildScene}
-      fallbackImage="/site/hospital-hero-poster.webp"
+      fallbackImage="/three/reception.webp"
       disclosure="The interactive 3D walkthrough and smartphone simulator demonstrate patient journeys; live deployment connects to official Meta Cloud API webhooks and HMS schedules once credentials are configured."
       ariaLabel="Interactive 3D hospital patient automation walkthrough"
       darkSection={false}
@@ -499,9 +499,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Doctor generates electronic prescription",
     description: "Dr. Mehta finalizes medications inside the consultation room and signs the electronic prescription.",
     highlights: ["Allergy & salt checks completed at prescribing time", "Zero handwritten slip confusion", "Structured line items & dosage intervals"],
-    camPos: [-1.4, 2.0, 3.6],
-    lookAt: [-0.3, 1.15, -0.45],
-    pinPos: [-0.6, 1.48, -0.38],
+    camPos: [-0.75, 1.74, 3.05],
+    lookAt: [-0.9, 1.58, 0.15],
+    pinPos: [-0.95, 1.54, 0.38],
   },
   {
     id: "pf-2",
@@ -511,9 +511,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Prescription transfers via supported integration",
     description: "The signed e-Prescription publishes automatically through Medoro’s transactional outbox to the hospital pharmacy.",
     highlights: ["Transactional delivery guarantee", "Tenant-isolated pharmacy routing", "No manual paper carry-over needed"],
-    camPos: [2.2, 2.15, 4.5],
-    lookAt: [3.2, 1.25, -0.3],
-    pinPos: [3.2, 1.45, -0.3],
+    camPos: [3.8, 1.88, 4.45],
+    lookAt: [3.8, 1.82, 0.0],
+    pinPos: [3.8, 1.72, 0.38],
   },
   {
     id: "pf-3",
@@ -523,9 +523,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Patient selects immediate or scheduled collection",
     description: "Patients pick whether they want medicines packed right away or scheduled after blood tests / OPD completion.",
     highlights: ["Immediate vs scheduled slot choice", "Prevents counter crowding during peak hours", "Accessible directly on WhatsApp"],
-    camPos: [4.6, 2.05, 4.4],
-    lookAt: [5.9, 1.15, 0.15],
-    pinPos: [5.3, 1.45, 0.2],
+    camPos: [7.6, 1.88, 4.25],
+    lookAt: [7.6, 1.78, 0.0],
+    pinPos: [6.75, 1.48, 0.38],
   },
   {
     id: "pf-4",
@@ -535,9 +535,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Hospital pharmacy receives queued order",
     description: "Operators see incoming verified prescriptions ordered cleanly by priority, immediate need, or scheduled slot.",
     highlights: ["Visible on pharmacy workstation monitor", "Shows lab-hold vs ready-to-pack orders", "Batch stock availability checked automatically"],
-    camPos: [4.7, 1.85, 2.8],
-    lookAt: [5.3, 1.22, 0.05],
-    pinPos: [5.3, 1.4, 0.05],
+    camPos: [6.85, 1.66, 2.95],
+    lookAt: [6.75, 1.48, 0.18],
+    pinPos: [6.55, 1.42, 0.38],
   },
   {
     id: "pf-5",
@@ -547,9 +547,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Licensed pharmacist reviews & verifies prescription",
     description: "A licensed pharmacist checks dosage, substitute availability, and regulatory drug schedules before packing begins.",
     highlights: ["Mandatory clinical verification step", "Schedule H / H1 register capture", "Explicit substitute confirmation logged"],
-    camPos: [5.6, 1.9, 3.1],
-    lookAt: [6.0, 1.18, 0.15],
-    pinPos: [6.0, 1.35, 0.15],
+    camPos: [7.45, 1.72, 2.95],
+    lookAt: [7.4, 1.56, 0.15],
+    pinPos: [7.4, 1.62, 0.38],
   },
   {
     id: "pf-6",
@@ -559,9 +559,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Medicines picked from illuminated FEFO shelves",
     description: "Technicians pull exact batches expiring soonest from organized dispensary racks while blocking quarantined stock.",
     highlights: ["Earliest-expiry-first batch allocation", "Multi-bay barcoded rack picking", "Pack sealed with order & token label"],
-    camPos: [6.4, 2.15, 3.4],
-    lookAt: [6.6, 1.35, -2.2],
-    pinPos: [6.8, 1.55, -2.2],
+    camPos: [8.85, 1.88, 3.25],
+    lookAt: [9.05, 1.82, 0.1],
+    pinPos: [9.25, 1.88, 0.38],
   },
   {
     id: "pf-7",
@@ -571,9 +571,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Live waiting-area display & patient alert",
     description: "Overhead token TV boards switch to GREEN (`C-014 · COUNTER 2`) while WhatsApp notifies the patient to proceed.",
     highlights: ["Overhead digital token call-out board", "WhatsApp notification delivered cleanly", "Zero unnecessary counter congestion"],
-    camPos: [5.9, 2.6, 4.2],
-    lookAt: [6.0, 2.65, -0.3],
-    pinPos: [6.0, 2.75, -0.32],
+    camPos: [8.15, 2.12, 3.15],
+    lookAt: [8.25, 2.24, 0.1],
+    pinPos: [8.35, 2.42, 0.38],
   },
   {
     id: "pf-8",
@@ -583,9 +583,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Patient collects sealed medicines at assigned counter",
     description: "The patient steps directly up to Counter 2 with Token C-014 and collects their verified package immediately.",
     highlights: ["Express pickup lane for pre-packed orders", "Toughened glass privacy & consultation window", "Counseling instructions provided"],
-    camPos: [6.9, 1.9, 3.3],
-    lookAt: [6.2, 1.2, 0.25],
-    pinPos: [6.3, 1.4, 0.28],
+    camPos: [7.0, 1.72, 3.45],
+    lookAt: [6.8, 1.48, 0.15],
+    pinPos: [6.15, 1.38, 0.38],
   },
   {
     id: "pf-9",
@@ -595,9 +595,9 @@ const PHARMAFLOW_SPOTS: ProductTourSpot[] = [
     title: "Billing reconciliation & final dispensing closure",
     description: "Billing completion and physical medicine handover are tracked as auditable, separated states inside Medoro PharmaFlow.",
     highlights: ["Enforces bill vs dispense separation", "GST invoice & inventory ledger updated together", "Full prescription audit trail preserved"],
-    camPos: [7.6, 2.05, 4.4],
-    lookAt: [6.0, 1.15, 0.1],
-    pinPos: [7.0, 1.25, 0.15],
+    camPos: [7.6, 1.88, 4.25],
+    lookAt: [7.6, 1.8, 0.0],
+    pinPos: [7.25, 1.55, 0.38],
   },
 ];
 
@@ -605,9 +605,9 @@ export function PharmaFlow3DExperience() {
   const buildScene = useCallback((THREE: THREE, scene: ThreeTypes.Scene): SceneAnimHandles => {
     const mats = createSharedPBR(THREE);
     const anim: SceneAnimHandles = {};
-    scene.add(buildHospitalShell(THREE, mats, 18, 10.5, 3));
-    scene.add(buildConsultationSuite(THREE, mats, 0, 0));
-    scene.add(buildHospitalPharmacyBay(THREE, mats, 6, 0));
+    scene.add(buildHospitalShell(THREE, mats, 24, 11.5, 3.8));
+    scene.add(buildConsultationSuite(THREE, mats, 0, 0, anim));
+    scene.add(buildHospitalPharmacyBay(THREE, mats, 7.6, 0, anim));
     return anim;
   }, []);
 
@@ -618,7 +618,7 @@ export function PharmaFlow3DExperience() {
       leadText="Step through the doctor consultation room, transactional e-Prescription transfer, pharmacist console, FEFO medicine shelving and token dispensing counter."
       spots={PHARMAFLOW_SPOTS}
       buildScene={buildScene}
-      fallbackImage="/site/pos.webp"
+      fallbackImage="/three/consultation.webp"
       ariaLabel="Interactive 3D Medoro PharmaFlow prescription to dispensing environment"
     />
   );
@@ -639,9 +639,9 @@ const PHARMACY_SPOTS: ProductTourSpot[] = [
     highlights: ["F2 → search → F9 keyboard-first billing", "Supports strip + loose tablet unit conversions", "Automatic GST rate & MRP breakdown"],
     actionLabel: "Try billing in sample store",
     actionHref: "#tour",
-    camPos: [-0.9, 1.75, 2.55],
-    lookAt: [-0.4, 1.28, 0.05],
-    pinPos: [-0.4, 1.48, 0.08],
+    camPos: [-0.85, 1.72, 2.95],
+    lookAt: [-0.95, 1.62, 0.2],
+    pinPos: [-1.02, 1.78, 0.38],
   },
   {
     id: "pharm-scan",
@@ -653,9 +653,9 @@ const PHARMACY_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/pos.webp",
     previewAlt: "Barcode and thermal receipt output in Medoro Pharmacy",
     highlights: ["Zero proprietary hardware lock-in", "Instant 80 mm & A5 GST receipts", "WhatsApp PDF bill option for regulars"],
-    camPos: [1.05, 1.65, 2.0],
-    lookAt: [0.58, 1.12, 0.3],
-    pinPos: [0.75, 1.32, 0.35],
+    camPos: [0.85, 1.58, 2.65],
+    lookAt: [0.82, 1.38, 0.25],
+    pinPos: [0.82, 1.52, 0.38],
   },
   {
     id: "pharm-expiry",
@@ -667,9 +667,9 @@ const PHARMACY_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/expiry.webp",
     previewAlt: "Medoro Pharmacy 90-day expiry tracking screen",
     highlights: ["Automated FEFO batch selection", "30 / 60 / 90-day near-expiry watchlists", "Blocked selling of expired or quarantined batches"],
-    camPos: [0.2, 2.1, 3.6],
-    lookAt: [0.0, 1.35, -2.0],
-    pinPos: [0.1, 1.55, -2.0],
+    camPos: [1.15, 2.02, 3.35],
+    lookAt: [1.25, 1.98, 0.1],
+    pinPos: [1.35, 2.18, 0.38],
   },
   {
     id: "pharm-purchase",
@@ -681,9 +681,9 @@ const PHARMACY_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/purchases.webp",
     previewAlt: "Medoro Pharmacy supplier purchase bill screen",
     highlights: ["Free-goods & trade scheme landed-cost math", "Instant PTR / PTS & margin verification", "Tracks distributor payables and credit notes"],
-    camPos: [-1.8, 1.9, 3.2],
-    lookAt: [-1.1, 1.35, -1.9],
-    pinPos: [-1.25, 1.6, -2.0],
+    camPos: [-0.25, 1.72, 3.05],
+    lookAt: [-0.2, 1.52, 0.2],
+    pinPos: [-0.25, 1.58, 0.38],
   },
   {
     id: "pharm-gst",
@@ -695,9 +695,9 @@ const PHARMACY_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/accounts.webp",
     previewAlt: "Medoro Pharmacy GST & accounting ledgers",
     highlights: ["One-click GSTR-1 & GSTR-3B computation", "Schedule H & H1 prescriber register", "Daily day-book, expenses & Tally export"],
-    camPos: [1.9, 2.0, 3.4],
-    lookAt: [0.1, 1.2, -0.3],
-    pinPos: [0.38, 1.22, 0.25],
+    camPos: [-1.15, 1.92, 3.45],
+    lookAt: [-1.25, 1.8, 0.1],
+    pinPos: [-1.45, 1.98, 0.38],
   },
   {
     id: "pharm-mobile",
@@ -709,22 +709,20 @@ const PHARMACY_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/mobile-dashboard.webp",
     previewAlt: "Medoro Pharmacy mobile owner summary",
     highlights: ["Resilient offline billing on counter network", "Google Drive encrypted backups with owner key", "Real-time day sale summary on mobile"],
-    camPos: [0.0, 2.5, 4.9],
-    lookAt: [0.0, 1.15, -0.4],
-    pinPos: [-0.9, 1.25, 0.3],
+    camPos: [0.0, 1.9, 4.35],
+    lookAt: [0.0, 1.84, 0.0],
+    pinPos: [-0.05, 1.56, 0.38],
   },
 ];
 
 export function Pharmacy3DExperience() {
-  const lang = useLang();
   const buildScene = useCallback((THREE: THREE, scene: ThreeTypes.Scene): SceneAnimHandles => {
     const mats = createSharedPBR(THREE);
     const anim: SceneAnimHandles = {};
     scene.add(buildHospitalShell(THREE, mats, 12, 9.5, 0));
-    const dashUrl = lang === "hi" ? "/site/dashboard-hi.webp" : "/site/pos.webp";
-    scene.add(buildRetailChemistStation(THREE, mats, anim, dashUrl, 0, 0));
+    scene.add(buildRetailChemistStation(THREE, mats, anim, 0, 0));
     return anim;
-  }, [lang]);
+  }, []);
 
   return (
     <ProductTour3DShell
@@ -733,7 +731,7 @@ export function Pharmacy3DExperience() {
       leadText="Rotate around a realistic Indian retail pharmacy workstation and click hotspots to inspect POS billing, expiry prevention, purchase import, and GST accounting."
       spots={PHARMACY_SPOTS}
       buildScene={buildScene}
-      fallbackImage="/site/pos.webp"
+      fallbackImage="/three/retail-pharmacy.webp"
       ariaLabel="Interactive 3D Medoro Pharmacy retail counter environment"
     />
   );
@@ -752,9 +750,9 @@ const DIST_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/dist-dashboard.webp",
     previewAlt: "Medoro Distribution wholesale dashboard",
     highlights: ["Multi-godown inventory & bin allocation", "Real-time reserved vs free batch stock", "Slow-moving & near-expiry identification"],
-    camPos: [-1.8, 2.35, 3.9],
-    lookAt: [-0.2, 1.45, -1.85],
-    pinPos: [0.0, 2.05, -1.8],
+    camPos: [-1.15, 2.02, 3.45],
+    lookAt: [-1.35, 1.95, 0.1],
+    pinPos: [-1.45, 2.05, 0.38],
   },
   {
     id: "dist-coldchain",
@@ -766,9 +764,9 @@ const DIST_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/dist-dashboard.webp",
     previewAlt: "Wholesale cold-chain & expiry batch records",
     highlights: ["Dedicated cold-chain batch attributes", "Automated near-expiry vendor claim lists", "Zero unapproved dispatch of blocked batches"],
-    camPos: [3.2, 2.0, 2.8],
-    lookAt: [3.2, 1.35, -1.6],
-    pinPos: [3.2, 2.15, -1.4],
+    camPos: [1.65, 1.88, 3.05],
+    lookAt: [1.95, 1.72, 0.18],
+    pinPos: [2.15, 1.92, 0.38],
   },
   {
     id: "dist-billing",
@@ -780,9 +778,9 @@ const DIST_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/dist-dashboard.webp",
     previewAlt: "Medoro Distribution wholesale invoice dashboard",
     highlights: ["Party-tiered PTR, PTS & scheme pricing", "Built-in IRN / e-Invoice & e-Way bill readiness", "Fast multi-line invoice entry"],
-    camPos: [-4.1, 1.85, 2.9],
-    lookAt: [-2.9, 1.2, 0.45],
-    pinPos: [-2.9, 1.48, 0.45],
+    camPos: [0.75, 1.74, 2.95],
+    lookAt: [0.82, 1.52, 0.22],
+    pinPos: [0.82, 1.62, 0.38],
   },
   {
     id: "dist-picking",
@@ -794,9 +792,9 @@ const DIST_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/dist-mobile-dashboard.webp",
     previewAlt: "Godown mobile picking workflow",
     highlights: ["Godown phone batch-by-batch picking lists", "Barcode confirmation before sealing carton", "Partial fill & backorder control"],
-    camPos: [0.2, 2.0, 3.8],
-    lookAt: [0.0, 1.0, 0.4],
-    pinPos: [0.2, 1.15, 0.65],
+    camPos: [-0.25, 1.82, 3.65],
+    lookAt: [-0.4, 1.65, 0.1],
+    pinPos: [-0.35, 1.62, 0.38],
   },
   {
     id: "dist-dispatch",
@@ -808,9 +806,9 @@ const DIST_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/dist-mobile-dashboard.webp",
     previewAlt: "Route delivery & collection tracking",
     highlights: ["Beat-wise dispatch manifests & challans", "Driver proof-of-delivery & UPI/cheque capture", "Instant office ledger reconciliation"],
-    camPos: [2.2, 1.9, 3.3],
-    lookAt: [0.4, 0.95, 0.65],
-    pinPos: [1.3, 1.18, 0.65],
+    camPos: [1.05, 1.48, 2.85],
+    lookAt: [1.12, 1.05, 0.25],
+    pinPos: [1.12, 1.02, 0.42],
   },
   {
     id: "dist-credit",
@@ -822,14 +820,13 @@ const DIST_SPOTS: ProductTourSpot[] = [
     previewImage: "/site/dist-mobile-dashboard.webp",
     previewAlt: "Distributor chemist ordering & receivables app",
     highlights: ["Party credit ceiling & bill-aging locks", "24/7 self-service ordering portal for chemists", "Automated outstanding & cheque reminders"],
-    camPos: [0.0, 2.8, 5.4],
-    lookAt: [0.0, 1.15, -0.5],
-    pinPos: [-1.8, 1.45, -1.6],
+    camPos: [0.0, 1.92, 4.35],
+    lookAt: [0.0, 1.84, 0.0],
+    pinPos: [0.0, 1.72, 0.38],
   },
 ];
 
 export function Distribution3DExperience() {
-  const lang = useLang();
   const buildScene = useCallback((THREE: THREE, scene: ThreeTypes.Scene): SceneAnimHandles => {
     const mats = createSharedPBR(THREE);
     const anim: SceneAnimHandles = {};
@@ -838,8 +835,6 @@ export function Distribution3DExperience() {
     return anim;
   }, []);
 
-  const fallback = lang === "hi" ? "/site/dist-dashboard-hi.webp" : "/site/dist-dashboard.webp";
-
   return (
     <ProductTour3DShell
       eyebrowText="Interactive 3D Warehouse & Dispatch Tour"
@@ -847,7 +842,7 @@ export function Distribution3DExperience() {
       leadText="Rotate and inspect multi-tier batch racking, cold-chain vaccine chillers, wholesale billing terminals, and route dispatch operations synced with real Medoro Distribution views."
       spots={DIST_SPOTS}
       buildScene={buildScene}
-      fallbackImage={fallback}
+      fallbackImage="/three/distribution.webp"
       ariaLabel="Interactive 3D Medoro Distribution warehouse environment"
     />
   );

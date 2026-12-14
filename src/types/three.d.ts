@@ -19,6 +19,7 @@ declare module "three" {
   export const FrontSide: number;
   export const RepeatWrapping: number;
   export const ClampToEdgeWrapping: number;
+  export const AdditiveBlending: number;
 
   export class Vector2 {
     x: number;
@@ -89,7 +90,18 @@ declare module "three" {
     updateProjectionMatrix(): void;
   }
 
+  export class BufferAttribute {
+    count: number;
+    needsUpdate: boolean;
+    getX(index: number): number;
+    getY(index: number): number;
+    getZ(index: number): number;
+    setZ(index: number, z: number): this;
+  }
+
   export class BufferGeometry implements Disposable {
+    attributes: Record<string, BufferAttribute>;
+    computeVertexNormals(): void;
     dispose(): void;
   }
   export class BoxGeometry extends BufferGeometry {
@@ -116,6 +128,8 @@ declare module "three" {
     wrapS: number;
     wrapT: number;
     repeat: Vector2;
+    anisotropy: number;
+    image: HTMLImageElement | HTMLCanvasElement | undefined;
     needsUpdate: boolean;
     dispose(): void;
   }
@@ -155,6 +169,7 @@ declare module "three" {
 
   export class MeshStandardMaterial extends Material {
     color: Color;
+    emissive: Color;
     emissiveIntensity: number;
     map: Texture | null;
     emissiveMap: Texture | null;
@@ -176,7 +191,19 @@ declare module "three" {
   }
 
   export class MeshBasicMaterial extends Material {
-    constructor(params?: { color?: string | number; map?: Texture | null; transparent?: boolean; opacity?: number; side?: number });
+    map: Texture | null;
+    opacity: number;
+    needsUpdate: boolean;
+    constructor(params?: {
+      color?: string | number;
+      map?: Texture | null;
+      transparent?: boolean;
+      opacity?: number;
+      side?: number;
+      blending?: number;
+      depthWrite?: boolean;
+      toneMapped?: boolean;
+    });
   }
 
   export class Mesh extends Object3D {
