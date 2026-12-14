@@ -27,6 +27,7 @@ import {
   AutomationWorkflowSteps,
   HmsAdminDashboardPreview,
 } from "@/components/site/hms-automation-sections";
+import { Automation3DJourney } from "@/components/site/three/product-tours-3d";
 import { AUTOMATION_FEATURES_SHOWCASE } from "@/components/site/automation-demo-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
@@ -256,6 +257,13 @@ export default function HospitalAutomationPage() {
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        {/* 3.5 INTERACTIVE 3D PATIENT JOURNEY */}
+        <section aria-label="Interactive 3D Patient Automation Journey" className="border-y border-[var(--s-line)] bg-[var(--s-soft)] py-[clamp(64px,9vw,104px)]">
+          <div className={wrap}>
+            <Automation3DJourney />
           </div>
         </section>
 

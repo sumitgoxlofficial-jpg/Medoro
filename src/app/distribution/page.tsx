@@ -12,6 +12,7 @@ import { WEBSITE_ID, ORG_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 import { Aurora, FloatingShapes, WhiteDecor } from "@/components/site/decor";
+import { Distribution3DExperience } from "@/components/site/three/product-tours-3d";
 import { VideoShowcase } from "@/components/site/video-showcase";
 
 /**
@@ -216,7 +217,13 @@ export default async function DistributionHome() {
           </ol>
         </section>
 
-        <VideoShowcase t={t} soft product="distribution" />
+        <section id="tour-3d" aria-label={t("Interactive 3D Warehouse & Dispatch Tour")} className="border-y border-[var(--s-line)] bg-[var(--s-soft)] py-[clamp(64px,9vw,104px)]">
+          <div className={wrap}>
+            <Distribution3DExperience />
+          </div>
+        </section>
+
+        <VideoShowcase t={t} product="distribution" />
 
         {/* Chemist portal and field */}
         <section id="portal" aria-labelledby="portal-title" className="site-dark bg-[var(--s-dark)] text-white relative overflow-hidden">

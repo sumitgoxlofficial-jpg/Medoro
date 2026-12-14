@@ -6,6 +6,7 @@ import { Aurora, WhiteDecor } from "@/components/site/decor";
 import { HeroSignalBridgeArt } from "@/components/site/hms-automation-graphics";
 import { HospitalWhatsappDp, PharmaFlowPipelineGraphic, PharmaFlowTelemetryGraphic } from "@/components/site/pharmaflow-graphics";
 import { PharmaFlowJourney } from "@/components/site/pharmaflow-journey";
+import { PharmaFlow3DExperience } from "@/components/site/three/product-tours-3d";
 import { PharmaFlowWhatsAppDemo } from "@/components/site/pharmaflow-whatsapp-demo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
@@ -221,6 +222,9 @@ export default function PharmaFlowPage() {
               <span className={eyebrow}>Real example · end to end</span>
               <h2 id="pf-journey-title" className={h2}>Follow one prescription from the consulting room to the counter</h2>
               <p className={lead}>Mrs. Anjali Rao sees Dr. Mehta at 10:12, has a blood test afterwards, and collects three medicines at 12:31 without standing in a single queue. Click through each step to see what the doctor, the pharmacist, the counter, the waiting-area display and the patient see.</p>
+            </div>
+            <div className="mb-10">
+              <PharmaFlow3DExperience />
             </div>
             <div className="mb-10">
               <PharmaFlowPipelineGraphic />

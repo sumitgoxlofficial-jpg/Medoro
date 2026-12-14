@@ -16,8 +16,8 @@ import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 import { Aurora, HelpArt, SupplyChainArt, WhiteDecor } from "@/components/site/decor";
 import { HeroVideo } from "@/components/site/hero-video";
+import { Homepage3DWalkthrough } from "@/components/site/three/homepage-walkthrough";
 import { ProductTours } from "@/components/site/product-tours";
-import { SpatialHealthcare4D, Tilt3D } from "@/components/site/spatial-4d";
 
 /**
  * Medoro corporate homepage: positions Medoro as a Medical Software & Healthcare Technology Company connecting
@@ -298,14 +298,13 @@ function SolutionCard({ f, index }: { f: TranslatedSolutionCard; index: number }
   const dark = f.variant === "dark";
   const hms = f.variant === "hms";
   return (
-    <Tilt3D maxDeg={4.5} className="h-full rounded-2xl">
-      <article
-        data-reveal-3d
-        style={{ ["--d" as string]: index }}
-        className={`site-lift h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,36px)] flex flex-col gap-5 ${
-          dark ? "site-dark bg-[var(--s-dark)] text-white" : hms ? "bg-[#F2F9F8] border border-[#B7DCD7]" : "bg-white border border-[var(--s-line)]"
-        }`}
-      >
+    <article
+      data-reveal
+      style={{ ["--d" as string]: index }}
+      className={`site-lift h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,36px)] flex flex-col gap-5 ${
+        dark ? "site-dark bg-[var(--s-dark)] text-white" : hms ? "bg-[#F2F9F8] border border-[#B7DCD7]" : "bg-white border border-[var(--s-line)]"
+      }`}
+    >
         {dark ? <div aria-hidden className="absolute inset-0"><Aurora dark /></div> : null}
         <div className="relative flex items-start justify-between gap-3">
           <span className={`size-14 rounded-xl flex items-center justify-center flex-none ${dark ? "bg-white/10 text-[#8FD3C6]" : hms ? "bg-[var(--s-brand)] text-white" : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"}`}>
@@ -351,7 +350,6 @@ function SolutionCard({ f, index }: { f: TranslatedSolutionCard; index: number }
           ) : null}
         </div>
       </article>
-    </Tilt3D>
   );
 }
 
@@ -508,22 +506,20 @@ export default async function Home() {
                 {t("Medoro products support every step of patient care and medicine supply—deployable individually today and connectable across systems through supported integrations.")}
               </p>
             </div>
-            <div data-reveal-3d className="w-full">
-              <SpatialHealthcare4D />
+            <div className="w-full">
+              <Homepage3DWalkthrough />
             </div>
             <ol className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1000px]:grid-cols-3 min-[1200px]:grid-cols-6">
               {ECOSYSTEM_STEPS.map(([Icon, stage, summary, href], i) => (
-                <li key={stage} data-reveal-3d style={{ ["--d" as string]: i % 3 }}>
-                  <Tilt3D maxDeg={4.5} className="h-full rounded-xl">
-                    <a href={href} className="site-lift group h-full flex flex-col gap-2.5 rounded-xl border border-[var(--s-line)] bg-white p-4 text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]">
-                      <div className="flex items-center justify-between">
-                        <span className="size-9 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center"><Icon size={18} aria-hidden className="text-[var(--s-brand)]" /></span>
-                        <span className="site-num text-[12.5px] font-semibold text-[var(--s-brand)]">{String(i + 1).padStart(2, "0")}</span>
-                      </div>
-                      <span className="text-[16.5px] font-semibold">{t(stage)}</span>
-                      <span className="text-[13.5px] leading-[1.45] text-[var(--s-ink-2)]">{t(summary)}</span>
-                    </a>
-                  </Tilt3D>
+                <li key={stage} data-reveal style={{ ["--d" as string]: i % 3 }}>
+                  <a href={href} className="site-lift group h-full flex flex-col gap-2.5 rounded-xl border border-[var(--s-line)] bg-white p-4 text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]">
+                    <div className="flex items-center justify-between">
+                      <span className="size-9 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center"><Icon size={18} aria-hidden className="text-[var(--s-brand)]" /></span>
+                      <span className="site-num text-[12.5px] font-semibold text-[var(--s-brand)]">{String(i + 1).padStart(2, "0")}</span>
+                    </div>
+                    <span className="text-[16.5px] font-semibold">{t(stage)}</span>
+                    <span className="text-[13.5px] leading-[1.45] text-[var(--s-ink-2)]">{t(summary)}</span>
+                  </a>
                 </li>
               ))}
             </ol>
@@ -542,19 +538,17 @@ export default async function Home() {
             </div>
             <ul className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {SERVE.map(([Icon, who, product, href], i) => (
-                <li key={who} data-reveal-3d style={{ ["--d" as string]: i % 4 }}>
-                  <Tilt3D maxDeg={4} className="h-full rounded-xl">
-                    <a href={href} className="site-lift group h-full flex items-center gap-3.5 rounded-xl border border-[var(--s-line)] bg-white p-5 text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]">
-                      <span className="size-11 rounded-xl bg-[var(--s-brand-tint)] flex items-center justify-center flex-none">
-                        <Icon size={21} aria-hidden className="text-[var(--s-brand)]" />
-                      </span>
-                      <span className="flex flex-col gap-0.5 min-w-0">
-                        <span className="text-[16px] font-semibold leading-snug">{t(who)}</span>
-                        <span className="text-[13.5px] text-[var(--s-muted)]">{t(product)}</span>
-                      </span>
-                      <ArrowRight size={17} aria-hidden className="ml-auto flex-none text-[var(--s-brand)] transition-transform group-hover:translate-x-1" />
-                    </a>
-                  </Tilt3D>
+                <li key={who} data-reveal style={{ ["--d" as string]: i % 4 }}>
+                  <a href={href} className="site-lift group h-full flex items-center gap-3.5 rounded-xl border border-[var(--s-line)] bg-white p-5 text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]">
+                    <span className="size-11 rounded-xl bg-[var(--s-brand-tint)] flex items-center justify-center flex-none">
+                      <Icon size={21} aria-hidden className="text-[var(--s-brand)]" />
+                    </span>
+                    <span className="flex flex-col gap-0.5 min-w-0">
+                      <span className="text-[16px] font-semibold leading-snug">{t(who)}</span>
+                      <span className="text-[13.5px] text-[var(--s-muted)]">{t(product)}</span>
+                    </span>
+                    <ArrowRight size={17} aria-hidden className="ml-auto flex-none text-[var(--s-brand)] transition-transform group-hover:translate-x-1" />
+                  </a>
                 </li>
               ))}
             </ul>
@@ -575,16 +569,12 @@ export default async function Home() {
             </div>
             <ul className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {CHALLENGES.map(([Icon, title, desc], i) => (
-                <li key={title} data-reveal-3d style={{ ["--d" as string]: i % 4 }}>
-                  <Tilt3D maxDeg={4} className="h-full rounded-xl">
-                    <div className="site-lift h-full rounded-xl border border-[var(--s-line)] bg-white p-5 flex flex-col gap-3">
-                      <span className="size-10 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center">
-                        <Icon size={20} aria-hidden className="site-breathe text-[var(--s-brand)]" />
-                      </span>
-                      <h3 className="m-0 text-[18px] font-semibold tracking-[-.01em] text-[var(--s-ink)]">{t(title)}</h3>
-                      <p className="m-0 text-[14.5px] leading-[1.55] text-[var(--s-ink-2)]">{t(desc)}</p>
-                    </div>
-                  </Tilt3D>
+                <li key={title} data-reveal style={{ ["--d" as string]: i % 4 }} className="site-lift rounded-xl border border-[var(--s-line)] bg-white p-5 flex flex-col gap-3">
+                  <span className="size-10 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center">
+                    <Icon size={20} aria-hidden className="site-breathe text-[var(--s-brand)]" />
+                  </span>
+                  <h3 className="m-0 text-[18px] font-semibold tracking-[-.01em] text-[var(--s-ink)]">{t(title)}</h3>
+                  <p className="m-0 text-[14.5px] leading-[1.55] text-[var(--s-ink-2)]">{t(desc)}</p>
                 </li>
               ))}
             </ul>
@@ -631,16 +621,12 @@ export default async function Home() {
             </div>
             <ul className="m-0 p-0 list-none grid gap-5 min-[640px]:grid-cols-2 min-[1000px]:grid-cols-3">
               {TECH_DEPLOY.map(([Icon, title, d], i) => (
-                <li key={title} data-reveal-3d style={{ ["--d" as string]: i % 3 }}>
-                  <Tilt3D maxDeg={4.5} className="site-dark h-full rounded-xl">
-                    <div className="site-lift h-full rounded-xl border border-white/12 bg-white/[.03] p-6 flex flex-col gap-3 hover:border-[#14B8A6]/60">
-                      <span className="size-11 rounded-lg bg-white/10 flex items-center justify-center">
-                        <Icon size={22} aria-hidden className="site-breathe text-[#8FD3C6]" />
-                      </span>
-                      <h3 className="m-0 text-[19px] font-semibold">{t(title)}</h3>
-                      <p className="m-0 text-[15.5px] text-[#B5C7C3]">{t(d)}</p>
-                    </div>
-                  </Tilt3D>
+                <li key={title} data-reveal style={{ ["--d" as string]: i % 3 }} className="site-lift rounded-xl border border-white/12 bg-white/[.03] p-6 flex flex-col gap-3 hover:border-[#14B8A6]/60">
+                  <span className="size-11 rounded-lg bg-white/10 flex items-center justify-center">
+                    <Icon size={22} aria-hidden className="site-breathe text-[#8FD3C6]" />
+                  </span>
+                  <h3 className="m-0 text-[19px] font-semibold">{t(title)}</h3>
+                  <p className="m-0 text-[15.5px] text-[#B5C7C3]">{t(d)}</p>
                 </li>
               ))}
             </ul>
