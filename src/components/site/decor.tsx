@@ -6,7 +6,7 @@
 
 const T = "#0B5E5B", T2 = "#14B8A6", T3 = "#8FD3C6", GOLD = "#F5C451", ROSE = "#F28B82";
 
-/** Soft drifting colour blobs and a dot grid behind a section. `dark` for the dark sections. */
+/** Soft drifting colour blobs, dot grid, and 3D gyroscopic spatial rings behind a section. `dark` for dark sections. */
 export function Aurora({ dark = false }: { dark?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -14,6 +14,8 @@ export function Aurora({ dark = false }: { dark?: boolean }) {
       <div className={`site-blob site-blob-a ${dark ? "bg-[#14B8A6]/25" : "bg-[#14B8A6]/15"}`} />
       <div className={`site-blob site-blob-b ${dark ? "bg-[#0EA5E9]/15" : "bg-[#F5C451]/20"}`} />
       <div className={`site-blob site-blob-c ${dark ? "bg-[#4ADE80]/12" : "bg-[#8FD3C6]/25"}`} />
+      <div className={`site-gyro-a absolute -right-24 -top-24 size-[340px] rounded-full border border-dashed ${dark ? "border-[#5EEAD4]/20" : "border-[#14B8A6]/18"}`} />
+      <div className={`site-gyro-b absolute -left-28 -bottom-28 size-[380px] rounded-full border ${dark ? "border-[#F5C451]/14" : "border-[#8FD3C6]/22"}`} />
     </div>
   );
 }
@@ -336,6 +338,51 @@ export function PartnerArt({ className }: { className?: string }) {
       <g className="site-float [--dur:9s]" style={{ transformOrigin: "180px 130px" }}>
         <circle cx="142" cy="178" r="11" fill={ROSE} opacity=".9" /><path d="M137 178l3.5 3.5 6-7" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </g>
+    </svg>
+  );
+}
+
+/**
+ * Connected Healthcare Ecosystem: Patient -> Doctor -> Hospital -> Diagnostics -> Hospital Pharmacy -> Pharmacy Operations,
+ * matching Medoro's palette (#F2F9F8, #0B5E5B, #14B8A6, #8FD3C6, #F5C451) and CSS motion classes.
+ */
+export function ConnectedEcosystemArt({ className }: { className?: string }) {
+  const nodes: [x: number, label: string, sub: string, fill: string][] = [
+    [54, "Patient", "WhatsApp / Portal", "#14B8A6"],
+    [176, "Doctor", "OPD & e-Rx", "#0B5E5B"],
+    [298, "Hospital", "Medoro HMS", "#0B5E5B"],
+    [420, "Diagnostics", "LIS & RIS", "#0EA5E9"],
+    [542, "Hospital Rx", "PharmaFlow", "#14B8A6"],
+    [664, "Pharmacy", "Retail & Supply", "#D9A93A"],
+  ];
+  return (
+    <svg viewBox="0 0 718 190" className={className} aria-hidden focusable="false">
+      <rect x="0" y="0" width="718" height="190" rx="22" fill="#F2F9F8" stroke="#CFE6E3" strokeWidth="1.5" />
+      {/* Dashed flow spine */}
+      <path d="M54 88H664" stroke="#8FD3C6" strokeWidth="3" strokeDasharray="6 6" className="site-dash" />
+      {/* Animated pulse orbs moving left-to-right */}
+      <circle r="5.5" fill={GOLD} stroke="#D9A93A" strokeWidth="1.5">
+        <animateMotion dur="5s" repeatCount="indefinite" path="M54 88L664 88" />
+      </circle>
+      <circle r="5" fill={T2}>
+        <animateMotion dur="5s" begin="2.5s" repeatCount="indefinite" path="M54 88L664 88" />
+      </circle>
+      {/* Arrowheads between nodes */}
+      {[106, 228, 350, 472, 594].map((x) => (
+        <path key={x} d={`M${x} 82l7 6-7 6`} fill="none" stroke={T} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {nodes.map(([x, title, sub, col], i) => (
+        <g key={title} className="site-bob" style={{ animationDelay: `${-i * 0.7}s` }}>
+          <rect x={x - 42} y="44" width="84" height="88" rx="14" fill="#fff" stroke="#CFE6E3" strokeWidth="1.8" />
+          <circle cx={x} cy="69" r="14" fill={col} opacity=".14" />
+          <circle cx={x} cy="69" r="8" fill={col} />
+          <text x={x} y="102" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#0E1614">{title}</text>
+          <text x={x} y="117" textAnchor="middle" fontSize="9.2" fontWeight="500" fill="#465855">{sub}</text>
+        </g>
+      ))}
+      <text x="359" y="164" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0B5E5B">
+        Deploy independently or connect through supported Medoro integrations
+      </text>
     </svg>
   );
 }

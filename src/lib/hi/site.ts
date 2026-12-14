@@ -687,4 +687,276 @@ export const hi: Record<string, string> = {
   "Official Meta Cloud API integration": "आधिकारिक Meta Cloud API एकीकरण",
   "Medoro HMS includes signed webhook verification, tenant-isolated WhatsApp notifications, opt-out handling and transaction-safe OPD slot locking once Meta Cloud API credentials are connected.":
     "Meta Cloud API क्रेडेंशियल जुड़ने के बाद Medoro HMS में हस्ताक्षरित वेबहुक सत्यापन, टेनेंट-आइसोलेटेड WhatsApp सूचनाएँ, ऑप्ट-आउट प्रबंधन और सुरक्षित OPD स्लॉट लॉकिंग शामिल है।",
+
+  // Corporate Homepage Transformation & Navigation
+  "Medoro | Healthcare Technology & Medical Software Solutions": "Medoro | हेल्थकेयर टेक्नोलॉजी और मेडिकल सॉफ़्टवेयर समाधान",
+  "Medoro develops intelligent healthcare software solutions including Hospital Management Systems, Hospital Automation, PharmaFlow, Pharmacy Management and Pharmaceutical Distribution Software.":
+    "Medoro हॉस्पिटल मैनेजमेंट सिस्टम, हॉस्पिटल ऑटोमेशन, फार्माफ़्लो, फ़ार्मेसी मैनेजमेंट और फ़ार्मास्युटिकल डिस्ट्रीब्यूशन सॉफ़्टवेयर सहित स्मार्ट हेल्थकेयर सॉफ़्टवेयर समाधान विकसित करता है।",
+  "Home": "होम",
+  "Home@site": "होम",
+  "Solutions@site": "समाधान",
+  "Hospital Management System@site": "हॉस्पिटल मैनेजमेंट सिस्टम",
+  "Medoro HMS · OPD, IPD, LIS, RIS & TPA billing": "Medoro HMS · OPD, IPD, LIS, RIS और TPA बिलिंग",
+  "Hospital Automation@site": "हॉस्पिटल ऑटोमेशन",
+  "WhatsApp appointments, queues & report delivery": "WhatsApp अपॉइंटमेंट, कतार और रिपोर्ट डिलीवरी",
+  "Smart hospital pharmacy & medicine collection queues": "स्मार्ट हॉस्पिटल फ़ार्मेसी और दवा संग्रह कतारें",
+  "Pharmacy Management@site": "फ़ार्मेसी मैनेजमेंट",
+  "Medoro Pharmacy · Retail POS, batch stock & GST": "Medoro Pharmacy · रिटेल POS, बैच स्टॉक और GST",
+  "Distribution Management@site": "डिस्ट्रीब्यूशन मैनेजमेंट",
+  "Medoro Distribution · Wholesale billing & godowns": "Medoro Distribution · थोक बिलिंग और गोदाम",
+  "Industries": "उद्योग",
+  "Industries@site": "उद्योग",
+  "About Medoro@site": "Medoro के बारे में",
+  "Resources": "संसाधन",
+  "Resources@site": "संसाधन",
+  "Video tours@site": "वीडियो टूर",
+  "Walkthroughs and interactive product previews": "प्रोडक्ट वॉकथ्रू और इंटरैक्टिव प्रीव्यू",
+  "Free Pharmacy Tools@site": "मुफ़्त फ़ार्मेसी टूल",
+  "PTR/PTS margin, HSN/GST & credit calculators": "PTR/PTS मार्जिन, HSN/GST और क्रेडिट कैलकुलेटर",
+  "Blog": "ब्लॉग",
+  "Guides for pharmacies, distributors and hospitals": "फ़ार्मेसी, डिस्ट्रीब्यूटर और हॉस्पिटल के लिए गाइड",
+  "Referral partner@site": "रेफ़रल पार्टनर",
+  "Operating partners@site": "ऑपरेटिंग पार्टनर",
+  "Run a regional Medoro sales team": "क्षेत्रीय Medoro सेल्स टीम चलाएँ",
+  "Careers@site": "करियर",
+  "Help build connected healthcare software": "कनेक्टेड हेल्थकेयर सॉफ़्टवेयर बनाने में जुड़ें",
+  "Contact@site": "संपर्क करें",
+  "Medoro Hospital Automation": "Medoro हॉस्पिटल ऑटोमेशन",
+  "Medoro Hospital Automation@site": "Medoro हॉस्पिटल ऑटोमेशन",
+  "Medoro builds medical software and healthcare technology solutions: Medoro HMS, Medoro Hospital Automation, Medoro PharmaFlow, Medoro Pharmacy and Medoro Distribution.":
+    "Medoro मेडिकल सॉफ़्टवेयर और हेल्थकेयर टेक्नोलॉजी समाधान बनाता है: Medoro HMS, Medoro हॉस्पिटल ऑटोमेशन, Medoro फार्माफ़्लो, Medoro फ़ार्मेसी और Medoro डिस्ट्रीब्यूशन।",
+
+  // Hero & Trust
+  "Made in India · Medical Software & Healthcare Technology": "भारत में निर्मित · मेडिकल सॉफ़्टवेयर और हेल्थकेयर टेक्नोलॉजी",
+  "Connected software for hospitals, healthcare professionals, pharmacies and patients": "अस्पतालों, स्वास्थ्य विशेषज्ञों, फ़ार्मेसियों और मरीज़ों के लिए कनेक्टेड सॉफ़्टवेयर",
+  "Powering the Future of": "कनेक्टेड हेल्थकेयर के",
+  "Connected Healthcare.": "भविष्य को शक्ति।",
+  "Medoro develops intelligent healthcare software solutions that connect hospitals, healthcare professionals, pharmacies and patients through advanced technology, integrated systems and intelligent workflow automation.":
+    "Medoro ऐसे स्मार्ट हेल्थकेयर सॉफ़्टवेयर समाधान बनाता है जो उन्नत तकनीक, एकीकृत सिस्टम और इंटेलिजेंट वर्कफ़्लो ऑटोमेशन के ज़रिए अस्पतालों, स्वास्थ्य विशेषज्ञों, फ़ार्मेसियों और मरीज़ों को जोड़ते हैं।",
+  "Explore Our Solutions": "हमारे समाधान देखें",
+  "Explore Solutions": "समाधान देखें",
+  "Book a Demo": "डेमो बुक करें",
+  "Hospitals & Pharma": "हॉस्पिटल और फ़ार्मा",
+
+  // About & Facts
+  "Building the Future of Healthcare Technology.": "हेल्थकेयर टेक्नोलॉजी के भविष्य का निर्माण।",
+  "Medoro is a healthcare technology company developing intelligent software solutions for hospitals, pharmacies, healthcare organisations and pharmaceutical businesses. Our platforms simplify operations, connect workflows and enable smarter healthcare delivery.":
+    "Medoro एक हेल्थकेयर टेक्नोलॉजी कंपनी है जो अस्पतालों, फ़ार्मेसियों, स्वास्थ्य संगठनों और फ़ार्मास्युटिकल व्यवसायों के लिए स्मार्ट सॉफ़्टवेयर समाधान विकसित करती है। हमारे प्लेटफ़ॉर्म संचालन को सरल बनाते हैं, कार्यप्रवाह को जोड़ते हैं और बेहतर स्वास्थ्य सेवा संभव बनाते हैं।",
+  "Across hospital departments, WhatsApp patient communication, hospital pharmacy queues, retail counters and pharmaceutical distribution, every platform is built in India in English and हिंदी on infrastructure you control.":
+    "हॉस्पिटल विभागों, WhatsApp मरीज़ संवाद, हॉस्पिटल फ़ार्मेसी कतारों, रिटेल काउंटर और फ़ार्मा डिस्ट्रीब्यूशन तक—हर प्लेटफ़ॉर्म भारत में अंग्रेज़ी और हिंदी में आपके नियंत्रण वाले इंफ़्रास्ट्रक्चर पर बना है।",
+  "software platforms spanning hospitals, patient automation, hospital pharmacies, retail chemists and distributors":
+    "हॉस्पिटल, मरीज़ ऑटोमेशन, हॉस्पिटल फ़ार्मेसी, रिटेल केमिस्ट और डिस्ट्रीब्यूटर के लिए सॉफ़्टवेयर प्लेटफ़ॉर्म",
+  "shared focus: intelligent, reliable workflows for Indian healthcare and pharma":
+    "साझा लक्ष्य: भारतीय हेल्थकेयर और फ़ार्मा के लिए स्मार्ट व भरोसेमंद वर्कफ़्लो",
+  "patient, diagnostic or invoice records kept on shared public servers for customer-hosted deployments":
+    "ग्राहक-होस्टेड डिप्लॉयमेंट में मरीज़, डायग्नोस्टिक या इनवॉइस रिकॉर्ड साझा पब्लिक सर्वर पर रखे जाते हैं",
+
+  // Our Solutions (5 products)
+  "Our Solutions": "हमारे समाधान",
+  "Intelligent platforms across clinical care and pharmacy.": "क्लिनिकल केयर और फ़ार्मेसी के लिए स्मार्ट प्लेटफ़ॉर्म।",
+  "Five dedicated platforms designed to work independently or connect hospitals, diagnostics, pharmacies and distribution operations.":
+    "पाँच समर्पित प्लेटफ़ॉर्म जो स्वतंत्र रूप से काम कर सकते हैं या अस्पतालों, डायग्नोस्टिक्स, फ़ार्मेसी और डिस्ट्रीब्यूशन को जोड़ सकते हैं।",
+  "Complete Hospital Management System": "संपूर्ण हॉस्पिटल मैनेजमेंट सिस्टम",
+  "For government, private & multi-specialty hospitals, nursing homes, medical colleges and healthcare groups":
+    "सरकारी, निजी और मल्टी-स्पेशलिटी अस्पतालों, नर्सिंग होम, मेडिकल कॉलेजों और हेल्थकेयर समूहों के लिए",
+  "A comprehensive hospital management platform supporting clinical, administrative and operational workflows from UHID to IPD and TPA billing.":
+    "UHID से IPD और TPA बिलिंग तक क्लिनिकल, प्रशासनिक और परिचालन कार्यों को संभालने वाला संपूर्ण हॉस्पिटल मैनेजमेंट प्लेटफ़ॉर्म।",
+  "UHID & EHR, OPD queues, Doctor Desk and IPD/ICU ward management": "UHID और EHR, OPD कतारें, डॉक्टर डेस्क और IPD/ICU वार्ड प्रबंधन",
+  "LIS barcoded laboratory, Radiology (RIS/PACS), OT and Blood Bank": "LIS बारकोडेड लैब, रेडियोलॉजी (RIS/PACS), OT और ब्लड बैंक",
+  "Hospital billing, TPA insurance, ABAC permissions and on-premise sync": "हॉस्पिटल बिलिंग, TPA बीमा, ABAC अनुमतियाँ और ऑन-प्रिमाइस सिंक",
+  "Intelligent Hospital & Patient Workflow Automation": "स्मार्ट हॉस्पिटल और मरीज़ वर्कफ़्लो ऑटोमेशन",
+  "For hospitals, multi-specialty clinics and diagnostic centres streamlining patient journeys":
+    "मरीज़ों की यात्रा को सरल बनाने वाले अस्पतालों, मल्टी-स्पेशलिटी क्लिनिक और डायग्नोस्टिक केंद्रों के लिए",
+  "Transform WhatsApp into a structured patient-facing interface for doctor booking, diagnostic scheduling, live queue updates and report delivery.":
+    "डॉक्टर बुकिंग, डायग्नोस्टिक शेड्यूलिंग, लाइव कतार अपडेट और रिपोर्ट डिलीवरी के लिए WhatsApp को व्यवस्थित मरीज़ इंटरफ़ेस बनाएँ।",
+  "WhatsApp doctor appointment booking and real-time slot visibility": "WhatsApp डॉक्टर अपॉइंटमेंट बुकिंग और रीयल-टाइम स्लॉट उपलब्धता",
+  "Diagnostic test scheduling for blood tests, X-ray, MRI and CT scans": "ब्लड टेस्ट, एक्स-रे, MRI और CT स्कैन के लिए डायग्नोस्टिक टेस्ट बुकिंग",
+  "Live queue updates, automated reminders and secure medical report links": "लाइव कतार अपडेट, स्वचालित रिमाइंडर और सुरक्षित मेडिकल रिपोर्ट लिंक",
+  "Smart Hospital Pharmacy & Patient Flow Management": "स्मार्ट हॉस्पिटल फ़ार्मेसी और पेशेंट फ़्लो प्रबंधन",
+  "For hospital pharmacies, OPD dispensaries and clinic medical stores": "हॉस्पिटल फ़ार्मेसी, OPD डिस्पेंसरी और क्लिनिक मेडिकल स्टोर के लिए",
+  "Connect electronic prescriptions directly from the doctor’s desk to pharmacy verification, medicine preparation, live pickup queues and dispensing.":
+    "डॉक्टर के डेस्क से इलेक्ट्रॉनिक प्रिस्क्रिप्शन को सीधे फ़ार्मेसी सत्यापन, दवा तैयारी, लाइव पिकअप कतार और वितरण से जोड़ें।",
+  "Automatic electronic prescription transfer to pharmacy dashboards": "फ़ार्मेसी डैशबोर्ड पर स्वचालित इलेक्ट्रॉनिक प्रिस्क्रिप्शन ट्रांसफ़र",
+  "Immediate or scheduled medicine collection with live pharmacy queues": "लाइव फ़ार्मेसी कतार के साथ तुरंत या निर्धारित समय पर दवा संग्रह",
+  "Pharmacist verification, preparation workflow, patient alerts and billing": "फ़ार्मासिस्ट सत्यापन, दवा तैयारी वर्कफ़्लो, मरीज़ अलर्ट और बिलिंग",
+  "Pharmacy Management Software": "फ़ार्मेसी मैनेजमेंट सॉफ़्टवेयर",
+  "For retail medical stores, pharmacy chains and clinic pharmacies": "रिटेल मेडिकल स्टोर, फ़ार्मेसी चेन और क्लिनिक फ़ार्मेसी के लिए",
+  "Keyboard-first pharmacy billing, batch inventory management, GST compliance and accounting for retail pharmacy operations.":
+    "रिटेल फ़ार्मेसी संचालन के लिए कीबोर्ड-फ़र्स्ट बिलिंग, बैच इन्वेंटरी प्रबंधन, GST अनुपालन और अकाउंटिंग।",
+  "Fast counter billing, sales & purchase management": "तेज़ काउंटर बिलिंग, बिक्री और खरीद प्रबंधन",
+  "Inventory management with FEFO batch and expiry tracking": "FEFO बैच और एक्सपायरी ट्रैकिंग के साथ इन्वेंटरी प्रबंधन",
+  "Indian GST returns (GSTR-1/3B), Schedule H1 registers and Tally export": "भारतीय GST रिटर्न (GSTR-1/3B), शेड्यूल H1 रजिस्टर और Tally एक्सपोर्ट",
+  "Pharmaceutical Distribution Management Software": "फ़ार्मास्युटिकल डिस्ट्रीब्यूशन मैनेजमेंट सॉफ़्टवेयर",
+  "End-to-end wholesale order-to-cash platform covering billing, credit control, schemes, godowns and warehouse operations.":
+    "बिलिंग, क्रेडिट नियंत्रण, स्कीम, गोदाम और वेयरहाउस संचालन को कवर करने वाला संपूर्ण थोक ऑर्डर-टू-कैश प्लेटफ़ॉर्म।",
+  "Wholesale billing, order management and GST e-invoicing": "थोक बिलिंग, ऑर्डर प्रबंधन और GST ई-इनवॉइसिंग",
+  "Inventory management, credit control, schemes and expiry claims": "इन्वेंटरी प्रबंधन, क्रेडिट नियंत्रण, स्कीम और एक्सपायरी क्लेम",
+  "Warehouse operations, picking, dispatch and a chemist ordering portal": "वेयरहाउस संचालन, पिकिंग, डिस्पैच और केमिस्ट ऑर्डरिंग पोर्टल",
+  "Explore {name}": "{name} देखें",
+
+  // Connected Ecosystem
+  "Connected Healthcare Ecosystem": "कनेक्टेड हेल्थकेयर इकोसिस्टम",
+  "One Healthcare Ecosystem. Connected Solutions.": "एक हेल्थकेयर इकोसिस्टम। जुड़े हुए समाधान।",
+  "Medoro products support every step of patient care and medicine supply—deployable individually today and connectable across systems through supported integrations.":
+    "Medoro के उत्पाद मरीज़ की देखभाल और दवा आपूर्ति के हर चरण को सहारा देते हैं—इन्हें अलग-अलग अपनाया जा सकता है और समर्थित इंटीग्रेशन से जोड़ा जा सकता है।",
+  "Patient": "मरीज़",
+  "Books doctors, lab tests & receives updates on WhatsApp": "WhatsApp पर डॉक्टर, लैब टेस्ट बुक करें और अपडेट पाएँ",
+  "Doctor": "डॉक्टर",
+  "Reviews UHID history, OPD queue & signs e-Prescriptions": "UHID इतिहास, OPD कतार देखें और ई-प्रिस्क्रिप्शन जारी करें",
+  "Hospital": "अस्पताल",
+  "Coordinates OPD, IPD, ICU wards, OT & billing in Medoro HMS": "Medoro HMS में OPD, IPD, ICU वार्ड, OT और बिलिंग संभालें",
+  "Diagnostics": "डायग्नोस्टिक्स",
+  "Runs pathology (LIS) & radiology (RIS) bookings and reports": "पैथोलॉजी (LIS) और रेडियोलॉजी (RIS) बुकिंग व रिपोर्ट चलाएँ",
+  "Hospital Pharmacy": "हॉस्पिटल फ़ार्मेसी",
+  "Prepares, verifies & dispenses e-Rx queues via PharmaFlow": "PharmaFlow से ई-प्रिस्क्रिप्शन कतार तैयार, सत्यापित और वितरित करें",
+  "Pharmacy Operations": "फ़ार्मेसी संचालन",
+  "Runs retail counter billing & wholesale distributor resupply": "रिटेल काउंटर बिलिंग और थोक डिस्ट्रीब्यूटर सप्लाई चलाएँ",
+
+  // Industries We Serve
+  "Industries We Serve": "हम किन क्षेत्रों की सेवा करते हैं",
+  "Built for healthcare providers and pharmacy businesses.": "स्वास्थ्य सेवा प्रदाताओं और फ़ार्मेसी व्यवसायों के लिए निर्मित।",
+  "Hospitals": "अस्पताल",
+  "Healthcare Groups": "हेल्थकेयर समूह",
+  "Medoro HMS & Automation": "Medoro HMS और ऑटोमेशन",
+  "Clinics": "क्लिनिक",
+  "Nursing Homes": "नर्सिंग होम",
+  "Diagnostic Centres": "डायग्नोस्टिक केंद्र",
+  "Automation & LIS": "ऑटोमेशन और LIS",
+  "Hospital Pharmacies": "हॉस्पिटल फ़ार्मेसी",
+  "Retail Pharmacies": "रिटेल फ़ार्मेसी",
+  "Pharmaceutical Distributors": "फ़ार्मास्युटिकल डिस्ट्रीब्यूटर",
+
+  // Challenges We Solve
+  "Challenges We Solve": "हम कौन-सी चुनौतियाँ हल करते हैं",
+  "Removing operational friction across care and supply.": "स्वास्थ्य देखभाल और दवा आपूर्ति में परिचालन अड़चनें दूर करना।",
+  "Practical software built around the real bottlenecks hospitals, clinics, laboratories and pharmacies manage every day.":
+    "अस्पतालों, क्लिनिक, प्रयोगशालाओं और फ़ार्मेसियों की रोज़मर्रा की वास्तविक समस्याओं को हल करने वाला व्यावहारिक सॉफ़्टवेयर।",
+  "Disconnected healthcare systems": "असंबद्ध हेल्थकेयर सिस्टम",
+  "Bridging clinical desks, laboratories, pharmacies and patient communication where standalone tools leave staff re-entering data.":
+    "क्लिनिकल डेस्क, लैब, फ़ार्मेसी और मरीज़ संवाद को जोड़ना जहाँ अलग-अलग टूल डेटा दोहराव बढ़ाते हैं।",
+  "Manual hospital operations": "मैनुअल हॉस्पिटल संचालन",
+  "Replacing paper registers, phone booking logs and manual slip handoffs with structured digital records.":
+    "कागज़ी रजिस्टर, फ़ोन बुकिंग लॉग और मैनुअल पर्ची प्रक्रिया को व्यवस्थित डिजिटल रिकॉर्ड से बदलना।",
+  "Patient waiting and inefficient queues": "मरीज़ों की प्रतीक्षा और अव्यवस्थित कतारें",
+  "Giving patients visibility into OPD tokens, diagnostic slots and pharmacy preparation status before they reach the counter.":
+    "काउंटर पर पहुँचने से पहले ही मरीज़ों को OPD टोकन, डायग्नोस्टिक स्लॉट और फ़ार्मेसी स्थिति की स्पष्ट जानकारी।",
+  "Fragmented clinical workflows": "बिखरे हुए क्लिनिकल वर्कफ़्लो",
+  "Connecting patient UHID records across reception, doctor consultation, laboratory testing, ward care and billing.":
+    "रिसेप्शन, डॉक्टर परामर्श, लैब जांच, वार्ड देखभाल और बिलिंग के बीच मरीज़ के UHID रिकॉर्ड जोड़ना।",
+  "Pharmacy operational difficulties": "फ़ार्मेसी संचालन की कठिनाइयाँ",
+  "Eliminating prescription transcription delays, counter bottlenecks and manual schedule register compilation.":
+    "प्रिस्क्रिप्शन लिखने की देरी, काउंटर भीड़ और मैनुअल शेड्यूल रजिस्टर बनाने की परेशानी दूर करना।",
+  "Inventory management challenges": "इन्वेंटरी प्रबंधन की चुनौतियाँ",
+  "Preventing expiry write-offs and stockouts with batch-level FEFO tracking, reorder alerts and purchase reconciliation.":
+    "बैच-स्तरीय FEFO ट्रैकिंग, रीऑर्डर अलर्ट और खरीद मिलान से एक्सपायरी नुकसान और स्टॉक की कमी रोकना।",
+  "Repetitive administrative work": "दोहराए जाने वाले प्रशासनिक कार्य",
+  "Automating appointment reminders, GST tax splits, e-invoicing and recurring operational reporting.":
+    "अपॉइंटमेंट रिमाइंडर, GST टैक्स विभाजन, ई-इनवॉइसिंग और नियमित रिपोर्टिंग को स्वचालित करना।",
+  "Limited operational visibility": "सीमित परिचालन दृश्यता",
+  "Giving administrators accurate, role-scoped views into department queues, dispensing throughput and business performance.":
+    "प्रशासकों को विभाग कतारों, दवा वितरण गति और व्यवसाय प्रदर्शन का सटीक, भूमिका-आधारित दृश्य देना।",
+
+  // Why Medoro
+  "Technology Designed Around Healthcare.": "हेल्थकेयर के अनुरूप डिज़ाइन की गई तकनीक।",
+  "Healthcare-focused software": "हेल्थकेयर-केंद्रित सॉफ़्टवेयर",
+  "Purpose-built around medical records, drug schedules, batch/expiry rules and hospital queues—never generic ERP templates.":
+    "मेडिकल रिकॉर्ड, दवा शेड्यूल, बैच/एक्सपायरी नियमों और हॉस्पिटल कतारों के लिए विशेष रूप से निर्मित—सामान्य ERP टेम्पलेट नहीं।",
+  "Intelligent workflow automation": "स्मार्ट वर्कफ़्लो ऑटोमेशन",
+  "Practical automation across WhatsApp booking, live queue tokens, e-Prescription routing and diagnostic report notifications.":
+    "WhatsApp बुकिंग, लाइव कतार टोकन, ई-प्रिस्क्रिप्शन रूटिंग और डायग्नोस्टिक रिपोर्ट सूचनाओं में व्यावहारिक ऑटोमेशन।",
+  "Connected operational systems": "कनेक्टेड परिचालन सिस्टम",
+  "Products work independently where you start, and connect across hospital, lab and pharmacy desks through supported integrations.":
+    "उत्पाद शुरुआत में स्वतंत्र रूप से काम करते हैं और समर्थित इंटीग्रेशन से हॉस्पिटल, लैब व फ़ार्मेसी को जोड़ते हैं।",
+  "Configurable solutions": "कॉन्फ़िगर करने योग्य समाधान",
+  "Role-based access controls, department schedules, tax rules and notification workflows tailored to each facility.":
+    "हर संस्थान के अनुसार भूमिका-आधारित एक्सेस, विभाग शेड्यूल, टैक्स नियम और नोटिफ़िकेशन वर्कफ़्लो।",
+  "Scalable architecture": "स्केलेबल आर्किटेक्चर",
+  "Designed for single-doctor clinics and neighbourhood chemists through to multi-unit hospitals and wholesale distributors.":
+    "सिंगल-डॉक्टर क्लिनिक और स्थानीय मेडिकल स्टोर से लेकर मल्टी-यूनिट अस्पतालों और थोक वितरकों तक के लिए तैयार।",
+  "Security-conscious design": "सुरक्षा-केंद्रित डिज़ाइन",
+  "Two-step sign-in, attribute-based access controls, audit logs, encrypted backups and DPDP consent tracking.":
+    "टू-स्टेप साइन-इन, ABAC एक्सेस नियंत्रण, ऑडिट लॉग, एन्क्रिप्टेड बैकअप और DPDP सहमति ट्रैकिंग।",
+  "Flexible deployment": "लचीला डिप्लॉयमेंट",
+  "Run on managed cloud, hospital-owned infrastructure or on-premise servers based on your clinical and data policies.":
+    "आपकी क्लिनिकल और डेटा नीतियों के अनुसार क्लाउड, हॉस्पिटल-स्वामित्व वाले इंफ़्रास्ट्रक्चर या ऑन-प्रिमाइस सर्वर पर चलाएँ।",
+  "Implementation and support": "इम्प्लीमेंटेशन और सहायता",
+  "Migration assistance, staff onboarding and responsive support from people who understand Indian healthcare operations.":
+    "भारतीय हेल्थकेयर संचालन को समझने वाले विशेषज्ञों से डेटा माइग्रेशन, स्टाफ़ प्रशिक्षण और त्वरित सहायता।",
+
+  // Technology & Deployment
+  "Technology & Deployment": "टेक्नोलॉजी और डिप्लॉयमेंट",
+  "Flexible deployment engineered for Indian healthcare.": "भारतीय हेल्थकेयर के लिए लचीला डिप्लॉयमेंट।",
+  "Run Medoro on cloud, hospital-owned infrastructure or on-premise servers with configurable APIs and built-in Indian regulatory rules.":
+    "कॉन्फ़िगर करने योग्य API और भारतीय नियामक नियमों के साथ Medoro को क्लाउड, हॉस्पिटल-स्वामित्व वाले इंफ़्रास्ट्रक्चर या ऑन-प्रिमाइस सर्वर पर चलाएँ।",
+  "Cloud-based deployment": "क्लाउड-आधारित डिप्लॉयमेंट",
+  "Launch quickly on managed infrastructure with HTTPS, automated backups and multi-branch browser access.":
+    "HTTPS, स्वचालित बैकअप और मल्टी-ब्रांच ब्राउज़र एक्सेस के साथ प्रबंधित इंफ़्रास्ट्रक्चर पर तेज़ शुरुआत।",
+  "Hospital-owned infrastructure": "हॉस्पिटल-स्वामित्व वाला इंफ़्रास्ट्रक्चर",
+  "Host Medoro within your healthcare group’s own VPC or private cloud account so clinical data never leaves your boundary.":
+    "Medoro को अपने हेल्थकेयर समूह के अपने VPC या प्राइवेट क्लाउड में होस्ट करें ताकि क्लिनिकल डेटा आपकी सीमा से बाहर न जाए।",
+  "On-premise deployment": "ऑन-प्रिमाइस डिप्लॉयमेंट",
+  "Run Medoro locally on hospital servers or clinic counters for low-latency LAN workflows and resilience during internet outages.":
+    "कम-विलंब वाले LAN वर्कफ़्लो और इंटरनेट न होने पर भी निरंतर संचालन के लिए हॉस्पिटल सर्वर या क्लिनिक काउंटर पर स्थानीय संचालन।",
+  "Configurable APIs and integrations": "कॉन्फ़िगर करने योग्य API और इंटीग्रेशन",
+  "Connect supported modules using webhooks, REST endpoints, WhatsApp Business Platform APIs and diagnostic lab workflows.":
+    "वेबहुक, REST एंडपॉइंट, WhatsApp Business Platform API और डायग्नोस्टिक लैब वर्कफ़्लो से समर्थित मॉड्यूल जोड़ें।",
+  "Indian rules & GST built in": "भारतीय नियम और GST अंतर्निहित",
+  "MRP-inclusive GST computation, Schedule H/H1/X registers, FEFO batch controls and wholesale schemes are core defaults.":
+    "MRP-सहित GST गणना, शेड्यूल H/H1/X रजिस्टर, FEFO बैच नियंत्रण और थोक स्कीम मूल रूप से शामिल हैं।",
+  "DPDP compliance & bilingual UI": "DPDP अनुपालन और द्विभाषी UI",
+  "Audit trails, consent capture and per-user switching between English and हिंदी across supported interfaces.":
+    "समर्थित इंटरफ़ेस में ऑडिट ट्रेल, सहमति रिकॉर्ड और अंग्रेज़ी व हिंदी के बीच प्रति-उपयोगकर्ता स्विचिंग।",
+  "WhatsApp Business Platform": "WhatsApp Business प्लेटफ़ॉर्म",
+  "REST APIs & Webhooks": "REST API और वेबहुक",
+  "Medoro runs on infrastructure you control: a PC in your shop, your own hospital server or your cloud account. Medoro’s servers see your account and plan, never your invoices, stock or patients.":
+    "Medoro आपके नियंत्रण वाले इंफ़्रास्ट्रक्चर पर चलता है: दुकान का कंप्यूटर, हॉस्पिटल का अपना सर्वर या आपका क्लाउड अकाउंट। हमारे सर्वर पर केवल आपका अकाउंट और प्लान रहता है—इनवॉइस, स्टॉक या मरीज़ डेटा नहीं।",
+
+  // Company + FAQ + Final CTA
+  "Who we are, what we build and how we support Indian healthcare.": "हम कौन हैं, क्या बनाते हैं और भारतीय हेल्थकेयर की सेवा कैसे करते हैं।",
+  "Refer hospitals, pharmacies and distributors, and earn with Medoro.": "अस्पतालों, फ़ार्मेसियों और डिस्ट्रीब्यूटर्स को रेफ़र करें और Medoro के साथ कमाएँ।",
+  "Run a Medoro regional sales team and earn on the sales it brings in.": "Medoro की क्षेत्रीय सेल्स टीम चलाएँ और बिक्री पर कमाएँ।",
+  "Help build intelligent software for India’s healthcare and pharma ecosystem.": "भारत के हेल्थकेयर और फ़ार्मा इकोसिस्टम के लिए स्मार्ट सॉफ़्टवेयर बनाने में मदद करें।",
+  "Medoro is an Indian healthcare technology and medical software company building connected software platforms: Medoro HMS for hospitals and clinics, Medoro Hospital Automation for WhatsApp patient workflows, Medoro PharmaFlow for hospital pharmacies, Medoro Pharmacy for retail chemists, and Medoro Distribution for pharma wholesalers.":
+    "Medoro एक भारतीय हेल्थकेयर टेक्नोलॉजी और मेडिकल सॉफ़्टवेयर कंपनी है जो अस्पतालों और क्लिनिक के लिए Medoro HMS, WhatsApp मरीज़ वर्कफ़्लो के लिए Medoro हॉस्पिटल ऑटोमेशन, हॉस्पिटल फ़ार्मेसी के लिए Medoro फार्माफ़्लो, रिटेल केमिस्ट के लिए Medoro फ़ार्मेसी और थोक विक्रेताओं के लिए Medoro डिस्ट्रीब्यूशन बनाती है।",
+  "Can we use individual Medoro products without deploying everything at once?": "क्या हम सभी उत्पादों को एक साथ लिए बिना अलग-अलग Medoro उत्पाद उपयोग कर सकते हैं?",
+  "Yes. Every Medoro product can be adopted independently—for example, starting with Medoro HMS, Medoro Pharmacy, Medoro PharmaFlow or Medoro Distribution—and connected through supported integrations as your operations grow.":
+    "हाँ। हर Medoro उत्पाद स्वतंत्र रूप से अपनाया जा सकता है—जैसे Medoro HMS, Medoro फ़ार्मेसी, Medoro फार्माफ़्लो या Medoro डिस्ट्रीब्यूशन से शुरुआत करके—और काम बढ़ने पर समर्थित इंटीग्रेशन से जोड़ा जा सकता है।",
+  "How do Medoro HMS, Hospital Automation and PharmaFlow work together?": "Medoro HMS, हॉस्पिटल ऑटोमेशन और फार्माफ़्लो साथ में कैसे काम करते हैं?",
+  "Medoro HMS runs core hospital clinical and administrative workflows. Hospital Automation handles WhatsApp appointment booking, diagnostic scheduling, live queue alerts and secure report delivery alongside your HMS schedules. Medoro PharmaFlow streamlines e-Prescriptions into pharmacy verification, preparation and patient medicine collection queues.":
+    "Medoro HMS अस्पताल के मुख्य क्लिनिकल और प्रशासनिक कार्य संभालता है। हॉस्पिटल ऑटोमेशन आपके HMS शेड्यूल के साथ WhatsApp अपॉइंटमेंट बुकिंग, डायग्नोस्टिक शेड्यूलिंग, लाइव कतार अलर्ट और सुरक्षित रिपोर्ट डिलीवरी संभालता है। Medoro फार्माफ़्लो ई-प्रिस्क्रिप्शन को फ़ार्मेसी सत्यापन, दवा तैयारी और मरीज़ पिकअप कतार से जोड़ता है।",
+  "Is Medoro still built for retail pharmacies and pharma distributors?": "क्या Medoro अभी भी रिटेल फ़ार्मेसियों और फ़ार्मा डिस्ट्रीब्यूटर्स के लिए बना है?",
+  "Yes. Medoro Pharmacy (for retail medical stores and chains) and Medoro Distribution (for wholesalers, stockists and C&F agents) remain core products in our portfolio alongside our hospital and healthcare automation platforms.":
+    "हाँ। हमारे हॉस्पिटल और ऑटोमेशन प्लेटफ़ॉर्म के साथ-साथ Medoro फ़ार्मेसी (रिटेल मेडिकल स्टोर व चेन के लिए) और Medoro डिस्ट्रीब्यूशन (थोक विक्रेताओं, स्टॉकिस्ट और C&F एजेंटों के लिए) हमारे पोर्टफ़ोलियो के मुख्य उत्पाद बने हुए हैं।",
+  "What deployment options does Medoro support?": "Medoro कौन-कौन से डिप्लॉयमेंट विकल्प सपोर्ट करता है?",
+  "Depending on the product and facility policy, Medoro supports cloud-based deployment, hospital-owned private cloud infrastructure, and on-premise server or LAN installations with offline resilience for counters.":
+    "उत्पाद और संस्थान की नीति के अनुसार, Medoro क्लाउड-आधारित डिप्लॉयमेंट, हॉस्पिटल के अपने प्राइवेट क्लाउड इंफ़्रास्ट्रक्चर और काउंटर के लिए ऑफ़लाइन क्षमता वाले ऑन-प्रिमाइस सर्वर या LAN इंस्टॉलेशन को सपोर्ट करता है।",
+  "How do we book a demo or get started?": "हम डेमो कैसे बुक करें या शुरुआत कैसे करें?",
+  "Explore any product page directly, start a 7-day free trial for pharmacy or open the HMS portal, or book a guided demo on WhatsApp tailored to your hospital, clinic or pharmacy workflow.":
+    "सीधे किसी भी उत्पाद पेज को देखें, फ़ार्मेसी के लिए 7 दिन का मुफ़्त ट्रायल शुरू करें या HMS पोर्टल खोलें, या अपने अस्पताल, क्लिनिक या फ़ार्मेसी के अनुसार WhatsApp पर लाइव डेमो बुक करें।",
+  "Let’s Build a More Connected Healthcare Future.": "आइए, अधिक कनेक्टेड हेल्थकेयर भविष्य बनाएँ।",
+  "Discover how Medoro can transform your healthcare operations through intelligent medical software and connected technology.":
+    "जानें कि Medoro स्मार्ट मेडिकल सॉफ़्टवेयर और कनेक्टेड टेक्नोलॉजी के ज़रिए आपके हेल्थकेयर संचालन को कैसे बेहतर बना सकता है।",
+  "Contact Us": "हमसे संपर्क करें",
+
+  // 3D & 4D Connected Healthcare Topology UI
+  "Interactive 3D and 4D connected healthcare topology visualization": "इंटरैक्टिव 3D और 4D कनेक्टेड हेल्थकेयर टोपोलॉजी विज़ुअलाइज़ेशन",
+  "3D & 4D Interactive Topology": "3D और 4D इंटरैक्टिव टोपोलॉजी",
+  "Play 4D motion": "4D मोशन चलाएँ",
+  "Pause 4D motion": "4D मोशन रोकें",
+  "Play": "चलाएँ",
+  "Pause": "रोकें",
+  "Move cursor or select a phase to rotate in 3D & fold the 4D axis": "3D में घुमाने और 4D अक्ष मोड़ने के लिए कर्सर घुमाएँ या चरण चुनें",
+  "4th Dimension: Workflow Time": "चौथा आयाम: वर्कफ़्लो समय",
+  "Workflow time phases": "वर्कफ़्लो समय चरण",
+  "4D W-Axis Fold Depth": "4D W-अक्ष फ़ोल्ड गहराई",
+  "Medoro HMS": "Medoro HMS",
+  "Supply Chain": "आपूर्ति श्रृंखला",
+  "Patient Intake": "मरीज़ पंजीकरण",
+  "Patients book doctors & diagnostic slots via WhatsApp with real-time queue visibility.": "मरीज़ रीयल-टाइम कतार स्थिति के साथ WhatsApp पर डॉक्टर और डायग्नोस्टिक स्लॉट बुक करते हैं।",
+  "Clinical & Diagnostics": "क्लिनिकल और डायग्नोस्टिक्स",
+  "Doctors review UHID records, sign e-Prescriptions & track LIS/RIS diagnostic orders.": "डॉक्टर UHID रिकॉर्ड देखते हैं, ई-प्रिस्क्रिप्शन जारी करते हैं और LIS/RIS जांच ऑर्डर ट्रैक करते हैं।",
+  "Hospital Pharmacy Flow": "हॉस्पिटल फ़ार्मेसी फ़्लो",
+  "e-Prescriptions route directly to pharmacist verification, preparation & pickup queues.": "ई-प्रिस्क्रिप्शन सीधे फ़ार्मासिस्ट सत्यापन, दवा तैयारी और पिकअप कतारों तक पहुँचते हैं।",
+  "Pharmacy & Supply": "फ़ार्मेसी और आपूर्ति",
+  "Retail medical stores & wholesale distributors manage GST billing, FEFO batches & dispatch.": "रिटेल मेडिकल स्टोर और थोक वितरक GST बिलिंग, FEFO बैच और डिस्पैच प्रबंधित करते हैं।",
 };
