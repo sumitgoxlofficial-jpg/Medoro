@@ -26,6 +26,8 @@ export interface ThreeStageProps {
   onSelect: (id: string) => void;
   /** Optional scroll progress (0..1) that blends continuously between hotspots when auto-scroll is active. */
   scrollProgress?: number | null;
+  spokenCaption?: string | null;
+  isSpeaking?: boolean;
   fallbackImage?: string;
   fallbackAlt?: string;
   heightClass?: string;
@@ -47,6 +49,8 @@ export function ThreeStage({
   activeId,
   onSelect,
   scrollProgress = null,
+  spokenCaption = null,
+  isSpeaking = false,
   fallbackImage = "/hms/live-demo-overview.webp",
   fallbackAlt = "Medoro 3D product environment preview",
   heightClass = "h-[360px] min-[640px]:h-[450px] min-[1024px]:h-[510px]",
@@ -265,13 +269,16 @@ export function ThreeStage({
             }
           }
 
-          // Apply interactive pointer orbit yaw/pitch + gentle spatial breathe + zoom multiplier smoothly
+          // Apply interactive pointer orbit yaw/pitch + smooth architectural auto-motion dolly/pan + zoom multiplier
           const orb = orbitOffsetRef.current;
           orb.yaw += (orb.targetYaw - orb.yaw) * 0.1;
           orb.pitch += (orb.targetPitch - orb.pitch) * 0.1;
 
-          const breatheX = !pausedRef.current && !orb.dragging && sp === null ? Math.sin(simTime * 0.55) * 0.065 : 0;
-          const breatheY = !pausedRef.current && !orb.dragging && sp === null ? Math.cos(simTime * 0.42) * 0.025 : 0;
+          const activeMotion = !pausedRef.current && !orb.dragging;
+          const amp = sp === null ? 0.22 : 0.08;
+          const breatheX = activeMotion ? Math.sin(simTime * 0.46) * amp : 0;
+          const breatheY = activeMotion ? Math.cos(simTime * 0.36) * 0.055 : 0;
+          const dollyBreath = activeMotion && sp === null ? 1 - Math.sin(simTime * 0.34) * 0.055 : 1;
 
           const dx = tmpPos.x - tmpLook.x;
           const dy = tmpPos.y - tmpLook.y;
@@ -280,7 +287,7 @@ export function ThreeStage({
           const cosY = Math.cos(orb.yaw);
           const sinY = Math.sin(orb.yaw);
           const rotX = (dx * cosY - dz * sinY) * zFactor + breatheX;
-          const rotZ = (dx * sinY + dz * cosY) * zFactor;
+          const rotZ = (dx * sinY + dz * cosY) * zFactor * dollyBreath;
           const rotY = Math.max(-0.45, Math.min(0.65, dy * zFactor + orb.pitch * 1.35 + breatheY));
 
           const finalCam = new THREE.Vector3(tmpLook.x + rotX, Math.max(0.65, tmpLook.y + rotY), tmpLook.z + rotZ);
@@ -499,13 +506,19 @@ export function ThreeStage({
         </div>
       )}
 
-      {/* Bottom Gesture Hint */}
+      {/* Bottom Gesture Hint & Optional Live Voice Subtitle */}
       {ready && !webglFailed && (
-        <div className="pointer-events-none absolute left-3 bottom-3 z-20 flex items-center gap-2">
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-end justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#081C1B]/80 backdrop-blur px-2.5 py-1 text-[11.5px] font-medium text-[#E2ECEA] border border-white/15">
             {zoomMul > 1.05 ? <Maximize2 size={12} aria-hidden /> : <Minimize2 size={12} aria-hidden />}
             {t("Drag to orbit · Click hotspots to inspect departments")}
           </span>
+          {spokenCaption ? (
+            <div className="max-w-[460px] rounded-xl bg-[#071D1B]/88 backdrop-blur px-3 py-2 text-[12px] leading-[1.4] text-white border border-[#2DD4BF]/30 shadow-lg flex items-center gap-2">
+              <span className={`size-2 rounded-full flex-none ${isSpeaking ? "bg-[#5EEAD4] animate-pulse" : "bg-[#9FB5B1]"}`} />
+              <span className="line-clamp-2">{spokenCaption}</span>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

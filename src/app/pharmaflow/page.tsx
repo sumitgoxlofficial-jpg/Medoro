@@ -215,7 +215,7 @@ export default function PharmaFlowPage() {
           </div>
         </section>
 
-        <section id="journey" aria-labelledby="pf-journey-title" className="relative overflow-hidden py-[clamp(64px,9vw,108px)]">
+        <section id="journey" aria-labelledby="pf-journey-title" className="relative overflow-x-clip py-[clamp(64px,9vw,108px)]">
           <WhiteDecor v={1} />
           <div className={`relative ${wrap}`}>
             <div className="mb-8 flex flex-col gap-3">

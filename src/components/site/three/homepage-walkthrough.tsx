@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, Lock, Navigation, Unlock } from "lucide-react";
+import { ArrowRight, Compass, Navigation, Volume2 } from "lucide-react";
 import type * as ThreeTypes from "three";
 import { useT } from "@/lib/i18n-client";
 import {
@@ -16,6 +16,7 @@ import {
   type SceneAnimHandles,
 } from "./medical-models";
 import { type CameraHotspot, ThreeStage } from "./three-stage";
+import { TourDirectorBar, useGuidedTourDirector } from "./tour-director";
 
 type THREE = typeof ThreeTypes;
 
@@ -107,16 +108,37 @@ const STATIONS: EcosystemStation[] = [
 ];
 
 /**
- * Homepage Scroll-Driven & Interactive 3D Hospital Walkthrough:
- * One continuous architectural corridor with PBR reception, consultation suite, LIS lab bench,
- * MRI scanner suite, PharmaFlow dispensary, and Retail chemist station.
+ * Homepage Sticky Scroll-Hold, Auto-Play & Voice-Guided 3D Hospital Walkthrough:
+ * Holds on desktop scroll while moving continuously across all 6 photorealistic rooms,
+ * paired with Auto-Play workflow advancement and buyer voice narration.
  */
 export function Homepage3DWalkthrough() {
   const t = useT();
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const [activeId, setActiveId] = useState<string>(STATIONS[0].id);
-  const [scrollDriven, setScrollDriven] = useState(true);
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
+
+  const buildNarration = useCallback(
+    (s: EcosystemStation, idx: number, total: number, tr: (x: string) => string) =>
+      `${tr("Step")} ${idx + 1} ${tr("of")} ${total}: ${tr(s.title)}. ${tr(s.description)} ${tr(s.integrationNote)}`,
+    [],
+  );
+
+  const {
+    wrapperRef,
+    activeId,
+    activeIdx,
+    activeStep: active,
+    autoPlay,
+    scrollDriven,
+    scrollProgress,
+    voiceEnabled,
+    isSpeaking,
+    stepProgress,
+    selectStep,
+    toggleAutoPlay,
+    toggleScrollHold,
+    toggleVoiceGuide,
+    replayCurrentVoice,
+    restartTour,
+  } = useGuidedTourDirector(STATIONS, buildNarration);
 
   const buildScene = useCallback((THREE: THREE, scene: ThreeTypes.Scene): SceneAnimHandles => {
     const mats = createSharedPBR(THREE);
@@ -133,44 +155,26 @@ export function Homepage3DWalkthrough() {
     return anim;
   }, []);
 
-  useEffect(() => {
-    if (!scrollDriven) return;
-    const onScroll = () => {
-      const el = wrapperRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      // Start at 0 (Reception) when scrolled to section top, advance smoothly through all 6 bays along sticky track
-      const span = Math.max(1, el.offsetHeight - window.innerHeight * 0.72);
-      const passed = Math.max(0, 60 - r.top);
-      const rawP = Math.max(0, Math.min(1, passed / span));
-      // Gently dwell on each room center while scrolling so camera frames complete suites cleanly
-      const segs = STATIONS.length - 1;
-      const scaled = rawP * segs;
-      const base = Math.floor(scaled);
-      const local = scaled - base;
-      const smoothLocal = local < 0.2 ? 0 : local > 0.8 ? 1 : (local - 0.2) / 0.6;
-      const p = Math.min(1, (base + smoothLocal) / segs);
-      setScrollProgress(p);
-      const idx = Math.min(segs, Math.max(0, Math.round(p * segs)));
-      setActiveId(STATIONS[idx].id);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [scrollDriven]);
-
-  const selectStation = (id: string) => {
-    setScrollDriven(false);
-    setActiveId(id);
-  };
-
-  const active = STATIONS.find((s) => s.id === activeId) ?? STATIONS[0];
-
   return (
-    <div ref={wrapperRef} className="min-[1024px]:min-h-[1180px]">
-      <div className="min-[1024px]:sticky min-[1024px]:top-20 flex flex-col gap-5">
-      {/* Top Department Ribbon & Scroll-Sync Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div ref={wrapperRef} className="min-[1024px]:min-h-[2500px]">
+      <div className="min-[1024px]:sticky min-[1024px]:top-[72px] flex flex-col gap-3">
+        {/* Auto-Play + Voice Guide + Sticky Scroll-Hold Director */}
+        <TourDirectorBar
+          stepNumber={activeIdx + 1}
+          totalSteps={STATIONS.length}
+          stepLabel={active.title}
+          autoPlay={autoPlay}
+          scrollDriven={scrollDriven}
+          voiceEnabled={voiceEnabled}
+          isSpeaking={isSpeaking}
+          stepProgress={stepProgress}
+          onToggleAutoPlay={toggleAutoPlay}
+          onToggleScrollHold={toggleScrollHold}
+          onToggleVoice={toggleVoiceGuide}
+          onRestart={restartTour}
+        />
+
+        {/* Top Department Ribbon */}
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t("Hospital walkthrough stations")}>
           {STATIONS.map((s) => {
             const on = s.id === activeId;
@@ -180,14 +184,14 @@ export function Homepage3DWalkthrough() {
                 type="button"
                 role="tab"
                 aria-selected={on}
-                onClick={() => selectStation(s.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold transition-all cursor-pointer border ${
+                onClick={() => selectStep(s.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-[background-color,border-color] duration-150 cursor-pointer border ${
                   on
                     ? "bg-[var(--s-brand)] text-white border-[var(--s-brand)] shadow-sm"
                     : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]"
                 }`}
               >
-                <span className={`site-num text-[11.5px] ${on ? "text-[#8FF0DD]" : "text-[var(--s-brand)]"}`}>
+                <span className={`site-num text-[11px] ${on ? "text-[#8FF0DD]" : "text-[var(--s-brand)]"}`}>
                   {s.tag.slice(0, 2)}
                 </span>
                 <span>{t(s.label)}</span>
@@ -196,60 +200,59 @@ export function Homepage3DWalkthrough() {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setScrollDriven((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold border cursor-pointer transition-colors ${
-            scrollDriven
-              ? "bg-[#F2F9F8] text-[var(--s-brand)] border-[#B7DCD7]"
-              : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)]"
-          }`}
-        >
-          {scrollDriven ? <Unlock size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
-          {scrollDriven ? t("Scroll camera active") : t("Resume scroll tour")}
-        </button>
-      </div>
+        {/* Main Photorealistic Three.js Viewport */}
+        <ThreeStage
+          buildScene={buildScene}
+          hotspots={STATIONS}
+          activeId={activeId}
+          onSelect={selectStep}
+          scrollProgress={scrollDriven ? scrollProgress : null}
+          spokenCaption={voiceEnabled ? `${t(active.title)} — ${t(active.description)}` : null}
+          isSpeaking={isSpeaking}
+          fallbackImage="/three/reception.webp"
+          fallbackAlt={t("Medoro 3D connected hospital and pharmacy architecture walkthrough")}
+          heightClass="h-[340px] min-[640px]:h-[400px] min-[1024px]:h-[420px]"
+          ariaLabel={t("Interactive 3D healthcare facility corridor connecting reception, doctors, laboratory, MRI, hospital pharmacy and retail operations")}
+        />
 
-      {/* Main PBR Three.js Architectural Viewport */}
-      <ThreeStage
-        buildScene={buildScene}
-        hotspots={STATIONS}
-        activeId={activeId}
-        onSelect={selectStation}
-        scrollProgress={scrollDriven ? scrollProgress : null}
-        fallbackImage="/three/reception.webp"
-        fallbackAlt={t("Medoro 3D connected hospital and pharmacy architecture walkthrough")}
-        ariaLabel={t("Interactive 3D healthcare facility corridor connecting reception, doctors, laboratory, MRI, hospital pharmacy and retail operations")}
-      />
-
-      {/* Synchronized Semantic HTML Info Deck for Current 3D Department */}
-      <div className="rounded-2xl border border-[var(--s-line)] bg-white p-5 min-[760px]:p-6 grid gap-5 min-[900px]:grid-cols-12 items-center shadow-[0_10px_30px_-18px_rgba(14,22,20,.14)]">
-        <div className="min-[900px]:col-span-8 flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--s-brand-tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--s-brand)]">
-              <Compass size={13} aria-hidden />
-              {t(active.tag)}
-            </span>
-            <span className="text-[13px] font-semibold text-[var(--s-muted)]">{t(active.productName)}</span>
+        {/* Synchronized Buyer Outcome Card */}
+        <div className="rounded-2xl border border-[var(--s-line)] bg-white p-4 min-[760px]:p-5 grid gap-4 min-[900px]:grid-cols-12 items-center shadow-[0_10px_30px_-18px_rgba(14,22,20,.14)]">
+          <div className="min-[900px]:col-span-8 flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--s-brand-tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--s-brand)]">
+                <Compass size={13} aria-hidden />
+                {t(active.tag)}
+              </span>
+              <span className="text-[13px] font-semibold text-[var(--s-muted)]">{t(active.productName)}</span>
+            </div>
+            <h3 className="m-0 text-[19px] min-[760px]:text-[20px] font-semibold tracking-[-.01em] text-[var(--s-ink)]">
+              {t(active.title)}
+            </h3>
+            <p className="m-0 text-[14.5px] leading-[1.5] text-[var(--s-ink-2)]">{t(active.description)}</p>
+            <p className="m-0 pt-0.5 text-[12.5px] text-[var(--s-muted)] flex items-center gap-1.5">
+              <Navigation size={13} aria-hidden className="text-[var(--s-brand)] flex-none" />
+              <span>{t(active.integrationNote)}</span>
+            </p>
           </div>
-          <h3 className="m-0 text-[21px] font-semibold tracking-[-.01em] text-[var(--s-ink)]">{t(active.title)}</h3>
-          <p className="m-0 text-[15px] leading-[1.55] text-[var(--s-ink-2)]">{t(active.description)}</p>
-          <p className="m-0 pt-1 text-[13px] text-[var(--s-muted)] flex items-center gap-1.5">
-            <Navigation size={13} aria-hidden className="text-[var(--s-brand)] flex-none" />
-            <span>{t(active.integrationNote)}</span>
-          </p>
-        </div>
-        <div className="min-[900px]:col-span-4 flex flex-wrap min-[900px]:justify-end gap-2.5">
-          <Link
-            href={active.productHref}
-            className="site-link-arrow inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-[var(--s-brand)] text-white text-[14.5px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white transition-colors"
-          >
-            {t("Explore {name}", { name: active.productName })}
-            <ArrowRight size={16} aria-hidden />
-          </Link>
+          <div className="min-[900px]:col-span-4 flex flex-wrap min-[900px]:justify-end gap-2">
+            <button
+              type="button"
+              onClick={replayCurrentVoice}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#9FCFC9] bg-[#F2F9F8] text-[#0B5E5B] text-[13px] font-semibold hover:bg-[#E1F1EF] transition-colors cursor-pointer"
+            >
+              <Volume2 size={15} aria-hidden />
+              {t("Explain aloud")}
+            </button>
+            <Link
+              href={active.productHref}
+              className="site-link-arrow inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[var(--s-brand)] text-white text-[13.5px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white transition-colors"
+            >
+              {t("Explore {name}", { name: active.productName })}
+              <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
     </div>
   );
 }
