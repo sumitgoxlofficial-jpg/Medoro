@@ -568,3 +568,29 @@ html:has(.site-root) { scroll-behavior: smooth; background: #fff; }
 .wa-bar-rise { transform-box: fill-box; transform-origin: bottom; animation: wa-bar-rise .75s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--d, 0) * 70ms); }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ───── Homepage-only cinematic 3D/4D motion & obsidian emerald showcase stage ───── */
+@keyframes home-beam { 0%, 100% { transform: translate3d(-8%, 0, 0) skewX(-16deg); opacity: .28; } 50% { transform: translate3d(18%, 0, 0) skewX(-16deg); opacity: .55; } }
+.home-beam { animation: home-beam 14s ease-in-out infinite; }
+@keyframes home-orb { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(24px, -18px, 0) scale(1.08); } }
+.home-orb { animation: home-orb 12s ease-in-out infinite; }
+@keyframes home-grid-pan { from { background-position: 0 0; } to { background-position: 36px 36px; } }
+.home-grid-dark { background-image: radial-gradient(rgba(16,185,129,.22) 1px, transparent 1.2px); background-size: 36px 36px; animation: home-grid-pan 28s linear infinite; }
+.home-magnetic { transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0); transition: transform .24s cubic-bezier(.22,1,.36,1), background-color .2s, border-color .2s, box-shadow .25s; }
+.home-device-stage { perspective: 1800px; transform-style: preserve-3d; }
+.home-device-tilt { transition: transform .7s cubic-bezier(.22,1,.36,1), box-shadow .5s ease; transform-style: preserve-3d; }
+.home-device-tilt[data-angle="perspective"] { transform: rotateX(6deg) rotateY(-8deg) scale(.985); }
+.home-device-tilt[data-angle="front"] { transform: rotateX(0deg) rotateY(0deg) scale(1); }
+.home-device-tilt[data-angle="zoom"] { transform: rotateX(2deg) rotateY(4deg) scale(1.03); }
+@media (max-width: 900px) {
+  .home-device-tilt[data-angle="perspective"],
+  .home-device-tilt[data-angle="front"],
+  .home-device-tilt[data-angle="zoom"] { transform: none; }
+}
+@keyframes home-cursor-ping { 0% { transform: translate(-50%, -50%) scale(.75); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(2.15); opacity: 0; } }
+.home-cursor-ring { animation: home-cursor-ping 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .home-beam, .home-orb, .home-grid-dark, .home-cursor-ring { animation: none !important; }
+  .home-device-tilt, .home-magnetic { transform: none !important; transition: none !important; }
+}
+
