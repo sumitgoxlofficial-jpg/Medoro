@@ -1,17 +1,28 @@
 "use client";
 
 /**
- * Natural Indian-English & Hindi SpeechSynthesis narrator aligned with Medoro's product video presenter voice
- * (female Indian Neural / Chirp3-HD profile: Neerja, Swara, Aditi, Lekha, Kore).
- * Zero external requests (CSP `'self'` safe) with async voice loading & mobile gesture unlock.
+ * Synchronous-safe SpeechSynthesis narrator tuned to Medoro's Indian female product-video presenter voice
+ * (Microsoft Heera / Neerja / Swara / Google Indian English & Hindi).
+ * Avoids awaiting inside click events and avoids Chrome's cancel()+speak() silent-drop race condition.
  */
 
 let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+let cancelDelayTimer: ReturnType<typeof setTimeout> | null = null;
+let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+let voicesInitialized = false;
 
-function clearSafetyTimer() {
+function clearTimers() {
   if (safetyTimer !== null) {
     clearTimeout(safetyTimer);
     safetyTimer = null;
+  }
+  if (cancelDelayTimer !== null) {
+    clearTimeout(cancelDelayTimer);
+    cancelDelayTimer = null;
+  }
+  if (keepAliveTimer !== null) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
   }
 }
 
@@ -19,31 +30,20 @@ export function isVoiceSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 }
 
-/** Unlocks speech synthesis on iOS/Chrome inside a direct Play or Voice tap. */
-export function unlockProductVoice() {
-  if (!isVoiceSupported()) return;
+/** Pre-warms browser voices so click handlers can speak synchronously without losing user activation. */
+export function warmProductVoices() {
+  if (!isVoiceSupported() || voicesInitialized) return;
+  voicesInitialized = true;
   try {
-    const u = new SpeechSynthesisUtterance(" ");
-    u.volume = 0;
-    window.speechSynthesis.speak(u);
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.("voiceschanged", () => {
+      window.speechSynthesis.getVoices();
+    });
   } catch {
-    // Ignore restricted autoplay contexts
+    // Ignore restricted environments
   }
 }
 
-function voicesReady(ms = 1200): Promise<void> {
-  if (!isVoiceSupported() || window.speechSynthesis.getVoices().length > 0) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = () => {
-      window.speechSynthesis.removeEventListener?.("voiceschanged", done);
-      resolve();
-    };
-    window.speechSynthesis.addEventListener?.("voiceschanged", done);
-    setTimeout(done, ms);
-  });
-}
-
-/** Matches Medoro's product video presenter profile (female Indian English / Hindi neural voice). */
 function pickVideoPresenterVoice(lang: "en" | "hi"): SpeechSynthesisVoice | null {
   if (!isVoiceSupported()) return null;
   const voices = window.speechSynthesis.getVoices();
@@ -52,7 +52,13 @@ function pickVideoPresenterVoice(lang: "en" | "hi"): SpeechSynthesisVoice | null
   const female = /female|neerja|swara|aditi|priya|veena|kalpana|lekha|heera|aria|jenny|zira|kore|aoede|google/i;
   if (lang === "hi") {
     const hiVoices = voices.filter((v) => /^hi([-_]|$)/i.test(v.lang));
-    return hiVoices.find((v) => female.test(v.name)) ?? hiVoices[0] ?? voices.find((v) => female.test(v.name)) ?? voices[0] ?? null;
+    return (
+      hiVoices.find((v) => female.test(v.name)) ??
+      hiVoices[0] ??
+      voices.find((v) => female.test(v.name)) ??
+      voices[0] ??
+      null
+    );
   }
 
   const enIn = voices.filter((v) => /^en[-_]IN/i.test(v.lang));
@@ -68,23 +74,23 @@ function pickVideoPresenterVoice(lang: "en" | "hi"): SpeechSynthesisVoice | null
 }
 
 export function stopNarration() {
-  clearSafetyTimer();
+  clearTimers();
   if (isVoiceSupported()) {
     try {
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
     } catch {
-      // Ignore browser quirks when canceling inactive speech queues
+      // Ignore cancel quirks
     }
   }
 }
 
-let speakToken = 0;
-
 /**
- * Speaks a product workflow explanation aloud using Medoro's product-video presenter voice profile.
- * Waits briefly for OS voices to populate (`voiceschanged`) so Chrome/Edge select the Indian presenter voice cleanly.
+ * Speaks workflow explanation synchronously on click or step change.
+ * Works around Chromium's `cancel() + speak()` silence bug and Chrome's ~15s speech pause quirk.
  */
-export async function speakNarration(
+export function speakNarration(
   text: string,
   lang: "en" | "hi",
   callbacks?: {
@@ -92,44 +98,69 @@ export async function speakNarration(
     onEnd?: () => void;
   },
 ) {
-  const token = ++speakToken;
-  stopNarration();
+  warmProductVoices();
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean || !isVoiceSupported()) {
     callbacks?.onEnd?.();
     return;
   }
 
-  await voicesReady();
-  if (token !== speakToken) return;
+  clearTimers();
+
+  const launchSpeech = () => {
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
+      const utter = new SpeechSynthesisUtterance(clean);
+      const chosen = pickVideoPresenterVoice(lang);
+      if (chosen) utter.voice = chosen;
+      utter.lang = lang === "hi" ? "hi-IN" : chosen?.lang || "en-IN";
+      utter.rate = 0.98;
+      utter.pitch = 1.06;
+      utter.volume = 1.0;
+
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimers();
+        callbacks?.onEnd?.();
+      };
+
+      utter.onstart = () => callbacks?.onStart?.();
+      utter.onend = finish;
+      utter.onerror = finish;
+
+      // Keep Chrome speech engine active on longer sentences
+      keepAliveTimer = setInterval(() => {
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        } catch {
+          // Ignore keepalive errors
+        }
+      }, 3000);
+
+      const wordCount = Math.max(6, clean.split(" ").length);
+      const estMs = Math.min(18000, Math.max(4500, wordCount * 460 + 1800));
+      safetyTimer = setTimeout(finish, estMs);
+
+      window.speechSynthesis.speak(utter);
+    } catch {
+      callbacks?.onEnd?.();
+    }
+  };
 
   try {
-    const utter = new SpeechSynthesisUtterance(clean);
-    const chosen = pickVideoPresenterVoice(lang);
-    if (chosen) utter.voice = chosen;
-    utter.lang = lang === "hi" ? "hi-IN" : chosen?.lang || "en-IN";
-    utter.rate = 0.98;
-    utter.pitch = 1.06;
-    utter.volume = 1.0;
-
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearSafetyTimer();
-      callbacks?.onEnd?.();
-    };
-
-    utter.onstart = () => callbacks?.onStart?.();
-    utter.onend = finish;
-    utter.onerror = finish;
-
-    const wordCount = Math.max(6, clean.split(" ").length);
-    const estMs = Math.min(18000, Math.max(4500, wordCount * 460 + 1800));
-    safetyTimer = setTimeout(finish, estMs);
-
-    window.speechSynthesis.speak(utter);
+    const busy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    if (busy) {
+      window.speechSynthesis.cancel();
+      cancelDelayTimer = setTimeout(launchSpeech, 60);
+    } else {
+      launchSpeech();
+    }
   } catch {
-    callbacks?.onEnd?.();
+    launchSpeech();
   }
 }

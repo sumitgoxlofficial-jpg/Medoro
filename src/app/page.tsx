@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
   Activity, ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, Cloud, Database, FileCheck, Flag, FlaskConical,
-  GitBranch, Handshake, HeartPulse, Hospital, Languages, Layers, LayoutGrid, Lock, LogIn, Mail, MessageCircle, Network, Pill, PlayCircle,
+  GitBranch, Handshake, HeartPulse, Hospital, Languages, Layers, LayoutGrid, Lock, LogIn, Mail, MessageCircle, Network, Pill,
   Plus, ReceiptIndianRupee, ScanBarcode, Server, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Store, UserCheck, Users,
   Warehouse, Workflow,
 } from "lucide-react";
@@ -15,7 +15,10 @@ import { WEBSITE_ID, ORG_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 import { Aurora, HelpArt, SupplyChainArt, WhiteDecor } from "@/components/site/decor";
-import { HeroVideo } from "@/components/site/hero-video";
+import { CinematicBackdrop } from "@/components/site/home/cinematic-backdrop";
+import { HomepageCinematicFX } from "@/components/site/home/cinematic-fx";
+import { CinematicHeroStage } from "@/components/site/home/cinematic-hero-stage";
+import { CinematicProductStudio } from "@/components/site/home/cinematic-product-studio";
 import { Homepage3DWalkthrough } from "@/components/site/three/homepage-walkthrough";
 import { ProductTours } from "@/components/site/product-tours";
 
@@ -301,7 +304,7 @@ function SolutionCard({ f, index }: { f: TranslatedSolutionCard; index: number }
     <article
       data-reveal
       style={{ ["--d" as string]: index }}
-      className={`site-lift h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,36px)] flex flex-col gap-5 ${
+      className={`site-lift site-3d-card h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,36px)] flex flex-col gap-5 ${
         dark ? "site-dark bg-[var(--s-dark)] text-white" : hms ? "bg-[#F2F9F8] border border-[#B7DCD7]" : "bg-white border border-[var(--s-line)]"
       }`}
     >
@@ -381,45 +384,14 @@ export default async function Home() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:rounded-lg focus:shadow">{t("Skip to content")}</a>
       <SiteHeader />
       <SiteMotion />
+      <HomepageCinematicFX />
       <div aria-hidden className="site-progress" />
       {carryOver ? <SiteLangCarryOver /> : null}
       <JsonLd data={[pageLd, faqLd]} />
 
       <main id="main">
-        {/* Section A — Hero: Existing video background, visual composition and animations preserved. */}
-        <section aria-labelledby="hero-title" className="site-dark relative overflow-hidden bg-[#061412] text-white min-[1000px]:min-h-[calc(100svh-65px)] min-[1000px]:flex min-[1000px]:items-center">
-          <HeroVideo />
-          <div className={`relative w-full ${wrap} pt-[clamp(48px,7vw,88px)] pb-[clamp(72px,9vw,120px)] flex flex-col items-center text-center gap-6`}>
-            <span className="site-up inline-flex items-center gap-2 rounded-full bg-white/12 backdrop-blur border border-white/25 px-3.5 py-1.5 text-[14px] font-semibold text-[#8FF0DD]">
-              <Flag size={15} aria-hidden />
-              {t("Made in India · Medical Software & Healthcare Technology")}
-            </span>
-            <h1 id="hero-title" className="m-0 flex flex-col gap-4 items-center">
-              <span className="site-up text-[15px] font-medium text-[#D3E2DF] [--d:1]">{t("Connected software for hospitals, healthcare professionals, pharmacies and patients")}</span>
-              <span className="site-display site-up block text-[clamp(38px,5.8vw,74px)] leading-[1.04] max-w-[1000px] [--d:1] [text-shadow:0_2px_24px_rgba(0,0,0,.35)]">
-                <span className="block">{t("Powering the Future of")}</span>
-                <span className="block text-[#5EEAD4]">{t("Connected Healthcare.")}</span>
-              </span>
-            </h1>
-            <p className="site-up m-0 text-[clamp(17px,1.5vw,20px)] leading-[1.6] text-[#E2ECEA] max-w-[780px] [--d:2] [text-shadow:0_1px_12px_rgba(0,0,0,.5)]">
-              {t("Medoro develops intelligent healthcare software solutions that connect hospitals, healthcare professionals, pharmacies and patients through advanced technology, integrated systems and intelligent workflow automation.")}
-            </p>
-            <div className="site-up flex gap-3 flex-wrap justify-center pt-1 [--d:3]">
-              <a href="#products" className="site-link-arrow inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-[var(--s-brand)] text-white text-[16px] font-semibold transition-colors hover:bg-[var(--s-brand-ink)] hover:text-white">
-                {t("Explore Our Solutions")}
-                <ArrowRight size={18} aria-hidden />
-              </a>
-              <a href={WA_DEMO} className="inline-flex items-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[16px] font-semibold transition-colors hover:text-[var(--s-ink)] hover:opacity-90">
-                <MessageCircle size={18} aria-hidden />
-                {t("Book a Demo")}
-              </a>
-              <a href="#videos" className="inline-flex items-center gap-2 h-12 px-5 rounded-lg border border-white/45 bg-white/10 backdrop-blur text-white text-[16px] font-semibold transition-colors hover:border-white hover:text-white">
-                <PlayCircle size={18} aria-hidden />
-                {t("Watch product videos")}
-              </a>
-            </div>
-          </div>
-        </section>
+        {/* Section A — Cinematic Hero Stage */}
+        <CinematicHeroStage />
 
         {/* Core trust strip */}
         <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-b border-[var(--s-line)] bg-white">
@@ -493,6 +465,9 @@ export default async function Home() {
           </div>
         </section>
 
+        {/* Embedded Interactive Product Demonstration & 3D Device Showcase (Homepage Only) */}
+        <CinematicProductStudio />
+
         {/* Section D — Connected Healthcare Ecosystem */}
         <section id="ecosystem" aria-labelledby="ecosystem-title" className="relative isolate border-b border-[var(--s-line)]">
           <WhiteDecor v={6} />
@@ -539,7 +514,7 @@ export default async function Home() {
             <ul className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {SERVE.map(([Icon, who, product, href], i) => (
                 <li key={who} data-reveal style={{ ["--d" as string]: i % 4 }}>
-                  <a href={href} className="site-lift group h-full flex items-center gap-3.5 rounded-xl border border-[var(--s-line)] bg-white p-5 text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]">
+                  <a href={href} className="site-lift site-3d-card group h-full flex items-center gap-3.5 rounded-xl border border-[var(--s-line)] bg-white p-5 text-[var(--s-ink)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]">
                     <span className="size-11 rounded-xl bg-[var(--s-brand-tint)] flex items-center justify-center flex-none">
                       <Icon size={21} aria-hidden className="text-[var(--s-brand)]" />
                     </span>
@@ -569,7 +544,7 @@ export default async function Home() {
             </div>
             <ul className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {CHALLENGES.map(([Icon, title, desc], i) => (
-                <li key={title} data-reveal style={{ ["--d" as string]: i % 4 }} className="site-lift rounded-xl border border-[var(--s-line)] bg-white p-5 flex flex-col gap-3">
+                <li key={title} data-reveal style={{ ["--d" as string]: i % 4 }} className="site-lift site-3d-card rounded-xl border border-[var(--s-line)] bg-white p-5 flex flex-col gap-3">
                   <span className="size-10 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center">
                     <Icon size={20} aria-hidden className="site-breathe text-[var(--s-brand)]" />
                   </span>
@@ -651,7 +626,7 @@ export default async function Home() {
             </div>
             <ul className="col-span-12 min-[1000px]:col-span-5 min-[1000px]:col-start-8 m-0 p-0 list-none grid gap-3 min-[560px]:grid-cols-2">
               {([[ShieldCheck, "Two-step sign-in"], [Lock, "Encrypted backups"], [FileCheck, "Audit trail"], [UserCheck, "DPDP consent records"], [Sparkles, "AI that never gives medical advice"], [MessageCircle, "Real people on WhatsApp"]] as [typeof Check, string][]).map(([Icon, l], i) => (
-                <li key={l} data-reveal style={{ ["--d" as string]: i % 2 }} className="site-lift flex items-center gap-3 rounded-xl border border-[var(--s-line)] bg-white px-4 py-4 text-[15.5px] font-medium text-[var(--s-ink)]">
+                <li key={l} data-reveal style={{ ["--d" as string]: i % 2 }} className="site-lift site-3d-card flex items-center gap-3 rounded-xl border border-[var(--s-line)] bg-white px-4 py-4 text-[15.5px] font-medium text-[var(--s-ink)]">
                   <Icon size={20} aria-hidden className="text-[var(--s-brand)] flex-none" />
                   {t(l)}
                 </li>
@@ -710,28 +685,33 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Section I — Final CTA */}
+        {/* Section I — Final Cinematic CTA */}
         <section id="contact" aria-labelledby="contact-title" className={`relative isolate ${wrap} pb-[clamp(72px,10vw,128px)]`}>
           <WhiteDecor v={6} />
-          <div data-reveal className="site-dark relative overflow-hidden rounded-2xl bg-[var(--s-dark)] text-white p-[clamp(28px,5vw,64px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center">
-            <Aurora dark />
+          <div data-reveal className="site-dark site-3d-card relative overflow-hidden rounded-3xl bg-[#07120E] border border-[#10B981]/30 text-white p-[clamp(28px,5vw,64px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center shadow-[0_32px_70px_-28px_rgba(7,18,14,.65)]">
+            <CinematicBackdrop variant="dark" intensity="subtle" />
             <div className="relative col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
+              <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#10B981]/35 bg-[#0B2119] px-3 py-1 text-[12.5px] font-semibold text-[#D1FAE5]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local static brand mark */}
+                <img src="/medoro-mark.png" alt="" className="size-4 object-contain site-breathe" />
+                <span>{t("Connected Healthcare Technology")}</span>
+              </div>
               <h2 id="contact-title" className="site-display m-0 text-[clamp(30px,3.8vw,48px)]">{t("Let’s Build a More Connected Healthcare Future.")}</h2>
               <p className="m-0 text-[18px] text-[#C3D3D0] max-w-[580px]">
                 {t("Discover how Medoro can transform your healthcare operations through intelligent medical software and connected technology.")}
               </p>
             </div>
             <div className="relative col-span-12 min-[1000px]:col-span-5 flex flex-col gap-3">
-              <a href={WA_DEMO} className="site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg bg-white text-[var(--s-ink)] text-[16px] font-semibold hover:text-[var(--s-ink)]">
+              <a href={WA_DEMO} className="home-magnetic site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-[#10B981] text-[#07120E] text-[16px] font-bold hover:bg-[#34D399] hover:text-[#07120E] shadow-[0_12px_30px_-10px_rgba(16,185,129,.55)]">
                 <MessageCircle size={18} aria-hidden />
                 {t("Book a Demo")}
               </a>
               <div className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
-                <a href={`mailto:${BRAND.email}`} className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg border border-white/40 text-white text-[15.5px] font-semibold hover:border-white hover:text-white">
+                <a href={`mailto:${BRAND.email}`} className="home-magnetic inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-white/35 text-white text-[15.5px] font-semibold hover:border-white hover:text-white">
                   <Mail size={17} aria-hidden />
                   {t("Contact Us")}
                 </a>
-                <a href="#products" className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg border border-white/25 bg-white/10 text-white text-[15.5px] font-semibold hover:bg-white/20 hover:text-white">
+                <a href="#products" className="home-magnetic inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-white/25 bg-white/10 text-white text-[15.5px] font-semibold hover:bg-white/20 hover:text-white">
                   {t("Explore Solutions")}
                   <ArrowRight size={17} aria-hidden />
                 </a>
