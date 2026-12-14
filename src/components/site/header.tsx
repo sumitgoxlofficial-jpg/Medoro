@@ -220,10 +220,10 @@ export function SiteHeader() {
             </div>
           </div>
 
-          <a href="/#serve" className="site-nav group relative flex items-center gap-1.5 px-1.5 min-[1280px]:px-2 min-[1440px]:px-2.5 py-2 rounded-md text-[var(--s-ink-2)] hover:text-[var(--s-ink)] hover:bg-[var(--s-soft)] transition-colors whitespace-nowrap">
+          <Link href="/#serve" className="site-nav group relative flex items-center gap-1.5 px-1.5 min-[1280px]:px-2 min-[1440px]:px-2.5 py-2 rounded-md text-[var(--s-ink-2)] hover:text-[var(--s-ink)] hover:bg-[var(--s-soft)] transition-colors whitespace-nowrap">
             <Stethoscope size={15} aria-hidden className="site-nav-ico max-[1699px]:hidden text-[var(--s-brand)]" />
             {t("Industries", { ctx: "site" })}
-          </a>
+          </Link>
 
           <Link href="/about-medoro" className="site-nav group relative flex items-center gap-1.5 px-1.5 min-[1280px]:px-2 min-[1440px]:px-2.5 py-2 rounded-md text-[var(--s-ink-2)] hover:text-[var(--s-ink)] hover:bg-[var(--s-soft)] transition-colors whitespace-nowrap">
             <Building2 size={15} aria-hidden className="site-nav-ico max-[1699px]:hidden text-[var(--s-brand)]" />
@@ -274,10 +274,10 @@ export function SiteHeader() {
             </div>
           </div>
 
-          <a href="/#contact" className="site-nav group relative flex items-center gap-1.5 px-1.5 min-[1280px]:px-2 min-[1440px]:px-2.5 py-2 rounded-md text-[var(--s-ink-2)] hover:text-[var(--s-ink)] hover:bg-[var(--s-soft)] transition-colors whitespace-nowrap">
+          <Link href="/#contact" className="site-nav group relative flex items-center gap-1.5 px-1.5 min-[1280px]:px-2 min-[1440px]:px-2.5 py-2 rounded-md text-[var(--s-ink-2)] hover:text-[var(--s-ink)] hover:bg-[var(--s-soft)] transition-colors whitespace-nowrap">
             <Mail size={15} aria-hidden className="site-nav-ico max-[1699px]:hidden text-[var(--s-brand)]" />
             {t("Contact", { ctx: "site" })}
-          </a>
+          </Link>
         </nav>
 
         <div className="ml-auto flex-none flex gap-1 min-[1280px]:gap-1.5 min-[1440px]:gap-2 items-center">
@@ -329,10 +329,10 @@ export function SiteHeader() {
               {t(label, { ctx: "site" })}
             </a>
           ))}
-          <a href="/#serve" onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">
+          <Link href="/#serve" onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">
             <span className="size-8 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center"><Stethoscope size={17} aria-hidden className="text-[var(--s-brand)]" /></span>
             {t("Industries", { ctx: "site" })}
-          </a>
+          </Link>
           <Link href="/about-medoro" onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">
             <span className="size-8 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center"><Building2 size={17} aria-hidden className="text-[var(--s-brand)]" /></span>
             {t("About Medoro", { ctx: "site" })}
@@ -344,10 +344,10 @@ export function SiteHeader() {
               {t(label, { ctx: "site" })}
             </a>
           ))}
-          <a href="/#contact" onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">
+          <Link href="/#contact" onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">
             <span className="size-8 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center"><Mail size={17} aria-hidden className="text-[var(--s-brand)]" /></span>
             {t("Contact", { ctx: "site" })}
-          </a>
+          </Link>
           <Link href="/signin" onClick={() => setOpen(false)} className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Log in")}</Link>
           <Link href="/signin?next=/hms" onClick={() => setOpen(false)} className="text-[var(--s-brand)] text-[16px] font-semibold py-3.5 border-b border-[var(--s-line-2)]">{t("Sign in to HMS")}</Link>
           <Link href="/hospital-signup" onClick={() => setOpen(false)} className="text-[var(--s-ink)] text-[16px] font-medium py-3.5 border-b border-[var(--s-line-2)]">{t("Create hospital workspace")}</Link>

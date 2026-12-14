@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Orbit, Pause, Play, Rotate3d, Sparkles } from "lucide-react";
 import { useT } from "@/lib/i18n-client";
 import { Aurora } from "./decor";
@@ -129,12 +129,22 @@ export function SpatialHealthcare4D() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [phaseIdx, setPhaseIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [manualPause, setManualPause] = useState<boolean | null>(null);
+  const prefersReduced = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
+  const paused = manualPause ?? prefersReduced;
   const [morphW, setMorphW] = useState(35);
   const pointerTilt = useRef({ rx: 0.34, ry: 0.42, targetRx: 0.34, targetRy: 0.42 });
   const activePhaseRef = useRef(0);
   const morphWRef = useRef(35);
-  const pausedRef = useRef(false);
+  const pausedRef = useRef(paused);
 
   useEffect(() => {
     activePhaseRef.current = phaseIdx;
@@ -149,9 +159,6 @@ export function SpatialHealthcare4D() {
   }, [paused]);
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) setPaused(true);
-
     const canvas = canvasRef.current;
     const host = hostRef.current;
     if (!canvas || !host) return;
@@ -420,7 +427,7 @@ export function SpatialHealthcare4D() {
           <div className="absolute right-3 top-3 flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setPaused((p) => !p)}
+              onClick={() => setManualPause(!paused)}
               aria-label={paused ? t("Play 4D motion") : t("Pause 4D motion")}
               className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 px-2.5 py-1 text-[11.5px] font-medium text-white cursor-pointer transition-colors backdrop-blur"
             >

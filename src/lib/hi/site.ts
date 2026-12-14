@@ -709,7 +709,6 @@ export const hi: Record<string, string> = {
   "About Medoro@site": "Medoro के बारे में",
   "Resources": "संसाधन",
   "Resources@site": "संसाधन",
-  "Video tours": "वीडियो टूर",
   "Video tours@site": "वीडियो टूर",
   "Walkthroughs and interactive product previews": "प्रोडक्ट वॉकथ्रू और इंटरैक्टिव प्रीव्यू",
   "Free Pharmacy Tools@site": "मुफ़्त फ़ार्मेसी टूल",
