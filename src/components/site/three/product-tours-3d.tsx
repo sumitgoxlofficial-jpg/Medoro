@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, Layers, MonitorPlay, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Layers, MonitorPlay, ShieldCheck, Volume2 } from "lucide-react";
 import type * as ThreeTypes from "three";
 import { useT } from "@/lib/i18n-client";
 import {
@@ -18,6 +18,7 @@ import {
   type SceneAnimHandles,
 } from "./medical-models";
 import { type CameraHotspot, ThreeStage } from "./three-stage";
+import { TourBottomBar, useGuidedTourDirector } from "./tour-director";
 
 type THREE = typeof ThreeTypes;
 
@@ -30,7 +31,10 @@ interface ProductTourSpot extends CameraHotspot {
   actionHref?: string;
 }
 
-/** Shared accessible layout wrapping a product's PBR 3D viewport + module selector + authentic UI inspection card. */
+/**
+ * Shared accessible Sticky Scroll-Hold + Auto-Play + Voice-Guided 3D Tour wrapper
+ * used across Medoro HMS, Hospital Automation, PharmaFlow, Pharmacy, and Distribution.
+ */
 function ProductTour3DShell({
   eyebrowText,
   heading,
@@ -53,11 +57,38 @@ function ProductTour3DShell({
   darkSection?: boolean;
 }) {
   const t = useT();
-  const [activeId, setActiveId] = useState(spots[0].id);
-  const active = spots.find((s) => s.id === activeId) ?? spots[0];
+
+  const buildNarration = useCallback(
+    (s: ProductTourSpot, idx: number, total: number, tr: (x: string) => string) =>
+      `${tr("Step")} ${idx + 1} ${tr("of")} ${total}: ${tr(s.title)}. ${tr(s.description)} ${
+        s.highlights[0] ? `${tr("Key benefit")}: ${tr(s.highlights[0])}.` : ""
+      }`,
+    [],
+  );
+
+  const {
+    wrapperRef,
+    activeId,
+    activeIdx,
+    activeStep: active,
+    autoPlay,
+    scrollDriven,
+    scrollProgress,
+    voiceEnabled,
+    isSpeaking,
+    stepProgress,
+    selectStep,
+    toggleAutoPlay,
+    toggleScrollHold,
+    toggleVoiceGuide,
+    replayCurrentVoice,
+    restartTour,
+  } = useGuidedTourDirector(spots, buildNarration);
+
+  const trackHeight = spots.length > 7 ? "min-[1024px]:min-h-[2950px]" : "min-[1024px]:min-h-[2500px]";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 max-w-[780px]">
         <span className={`inline-flex items-center gap-1.5 text-[13.5px] font-semibold uppercase tracking-wider ${darkSection ? "text-[#8FD3C6]" : "text-[var(--s-brand)]"}`}>
           <Layers size={15} aria-hidden />
@@ -71,106 +102,145 @@ function ProductTour3DShell({
         </p>
       </div>
 
-      {/* Interactive Station Pills */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("Interactive 3D product tour stops")}>
-        {spots.map((s, idx) => {
-          const on = s.id === activeId;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setActiveId(s.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-all cursor-pointer border ${
-                on
-                  ? "bg-[var(--s-brand)] text-white border-[var(--s-brand)] shadow-sm"
-                  : darkSection
-                    ? "bg-white/[.06] text-[#D3E2DF] border-white/15 hover:bg-white/[.12]"
-                    : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]"
-              }`}
-            >
-              <span className={`site-num text-[11.5px] ${on ? "text-[#8FF0DD]" : darkSection ? "text-[#5EEAD4]" : "text-[var(--s-brand)]"}`}>
-                {String(idx + 1).padStart(2, "0")}
-              </span>
-              <span>{t(s.label)}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main 3D Stage + Authentic Interface Panel */}
-      <div className="grid gap-6 min-[1040px]:grid-cols-12 items-stretch">
-        <div className="min-[1040px]:col-span-7">
-          <ThreeStage
-            buildScene={buildScene}
-            hotspots={spots}
-            activeId={activeId}
-            onSelect={setActiveId}
-            fallbackImage={fallbackImage}
-            fallbackAlt={t(active.title)}
-            heightClass="h-[340px] min-[640px]:h-[420px] min-[1040px]:h-[470px]"
-            ariaLabel={t(ariaLabel)}
-          />
-        </div>
-
-        <div
-          className={`min-[1040px]:col-span-5 rounded-2xl border p-5 min-[640px]:p-6 flex flex-col gap-4 ${
-            darkSection ? "border-white/15 bg-[#061817]/90 text-white" : "border-[var(--s-line)] bg-white text-[var(--s-ink)] shadow-sm"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${darkSection ? "bg-white/10 text-[#8FF0DD]" : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"}`}>
-              {t(active.tag)}
-            </span>
-            <span className={`text-[12.5px] font-medium ${darkSection ? "text-[#9FB5B1]" : "text-[var(--s-muted)]"}`}>
-              {t(active.moduleName)}
-            </span>
+      {/* Desktop Sticky Scroll-Hold Workflow Cinema Container */}
+      <div ref={wrapperRef} className={trackHeight}>
+        <div className="min-[1024px]:sticky min-[1024px]:top-[72px] flex flex-col gap-3">
+          {/* Interactive Station Pills */}
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("Interactive 3D product tour stops")}>
+            {spots.map((s, idx) => {
+              const on = s.id === activeId;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => selectStep(s.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold transition-[background-color,border-color] duration-150 cursor-pointer border ${
+                    on
+                      ? "bg-[var(--s-brand)] text-white border-[var(--s-brand)] shadow-sm"
+                      : darkSection
+                        ? "bg-white/[.06] text-[#D3E2DF] border-white/15 hover:bg-white/[.12]"
+                        : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)] hover:text-[var(--s-ink)]"
+                  }`}
+                >
+                  <span className={`site-num text-[11px] ${on ? "text-[#8FF0DD]" : darkSection ? "text-[#5EEAD4]" : "text-[var(--s-brand)]"}`}>
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span>{t(s.label)}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <h3 className="m-0 text-[21px] font-semibold tracking-[-.01em]">{t(active.title)}</h3>
-          <p className={`m-0 text-[14.5px] leading-[1.55] ${darkSection ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}>
-            {t(active.description)}
-          </p>
-
-          {active.previewImage ? (
-            <div className="relative overflow-hidden rounded-xl border border-[var(--s-line)] bg-[var(--s-soft)] aspect-[16/9]">
-              <Image
-                src={active.previewImage}
-                alt={t(active.previewAlt ?? active.title)}
-                fill
-                sizes="(max-width: 1040px) 100vw, 460px"
-                className="object-cover object-top"
+          {/* Main 3D Stage + Authentic Interface & Buyer Explanation Panel */}
+          <div className="grid gap-5 min-[1040px]:grid-cols-12 items-stretch">
+            <div className="min-[1040px]:col-span-7 flex flex-col gap-3">
+              <ThreeStage
+                buildScene={buildScene}
+                hotspots={spots}
+                activeId={activeId}
+                onSelect={selectStep}
+                scrollProgress={scrollDriven ? scrollProgress : null}
+                spokenCaption={voiceEnabled ? `${t(active.title)} — ${t(active.description)}` : null}
+                isSpeaking={isSpeaking}
+                fallbackImage={fallbackImage}
+                fallbackAlt={t(active.title)}
+                heightClass="h-[340px] min-[640px]:h-[400px] min-[1040px]:h-[415px]"
+                ariaLabel={t(ariaLabel)}
+              />
+              <TourBottomBar
+                stepNumber={activeIdx + 1}
+                totalSteps={spots.length}
+                stepLabel={active.title}
+                steps={spots}
+                autoPlay={autoPlay}
+                scrollDriven={scrollDriven}
+                voiceEnabled={voiceEnabled}
+                isSpeaking={isSpeaking}
+                stepProgress={stepProgress}
+                darkSection={darkSection}
+                onToggleAutoPlay={toggleAutoPlay}
+                onToggleScrollHold={toggleScrollHold}
+                onToggleVoice={toggleVoiceGuide}
+                onRestart={restartTour}
+                onJumpStep={selectStep}
               />
             </div>
-          ) : null}
 
-          <ul className="m-0 p-0 list-none flex flex-col gap-2">
-            {active.highlights.map((h) => (
-              <li key={h} className={`flex items-start gap-2 text-[14px] ${darkSection ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}>
-                <Check size={16} aria-hidden className={`${darkSection ? "text-[#4ADE80]" : "text-[var(--s-brand)]"} mt-[3px] flex-none`} />
-                <span>{t(h)}</span>
-              </li>
-            ))}
-          </ul>
+            <div
+              className={`min-[1040px]:col-span-5 rounded-2xl border p-4 min-[640px]:p-5 flex flex-col gap-3 ${
+                darkSection ? "border-white/15 bg-[#061817]/90 text-white" : "border-[var(--s-line)] bg-white text-[var(--s-ink)] shadow-sm"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${darkSection ? "bg-white/10 text-[#8FF0DD]" : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"}`}>
+                  {t(active.tag)}
+                </span>
+                <button
+                  type="button"
+                  onClick={replayCurrentVoice}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold border cursor-pointer transition-colors ${
+                    darkSection
+                      ? "border-white/20 bg-white/10 text-[#9FEBE0] hover:bg-white/15"
+                      : "border-[#9FCFC9] bg-[#F2F9F8] text-[#0B5E5B] hover:bg-[#E1F1EF]"
+                  }`}
+                >
+                  <Volume2 size={12} aria-hidden />
+                  {t("Listen")}
+                </button>
+              </div>
 
-          <div className="mt-auto pt-2 flex flex-col gap-2">
-            {active.actionHref && active.actionLabel ? (
-              <Link
-                href={active.actionHref}
-                className="site-link-arrow inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg bg-[var(--s-brand)] text-white text-[14.5px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white transition-colors"
-              >
-                <MonitorPlay size={16} aria-hidden />
-                {t(active.actionLabel)}
-                <ArrowRight size={16} aria-hidden />
-              </Link>
-            ) : null}
-            {disclosure ? (
-              <p className={`m-0 text-[12px] leading-[1.45] flex items-start gap-1.5 ${darkSection ? "text-[#9FB5B1]" : "text-[var(--s-muted)]"}`}>
-                <ShieldCheck size={14} aria-hidden className="flex-none mt-0.5 text-[var(--s-brand)]" />
-                <span>{t(disclosure)}</span>
-              </p>
-            ) : null}
+              <div className="flex flex-col gap-1">
+                <span className={`text-[12px] font-medium ${darkSection ? "text-[#9FB5B1]" : "text-[var(--s-muted)]"}`}>
+                  {t(active.moduleName)}
+                </span>
+                <h3 className="m-0 text-[19.5px] font-semibold tracking-[-.01em]">{t(active.title)}</h3>
+                <p className={`m-0 text-[14px] leading-[1.5] ${darkSection ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}>
+                  {t(active.description)}
+                </p>
+              </div>
+
+              {active.previewImage ? (
+                <div className="relative overflow-hidden rounded-xl border border-[var(--s-line)] bg-[var(--s-soft)] aspect-[16/9]">
+                  <Image
+                    src={active.previewImage}
+                    alt={t(active.previewAlt ?? active.title)}
+                    fill
+                    sizes="(max-width: 1040px) 100vw, 440px"
+                    className="object-cover object-top"
+                  />
+                </div>
+              ) : null}
+
+              <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
+                {active.highlights.map((h) => (
+                  <li key={h} className={`flex items-start gap-2 text-[13.5px] ${darkSection ? "text-[#D3E2DF]" : "text-[var(--s-ink-2)]"}`}>
+                    <Check size={15} aria-hidden className={`${darkSection ? "text-[#4ADE80]" : "text-[var(--s-brand)]"} mt-[3px] flex-none`} />
+                    <span>{t(h)}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-auto pt-1 flex flex-col gap-1.5">
+                {active.actionHref && active.actionLabel ? (
+                  <Link
+                    href={active.actionHref}
+                    className="site-link-arrow inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[var(--s-brand)] text-white text-[14px] font-semibold hover:bg-[var(--s-brand-ink)] hover:text-white transition-colors"
+                  >
+                    <MonitorPlay size={15} aria-hidden />
+                    {t(active.actionLabel)}
+                    <ArrowRight size={15} aria-hidden />
+                  </Link>
+                ) : null}
+                {disclosure ? (
+                  <p className={`m-0 text-[11.5px] leading-[1.4] flex items-start gap-1.5 ${darkSection ? "text-[#9FB5B1]" : "text-[var(--s-muted)]"}`}>
+                    <ShieldCheck size={13} aria-hidden className="flex-none mt-0.5 text-[var(--s-brand)]" />
+                    <span>{t(disclosure)}</span>
+                  </p>
+                ) : null}
+              </div>
+            </div>
           </div>
         </div>
       </div>
