@@ -35,9 +35,9 @@ const STATIONS: EcosystemStation[] = [
     productName: "Medoro Hospital Automation",
     productHref: "/hospital/automation",
     integrationNote: "Connects WhatsApp slot booking & queue tokens with hospital reception schedules.",
-    camPos: [-1.4, 2.15, 4.9],
-    lookAt: [0.0, 1.05, -0.3],
-    pinPos: [0.2, 1.55, 0.25],
+    camPos: [0.0, 1.88, 4.35],
+    lookAt: [0.0, 1.82, 0.0],
+    pinPos: [0.05, 1.52, 0.35],
   },
   {
     id: "doctor",
@@ -48,9 +48,9 @@ const STATIONS: EcosystemStation[] = [
     productName: "Medoro HMS",
     productHref: "/hospital",
     integrationNote: "Real clinical workspaces for UHID, SOAP notes, OPD queues and IPD orders.",
-    camPos: [4.6, 2.05, 3.8],
-    lookAt: [5.7, 1.1, -0.5],
-    pinPos: [5.4, 1.48, -0.4],
+    camPos: [7.6, 1.88, 4.25],
+    lookAt: [7.4, 1.78, 0.0],
+    pinPos: [6.75, 1.56, 0.38],
   },
   {
     id: "lab",
@@ -61,9 +61,9 @@ const STATIONS: EcosystemStation[] = [
     productName: "Medoro HMS LIS",
     productHref: "/hospital",
     integrationNote: "Links doctor lab orders directly to sample verification and billing folios.",
-    camPos: [10.8, 2.0, 3.3],
-    lookAt: [12.0, 1.15, -0.8],
-    pinPos: [12.0, 1.55, -0.8],
+    camPos: [15.2, 1.88, 4.25],
+    lookAt: [15.1, 1.80, 0.0],
+    pinPos: [14.2, 1.75, 0.38],
   },
   {
     id: "imaging",
@@ -74,9 +74,9 @@ const STATIONS: EcosystemStation[] = [
     productName: "Medoro Hospital Automation",
     productHref: "/hospital/automation",
     integrationNote: "Schedules diagnostic slots and delivers expiring, verified report access.",
-    camPos: [16.2, 2.15, 4.3],
-    lookAt: [18.3, 1.25, -0.6],
-    pinPos: [18.3, 2.2, -1.1],
+    camPos: [22.8, 1.92, 4.25],
+    lookAt: [22.8, 1.85, 0.0],
+    pinPos: [23.4, 2.08, 0.38],
   },
   {
     id: "pharmacy-rx",
@@ -87,9 +87,9 @@ const STATIONS: EcosystemStation[] = [
     productName: "Medoro PharmaFlow",
     productHref: "/pharmaflow",
     integrationNote: "Receives e-Prescriptions via supported integrations so preparation starts before arrival.",
-    camPos: [22.8, 2.25, 4.4],
-    lookAt: [24.0, 1.25, -0.2],
-    pinPos: [24.0, 2.35, -0.3],
+    camPos: [30.4, 1.88, 4.25],
+    lookAt: [30.4, 1.82, 0.0],
+    pinPos: [30.15, 1.58, 0.38],
   },
   {
     id: "retail-supply",
@@ -100,9 +100,9 @@ const STATIONS: EcosystemStation[] = [
     productName: "Medoro Pharmacy & Distribution",
     productHref: "/pharmacy",
     integrationNote: "Deployable standalone at retail stores or wholesale godowns with offline resilience.",
-    camPos: [28.7, 2.05, 4.1],
-    lookAt: [30.0, 1.1, -0.2],
-    pinPos: [29.8, 1.6, 0.2],
+    camPos: [38.0, 1.88, 4.25],
+    lookAt: [38.0, 1.82, 0.0],
+    pinPos: [37.9, 1.55, 0.38],
   },
 ];
 
@@ -122,13 +122,13 @@ export function Homepage3DWalkthrough() {
     const mats = createSharedPBR(THREE);
     const anim: SceneAnimHandles = {};
 
-    scene.add(buildHospitalShell(THREE, mats, 42, 11.5, 15));
-    scene.add(buildReceptionDesk(THREE, mats, 0, 0));
-    scene.add(buildConsultationSuite(THREE, mats, 6, 0));
-    scene.add(buildDiagnosticLabBench(THREE, mats, anim, 12, 0));
-    scene.add(buildMriImagingRoom(THREE, mats, anim, 18, 0));
-    scene.add(buildHospitalPharmacyBay(THREE, mats, 24, 0));
-    scene.add(buildRetailChemistStation(THREE, mats, anim, "/site/pos.webp", 30, 0));
+    scene.add(buildHospitalShell(THREE, mats, 56, 12, 19));
+    scene.add(buildReceptionDesk(THREE, mats, 0, 0, anim));
+    scene.add(buildConsultationSuite(THREE, mats, 7.6, 0, anim));
+    scene.add(buildDiagnosticLabBench(THREE, mats, anim, 15.2, 0));
+    scene.add(buildMriImagingRoom(THREE, mats, anim, 22.8, 0));
+    scene.add(buildHospitalPharmacyBay(THREE, mats, 30.4, 0, anim));
+    scene.add(buildRetailChemistStation(THREE, mats, anim, 38.0, 0));
 
     return anim;
   }, []);
@@ -141,10 +141,17 @@ export function Homepage3DWalkthrough() {
       const r = el.getBoundingClientRect();
       // Start at 0 (Reception) when scrolled to section top, advance smoothly through all 6 bays along sticky track
       const span = Math.max(1, el.offsetHeight - window.innerHeight * 0.72);
-      const passed = 110 - r.top;
-      const p = Math.max(0, Math.min(1, passed / span));
+      const passed = Math.max(0, 60 - r.top);
+      const rawP = Math.max(0, Math.min(1, passed / span));
+      // Gently dwell on each room center while scrolling so camera frames complete suites cleanly
+      const segs = STATIONS.length - 1;
+      const scaled = rawP * segs;
+      const base = Math.floor(scaled);
+      const local = scaled - base;
+      const smoothLocal = local < 0.2 ? 0 : local > 0.8 ? 1 : (local - 0.2) / 0.6;
+      const p = Math.min(1, (base + smoothLocal) / segs);
       setScrollProgress(p);
-      const idx = Math.min(STATIONS.length - 1, Math.max(0, Math.round(p * (STATIONS.length - 1))));
+      const idx = Math.min(segs, Math.max(0, Math.round(p * segs)));
       setActiveId(STATIONS[idx].id);
     };
     onScroll();
@@ -210,7 +217,7 @@ export function Homepage3DWalkthrough() {
         activeId={activeId}
         onSelect={selectStation}
         scrollProgress={scrollDriven ? scrollProgress : null}
-        fallbackImage="/hms/live-demo-overview.webp"
+        fallbackImage="/three/reception.webp"
         fallbackAlt={t("Medoro 3D connected hospital and pharmacy architecture walkthrough")}
         ariaLabel={t("Interactive 3D healthcare facility corridor connecting reception, doctors, laboratory, MRI, hospital pharmacy and retail operations")}
       />

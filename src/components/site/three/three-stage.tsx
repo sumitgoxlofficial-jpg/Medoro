@@ -112,9 +112,6 @@ export function ThreeStage({
 
     let disposed = false;
     let renderer: ThreeTypes.WebGLRenderer | null = null;
-    let pmremTarget: ThreeTypes.WebGLRenderTarget | null = null;
-    let pmremGen: ThreeTypes.PMREMGenerator | null = null;
-    let roomEnvDispose: (() => void) | null = null;
     let sceneRef: ThreeTypes.Scene | null = null;
     let ro: ResizeObserver | null = null;
     let rafId = 0;
@@ -139,9 +136,6 @@ export function ThreeStage({
           }
         });
       }
-      pmremTarget?.dispose();
-      pmremGen?.dispose();
-      roomEnvDispose?.();
       renderer?.dispose();
     };
 
@@ -150,7 +144,6 @@ export function ThreeStage({
       initialized = true;
       try {
         const THREE = await import("three");
-        const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
         if (disposed) return;
 
         const isMobile = window.innerWidth < 768;
@@ -160,50 +153,26 @@ export function ThreeStage({
           powerPreference: "high-performance",
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 2));
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.92;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color("#DCE6E4");
-        scene.fog = new THREE.Fog("#DCE6E4", 18, 42);
+        scene.background = new THREE.Color("#102927");
+        scene.fog = new THREE.Fog("#102927", 24, 58);
         sceneRef = scene;
 
-        // Physically calibrated clinical lighting + RoomEnvironment reflections
-        pmremGen = new THREE.PMREMGenerator(renderer);
-        const roomEnv = new RoomEnvironment(renderer);
-        roomEnvDispose = () => roomEnv.dispose();
-        pmremTarget = pmremGen.fromScene(roomEnv, 0.04);
-        scene.environment = pmremTarget.texture;
-
-        const hemi = new THREE.HemisphereLight("#FFFFFF", "#8CA39E", 0.36);
+        const hemi = new THREE.HemisphereLight("#FFFFFF", "#79918C", 0.5);
         scene.add(hemi);
 
-        const keyLight = new THREE.DirectionalLight("#FFF5E2", 1.85);
+        const keyLight = new THREE.DirectionalLight("#FFF8EC", 0.9);
         keyLight.position.set(10, 12, 9);
-        keyLight.castShadow = true;
-        keyLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
-        keyLight.shadow.camera.near = 1;
-        keyLight.shadow.camera.far = 45;
-        keyLight.shadow.camera.left = -22;
-        keyLight.shadow.camera.right = 22;
-        keyLight.shadow.camera.top = 12;
-        keyLight.shadow.camera.bottom = -12;
-        keyLight.shadow.bias = -0.0005;
         scene.add(keyLight);
-
-        const fillLight = new THREE.DirectionalLight("#C7ECE6", 0.52);
-        fillLight.position.set(-10, 6, 8);
-        scene.add(fillLight);
 
         const handles = buildSceneRef.current(THREE, scene);
 
         const firstSpot = hotspotsRef.current[0];
-        const camera = new THREE.PerspectiveCamera(42, (host.clientWidth || 800) / (host.clientHeight || 480), 0.1, 80);
-        const curPos = new THREE.Vector3(...(firstSpot?.camPos ?? [0, 2.2, 5.2]));
-        const curLook = new THREE.Vector3(...(firstSpot?.lookAt ?? [0, 1.1, -0.5]));
+        const camera = new THREE.PerspectiveCamera(42, (host.clientWidth || 800) / (host.clientHeight || 480), 0.1, 90);
+        const curPos = new THREE.Vector3(...(firstSpot?.camPos ?? [0, 1.85, 4.15]));
+        const curLook = new THREE.Vector3(...(firstSpot?.lookAt ?? [0, 1.82, 0.0]));
         camera.position.copy(curPos);
         camera.lookAt(curLook);
 
@@ -224,7 +193,16 @@ export function ThreeStage({
         ro = new ResizeObserver(syncSize);
         ro.observe(host);
 
-        setReady(true);
+        if (handles.readyPromises?.length) {
+          Promise.race([
+            Promise.all(handles.readyPromises),
+            new Promise<void>((resolve) => setTimeout(resolve, 25000)),
+          ]).then(() => {
+            if (!disposed) setReady(true);
+          });
+        } else {
+          setReady(true);
+        }
 
         let lastTime = performance.now();
         let simTime = 0;
@@ -235,28 +213,34 @@ export function ThreeStage({
           rafId = requestAnimationFrame(animate);
           if (!inView && frameCount > 2) return;
 
-          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          const camDt = Math.min(0.25, Math.max(0.016, (now - lastTime) / 1000));
+          const dt = Math.min(0.05, camDt);
           lastTime = now;
           frameCount++;
 
           if (!pausedRef.current) {
             simTime += dt;
-            // Subtle equipment motion (MRI table glide, centrifuge spin, conveyor cartons, scan pulse)
-            if (handles.mriTable) {
-              handles.mriTable.position.z = 0.28 + Math.sin(simTime * 0.65) * 0.26;
-            }
-            if (handles.centrifugeRotor) {
-              handles.centrifugeRotor.rotation.y += dt * 4.5;
-            }
-            if (handles.conveyorBoxes) {
-              for (const b of handles.conveyorBoxes) {
-                b.position.x += dt * 0.38;
-                if (b.position.x > 1.75) b.position.x = -1.75;
-              }
+            // Subtle optical telemetry motion synced inside real photorealistic bays
+            if (handles.scannerRing) {
+              const s = 0.96 + Math.sin(simTime * 1.8) * 0.05;
+              handles.scannerRing.scale.set(s, s, 1);
             }
             if (handles.laserBeam) {
-              const s = 0.9 + Math.sin(simTime * 5) * 0.15;
-              handles.laserBeam.scale.set(s, 1, 1);
+              handles.laserBeam.position.y = 2.08 + Math.sin(simTime * 1.6) * 0.24;
+            }
+            if (handles.labSweep) {
+              handles.labSweep.position.x = -1.18 + Math.sin(simTime * 1.9) * 0.28;
+            }
+            if (handles.pharmacyLaser) {
+              const s = 0.75 + Math.abs(Math.sin(simTime * 3.4)) * 0.45;
+              handles.pharmacyLaser.scale.set(s, 1, 1);
+            }
+            if (handles.conveyorGlows) {
+              handles.conveyorGlows.forEach((gGlow, idx) => {
+                const phase = (simTime * 0.55 + idx * 0.33) % 1;
+                gGlow.position.x = 0.35 + phase * 1.95;
+                gGlow.position.y = 0.92 - phase * 0.24;
+              });
             }
           }
 
@@ -281,10 +265,13 @@ export function ThreeStage({
             }
           }
 
-          // Apply interactive pointer orbit yaw/pitch + zoom multiplier smoothly
+          // Apply interactive pointer orbit yaw/pitch + gentle spatial breathe + zoom multiplier smoothly
           const orb = orbitOffsetRef.current;
           orb.yaw += (orb.targetYaw - orb.yaw) * 0.1;
           orb.pitch += (orb.targetPitch - orb.pitch) * 0.1;
+
+          const breatheX = !pausedRef.current && !orb.dragging && sp === null ? Math.sin(simTime * 0.55) * 0.065 : 0;
+          const breatheY = !pausedRef.current && !orb.dragging && sp === null ? Math.cos(simTime * 0.42) * 0.025 : 0;
 
           const dx = tmpPos.x - tmpLook.x;
           const dy = tmpPos.y - tmpLook.y;
@@ -292,12 +279,12 @@ export function ThreeStage({
           const zFactor = 1 / zoomRef.current;
           const cosY = Math.cos(orb.yaw);
           const sinY = Math.sin(orb.yaw);
-          const rotX = (dx * cosY - dz * sinY) * zFactor;
+          const rotX = (dx * cosY - dz * sinY) * zFactor + breatheX;
           const rotZ = (dx * sinY + dz * cosY) * zFactor;
-          const rotY = Math.max(0.45, dy * zFactor + orb.pitch * 1.8);
+          const rotY = Math.max(-0.45, Math.min(0.65, dy * zFactor + orb.pitch * 1.35 + breatheY));
 
-          const finalCam = new THREE.Vector3(tmpLook.x + rotX, tmpLook.y + rotY, tmpLook.z + rotZ);
-          const damp = pausedRef.current && !orb.dragging ? 0.18 : 0.085;
+          const finalCam = new THREE.Vector3(tmpLook.x + rotX, Math.max(0.65, tmpLook.y + rotY), tmpLook.z + rotZ);
+          const damp = pausedRef.current && !orb.dragging ? 0.85 : 1 - Math.exp(-7.5 * camDt);
           curPos.lerp(finalCam, damp);
           curLook.lerp(tmpLook, damp);
 
@@ -374,7 +361,7 @@ export function ThreeStage({
         inView = hit;
         if (hit && !initialized) void startEngine();
       },
-      { rootMargin: "240px 0px" },
+      { rootMargin: "500px 0px" },
     );
     io.observe(host);
 
@@ -398,8 +385,8 @@ export function ThreeStage({
     const dy = e.clientY - o.lastY;
     o.lastX = e.clientX;
     o.lastY = e.clientY;
-    o.targetYaw = Math.max(-0.55, Math.min(0.55, o.targetYaw - dx * 0.0045));
-    o.targetPitch = Math.max(-0.35, Math.min(0.35, o.targetPitch + dy * 0.004));
+    o.targetYaw = Math.max(-0.26, Math.min(0.26, o.targetYaw - dx * 0.0038));
+    o.targetPitch = Math.max(-0.11, Math.min(0.13, o.targetPitch + dy * 0.0035));
   };
   const onPointerUp = () => {
     orbitOffsetRef.current.dragging = false;
@@ -484,7 +471,7 @@ export function ThreeStage({
           </button>
           <button
             type="button"
-            onClick={() => setZoomMul((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
+            onClick={() => setZoomMul((z) => Math.min(1.65, Number((z + 0.15).toFixed(2))))}
             title={t("Zoom in")}
             aria-label={t("Zoom in")}
             className="size-8 rounded-lg flex items-center justify-center text-[var(--s-ink)] hover:bg-[var(--s-soft)] cursor-pointer"
@@ -493,7 +480,7 @@ export function ThreeStage({
           </button>
           <button
             type="button"
-            onClick={() => setZoomMul((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
+            onClick={() => setZoomMul((z) => Math.max(0.95, Number((z - 0.15).toFixed(2))))}
             title={t("Zoom out")}
             aria-label={t("Zoom out")}
             className="size-8 rounded-lg flex items-center justify-center text-[var(--s-ink)] hover:bg-[var(--s-soft)] cursor-pointer"
