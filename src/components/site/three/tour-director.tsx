@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Pause, Play, RotateCcw, Sparkles, Unlock, Lock, Volume2, VolumeX } from "lucide-react";
+import { Lock, Pause, Play, RotateCcw, Sparkles, Unlock, Volume2, VolumeX } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n-client";
-import { isVoiceSupported, speakNarration, stopNarration } from "./voice-narrator";
+import { isVoiceSupported, speakNarration, stopNarration, unlockProductVoice } from "./voice-narrator";
 
 export interface GuidedStepLike {
   id: string;
@@ -11,13 +11,13 @@ export interface GuidedStepLike {
   description: string;
 }
 
-const STEP_DURATION_MS = 6200;
+const STEP_DURATION_MS = 5200;
 
 /**
- * Shared coordinator powering:
- * - Desktop Sticky Scroll-Hold Workflow Cinema (page holds while scrolling steps cleanly through rooms)
- * - Auto-Play Guided Tour with smooth countdown progress
- * - Synchronized Browser Voice Narration (English / Hindi) that automatically paces steps
+ * Shared coordinator powering 100% automatic non-stop workflow tours:
+ * - Continuous Auto-Play loop (`01` → `N` → `01`) that never silently stops after scroll or step selection
+ * - Desktop Sticky Scroll-Hold Workflow Cinema
+ * - Synchronized Medoro Video Presenter Voice narration
  */
 export function useGuidedTourDirector<T extends GuidedStepLike>(
   steps: T[],
@@ -46,6 +46,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
   const [inView, setInView] = useState(false);
   const [stepProgress, setStepProgress] = useState(0);
 
+  // Full automation: active continuously unless user explicitly pauses or OS enforces reduced-motion
   const autoPlay = manualAutoPlay ?? !prefersReduced;
 
   const activeIdRef = useRef(activeId);
@@ -85,7 +86,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
       const script = buildSpokenText(step, idx, steps.length, t);
       isSpeakingRef.current = true;
       setIsSpeaking(true);
-      speakNarration(script, lang, {
+      void speakNarration(script, lang, {
         onStart: () => {
           isSpeakingRef.current = true;
           setIsSpeaking(true);
@@ -99,7 +100,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
     [steps, buildSpokenText, t, lang],
   );
 
-  // Stop speech cleanly when section scrolls out of view or component unmounts
+  // Track viewport visibility so voice shuts off cleanly when user scrolls away
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
@@ -113,7 +114,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
           stopNarration();
         }
       },
-      { threshold: 0.14 },
+      { threshold: 0.08 },
     );
     io.observe(el);
     return () => {
@@ -159,12 +160,12 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
     return () => window.removeEventListener("scroll", onScroll);
   }, [scrollDriven, steps, speakCurrent]);
 
-  // Auto-Play workflow timer when user is resting inside viewport
+  // Continuous non-stop Auto-Play workflow timer (`01` -> `N` -> `01`) whenever active
   useEffect(() => {
-    if (!autoPlay || !inView || steps.length < 2) return;
+    if (!autoPlay || steps.length < 2) return;
     const interval = setInterval(() => {
-      // Yield cleanly while actively scrolling or while Voice Guide is finishing the current explanation
-      if (Date.now() - lastScrollAtRef.current < 1600) return;
+      // Yield only for 1.1s while scroll wheel is actively moving
+      if (Date.now() - lastScrollAtRef.current < 1100) return;
       if (voiceEnabledRef.current && isSpeakingRef.current) {
         setStepProgress((prev) => Math.min(92, prev + 3));
         return;
@@ -183,15 +184,16 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
         const next = steps[(curIdx + 1) % steps.length];
         if (next) {
           setActiveId(next.id);
-          if (voiceEnabledRef.current) {
+          if (voiceEnabledRef.current && inViewRef.current) {
             speakCurrent(next.id, true);
           }
         }
       }
     }, 200);
     return () => clearInterval(interval);
-  }, [autoPlay, inView, steps, speakCurrent]);
+  }, [autoPlay, steps, speakCurrent]);
 
+  // Selecting a step focuses it and keeps Auto-Play rolling forward automatically
   const selectStep = useCallback(
     (id: string) => {
       elapsedRef.current = 0;
@@ -212,23 +214,26 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
     const nextState = !autoPlayRef.current;
     setManualAutoPlay(nextState);
     if (nextState) {
+      unlockProductVoice();
       setScrollDriven(false);
       setScrollProgress(null);
+      if (voiceEnabledRef.current) {
+        speakCurrent(activeIdRef.current, true);
+      }
     }
-  }, []);
+  }, [speakCurrent]);
 
   const toggleScrollHold = useCallback(() => {
     const next = !scrollDrivenRef.current;
     setScrollDriven(next);
     if (!next) {
       setScrollProgress(null);
-    } else {
-      setManualAutoPlay(false);
     }
   }, []);
 
   const toggleVoiceGuide = useCallback(() => {
     if (!isVoiceSupported()) return;
+    unlockProductVoice();
     if (voiceEnabledRef.current) {
       voiceEnabledRef.current = false;
       setVoiceEnabled(false);
@@ -249,6 +254,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
   }, [speakCurrent]);
 
   const replayCurrentVoice = useCallback(() => {
+    unlockProductVoice();
     voiceEnabledRef.current = true;
     setVoiceEnabled(true);
     speakCurrent(activeIdRef.current, true);
@@ -257,6 +263,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
   const restartTour = useCallback(() => {
     const first = steps[0]?.id;
     if (!first) return;
+    unlockProductVoice();
     elapsedRef.current = 0;
     setStepProgress(0);
     setScrollDriven(false);
@@ -292,10 +299,10 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
 }
 
 /**
- * Shared accessible control ribbon displaying Auto-Play toggle, Voice Guide button with EQ indicator,
- * Sticky Scroll-Hold Workflow switch, and step progress.
+ * Clean Bottom Player Dock placed directly below the 3D scene:
+ * Prominent Play/Pause button, Medoro Product Voice button, interactive step scrubber, and Scroll-Hold switch.
  */
-export function TourDirectorBar({
+export function TourBottomBar({
   stepNumber,
   totalSteps,
   stepLabel,
@@ -309,6 +316,8 @@ export function TourDirectorBar({
   onToggleScrollHold,
   onToggleVoice,
   onRestart,
+  onJumpStep,
+  steps,
 }: {
   stepNumber: number;
   totalSteps: number;
@@ -323,126 +332,133 @@ export function TourDirectorBar({
   onToggleScrollHold: () => void;
   onToggleVoice: () => void;
   onRestart: () => void;
+  onJumpStep: (id: string) => void;
+  steps: GuidedStepLike[];
 }) {
   const t = useT();
 
   const surface = darkSection
-    ? "bg-white/[.08] border-white/15 text-white"
+    ? "bg-[#081F1D] border-white/15 text-white shadow-lg"
     : "bg-white border-[var(--s-line)] text-[var(--s-ink)] shadow-sm";
 
   return (
-    <div className={`rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 ${surface}`}>
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-            autoPlay
-              ? "bg-[var(--s-brand)] text-white"
-              : darkSection
-                ? "bg-white/10 text-[#9FEBE0]"
-                : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"
-          }`}
-        >
-          <Sparkles size={13} aria-hidden />
-          {t("Step")} {String(stepNumber).padStart(2, "0")} / {String(totalSteps).padStart(2, "0")}
-        </span>
-        <span className={`text-[13px] font-semibold truncate ${darkSection ? "text-white" : "text-[var(--s-ink)]"}`}>
-          {t(stepLabel)}
-        </span>
-        <span className={`hidden min-[1024px]:inline text-[12px] ${darkSection ? "text-[#A7C0BC]" : "text-[var(--s-muted)]"}`}>
-          {scrollDriven
-            ? t("· Page holds as you scroll to move workflow")
-            : autoPlay
-              ? t("· Auto-playing product workflow")
-              : t("· Paused on manual selection")}
-        </span>
+    <div className={`rounded-2xl border px-3.5 py-2.5 flex flex-col gap-2.5 ${surface}`}>
+      {/* Clickable workflow timeline scrubber bar */}
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, totalSteps)}, minmax(0, 1fr))` }}>
+        {steps.map((s, idx) => {
+          const isCurrent = idx + 1 === stepNumber;
+          const isDone = idx + 1 < stepNumber;
+          const fill = isDone ? 100 : isCurrent ? (autoPlay ? Math.max(8, stepProgress) : 100) : 0;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onJumpStep(s.id)}
+              title={t(s.label)}
+              aria-label={`${t("Step")} ${idx + 1}: ${t(s.label)}`}
+              className={`h-2 rounded-full overflow-hidden cursor-pointer transition-opacity hover:opacity-90 ${
+                darkSection ? "bg-white/15" : "bg-[#E2ECE9]"
+              }`}
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-200 ease-linear ${
+                  isCurrent ? "bg-[#0B5E5B]" : "bg-[#10B981]"
+                }`}
+                style={{ width: `${fill}%` }}
+              />
+            </button>
+          );
+        })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {/* Voice Guide Button */}
-        <button
-          type="button"
-          onClick={onToggleVoice}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold border cursor-pointer transition-all ${
-            voiceEnabled
-              ? "bg-[#0B5E5B] text-white border-[#0B5E5B] shadow-sm"
-              : darkSection
-                ? "bg-white/10 text-[#E2ECEA] border-white/20 hover:bg-white/15"
-                : "bg-[#F2F9F8] text-[#0B5E5B] border-[#9FCFC9] hover:bg-[#E1F1EF]"
-          }`}
-        >
-          {voiceEnabled ? <Volume2 size={14} aria-hidden /> : <VolumeX size={14} aria-hidden />}
-          <span>{voiceEnabled ? (isSpeaking ? t("Voice explaining…") : t("Voice Guide On")) : t("Listen: Voice Tour")}</span>
-          {isSpeaking ? (
-            <span className="inline-flex items-end gap-[2px] h-3" aria-hidden>
-              <span className="w-[2px] h-2 bg-[#5EEAD4] animate-pulse rounded-full" />
-              <span className="w-[2px] h-3 bg-white animate-pulse rounded-full" />
-              <span className="w-[2px] h-1.5 bg-[#5EEAD4] animate-pulse rounded-full" />
+      {/* Prominent Bottom Play Button + Product Voice + Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {/* Primary Play / Pause Button */}
+          <button
+            type="button"
+            onClick={onToggleAutoPlay}
+            aria-label={autoPlay ? t("Pause tour") : t("Play tour")}
+            className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer transition-all shadow-sm ${
+              autoPlay
+                ? "bg-[#0B5E5B] text-white hover:bg-[#084744]"
+                : "bg-[#10B981] text-[#052E2B] hover:bg-[#34D399]"
+            }`}
+          >
+            {autoPlay ? <Pause size={14} fill="currentColor" aria-hidden /> : <Play size={14} fill="currentColor" aria-hidden />}
+            <span>{autoPlay ? t("Pause") : t("Play")}</span>
+          </button>
+
+          {/* Product Voice Presenter Toggle */}
+          <button
+            type="button"
+            onClick={onToggleVoice}
+            className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold border cursor-pointer transition-all ${
+              voiceEnabled
+                ? "bg-[#134E4A] text-white border-[#2DD4BF]"
+                : darkSection
+                  ? "bg-white/10 text-[#E2ECEA] border-white/20 hover:bg-white/15"
+                  : "bg-[#F2F9F8] text-[#0B5E5B] border-[#9FCFC9] hover:bg-[#E1F1EF]"
+            }`}
+          >
+            {voiceEnabled ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
+            <span>{voiceEnabled ? (isSpeaking ? t("Voice explaining…") : t("Product Voice On")) : t("Play with Voice")}</span>
+            {isSpeaking ? (
+              <span className="inline-flex items-end gap-[2px] h-3" aria-hidden>
+                <span className="w-[2px] h-2 bg-[#5EEAD4] animate-pulse rounded-full" />
+                <span className="w-[2px] h-3 bg-white animate-pulse rounded-full" />
+                <span className="w-[2px] h-1.5 bg-[#5EEAD4] animate-pulse rounded-full" />
+              </span>
+            ) : null}
+          </button>
+
+          <div className="flex items-center gap-1.5 min-w-0 pl-1">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${
+                darkSection ? "bg-white/10 text-[#9FEBE0]" : "bg-[var(--s-brand-tint)] text-[var(--s-brand)]"
+              }`}
+            >
+              <Sparkles size={11} aria-hidden />
+              {String(stepNumber).padStart(2, "0")}/{String(totalSteps).padStart(2, "0")}
             </span>
-          ) : null}
-        </button>
+            <span className={`text-[13px] font-medium truncate max-w-[260px] ${darkSection ? "text-[#DCE8E6]" : "text-[var(--s-ink-2)]"}`}>
+              {t(stepLabel)}
+            </span>
+          </div>
+        </div>
 
-        {/* Auto-Play Button */}
-        <button
-          type="button"
-          onClick={onToggleAutoPlay}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold border cursor-pointer transition-colors ${
-            autoPlay
-              ? darkSection
-                ? "bg-white/15 text-white border-white/25"
-                : "bg-[#E6F4EC] text-[#1E7F4F] border-[#A7DFC0]"
-              : darkSection
-                ? "bg-white/5 text-[#C3D3D0] border-white/15 hover:bg-white/10"
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleScrollHold}
+            className={`hidden min-[1024px]:inline-flex items-center gap-1.5 rounded-full h-8 px-3 text-[12px] font-semibold border cursor-pointer transition-colors ${
+              scrollDriven
+                ? darkSection
+                  ? "bg-[#134E4A] text-[#9FEBE0] border-[#2DD4BF]/40"
+                  : "bg-[#F2F9F8] text-[var(--s-brand)] border-[#B7DCD7]"
+                : darkSection
+                  ? "bg-white/5 text-[#C3D3D0] border-white/15 hover:bg-white/10"
+                  : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)]"
+            }`}
+          >
+            {scrollDriven ? <Unlock size={12} aria-hidden /> : <Lock size={12} aria-hidden />}
+            <span>{scrollDriven ? t("Scroll-Hold On") : t("Sync Scroll-Hold")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onRestart}
+            title={t("Restart tour")}
+            aria-label={t("Restart tour")}
+            className={`inline-flex items-center justify-center rounded-full size-8 border cursor-pointer transition-colors ${
+              darkSection
+                ? "bg-white/5 text-[#C3D3D0] border-white/15 hover:bg-white/15"
                 : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)]"
-          }`}
-        >
-          {autoPlay ? <Pause size={13} aria-hidden /> : <Play size={13} aria-hidden />}
-          <span>{autoPlay ? t("Pause Auto-Play") : t("Auto-Play Tour")}</span>
-        </button>
-
-        {/* Scroll-Hold Sync Toggle (Desktop) */}
-        <button
-          type="button"
-          onClick={onToggleScrollHold}
-          className={`hidden min-[1024px]:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold border cursor-pointer transition-colors ${
-            scrollDriven
-              ? darkSection
-                ? "bg-[#134E4A] text-[#9FEBE0] border-[#2DD4BF]/40"
-                : "bg-[#F2F9F8] text-[var(--s-brand)] border-[#B7DCD7]"
-              : darkSection
-                ? "bg-white/5 text-[#C3D3D0] border-white/15 hover:bg-white/10"
-                : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)]"
-          }`}
-        >
-          {scrollDriven ? <Unlock size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
-          <span>{scrollDriven ? t("Scroll-Hold On") : t("Sync Scroll-Hold")}</span>
-        </button>
-
-        {/* Restart */}
-        <button
-          type="button"
-          onClick={onRestart}
-          title={t("Restart tour")}
-          aria-label={t("Restart tour")}
-          className={`inline-flex items-center justify-center rounded-lg size-8 border cursor-pointer transition-colors ${
-            darkSection
-              ? "bg-white/5 text-[#C3D3D0] border-white/15 hover:bg-white/15"
-              : "bg-white text-[var(--s-ink-2)] border-[var(--s-line)] hover:border-[var(--s-brand)]"
-          }`}
-        >
-          <RotateCcw size={13} aria-hidden />
-        </button>
-      </div>
-
-      {/* Live step timing bar */}
-      <div className={`w-full h-1 rounded-full overflow-hidden ${darkSection ? "bg-white/10" : "bg-[#E6ECEA]"}`}>
-        <div
-          className="h-full bg-[var(--s-brand)] transition-all duration-200 ease-linear"
-          style={{
-            width: autoPlay
-              ? `${Math.max(4, stepProgress)}%`
-              : `${Math.round((stepNumber / Math.max(1, totalSteps)) * 100)}%`,
-          }}
-        />
+            }`}
+          >
+            <RotateCcw size={13} aria-hidden />
+          </button>
+        </div>
       </div>
     </div>
   );

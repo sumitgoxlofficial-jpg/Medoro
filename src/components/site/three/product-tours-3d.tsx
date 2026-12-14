@@ -18,7 +18,7 @@ import {
   type SceneAnimHandles,
 } from "./medical-models";
 import { type CameraHotspot, ThreeStage } from "./three-stage";
-import { TourDirectorBar, useGuidedTourDirector } from "./tour-director";
+import { TourBottomBar, useGuidedTourDirector } from "./tour-director";
 
 type THREE = typeof ThreeTypes;
 
@@ -105,23 +105,6 @@ function ProductTour3DShell({
       {/* Desktop Sticky Scroll-Hold Workflow Cinema Container */}
       <div ref={wrapperRef} className={trackHeight}>
         <div className="min-[1024px]:sticky min-[1024px]:top-[72px] flex flex-col gap-3">
-          {/* Guided Auto-Play, Voice & Scroll-Hold Controls */}
-          <TourDirectorBar
-            stepNumber={activeIdx + 1}
-            totalSteps={spots.length}
-            stepLabel={active.title}
-            autoPlay={autoPlay}
-            scrollDriven={scrollDriven}
-            voiceEnabled={voiceEnabled}
-            isSpeaking={isSpeaking}
-            stepProgress={stepProgress}
-            darkSection={darkSection}
-            onToggleAutoPlay={toggleAutoPlay}
-            onToggleScrollHold={toggleScrollHold}
-            onToggleVoice={toggleVoiceGuide}
-            onRestart={restartTour}
-          />
-
           {/* Interactive Station Pills */}
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("Interactive 3D product tour stops")}>
             {spots.map((s, idx) => {
@@ -152,7 +135,7 @@ function ProductTour3DShell({
 
           {/* Main 3D Stage + Authentic Interface & Buyer Explanation Panel */}
           <div className="grid gap-5 min-[1040px]:grid-cols-12 items-stretch">
-            <div className="min-[1040px]:col-span-7">
+            <div className="min-[1040px]:col-span-7 flex flex-col gap-3">
               <ThreeStage
                 buildScene={buildScene}
                 hotspots={spots}
@@ -163,8 +146,25 @@ function ProductTour3DShell({
                 isSpeaking={isSpeaking}
                 fallbackImage={fallbackImage}
                 fallbackAlt={t(active.title)}
-                heightClass="h-[340px] min-[640px]:h-[400px] min-[1040px]:h-[435px]"
+                heightClass="h-[340px] min-[640px]:h-[400px] min-[1040px]:h-[415px]"
                 ariaLabel={t(ariaLabel)}
+              />
+              <TourBottomBar
+                stepNumber={activeIdx + 1}
+                totalSteps={spots.length}
+                stepLabel={active.title}
+                steps={spots}
+                autoPlay={autoPlay}
+                scrollDriven={scrollDriven}
+                voiceEnabled={voiceEnabled}
+                isSpeaking={isSpeaking}
+                stepProgress={stepProgress}
+                darkSection={darkSection}
+                onToggleAutoPlay={toggleAutoPlay}
+                onToggleScrollHold={toggleScrollHold}
+                onToggleVoice={toggleVoiceGuide}
+                onRestart={restartTour}
+                onJumpStep={selectStep}
               />
             </div>
 

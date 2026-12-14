@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Natural browser SpeechSynthesis narrator for interactive 3D product walkthroughs.
- * Uses only client-side OS/browser neural voices (zero remote audio requests, CSP `'self'` safe).
+ * Natural Indian-English & Hindi SpeechSynthesis narrator aligned with Medoro's product video presenter voice
+ * (female Indian Neural / Chirp3-HD profile: Neerja, Swara, Aditi, Lekha, Kore).
+ * Zero external requests (CSP `'self'` safe) with async voice loading & mobile gesture unlock.
  */
 
 let safetyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -18,29 +19,52 @@ export function isVoiceSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 }
 
-function pickBestVoice(lang: "en" | "hi"): SpeechSynthesisVoice | null {
+/** Unlocks speech synthesis on iOS/Chrome inside a direct Play or Voice tap. */
+export function unlockProductVoice() {
+  if (!isVoiceSupported()) return;
+  try {
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  } catch {
+    // Ignore restricted autoplay contexts
+  }
+}
+
+function voicesReady(ms = 1200): Promise<void> {
+  if (!isVoiceSupported() || window.speechSynthesis.getVoices().length > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      window.speechSynthesis.removeEventListener?.("voiceschanged", done);
+      resolve();
+    };
+    window.speechSynthesis.addEventListener?.("voiceschanged", done);
+    setTimeout(done, ms);
+  });
+}
+
+/** Matches Medoro's product video presenter profile (female Indian English / Hindi neural voice). */
+function pickVideoPresenterVoice(lang: "en" | "hi"): SpeechSynthesisVoice | null {
   if (!isVoiceSupported()) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
 
-  const preferredPatterns =
-    lang === "hi"
-      ? [/swara/i, /madhur/i, /google.*हिन्दी|google.*hindi/i, /^hi[-_]/i]
-      : [
-          /neerja|prabhat|heera|ravi/i,
-          /microsoft.*(aria|jenny|guy|sonia).*natural/i,
-          /google (uk|us) english/i,
-          /natural/i,
-          /^en[-_]in/i,
-          /^en[-_](gb|us)/i,
-          /^en/i,
-        ];
-
-  for (const pat of preferredPatterns) {
-    const match = voices.find((v) => pat.test(v.name) || pat.test(v.lang));
-    if (match) return match;
+  const female = /female|neerja|swara|aditi|priya|veena|kalpana|lekha|heera|aria|jenny|zira|kore|aoede|google/i;
+  if (lang === "hi") {
+    const hiVoices = voices.filter((v) => /^hi([-_]|$)/i.test(v.lang));
+    return hiVoices.find((v) => female.test(v.name)) ?? hiVoices[0] ?? voices.find((v) => female.test(v.name)) ?? voices[0] ?? null;
   }
-  return voices[0] ?? null;
+
+  const enIn = voices.filter((v) => /^en[-_]IN/i.test(v.lang));
+  const enAll = voices.filter((v) => /^en/i.test(v.lang));
+  return (
+    enIn.find((v) => female.test(v.name)) ??
+    enIn[0] ??
+    enAll.find((v) => female.test(v.name)) ??
+    enAll[0] ??
+    voices[0] ??
+    null
+  );
 }
 
 export function stopNarration() {
@@ -54,11 +78,13 @@ export function stopNarration() {
   }
 }
 
+let speakToken = 0;
+
 /**
- * Speaks a product workflow explanation aloud in English or Hindi.
- * Cancels prior speech cleanly so step transitions never overlap or queue up stale sentences.
+ * Speaks a product workflow explanation aloud using Medoro's product-video presenter voice profile.
+ * Waits briefly for OS voices to populate (`voiceschanged`) so Chrome/Edge select the Indian presenter voice cleanly.
  */
-export function speakNarration(
+export async function speakNarration(
   text: string,
   lang: "en" | "hi",
   callbacks?: {
@@ -66,6 +92,7 @@ export function speakNarration(
     onEnd?: () => void;
   },
 ) {
+  const token = ++speakToken;
   stopNarration();
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean || !isVoiceSupported()) {
@@ -73,13 +100,16 @@ export function speakNarration(
     return;
   }
 
+  await voicesReady();
+  if (token !== speakToken) return;
+
   try {
     const utter = new SpeechSynthesisUtterance(clean);
-    const chosen = pickBestVoice(lang);
+    const chosen = pickVideoPresenterVoice(lang);
     if (chosen) utter.voice = chosen;
     utter.lang = lang === "hi" ? "hi-IN" : chosen?.lang || "en-IN";
     utter.rate = 0.98;
-    utter.pitch = 1.0;
+    utter.pitch = 1.06;
     utter.volume = 1.0;
 
     let finished = false;
@@ -94,7 +124,6 @@ export function speakNarration(
     utter.onend = finish;
     utter.onerror = finish;
 
-    // Fallback duration guard in case browser fails to fire `onend` after tab switches
     const wordCount = Math.max(6, clean.split(" ").length);
     const estMs = Math.min(18000, Math.max(4500, wordCount * 460 + 1800));
     safetyTimer = setTimeout(finish, estMs);

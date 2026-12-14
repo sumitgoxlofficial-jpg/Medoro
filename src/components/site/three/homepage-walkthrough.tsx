@@ -16,7 +16,7 @@ import {
   type SceneAnimHandles,
 } from "./medical-models";
 import { type CameraHotspot, ThreeStage } from "./three-stage";
-import { TourDirectorBar, useGuidedTourDirector } from "./tour-director";
+import { TourBottomBar, useGuidedTourDirector } from "./tour-director";
 
 type THREE = typeof ThreeTypes;
 
@@ -158,22 +158,6 @@ export function Homepage3DWalkthrough() {
   return (
     <div ref={wrapperRef} className="min-[1024px]:min-h-[2500px]">
       <div className="min-[1024px]:sticky min-[1024px]:top-[72px] flex flex-col gap-3">
-        {/* Auto-Play + Voice Guide + Sticky Scroll-Hold Director */}
-        <TourDirectorBar
-          stepNumber={activeIdx + 1}
-          totalSteps={STATIONS.length}
-          stepLabel={active.title}
-          autoPlay={autoPlay}
-          scrollDriven={scrollDriven}
-          voiceEnabled={voiceEnabled}
-          isSpeaking={isSpeaking}
-          stepProgress={stepProgress}
-          onToggleAutoPlay={toggleAutoPlay}
-          onToggleScrollHold={toggleScrollHold}
-          onToggleVoice={toggleVoiceGuide}
-          onRestart={restartTour}
-        />
-
         {/* Top Department Ribbon */}
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t("Hospital walkthrough stations")}>
           {STATIONS.map((s) => {
@@ -213,6 +197,24 @@ export function Homepage3DWalkthrough() {
           fallbackAlt={t("Medoro 3D connected hospital and pharmacy architecture walkthrough")}
           heightClass="h-[340px] min-[640px]:h-[400px] min-[1024px]:h-[420px]"
           ariaLabel={t("Interactive 3D healthcare facility corridor connecting reception, doctors, laboratory, MRI, hospital pharmacy and retail operations")}
+        />
+
+        {/* Bottom Play Button, Product Voice, Scrubber & Sticky Scroll-Hold Dock */}
+        <TourBottomBar
+          stepNumber={activeIdx + 1}
+          totalSteps={STATIONS.length}
+          stepLabel={active.title}
+          steps={STATIONS}
+          autoPlay={autoPlay}
+          scrollDriven={scrollDriven}
+          voiceEnabled={voiceEnabled}
+          isSpeaking={isSpeaking}
+          stepProgress={stepProgress}
+          onToggleAutoPlay={toggleAutoPlay}
+          onToggleScrollHold={toggleScrollHold}
+          onToggleVoice={toggleVoiceGuide}
+          onRestart={restartTour}
+          onJumpStep={selectStep}
         />
 
         {/* Synchronized Buyer Outcome Card */}
