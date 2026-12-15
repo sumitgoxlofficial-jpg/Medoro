@@ -6,7 +6,7 @@ import {
   Warehouse, Workflow,
 } from "lucide-react";
 import { cookies } from "next/headers";
-import { SiteFooter, SiteHeader, SiteMotion, WhatsAppFab, WA_DEMO } from "@/components/site/chrome";
+import { SiteHeader, SiteMotion, WhatsAppFab, WA_DEMO } from "@/components/site/chrome";
 import { SiteLangCarryOver } from "@/components/site/header";
 import { Marquee } from "@/components/site/interactive";
 import { BRAND } from "@/data/brand";
@@ -15,10 +15,14 @@ import { WEBSITE_ID, ORG_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 import { Aurora, HelpArt, SupplyChainArt, WhiteDecor } from "@/components/site/decor";
-import { CinematicBackdrop } from "@/components/site/home/cinematic-backdrop";
+import {
+  AmbientLighting, CinematicBackdrop, DottedPatternBackground, HalftonePattern,
+} from "@/components/site/home/background-engine";
 import { HomepageCinematicFX } from "@/components/site/home/cinematic-fx";
 import { CinematicHeroStage } from "@/components/site/home/cinematic-hero-stage";
 import { CinematicProductStudio } from "@/components/site/home/cinematic-product-studio";
+import { HomepageFooter } from "@/components/site/home/homepage-footer";
+import { ScrollStoryScene } from "@/components/site/home/kinetic-typography";
 import { Homepage3DWalkthrough } from "@/components/site/three/homepage-walkthrough";
 import { ProductTours } from "@/components/site/product-tours";
 
@@ -394,13 +398,12 @@ export default async function Home() {
         <CinematicHeroStage />
 
         {/* Core trust strip */}
-        <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-b border-[var(--s-line)] bg-white">
-          <WhiteDecor v={5} />
+        <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-b border-[#E2ECE8] bg-[#FCFDFC]">
           <ul className={`${wrap} m-0 list-none py-7 grid gap-x-6 gap-y-4 grid-cols-2 min-[720px]:grid-cols-3 min-[1100px]:grid-cols-5`}>
             {TRUST.map(([Icon, l], i) => (
-              <li key={l} data-reveal style={{ ["--d" as string]: i }} className="flex items-center gap-2.5 text-[15.5px] font-semibold text-[var(--s-ink)]">
-                <span className="size-9 rounded-lg bg-[var(--s-brand-tint)] flex items-center justify-center flex-none">
-                  <Icon size={18} aria-hidden className="text-[var(--s-brand)]" />
+              <li key={l} data-reveal style={{ ["--d" as string]: i }} className="flex items-center gap-2.5 text-[15.5px] font-semibold text-[#111827]">
+                <span className="size-9 rounded-lg bg-[#D1FAE5]/65 flex items-center justify-center flex-none">
+                  <Icon size={18} aria-hidden className="text-[#123C2E]" />
                 </span>
                 {t(l)}
               </li>
@@ -408,9 +411,13 @@ export default async function Home() {
           </ul>
         </section>
 
+        {/* Part 6 — Signature Scroll-Controlled Kinetic Typography */}
+        <ScrollStoryScene />
+
         {/* Section B — About Medoro */}
-        <section id="about" aria-labelledby="about-title" className="relative isolate">
-          <WhiteDecor v={0} />
+        <section id="about" aria-labelledby="about-title" className="relative isolate bg-[#FCFDFC]">
+          <DottedPatternBackground variant="fine" fade="radial" />
+          <HalftonePattern position="bottom-left" tone="mint" className="opacity-35" />
           <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] grid grid-cols-12 gap-x-6 gap-y-10 items-start`}>
             <div data-reveal className="col-span-12 min-[1000px]:col-span-5 flex flex-col gap-5">
               <span className={eyebrow}>{t("About Medoro")}</span>
@@ -582,8 +589,9 @@ export default async function Home() {
         </section>
 
         {/* Section H — Technology and Deployment */}
-        <section id="technology" aria-labelledby="tech-title" className="site-dark bg-[var(--s-dark)] text-white relative overflow-hidden">
-          <Aurora dark />
+        <section id="technology" aria-labelledby="tech-title" className="site-dark bg-[#123C2E] text-white relative overflow-hidden">
+          <DottedPatternBackground variant="grid" fade="edges" className="opacity-25 invert" />
+          <AmbientLighting variant="forest" intensity="subtle" />
           <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-12`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-6 items-end">
               <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-5">
@@ -686,23 +694,25 @@ export default async function Home() {
         </section>
 
         {/* Section I — Final Cinematic CTA */}
-        <section id="contact" aria-labelledby="contact-title" className={`relative isolate ${wrap} pb-[clamp(72px,10vw,128px)]`}>
-          <WhiteDecor v={6} />
-          <div data-reveal className="site-dark site-3d-card relative overflow-hidden rounded-3xl bg-[#07120E] border border-[#10B981]/30 text-white p-[clamp(28px,5vw,64px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center shadow-[0_32px_70px_-28px_rgba(7,18,14,.65)]">
-            <CinematicBackdrop variant="dark" intensity="subtle" />
+        <section id="contact" aria-labelledby="contact-title" className={`relative isolate bg-[#FCFDFC] ${wrap} py-[clamp(56px,8vw,96px)]`}>
+          <HalftonePattern position="top-right" tone="mint" className="opacity-45" />
+          <div data-reveal className="site-dark site-3d-card relative overflow-hidden rounded-3xl bg-[#123C2E] border border-[#10B981]/35 text-white p-[clamp(28px,5vw,64px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center shadow-[0_32px_70px_-28px_rgba(18,60,46,.55)]">
+            <CinematicBackdrop variant="dark" intensity="normal" />
             <div className="relative col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
-              <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#10B981]/35 bg-[#0B2119] px-3 py-1 text-[12.5px] font-semibold text-[#D1FAE5]">
+              <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#10B981]/40 bg-[#0B2119]/80 px-3 py-1 text-[12.5px] font-semibold text-[#D1FAE5]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local static brand mark */}
                 <img src="/medoro-mark.png" alt="" className="size-4 object-contain site-breathe" />
                 <span>{t("Connected Healthcare Technology")}</span>
               </div>
-              <h2 id="contact-title" className="site-display m-0 text-[clamp(30px,3.8vw,48px)]">{t("Let’s Build a More Connected Healthcare Future.")}</h2>
-              <p className="m-0 text-[18px] text-[#C3D3D0] max-w-[580px]">
+              <h2 id="contact-title" className="site-display m-0 text-[clamp(30px,3.8vw,48px)]">
+                {t("Let’s Build a More")} <span className="home-editorial-italic text-[#D1FAE5]">{t("Connected")}</span> {t("Healthcare Future.")}
+              </h2>
+              <p className="m-0 text-[18px] text-[#D1FAE5]/85 max-w-[580px]">
                 {t("Discover how Medoro can transform your healthcare operations through intelligent medical software and connected technology.")}
               </p>
             </div>
             <div className="relative col-span-12 min-[1000px]:col-span-5 flex flex-col gap-3">
-              <a href={WA_DEMO} className="home-magnetic site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-[#10B981] text-[#07120E] text-[16px] font-bold hover:bg-[#34D399] hover:text-[#07120E] shadow-[0_12px_30px_-10px_rgba(16,185,129,.55)]">
+              <a href={WA_DEMO} className="home-magnetic site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-[#10B981] text-[#07120E] text-[16px] font-bold hover:bg-[#D1FAE5] hover:text-[#123C2E] shadow-[0_12px_30px_-10px_rgba(16,185,129,.55)]">
                 <MessageCircle size={18} aria-hidden />
                 {t("Book a Demo")}
               </a>
@@ -716,13 +726,13 @@ export default async function Home() {
                   <ArrowRight size={17} aria-hidden />
                 </a>
               </div>
-              <span className="text-center text-[14px] text-[#9FB5B1]">{t(BRAND.supportHours)}</span>
+              <span className="text-center text-[14px] text-[#D1FAE5]/75">{t(BRAND.supportHours)}</span>
             </div>
           </div>
         </section>
       </main>
 
-      <SiteFooter />
+      <HomepageFooter />
       <WhatsAppFab />
     </div>
   );
