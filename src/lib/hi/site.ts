@@ -1186,4 +1186,13 @@ export const hi: Record<string, string> = {
     "अस्पतालों, डायग्नोस्टिक लैब और फ़ार्मेसियों के लिए भारत में निर्मित हेल्थकेयर सॉफ़्टवेयर।",
   "Automation": "ऑटोमेशन",
   "PharmaFlow": "फ़ार्माफ़्लो",
+  "Interactive 3D · Move cursor to inspect devices": "इंटरैक्टिव 3D · डिवाइस देखने के लिए कर्सर घुमाएं",
+  "Live Interactive 3D Campus · Drag to Orbit": "लाइव इंटरैक्टिव 3D कैंपस · घुमाने के लिए ड्रैग करें",
+  "Pause Tour": "टूर रोकें",
+  "Auto-Play Tour": "ऑटो-प्ले टूर",
+  "Voice On": "आवाज़ चालू",
+  "Voice Guide": "वॉइस गाइड",
+  "Explore Product": "प्रोडक्ट देखें",
+  "Interactive 3D Product Studio": "इंटरैक्टिव 3D प्रोडक्ट स्टूडियो",
+  "Auto-play On": "ऑटो-प्ले चालू",
 };

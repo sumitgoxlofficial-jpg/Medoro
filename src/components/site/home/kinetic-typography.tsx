@@ -1,49 +1,13 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { AnimatePresence, motion } from "framer-motion";
+import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import { Sparkles } from "lucide-react";
 import { useT } from "@/lib/i18n-client";
-import { AmbientLighting, DottedPatternBackground, HalftonePattern } from "./background-engine";
-
-/**
- * Reusable Editorial Animated Heading with optional italic serif emphasis and clean accessibility.
- */
-export function AnimatedHeading({
-  lead,
-  italicWord,
-  tail,
-  as: Tag = "h2",
-  className = "",
-}: {
-  lead: string;
-  italicWord?: string;
-  tail?: string;
-  as?: "h1" | "h2" | "h3";
-  className?: string;
-}) {
-  return (
-    <Tag data-reveal className={`site-display m-0 text-[#111827] ${className}`}>
-      <span>{lead}</span>
-      {italicWord ? (
-        <>
-          {" "}
-          <span className="home-editorial-italic text-[#123C2E]">{italicWord}</span>
-        </>
-      ) : null}
-      {tail ? <> {tail}</> : null}
-    </Tag>
-  );
-}
-
-/**
- * Scroll-masked word reveal line for key narrative transitions.
- */
-export function ScrollRevealText({ text, className = "" }: { text: string; className?: string }) {
-  return (
-    <span data-reveal className={`inline-block transition-transform duration-700 ${className}`}>
-      {text}
-    </span>
-  );
-}
 
 export type StoryFrame = {
   index: string;
@@ -91,129 +55,207 @@ const STORY_FRAMES: StoryFrame[] = [
   },
 ];
 
+function ScrubbedPrism({ progressRef }: { progressRef: React.MutableRefObject<number> }) {
+  const grpRef = useRef<THREE.Group>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const p = progressRef.current;
+    if (grpRef.current) {
+      const targetY = p * Math.PI * 3.2;
+      const targetX = Math.sin(p * Math.PI) * 0.55;
+      grpRef.current.rotation.y = THREE.MathUtils.lerp(grpRef.current.rotation.y, targetY, dt * 6);
+      grpRef.current.rotation.x = THREE.MathUtils.lerp(grpRef.current.rotation.x, targetX, dt * 6);
+      const s = 0.9 + Math.sin(p * Math.PI) * 0.35;
+      grpRef.current.scale.setScalar(s);
+    }
+    if (ringRef.current) {
+      ringRef.current.rotation.z = state.clock.elapsedTime * 0.25 + p * 4.0;
+    }
+  });
+  return (
+    <group ref={grpRef}>
+      <mesh>
+        <octahedronGeometry args={[1.25, 1]} />
+        <meshStandardMaterial color="#10B981" wireframe emissive="#10B981" emissiveIntensity={0.65} />
+      </mesh>
+      <mesh ref={ringRef} rotation={[0.9, 0.2, 0]}>
+        <torusGeometry args={[1.65, 0.025, 16, 72]} />
+        <meshStandardMaterial color="#D1FAE5" emissive="#10B981" emissiveIntensity={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
 /**
- * Scroll-driven oversized kinetic typography scene (Part 6):
- * Pinned editorial track on desktop that reveals and scales oversized phrases cleanly across scroll progress
- * while rendering an accessible stacked layout on smaller touch screens or when reduced motion is preferred.
+ * GSAP ScrollTrigger Pinned Kinetic Typography + Scroll-Scrubbed 3D Prism Stage (Section 3C):
+ * Pins cleanly on desktop with GSAP ScrollTrigger, scrubs 3D object rotation + horizontal watermark + active chapter.
  */
 export function ScrollStoryScene() {
   const t = useT();
   const trackRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const watermarkRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef(0);
+  const [activeIdx, setActiveIdx] = useState(0);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.innerWidth < 1024) return;
+    const track = trackRef.current;
+    const pin = pinRef.current;
+    if (!track || !pin) return;
 
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const el = trackRef.current;
-      if (!el || window.innerWidth < 1024) return;
-      const r = el.getBoundingClientRect();
-      const span = Math.max(1, el.offsetHeight - window.innerHeight * 0.8);
-      const passed = Math.max(0, 84 - r.top);
-      const next = Math.max(0, Math.min(1, passed / span));
-      setProgress((prev) => (Math.abs(prev - next) > 0.004 ? next : prev));
-    };
+    gsap.registerPlugin(ScrollTrigger);
 
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
-    };
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: track,
+        start: "top 68px",
+        end: () => `+=${Math.max(950, track.offsetHeight - window.innerHeight)}`,
+        pin,
+        pinSpacing: false,
+        scrub: 0.65,
+        onUpdate: (self) => {
+          const p = self.progress;
+          progressRef.current = p;
+          setProgress(p);
+          const idx = Math.min(STORY_FRAMES.length - 1, Math.max(0, Math.round(p * (STORY_FRAMES.length - 1))));
+          setActiveIdx(idx);
+        },
+      });
+
+      if (watermarkRef.current) {
+        gsap.fromTo(
+          watermarkRef.current,
+          { xPercent: 8 },
+          {
+            xPercent: -24,
+            ease: "none",
+            scrollTrigger: {
+              trigger: track,
+              start: "top 68px",
+              end: "bottom bottom",
+              scrub: 0.7,
+            },
+          },
+        );
+      }
+    }, trackRef);
+
+    return () => ctx.revert();
   }, []);
 
-  const seg = progress * (STORY_FRAMES.length - 1);
-  const activeIdx = Math.min(STORY_FRAMES.length - 1, Math.max(0, Math.round(seg)));
   const current = STORY_FRAMES[activeIdx] ?? STORY_FRAMES[0];
+
+  const jumpToFrame = (idx: number) => {
+    setActiveIdx(idx);
+    const p = idx / (STORY_FRAMES.length - 1);
+    progressRef.current = p;
+    setProgress(p);
+    const track = trackRef.current;
+    if (!track) return;
+    const span = Math.max(1, track.offsetHeight - window.innerHeight);
+    const rect = track.getBoundingClientRect();
+    const targetY = rect.top + window.scrollY - 68 + p * span;
+    window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+  };
 
   return (
     <section
       id="story"
       aria-labelledby="kinetic-story-title"
-      className="relative isolate border-y border-[#E2ECE8] bg-[#F8FAF9]"
+      className="relative isolate border-y border-white/10 bg-[#07120E]/75 backdrop-blur-xs text-white"
     >
-      <DottedPatternBackground variant="fine" fade="edges" />
-      <HalftonePattern position="top-right" tone="mint" />
-      <AmbientLighting variant="ivory" intensity="subtle" />
-
-      {/* Desktop Pinned Kinetic Scroll Stage */}
-      <div ref={trackRef} className="hidden min-[1024px]:block relative min-h-[2200px]">
-        <div className="sticky top-[68px] min-h-[calc(100svh-76px)] flex flex-col justify-center max-w-[1200px] mx-auto px-6 py-12 overflow-hidden">
+      {/* Desktop GSAP ScrollTrigger Pinned Stage */}
+      <div ref={trackRef} className="hidden min-[1024px]:block relative min-h-[2100px]">
+        <div
+          ref={pinRef}
+          className="min-h-[calc(100svh-68px)] flex flex-col justify-center max-w-[1240px] mx-auto px-6 py-12 overflow-hidden"
+        >
           <div className="relative flex flex-col gap-8">
-            {/* Opposing Oversized Kinetic Word Watermark behind the narrative */}
-            <div
-              aria-hidden
-              className="pointer-events-none select-none absolute inset-x-[-14vw] top-1/2 -translate-y-1/2 z-0 overflow-hidden"
-            >
+            {/* Scroll-Scrubbed 3D Prism on Right */}
+            <div aria-hidden className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[340px] h-[340px] opacity-80">
+              <Canvas camera={{ position: [0, 0, 5.2], fov: 40 }} gl={{ antialias: true, alpha: true }}>
+                <ambientLight intensity={1} />
+                <directionalLight position={[4, 4, 4]} intensity={1.8} color="#D1FAE5" />
+                <ScrubbedPrism progressRef={progressRef} />
+              </Canvas>
+            </div>
+
+            {/* Opposing GSAP Scrubbed Oversized Kinetic Watermark */}
+            <div aria-hidden className="pointer-events-none select-none absolute inset-x-[-14vw] top-1/2 -translate-y-1/2 z-0 overflow-hidden">
               <div
-                className="whitespace-nowrap text-[clamp(64px,9.5vw,128px)] leading-none font-bold uppercase tracking-tight text-[#123C2E]/[0.05] site-display"
-                style={{ transform: `translate3d(${((0.5 - progress) * 220).toFixed(1)}px, 0, 0)` }}
+                ref={watermarkRef}
+                className="whitespace-nowrap text-[clamp(64px,9.5vw,128px)] leading-none font-bold uppercase tracking-tight text-white/[0.045] site-display"
               >
                 CONNECTED · HOSPITAL · DIAGNOSTICS · PHARMACY · MEDORO
               </div>
             </div>
 
             <div className="relative z-10 flex items-center justify-between gap-4">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#B7DCD7] bg-white px-3.5 py-1 text-[13px] font-semibold text-[#123C2E] shadow-xs">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/40 bg-[#0B2119]/90 px-3.5 py-1 text-[13px] font-semibold text-[#D1FAE5]">
                 <Sparkles size={14} aria-hidden className="text-[#10B981]" />
                 {t("Healthcare Ecosystem Narrative")}
               </span>
-              <span className="site-num text-[13px] font-semibold text-[#667085]">
+              <span className="site-num text-[13px] font-semibold text-[#D1FAE5]/80">
                 {current.index} / 0{STORY_FRAMES.length}
               </span>
             </div>
 
-            {/* Focused Active Statement centered cleanly in viewport */}
-            <div className="relative z-10 min-h-[250px] flex flex-col justify-center">
+            <div className="relative z-10 h-1 w-full rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#D1FAE5] transition-[width] duration-150"
+                style={{ width: `${Math.max(8, progress * 100)}%` }}
+              />
+            </div>
+
+            <div className="relative z-10 min-h-[240px] flex flex-col justify-center">
               <h2 id="kinetic-story-title" className="sr-only">
                 {t("Healthcare is evolving. Connected technology changes everything. Meet MEDORO.")}
               </h2>
-              <span className="text-[13.5px] font-semibold uppercase tracking-[0.14em] text-[#10B981] mb-3">
-                {t(current.kicker)}
-              </span>
-              <div
-                key={current.index}
-                className="site-swap text-[clamp(44px,6vw,78px)] leading-[1.03] tracking-[-0.02em] font-bold text-[#111827] max-w-[980px] site-display"
-              >
-                <span>{t(current.line)} </span>
-                <span className="home-editorial-italic text-[#123C2E]">{t(current.emphasis)}</span>
-              </div>
-              <p className="mt-5 max-w-[660px] text-[19px] leading-[1.6] text-[#667085]">
-                {t(current.sub)}
-              </p>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={current.index}
+                  initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -16, filter: "blur(6px)" }}
+                  transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <span className="block text-[13.5px] font-semibold uppercase tracking-[0.16em] text-[#10B981] mb-3">
+                    {t(current.kicker)}
+                  </span>
+                  <div className="text-[clamp(44px,6vw,76px)] leading-[1.03] tracking-[-0.02em] font-bold text-white max-w-[900px] site-display">
+                    <span>{t(current.line)} </span>
+                    <span className="home-editorial-italic text-[#D1FAE5]">{t(current.emphasis)}</span>
+                  </div>
+                  <p className="mt-5 max-w-[640px] text-[18.5px] leading-[1.6] text-[#D1FAE5]/80">
+                    {t(current.sub)}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
             </div>
 
-            {/* Interactive Narrative Chapter Selector */}
-            <div className="grid grid-cols-5 gap-3 pt-4 border-t border-[#DCE8E3]">
+            <div className="relative z-10 grid grid-cols-5 gap-3 pt-4 border-t border-white/10">
               {STORY_FRAMES.map((frame, idx) => {
                 const isActive = idx === activeIdx;
                 return (
                   <button
                     key={frame.index}
                     type="button"
-                    onClick={() => {
-                      const el = trackRef.current;
-                      if (!el) return;
-                      const rect = el.getBoundingClientRect();
-                      const span = Math.max(1, el.offsetHeight - window.innerHeight * 0.8);
-                      const y = rect.top + window.scrollY - 70 + (idx / (STORY_FRAMES.length - 1)) * span;
-                      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-                    }}
+                    aria-pressed={isActive}
+                    onClick={() => jumpToFrame(idx)}
                     className={`text-left rounded-xl p-3 border cursor-pointer transition-all ${
                       isActive
-                        ? "bg-white border-[#10B981] shadow-sm"
-                        : "bg-white/55 border-transparent hover:bg-white hover:border-[#D4E2DC]"
+                        ? "bg-[#0B2119] border-[#10B981] shadow-[0_10px_28px_-12px_rgba(16,185,129,.65)]"
+                        : "bg-white/[0.04] border-white/10 hover:border-[#10B981]/50"
                     }`}
                   >
-                    <span className={`site-num block text-[11.5px] font-semibold ${isActive ? "text-[#10B981]" : "text-[#667085]"}`}>
+                    <span className={`site-num block text-[11.5px] font-semibold ${isActive ? "text-[#10B981]" : "text-[#D1FAE5]/60"}`}>
                       {frame.index}
                     </span>
-                    <span className="block text-[13.5px] font-semibold text-[#111827] mt-0.5 truncate">
+                    <span className={`block text-[13.5px] font-semibold mt-0.5 truncate ${isActive ? "text-white" : "text-[#D1FAE5]/85"}`}>
                       {t(frame.kicker)}
                     </span>
                   </button>
@@ -226,21 +268,21 @@ export function ScrollStoryScene() {
 
       {/* Responsive Tablet & Mobile Editorial Timeline */}
       <div className="min-[1024px]:hidden relative max-w-[780px] mx-auto px-4 py-14 flex flex-col gap-6">
-        <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#B7DCD7] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#123C2E]">
+        <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#10B981]/40 bg-[#0B2119] px-3 py-1 text-[12.5px] font-semibold text-[#D1FAE5]">
           <Sparkles size={13} aria-hidden className="text-[#10B981]" />
           {t("Healthcare Ecosystem Narrative")}
         </span>
         <ol className="m-0 p-0 list-none flex flex-col gap-4">
           {STORY_FRAMES.map((frame) => (
-            <li key={frame.index} className="rounded-2xl border border-[#DCE8E3] bg-white p-5 flex flex-col gap-1.5 shadow-xs">
+            <li key={frame.index} className="rounded-2xl border border-white/15 bg-[#0B2119]/90 p-5 flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-[12px] font-semibold text-[#10B981]">
                 <span>{t(frame.kicker)}</span>
-                <span className="site-num text-[#667085]">{frame.index}</span>
+                <span className="site-num text-[#D1FAE5]/70">{frame.index}</span>
               </div>
-              <div className="text-[26px] leading-[1.12] font-bold text-[#111827] site-display">
-                {t(frame.line)} <span className="home-editorial-italic text-[#123C2E]">{t(frame.emphasis)}</span>
+              <div className="text-[26px] leading-[1.12] font-bold text-white site-display">
+                {t(frame.line)} <span className="home-editorial-italic text-[#D1FAE5]">{t(frame.emphasis)}</span>
               </div>
-              <p className="m-0 text-[15px] leading-[1.55] text-[#667085]">{t(frame.sub)}</p>
+              <p className="m-0 text-[15px] leading-[1.55] text-[#D1FAE5]/80">{t(frame.sub)}</p>
             </li>
           ))}
         </ol>
@@ -249,5 +291,29 @@ export function ScrollStoryScene() {
   );
 }
 
-/** Alias matching Part 15 naming convention */
+export const AnimatedHeading = ({
+  lead,
+  italicWord,
+  tail,
+  as: Tag = "h2",
+  className = "",
+}: {
+  lead: string;
+  italicWord?: string;
+  tail?: string;
+  as?: "h1" | "h2" | "h3";
+  className?: string;
+}) => (
+  <Tag data-gsap-reveal className={`site-display m-0 text-white ${className}`}>
+    <span>{lead}</span>
+    {italicWord ? (
+      <>
+        {" "}
+        <span className="home-editorial-italic text-[#D1FAE5]">{italicWord}</span>
+      </>
+    ) : null}
+    {tail ? <> {tail}</> : null}
+  </Tag>
+);
+
 export const KineticText = ScrollStoryScene;
