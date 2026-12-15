@@ -20,6 +20,7 @@ export function LaptopPresentation({
   sizes = "(min-width: 1024px) 620px, calc(100vw - 48px)",
   priority = false,
   overlay,
+  screenNode,
   theme = "ivory",
 }: {
   title: string;
@@ -29,6 +30,7 @@ export function LaptopPresentation({
   sizes?: string;
   priority?: boolean;
   overlay?: ReactNode;
+  screenNode?: ReactNode;
   theme?: "ivory" | "dark";
 }) {
   const bezelBg = theme === "dark" ? "bg-[#091813] border-white/20" : "bg-[#111827] border-[#CBD5E1]";
@@ -55,21 +57,25 @@ export function LaptopPresentation({
         </div>
         {/* 16:10 Screen Viewport */}
         <div className="relative aspect-[16/10] w-full bg-[#07120E] overflow-hidden rounded-b-lg">
-          {slides.map((s) => (
-            <Image
-              key={s.id}
-              src={s.src}
-              alt={s.alt}
-              width={1600}
-              height={1000}
-              priority={priority}
-              loading={priority ? undefined : "eager"}
-              sizes={sizes}
-              className={`absolute inset-0 block w-full h-full object-cover object-top transition-opacity duration-300 ${
-                activeId === s.id ? "opacity-100" : "opacity-0 pointer-events-none"
-              }`}
-            />
-          ))}
+          {screenNode ? (
+            <div className="absolute inset-0">{screenNode}</div>
+          ) : (
+            slides.map((s) => (
+              <Image
+                key={s.id}
+                src={s.src}
+                alt={s.alt}
+                width={1600}
+                height={1000}
+                priority={priority}
+                loading={priority ? undefined : "eager"}
+                sizes={sizes}
+                className={`absolute inset-0 block w-full h-full object-cover object-top transition-opacity duration-300 ${
+                  activeId === s.id ? "opacity-100" : "opacity-0 pointer-events-none"
+                }`}
+              />
+            ))
+          )}
           {overlay}
         </div>
       </div>
@@ -92,32 +98,38 @@ export function SmartphonePresentation({
   slides,
   activeId,
   priority = false,
+  phoneNode,
   className = "",
 }: {
   slides: ScreenSlide[];
   activeId: string;
   priority?: boolean;
+  phoneNode?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={`site-phone border border-[#123C2E]/25 bg-[#111827] ${className}`}>
       <div className="relative aspect-[9/19.2] w-full bg-white overflow-hidden">
         <span aria-hidden className="pointer-events-none home-bezel-sheen absolute inset-0 z-10" />
-        {slides.map((s) => (
-          <Image
-            key={s.id}
-            src={s.src}
-            alt={s.alt}
-            width={480}
-            height={1040}
-            priority={priority}
-            loading={priority ? undefined : "eager"}
-            sizes="140px"
-            className={`absolute inset-0 block w-full h-full object-cover object-top transition-opacity duration-300 ${
-              activeId === s.id ? "opacity-100" : "opacity-0 pointer-events-none"
-            }`}
-          />
-        ))}
+        {phoneNode ? (
+          <div className="absolute inset-0">{phoneNode}</div>
+        ) : (
+          slides.map((s) => (
+            <Image
+              key={s.id}
+              src={s.src}
+              alt={s.alt}
+              width={480}
+              height={1040}
+              priority={priority}
+              loading={priority ? undefined : "eager"}
+              sizes="140px"
+              className={`absolute inset-0 block w-full h-full object-cover object-top transition-opacity duration-300 ${
+                activeId === s.id ? "opacity-100" : "opacity-0 pointer-events-none"
+              }`}
+            />
+          ))
+        )}
       </div>
     </div>
   );

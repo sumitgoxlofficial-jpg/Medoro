@@ -620,3 +620,85 @@ html:has(.site-root) { scroll-behavior: smooth; background: #fff; }
   background: linear-gradient(125deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .02) 38%, transparent 56%);
 }
 
+/* Homepage-only Obsidian Header, Marquee & ProductTours dark theme scoping */
+.home-obsidian {
+  --s-ink: #ffffff;
+  --s-ink-2: rgba(209, 250, 229, 0.78);
+  --s-muted: rgba(209, 250, 229, 0.56);
+  --s-line: rgba(16, 185, 129, 0.22);
+  --s-soft: #0b2119;
+  --s-brand: #10b981;
+  --s-brand-ink: #34d399;
+  --s-brand-tint: rgba(16, 185, 129, 0.14);
+}
+.home-obsidian header.site-head {
+  background-color: rgba(7, 18, 14, 0.84) !important;
+  border-bottom-color: rgba(16, 185, 129, 0.22) !important;
+  color: #ffffff;
+}
+.home-obsidian header.site-head .site-head-tint {
+  opacity: 0.18;
+}
+.home-obsidian header.site-head .site-logo {
+  color: #ffffff;
+}
+.home-obsidian header.site-head .site-logo span {
+  --tw-text-opacity: 1;
+}
+.home-obsidian header.site-head .site-logo .font-cond > span:first-child {
+  color: #ffffff;
+}
+.home-obsidian header.site-head .site-logo .font-cond > span:last-child {
+  color: #10b981;
+}
+.home-obsidian header.site-head [role="group"] {
+  background-color: rgba(11, 33, 25, 0.9);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.home-obsidian header.site-head [role="group"] button[aria-pressed="true"] {
+  background-color: #10b981 !important;
+  color: #07120e !important;
+}
+.home-obsidian header.site-head [role="group"] button[aria-pressed="false"] {
+  color: #d1fae5 !important;
+}
+.home-obsidian header.site-head a[href="/signin?next=/hms"] {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #ffffff;
+}
+.home-obsidian header.site-head a[href="/trial"] {
+  background-color: #10b981;
+  color: #07120e;
+}
+.home-obsidian header.site-head button[aria-controls="site-menu"] {
+  background-color: rgba(11, 33, 25, 0.92) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #ffffff !important;
+}
+.home-obsidian header.site-head #site-menu {
+  background-color: #07120e !important;
+  border-top-color: rgba(16, 185, 129, 0.25) !important;
+}
+.home-obsidian header.site-head #nav-solutions-panel > div,
+.home-obsidian header.site-head #nav-resources-panel > div {
+  background-color: #0b2119;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+.home-obsidian #videos {
+  background-color: rgba(11, 33, 25, 0.45);
+  border-color: rgba(16, 185, 129, 0.2);
+}
+.home-obsidian #videos article {
+  background-color: rgba(7, 18, 14, 0.82);
+  border-color: rgba(16, 185, 129, 0.22);
+}
+.home-obsidian #videos .site-display,
+.home-obsidian #videos h3 {
+  color: #ffffff;
+}
+.home-obsidian #videos a.bg-\[var\(--s-brand\)\] {
+  color: #07120e;
+}
+
+
