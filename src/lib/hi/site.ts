@@ -1142,4 +1142,48 @@ export const hi: Record<string, string> = {
   "WhatsApp Intake Flow": "WhatsApp इनटेक फ़्लो",
   "Dispensary Queue Board": "डिस्पेंसरी कतार बोर्ड",
   "Warehouse & Salesman App": "गोदाम और सेल्समैन ऐप",
+  "Let’s Build a More": "आइए मिलकर बनाएं एक अधिक",
+  "Healthcare Future.": "स्वास्थ्य सेवा भविष्य।",
+  "Medoro PharmaFlow": "Medoro फ़ार्माफ़्लो",
+  "WhatsApp booking, queues & report delivery": "WhatsApp बुकिंग, कतार और रिपोर्ट डिलीवरी",
+  "e-Rx to pharmacy verification & pickup queues": "ई-प्रिस्क्रिप्शन से फ़ार्मेसी सत्यापन और पिकअप कतारें",
+  "One Technology Ecosystem.": "एक टेक्नोलॉजी इकोसिस्टम।",
+  "Transforming": "बदल रहा है",
+  "Healthcare.": "हेल्थकेयर।",
+  "Intelligent software. Connected operations. A smarter future for healthcare.":
+    "इंटेलिजेंट सॉफ़्टवेयर। कनेक्टेड ऑपरेशंस। स्वास्थ्य सेवा के लिए एक स्मार्ट भविष्य।",
+  "Experience Our Products": "हमारे प्रोडक्ट्स अनुभव करें",
+  "Verified UI": "सत्यापित UI",
+  "Inspect every product interface": "हर प्रोडक्ट इंटरफ़ेस को देखें",
+  "across screens.": "हर स्क्रीन पर।",
+  "Healthcare Ecosystem Narrative": "हेल्थकेयर इकोसिस्टम कथा",
+  "Healthcare is evolving. Connected technology changes everything. Meet MEDORO.":
+    "स्वास्थ्य सेवा बदल रही है। कनेक्टेड टेक्नोलॉजी सब कुछ बदल देती है। मिलिए MEDORO से।",
+  "Today's reality": "आज की वास्तविकता",
+  "Healthcare is": "स्वास्थ्य सेवा",
+  "evolving.": "बदल रही है।",
+  "Patients, clinicians and pharmacies expect instant clarity without manual coordination overhead.":
+    "मरीज़, डॉक्टर और फ़ार्मेसी बिना मैन्युअल झंझट के तुरंत स्पष्ट जानकारी चाहते हैं।",
+  "The bottleneck": "मुख्य बाधा",
+  "Disconnected systems create": "असंबद्ध सिस्टम पैदा करते हैं",
+  "complexity.": "जटिलता।",
+  "Paper slips, isolated tools and re-entered prescriptions slow consultations, labs and counters.":
+    "कागज़ की पर्चियाँ, अलग-अलग टूल और बार-बार एंट्री परामर्श, लैब और काउंटर को धीमा करते हैं।",
+  "The shift": "बदलाव",
+  "Connected technology changes": "कनेक्टेड टेक्नोलॉजी बदल देती है",
+  "everything.": "सब कुछ।",
+  "When hospitals, diagnostics and pharmacy desks exchange structured workflows cleanly, queues stay calm.":
+    "जब अस्पताल, डायग्नोस्टिक्स और फ़ार्मेसी डेस्क स्पष्ट रूप से जुड़ते हैं, तो कतारें व्यवस्थित रहती हैं।",
+  "Built for teams": "टीमों के लिए निर्मित",
+  "Smarter operations start": "स्मार्ट संचालन की शुरुआत",
+  "here.": "यहीं से।",
+  "One coherent ecosystem covering hospital management, patient automation and pharmacy operations.":
+    "अस्पताल प्रबंधन, मरीज़ ऑटोमेशन और फ़ार्मेसी संचालन के लिए एक एकीकृत इकोसिस्टम।",
+  "Connected Healthcare": "कनेक्टेड हेल्थकेयर",
+  "Meet": "मिलिए",
+  "MEDORO.": "MEDORO से।",
+  "Purpose-built healthcare software engineered in India for hospitals, diagnostic labs and pharmacies.":
+    "अस्पतालों, डायग्नोस्टिक लैब और फ़ार्मेसियों के लिए भारत में निर्मित हेल्थकेयर सॉफ़्टवेयर।",
+  "Automation": "ऑटोमेशन",
+  "PharmaFlow": "फ़ार्माफ़्लो",
 };
