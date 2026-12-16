@@ -3,7 +3,7 @@ import { z } from "zod";
 import { GC_COMPLIANCE_NOTICE, GC_SPECIALTIES } from "./types";
 
 export const EstimateRequestSchema = z.object({
-  countryCode: z.string().min(2).max(4).default("BD"),
+  countryCode: z.string().min(2).max(8).default("BD"),
   specialtySlug: z.string().min(2).max(48).default("cardiac"),
   procedureName: z.string().max(140).optional(),
   city: z.string().min(2).max(60).default("New Delhi"),
@@ -12,6 +12,8 @@ export const EstimateRequestSchema = z.object({
   hospitalDaysOverride: z.number().int().min(1).max(60).optional(),
   recoveryDaysOverride: z.number().int().min(0).max(90).optional(),
   accommodationPerNightUsdOverride: z.number().int().min(20).max(600).optional(),
+  hospitalPackageInrRange: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+  hospitalDisplayName: z.string().max(120).optional(),
   includeFlights: z.boolean().default(true),
   includeInterpreter: z.boolean().default(true),
   contingencyPercent: z.number().min(0).max(30).default(10),
@@ -53,6 +55,11 @@ export const INDICATIVE_COUNTRIES: CountryProfile[] = [
   { code: "IQ", name: "Iraq", region: "Middle East", visaEligible: true, flightLowUsd: 440, flightHighUsd: 880, visaFeeUsd: 100, languages: ["Arabic", "Kurdish", "English"], defaultCurrency: "USD" },
   { code: "GB", name: "United Kingdom", region: "Europe", visaEligible: true, flightLowUsd: 650, flightHighUsd: 1250, visaFeeUsd: 125, languages: ["English"], defaultCurrency: "GBP" },
   { code: "US", name: "United States", region: "North America", visaEligible: true, flightLowUsd: 890, flightHighUsd: 1680, visaFeeUsd: 160, languages: ["English"], defaultCurrency: "USD" },
+  { code: "SA", name: "Saudi Arabia", region: "Middle East", visaEligible: true, flightLowUsd: 340, flightHighUsd: 720, visaFeeUsd: 100, languages: ["Arabic", "English"], defaultCurrency: "USD" },
+  { code: "LK", name: "Sri Lanka", region: "South Asia", visaEligible: true, flightLowUsd: 180, flightHighUsd: 380, visaFeeUsd: 80, languages: ["Sinhala", "Tamil", "English"], defaultCurrency: "USD" },
+  { code: "UZ", name: "Uzbekistan", region: "Central Asia", visaEligible: true, flightLowUsd: 420, flightHighUsd: 780, visaFeeUsd: 100, languages: ["Russian", "Uzbek", "English"], defaultCurrency: "USD" },
+  { code: "DE", name: "Germany", region: "Europe", visaEligible: true, flightLowUsd: 620, flightHighUsd: 1180, visaFeeUsd: 115, languages: ["German", "English"], defaultCurrency: "EUR" },
+  { code: "OTHER", name: "Other International Origin", region: "Global", visaEligible: true, flightLowUsd: 620, flightHighUsd: 1200, visaFeeUsd: 100, languages: ["English"], defaultCurrency: "USD" },
 ];
 
 export const INDICATIVE_CURRENCIES: CurrencySnapshot[] = [
@@ -116,6 +123,39 @@ const CITY_FACTOR: Record<string, number> = {
   Kolkata: 0.88,
 };
 
+const PROCEDURE_FACTOR: Record<string, number> = {
+  "Coronary Artery Bypass (CABG)": 1.0,
+  "Heart Valve Replacement": 1.12,
+  Angioplasty: 0.62,
+  "Total Knee Replacement": 0.94,
+  "Total Hip Replacement": 1.02,
+  "Arthroscopic Reconstruction": 0.56,
+  "Surgical Oncology Resection": 1.05,
+  "Chemotherapy Cycle Plan": 0.58,
+  "Precision Radiotherapy": 0.82,
+  "Microdiscectomy & Spine Fusion": 0.96,
+  "Craniotomy Tumor Resection": 1.15,
+  "DBS Evaluation": 1.18,
+  "Cataract Phacoemulsification": 0.65,
+  "Retinal Vitrectomy": 1.05,
+  "Corneal Care": 0.85,
+  "Robotic Prostatectomy": 1.12,
+  "Complex PCNL Stone Removal": 0.58,
+  "Chronic Kidney Protocol": 0.72,
+  "Hepatobiliary Resection": 1.08,
+  "ERCP & Complex Stenting": 0.55,
+  "Cirrhosis Management": 0.78,
+  "Full-Arch Implant Restoration": 1.04,
+  "Zygomatic Implants": 1.14,
+  "Jaw Reconstruction": 0.92,
+  "IVF / ICSI Cycle": 0.92,
+  "Laparoscopic Myomectomy": 0.78,
+  "Fertility Preservation": 0.68,
+  "Microvascular Reconstruction": 1.06,
+  "Craniofacial Repair": 1.12,
+  "Bariatric Contouring": 0.94,
+};
+
 function convertInr(inr: number, rate: CurrencySnapshot): number {
   return Math.round(inr / Math.max(0.001, rate.inrPerUnit));
 }
@@ -128,22 +168,25 @@ export function calculateTreatmentAndTripEstimate(raw: unknown): EstimateResult 
 
   const tier = TIER_MULTIPLIER[input.budgetTier];
   const cityMult = CITY_FACTOR[input.city] ?? tier.cityFactor;
+  const procName = input.procedureName?.trim() || spec.exampleProcedures[0];
+  const procMult = PROCEDURE_FACTOR[procName] ?? 1.0;
   const usdToInr = 84.0;
 
+  const baseRangeInr = input.hospitalPackageInrRange ?? spec.baseInrRange;
   const hospitalDays = input.hospitalDaysOverride ?? spec.typicalStayDays[1];
   const recoveryDays = input.recoveryDaysOverride ?? spec.typicalRecoveryDays;
   const totalDays = hospitalDays + recoveryDays;
   const travellers = 1 + input.attendants;
 
-  // Medical components scaled from verified specialty tariff ranges (transparent indicative bounds)
-  const procLowInr = Math.round(spec.baseInrRange[0] * 0.68 * tier.med * cityMult);
-  const procHighInr = Math.round(spec.baseInrRange[1] * 0.68 * tier.med * cityMult);
+  // Medical components scaled from verified specialty/hospital tariff ranges & specific procedure factor
+  const procLowInr = Math.round(baseRangeInr[0] * 0.68 * tier.med * cityMult * procMult);
+  const procHighInr = Math.round(baseRangeInr[1] * 0.68 * tier.med * cityMult * procMult);
   const consultLowInr = Math.round(3500 * tier.med);
   const consultHighInr = Math.round(7500 * tier.med);
-  const diagLowInr = Math.round(spec.baseInrRange[0] * 0.14 * tier.med);
-  const diagHighInr = Math.round(spec.baseInrRange[1] * 0.14 * tier.med);
-  const admitLowInr = Math.round(spec.baseInrRange[0] * 0.18 * tier.med * (hospitalDays / spec.typicalStayDays[1]));
-  const admitHighInr = Math.round(spec.baseInrRange[1] * 0.18 * tier.med * (hospitalDays / spec.typicalStayDays[1]));
+  const diagLowInr = Math.round(baseRangeInr[0] * 0.14 * tier.med * procMult);
+  const diagHighInr = Math.round(baseRangeInr[1] * 0.14 * tier.med * procMult);
+  const admitLowInr = Math.round(baseRangeInr[0] * 0.18 * tier.med * (hospitalDays / spec.typicalStayDays[1]));
+  const admitHighInr = Math.round(baseRangeInr[1] * 0.18 * tier.med * (hospitalDays / spec.typicalStayDays[1]));
 
   // Non-medical & travel components (indicative travel & stay estimates)
   const flightLowInr = input.includeFlights ? Math.round(country.flightLowUsd * travellers * usdToInr) : 0;
@@ -177,7 +220,7 @@ export function calculateTreatmentAndTripEstimate(raw: unknown): EstimateResult 
   const attendantHighInr = input.attendants > 0 ? Math.round(38 * input.attendants * hospitalDays * usdToInr) : 0;
 
   const rawLines: Omit<EstimateLineItem, "lowTarget" | "highTarget">[] = [
-    { key: "medical_treatment", label: "Medical treatment & procedure charges", category: "medical", lowInr: procLowInr, highInr: procHighInr, basisNote: `${spec.name} indicative clinical tariff band in ${input.city}`, priceSource: "hospital_catalogue_range" },
+    { key: "medical_treatment", label: "Medical treatment & procedure charges", category: "medical", lowInr: procLowInr, highInr: procHighInr, basisNote: `${input.hospitalDisplayName ? `${input.hospitalDisplayName} · ` : ""}${procName} in ${input.city}`, priceSource: "hospital_catalogue_range" },
     { key: "doctor_consultation", label: "Specialist & surgeon consultations", category: "medical", lowInr: consultLowInr, highInr: consultHighInr, basisNote: "Pre-admission & specialist board review", priceSource: "hospital_catalogue_range" },
     { key: "diagnostics", label: "Diagnostic tests & imaging workup", category: "medical", lowInr: diagLowInr, highInr: diagHighInr, basisNote: "Pre-op pathology, ECG/MRI/CT workup", priceSource: "hospital_catalogue_range" },
     { key: "hospital_admission", label: "Hospital room / ICU & nursing stay", category: "medical", lowInr: admitLowInr, highInr: admitHighInr, basisNote: `${hospitalDays} inpatient days (${input.budgetTier} tier)`, priceSource: "hospital_catalogue_range" },

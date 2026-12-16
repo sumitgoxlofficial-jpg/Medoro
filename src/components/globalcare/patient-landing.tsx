@@ -47,15 +47,32 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
   ].filter(Boolean));
 
   // Interactive AI Treatment & Complete Trip Cost Estimator (Guest Accessible)
+  const activeSpecObj = useMemo(
+    () => GC_SPECIALTIES.find((s) => s.slug === selectedSpecialty) ?? GC_SPECIALTIES[0],
+    [selectedSpecialty],
+  );
+  const [selectedProcedure, setSelectedProcedure] = useState(GC_SPECIALTIES[0].exampleProcedures[0]);
   const [countryCode, setCountryCode] = useState("BD");
   const [estCity, setEstCity] = useState("New Delhi");
   const [budgetTier, setBudgetTier] = useState<"economy" | "standard" | "premium" | "custom">("standard");
   const [attendants, setAttendants] = useState(1);
+  const [hospitalDays, setHospitalDays] = useState(GC_SPECIALTIES[0].typicalStayDays[1]);
+  const [customNightUsd, setCustomNightUsd] = useState(65);
   const [includeFlights, setIncludeFlights] = useState(true);
   const [includeInterpreter, setIncludeInterpreter] = useState(true);
   const [currency, setCurrency] = useState("USD");
   const [contingencyPct, setContingencyPct] = useState(10);
   const [recoveryDays, setRecoveryDays] = useState(14);
+  const [savedEstimates, setSavedEstimates] = useState<{ id: string; summary: string; currency: string; totalRange: string }[]>([]);
+  const [attachedEstimateSummary, setAttachedEstimateSummary] = useState<string | null>(null);
+
+  const selectSpecialtySafely = (slug: string) => {
+    const spec = GC_SPECIALTIES.find((s) => s.slug === slug) ?? GC_SPECIALTIES[0];
+    setSelectedSpecialty(slug);
+    setSelectedProcedure(spec.exampleProcedures[0] ?? "");
+    setHospitalDays(spec.typicalStayDays[1]);
+    setRecoveryDays(spec.typicalRecoveryDays);
+  };
 
   // Patient Enquiry & Consent Submission State
   const [fullName, setFullName] = useState("");
@@ -73,16 +90,19 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
       calculateTreatmentAndTripEstimate({
         countryCode,
         specialtySlug: selectedSpecialty,
+        procedureName: selectedProcedure,
         city: estCity,
         budgetTier,
         attendants,
+        hospitalDaysOverride: hospitalDays,
+        accommodationPerNightUsdOverride: budgetTier === "custom" ? customNightUsd : undefined,
         includeFlights,
         includeInterpreter,
         currency,
         contingencyPercent: contingencyPct,
         recoveryDaysOverride: recoveryDays,
       }),
-    [countryCode, selectedSpecialty, estCity, budgetTier, attendants, includeFlights, includeInterpreter, currency, contingencyPct, recoveryDays],
+    [countryCode, selectedSpecialty, selectedProcedure, estCity, budgetTier, attendants, hospitalDays, customNightUsd, includeFlights, includeInterpreter, currency, contingencyPct, recoveryDays],
   );
 
   const filteredSpecialties = useMemo(() => {
@@ -117,7 +137,35 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
     );
   };
 
-  const downloadPdfUrl = `/api/globalcare/estimate?country=${encodeURIComponent(countryCode)}&specialty=${encodeURIComponent(selectedSpecialty)}&city=${encodeURIComponent(estCity)}&tier=${budgetTier}&attendants=${attendants}&currency=${currency}&format=pdf`;
+  const downloadPdfUrl =
+    `/api/globalcare/estimate?country=${encodeURIComponent(countryCode)}` +
+    `&specialty=${encodeURIComponent(selectedSpecialty)}` +
+    `&procedure=${encodeURIComponent(selectedProcedure)}` +
+    `&city=${encodeURIComponent(estCity)}` +
+    `&tier=${budgetTier}&attendants=${attendants}` +
+    `&hospitalDays=${hospitalDays}&recoveryDays=${recoveryDays}` +
+    `${budgetTier === "custom" ? `&accommodationUsd=${customNightUsd}` : ""}` +
+    `&includeFlights=${includeFlights}&includeInterpreter=${includeInterpreter}` +
+    `&contingency=${contingencyPct}&currency=${currency}&format=pdf`;
+
+  const handleSaveEstimateAndAttach = () => {
+    const rangeStr = `${estimate.currency.symbol}${fmtNum(estimate.totalTarget[0], estimate.currency.currency)}–${estimate.currency.symbol}${fmtNum(estimate.totalTarget[1], estimate.currency.currency)}`;
+    const summary = `${selectedProcedure} (${countryCode} -> ${estCity}, ${estimate.totalDaysInIndia}d, ${rangeStr} ${estimate.currency.currency})`;
+    const item = {
+      id: `EST-${Date.now().toString().slice(-4)}`,
+      summary,
+      currency: estimate.currency.currency,
+      totalRange: rangeStr,
+    };
+    setSavedEstimates((prev) => [item, ...prev.slice(0, 2)]);
+    setAttachedEstimateSummary(summary);
+    setProcedureNotes((prev) =>
+      prev.trim()
+        ? prev
+        : `Saved Estimate ${item.id}: ${summary}. Requesting verified hospital treatment proposals.`,
+    );
+    document.getElementById("submit-case")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const handleSubmitEnquiry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,10 +330,7 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
               <button
                 key={s.slug}
                 type="button"
-                onClick={() => {
-                  setSelectedSpecialty(s.slug);
-                  setRecoveryDays(s.typicalRecoveryDays);
-                }}
+                onClick={() => selectSpecialtySafely(s.slug)}
                 className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer ${
                   active
                     ? "border-[#0B5E5B] bg-[#F2F9F8] shadow-xs"
@@ -319,19 +364,55 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                 Transparent Medical + Travel Expense Calculator (No Sign-Up Required)
               </h2>
             </div>
-            <a
-              href={downloadPdfUrl}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#101418] hover:bg-[#0B5E5B] text-white px-4 py-2.5 text-[13.5px] font-semibold no-underline transition-colors"
-            >
-              <Download size={15} aria-hidden />
-              Download PDF Estimate
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="md" onClick={handleSaveEstimateAndAttach}>
+                Save Estimate &amp; Request Personalized Plan
+              </Button>
+              <a
+                href={downloadPdfUrl}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#101418] hover:bg-[#0B5E5B] text-white px-4 py-2.5 text-[13.5px] font-semibold no-underline transition-colors"
+              >
+                <Download size={15} aria-hidden />
+                Download PDF Estimate
+              </a>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Controls Column */}
             <Card className="lg:col-span-5 p-5 flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
+                  Treatment Specialty
+                  <select
+                    aria-label="Treatment Specialty"
+                    value={selectedSpecialty}
+                    onChange={(e) => selectSpecialtySafely(e.target.value)}
+                    className="h-10 rounded-lg border border-[#C7CDD1] bg-white px-3 text-[13.5px] text-[#101418]"
+                  >
+                    {GC_SPECIALTIES.map((s) => (
+                      <option key={s.slug} value={s.slug}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
+                  Specific Procedure
+                  <select
+                    aria-label="Specific Procedure"
+                    value={selectedProcedure}
+                    onChange={(e) => setSelectedProcedure(e.target.value)}
+                    className="h-10 rounded-lg border border-[#C7CDD1] bg-white px-3 text-[13.5px] text-[#101418]"
+                  >
+                    {activeSpecObj.exampleProcedures.map((proc) => (
+                      <option key={proc} value={proc}>
+                        {proc}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
                   Origin Country
                   <select
@@ -404,6 +485,18 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                 </label>
 
                 <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
+                  Hospital Inpatient Stay: {hospitalDays} days
+                  <input
+                    type="range"
+                    min={1}
+                    max={30}
+                    value={hospitalDays}
+                    onChange={(e) => setHospitalDays(Number(e.target.value))}
+                    className="accent-[#0B5E5B]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
                   Outpatient Recovery Stay: {recoveryDays} days
                   <input
                     type="range"
@@ -414,6 +507,21 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                     className="accent-[#0B5E5B]"
                   />
                 </label>
+
+                {budgetTier === "custom" && (
+                  <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
+                    Custom Hotel Rate: ${customNightUsd}/night
+                    <input
+                      type="range"
+                      min={20}
+                      max={400}
+                      step={5}
+                      value={customNightUsd}
+                      onChange={(e) => setCustomNightUsd(Number(e.target.value))}
+                      className="accent-[#0B5E5B]"
+                    />
+                  </label>
+                )}
 
                 <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#3F4752]">
                   Contingency Reserve: {contingencyPct}%
@@ -722,6 +830,25 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
             </div>
             <Building2 size={20} className="text-[#0B5E5B]" aria-hidden />
           </div>
+
+          {savedEstimates.length > 0 && (
+            <div className="mb-4 rounded-xl border border-[#0B5E5B]/30 bg-[#F2F9F8] p-3 text-[12.5px]">
+              <div className="font-semibold text-[#0B5E5B]">Saved Guest Estimates:</div>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {savedEstimates.map((se) => (
+                  <span key={se.id} className="rounded-lg bg-white border border-[#C7CDD1] px-2.5 py-1 text-[12px]">
+                    <strong>{se.id}:</strong> {se.summary}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {attachedEstimateSummary && (
+            <div className="mb-4 rounded-xl border border-[#0B5E5B]/30 bg-[#F2F9F8] p-3 text-[12.5px] text-[#0B5E5B]">
+              <strong>Attached Indicative Estimate:</strong> {attachedEstimateSummary}
+            </div>
+          )}
 
           {submitResult && (
             <div className="mb-4 rounded-xl border border-[#1E7F4F]/30 bg-[#E6F4EC] p-4 text-[13.5px] text-[#101418]">

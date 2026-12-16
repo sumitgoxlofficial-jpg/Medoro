@@ -60,6 +60,7 @@ describe("MEDORO GlobalCare AI — End-to-End Business & Isolation Scenarios", (
     const est = calculateTreatmentAndTripEstimate({
       countryCode: "BD",
       specialtySlug: "cardiac",
+      procedureName: "Coronary Artery Bypass (CABG)",
       city: "New Delhi",
       budgetTier: "standard",
       attendants: 1,
@@ -67,10 +68,26 @@ describe("MEDORO GlobalCare AI — End-to-End Business & Isolation Scenarios", (
       contingencyPercent: 10,
     });
 
+    const estAngio = calculateTreatmentAndTripEstimate({
+      countryCode: "BD",
+      specialtySlug: "cardiac",
+      procedureName: "Angioplasty",
+      city: "New Delhi",
+      budgetTier: "standard",
+      attendants: 1,
+      includeFlights: false,
+      currency: "INR",
+      contingencyPercent: 0,
+    });
+
     expect(est.medicalSubtotalTarget[0]).toBeGreaterThan(0);
     expect(est.nonMedicalSubtotalTarget[0]).toBeGreaterThan(0);
     expect(est.totalTarget[0]).toBeGreaterThan(est.medicalSubtotalTarget[0]);
     expect(est.currency.isLiveFeed).toBe(false);
+    // Procedure scaling & excluding flights dynamically lowers INR medical + non-medical costs
+    expect(estAngio.medicalSubtotalInr[0]).toBeLessThan(est.medicalSubtotalInr[0]);
+    expect(estAngio.lines.find((l) => l.key === "flights")?.lowInr).toBe(0);
+    expect(estAngio.lines.find((l) => l.key === "contingency")?.lowInr).toBe(0);
 
     const pdfBytes = await renderEstimatePdf(est);
     expect(pdfBytes.byteLength).toBeGreaterThan(800);
