@@ -9,6 +9,7 @@ import {
 import { useLang, useT } from "@/lib/i18n-client";
 import { speakNarration, stopNarration, warmProductVoices } from "@/components/site/three/voice-narrator";
 import { DocumentaryVideo } from "./documentary-video";
+import { WebGLDepthStage } from "./webgl-depth-stage";
 
 type DepartmentSpec = {
   id: string;
@@ -185,6 +186,7 @@ export function Ecosystem3DStage() {
   const [viewMode, setViewMode] = useState<"photo" | "film">("photo");
   const [autoPlay, setAutoPlay] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
+  const [hotspotZoomed, setHotspotZoomed] = useState(false);
 
   const active = DEPARTMENTS[activeIdx] ?? DEPARTMENTS[0];
 
@@ -224,6 +226,7 @@ export function Ecosystem3DStage() {
                 onClick={() => {
                   setViewMode("photo");
                   setAutoPlay(false);
+                  setHotspotZoomed(false);
                   setActiveIdx(idx);
                 }}
                 className={`rounded-xl px-3 py-2 text-[12.5px] font-semibold border transition-colors cursor-pointer ${
@@ -306,35 +309,38 @@ export function Ecosystem3DStage() {
               />
             ) : (
               <>
-                <div data-optical-dolly className="w-full h-full">
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={active.id}
-                      src={active.image}
-                      alt={t(active.title)}
-                      initial={{ opacity: 0.25, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0.2 }}
-                      transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-                      className="home-optical-still w-full h-full object-cover"
-                    />
-                  </AnimatePresence>
-                </div>
-                {/* Authentic Equipment Callout Tag with Pulsing Locator */}
-                <motion.div
+                <WebGLDepthStage
+                  src={active.image}
+                  alt={t(active.title)}
+                  profile={active.id === "mri" || active.id === "ct" ? "equipment" : active.id === "ot" || active.id === "icu" ? "room" : "corridor"}
+                  focus={{ x: active.hotspot.x / 100, y: active.hotspot.y / 100, radius: 0.34, strength: 0.9 }}
+                  zoom={hotspotZoomed ? 1.2 : 1.03}
+                  focusOrigin={{ x: active.hotspot.x / 100, y: active.hotspot.y / 100 }}
+                  parallaxIntensity={1.15}
+                  className="w-full h-full"
+                />
+                {/* Authentic Equipment Callout Tag with Pulsing Locator & Zoom-to-Subject Control */}
+                <motion.button
                   key={`pin-${active.id}`}
+                  type="button"
+                  onClick={() => setHotspotZoomed((z) => !z)}
+                  aria-pressed={hotspotZoomed}
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.35, delay: 0.12 }}
                   style={{ left: `${active.hotspot.x}%`, top: `${active.hotspot.y}%` }}
-                  className="hidden sm:flex -translate-x-1/2 -translate-y-1/2 absolute items-center gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#C7CDD1] px-3 py-1.5 shadow-lg text-[12px] font-semibold text-[#171A1D]"
+                  className={`hidden sm:flex -translate-x-1/2 -translate-y-1/2 absolute z-10 items-center gap-2 rounded-full backdrop-blur-md border px-3 py-1.5 shadow-lg text-[12px] font-semibold cursor-pointer transition-colors ${
+                    hotspotZoomed
+                      ? "bg-[#16836B] border-[#16836B] text-white"
+                      : "bg-white/95 border-[#C7CDD1] text-[#171A1D] hover:border-[#16836B]"
+                  }`}
                 >
                   <span className="relative flex size-2.5">
-                    <span className="home-locator-ring absolute inline-flex h-full w-full rounded-full bg-[#16836B]" />
-                    <span className="relative inline-flex rounded-full size-2.5 bg-[#16836B]" />
+                    <span className={`home-locator-ring absolute inline-flex h-full w-full rounded-full ${hotspotZoomed ? "bg-white" : "bg-[#16836B]"}`} />
+                    <span className={`relative inline-flex rounded-full size-2.5 ${hotspotZoomed ? "bg-white" : "bg-[#16836B]"}`} />
                   </span>
                   <span>{t(active.hotspot.title)}</span>
-                </motion.div>
+                </motion.button>
               </>
             )}
 

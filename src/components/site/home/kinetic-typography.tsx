@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
 import { useT } from "@/lib/i18n-client";
+import { WebGLDepthStage, type DepthFocusZone } from "./webgl-depth-stage";
 
 type StoryBeat = {
   id: string;
@@ -17,6 +18,8 @@ type StoryBeat = {
   caption: string;
   href: string;
   cta: string;
+  profile: "exterior" | "corridor" | "equipment" | "room";
+  focus: DepthFocusZone;
 };
 
 const STORY_BEATS: StoryBeat[] = [
@@ -30,6 +33,8 @@ const STORY_BEATS: StoryBeat[] = [
     caption: "Outpatient Reception & Queue Allocation",
     href: "/hospital/automation",
     cta: "Hospital Automation",
+    profile: "corridor",
+    focus: { x: 0.48, y: 0.56, radius: 0.36, strength: 0.85 },
   },
   {
     id: "consultation",
@@ -41,6 +46,8 @@ const STORY_BEATS: StoryBeat[] = [
     caption: "Outpatient Consultation & Digital Notes",
     href: "/hospital",
     cta: "Medoro HMS",
+    profile: "room",
+    focus: { x: 0.54, y: 0.5, radius: 0.35, strength: 0.82 },
   },
   {
     id: "diagnostics",
@@ -48,10 +55,12 @@ const STORY_BEATS: StoryBeat[] = [
     lead: "Diagnostics run",
     emphasis: "on schedule.",
     sub: "Automated haematology analysers, helical CT scanners and 3T MRI modalities coordinate bookings and validated report delivery.",
-    image: "/home-media/radiology-ct.webp",
-    caption: "CT, Digital X-Ray & Diagnostic Suites",
+    image: "/three/mri.webp",
+    caption: "3.0T MRI, CT & Diagnostic Suites",
     href: "/hospital/automation",
     cta: "Diagnostic Booking",
+    profile: "equipment",
+    focus: { x: 0.6, y: 0.48, radius: 0.34, strength: 0.94 },
   },
   {
     id: "critical-care",
@@ -63,6 +72,8 @@ const STORY_BEATS: StoryBeat[] = [
     caption: "Surgical Suite & Inpatient Coordination",
     href: "/hospital",
     cta: "Inpatient & OT Workflows",
+    profile: "room",
+    focus: { x: 0.5, y: 0.54, radius: 0.36, strength: 0.88 },
   },
   {
     id: "dispensary",
@@ -74,6 +85,8 @@ const STORY_BEATS: StoryBeat[] = [
     caption: "Central Dispensary & Batch Control",
     href: "/pharmaflow",
     cta: "Medoro PharmaFlow",
+    profile: "corridor",
+    focus: { x: 0.55, y: 0.52, radius: 0.36, strength: 0.84 },
   },
 ];
 
@@ -186,22 +199,20 @@ export function ScrollStoryScene() {
             </AnimatePresence>
           </div>
 
-          {/* Right Documentary Hospital Photography Viewport with Optical Camera Zoom */}
+          {/* Right 3D Depth-Mapped Hospital Viewport with Optical Camera Zoom & Pointer Orbit */}
           <div className="min-[1024px]:col-span-7" data-gsap-clip>
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#F0F0EC] shadow-[0_28px_70px_-34px_rgba(23,42,58,0.28)]">
-              {STORY_BEATS.map((beat, idx) => (
-                // eslint-disable-next-line @next/next/no-img-element -- local photoreal architectural scenes crossfade seamlessly on scroll
-                <img
-                  key={beat.id}
-                  src={beat.image}
-                  alt={t(beat.caption)}
-                  style={idx === activeIndex ? { transform: `scale(${zoomScale.toFixed(4)})` } : undefined}
-                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-                    idx === activeIndex ? "opacity-100" : "opacity-0 pointer-events-none"
-                  }`}
-                />
-              ))}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#171A1D]/80 via-[#171A1D]/30 to-transparent p-5 flex items-end justify-between text-white">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#0E161D] shadow-[0_28px_70px_-34px_rgba(23,42,58,0.28)]">
+              <WebGLDepthStage
+                src={current.image}
+                alt={t(current.caption)}
+                profile={current.profile}
+                focus={current.focus}
+                zoom={Math.max(1.02, zoomScale)}
+                focusOrigin={{ x: current.focus.x, y: current.focus.y }}
+                parallaxIntensity={1.1}
+                className="w-full h-full"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#171A1D]/85 via-[#171A1D]/30 to-transparent p-5 flex items-end justify-between text-white">
                 <div>
                   <div className="text-[11px] uppercase tracking-widest text-[#C9DDD7] font-semibold">
                     {t(current.tag)}
