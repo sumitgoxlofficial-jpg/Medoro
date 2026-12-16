@@ -15,10 +15,10 @@ declare global {
 
 /**
  * Homepage-only Motion Engine:
- * - Registers GSAP + ScrollTrigger globally for verified scroll-driven choreography
- * - Initializes Lenis smooth inertial scrolling synced cleanly with gsap.ticker
- * - Drives `[data-gsap-stagger]`, `[data-gsap-reveal]`, `[data-gsap-beam]`, and `[data-parallax-depth]`
- * - Powers `.site-3d-card` cursor tilt + `.home-magnetic` spring hover follow
+ * - Registers GSAP + ScrollTrigger and syncs Lenis smooth scrolling on desktop
+ * - Drives restrained architectural reveals (`[data-gsap-stagger]`, `[data-gsap-reveal]`)
+ * - Drives optical camera dolly-zooms (`[data-optical-dolly]`) on real hospital photography
+ * - Respects `prefers-reduced-motion` without hiding initial hero visibility
  */
 export function HomepageMotionEngine() {
   useEffect(() => {
@@ -41,7 +41,7 @@ export function HomepageMotionEngine() {
         duration: 1.05,
         easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
         smoothWheel: true,
-        wheelMultiplier: 0.95,
+        wheelMultiplier: 0.92,
       });
       window.__MEDORO_LENIS__ = lenis;
       lenis.on("scroll", ScrollTrigger.update);
@@ -54,43 +54,21 @@ export function HomepageMotionEngine() {
     gsap.ticker.lagSmoothing(0);
 
     const ctx = gsap.context(() => {
-      // Staggered card & step entrances
       gsap.utils.toArray<HTMLElement>("[data-gsap-stagger]").forEach((group) => {
         const items = group.querySelectorAll<HTMLElement>("[data-gsap-item]");
         if (!items.length) return;
         gsap.fromTo(
           items,
-          { y: 34, opacity: 0, scale: 0.97 },
+          { y: 22, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            scale: 1,
-            duration: 0.72,
-            stagger: 0.08,
-            ease: "power3.out",
+            duration: 0.65,
+            stagger: 0.06,
+            ease: "power2.out",
             clearProps: "transform",
             scrollTrigger: {
               trigger: group,
-              start: "top 84%",
-              once: true,
-            },
-          },
-        );
-      });
-
-      // Individual reveal blocks
-      gsap.utils.toArray<HTMLElement>("[data-gsap-reveal]").forEach((el) => {
-        gsap.fromTo(
-          el,
-          { y: 28, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.75,
-            ease: "power3.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: el,
               start: "top 86%",
               once: true,
             },
@@ -98,21 +76,39 @@ export function HomepageMotionEngine() {
         );
       });
 
-      // Scrubbed depth parallax nodes
+      gsap.utils.toArray<HTMLElement>("[data-gsap-reveal]").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.7,
+            ease: "power2.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 88%",
+              once: true,
+            },
+          },
+        );
+      });
+
+      // Subtle documentary camera dolly zoom on architectural hospital media
       if (isDesktop) {
-        gsap.utils.toArray<HTMLElement>("[data-parallax-depth]").forEach((node) => {
-          const depth = Number(node.dataset.parallaxDepth || "0.4");
+        gsap.utils.toArray<HTMLElement>("[data-optical-dolly]").forEach((frame) => {
           gsap.fromTo(
-            node,
-            { y: depth * -26 },
+            frame,
+            { scale: 1.0 },
             {
-              y: depth * 26,
+              scale: 1.07,
               ease: "none",
               scrollTrigger: {
-                trigger: node,
+                trigger: frame,
                 start: "top bottom",
                 end: "bottom top",
-                scrub: 0.6,
+                scrub: 0.65,
               },
             },
           );
@@ -120,44 +116,15 @@ export function HomepageMotionEngine() {
       }
     });
 
-    // Pointer micro-interactions on fine pointers
     const cleanups: (() => void)[] = [];
     if (window.matchMedia("(pointer: fine)").matches) {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>(".site-root .site-3d-card"));
-      for (const card of cards) {
-        const onMove = (e: PointerEvent) => {
-          const r = card.getBoundingClientRect();
-          if (!r.width || !r.height) return;
-          const px = (e.clientX - r.left) / r.width;
-          const py = (e.clientY - r.top) / r.height;
-          card.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
-          card.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
-          card.style.setProperty("--tz", "-4px");
-          card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-          card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-          card.style.setProperty("--glare", "1");
-        };
-        const onLeave = () => {
-          card.style.setProperty("--rx", "0deg");
-          card.style.setProperty("--ry", "0deg");
-          card.style.setProperty("--tz", "0px");
-          card.style.setProperty("--glare", "0");
-        };
-        card.addEventListener("pointermove", onMove, { passive: true });
-        card.addEventListener("pointerleave", onLeave, { passive: true });
-        cleanups.push(() => {
-          card.removeEventListener("pointermove", onMove);
-          card.removeEventListener("pointerleave", onLeave);
-        });
-      }
-
       const magnetics = Array.from(document.querySelectorAll<HTMLElement>(".site-root .home-magnetic"));
       for (const el of magnetics) {
         const onMove = (e: PointerEvent) => {
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height) return;
-          el.style.setProperty("--mag-x", `${(((e.clientX - r.left) / r.width - 0.5) * 9).toFixed(1)}px`);
-          el.style.setProperty("--mag-y", `${(((e.clientY - r.top) / r.height - 0.5) * 7).toFixed(1)}px`);
+          el.style.setProperty("--mag-x", `${(((e.clientX - r.left) / r.width - 0.5) * 6).toFixed(1)}px`);
+          el.style.setProperty("--mag-y", `${(((e.clientY - r.top) / r.height - 0.5) * 5).toFixed(1)}px`);
         };
         const onLeave = () => {
           el.style.setProperty("--mag-x", "0px");
@@ -172,7 +139,7 @@ export function HomepageMotionEngine() {
       }
     }
 
-    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 450);
+    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 400);
 
     return () => {
       window.clearTimeout(refreshId);

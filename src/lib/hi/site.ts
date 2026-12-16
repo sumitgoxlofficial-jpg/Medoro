@@ -1195,4 +1195,25 @@ export const hi: Record<string, string> = {
   "Explore Product": "प्रोडक्ट देखें",
   "Interactive 3D Product Studio": "इंटरैक्टिव 3D प्रोडक्ट स्टूडियो",
   "Auto-play On": "ऑटो-प्ले चालू",
+  "Doctors and clinical staff coordinating patient care across a hospital nursing station":
+    "अस्पताल नर्सिंग स्टेशन पर मरीज़ों की देखभाल का समन्वय करते डॉक्टर और क्लिनिकल स्टाफ़",
+  "Modern hospital intensive care suite": "आधुनिक अस्पताल गहन चिकित्सा इकाई (ICU)",
+  "Modern hospital pavilion architecture and patient arrival hall":
+    "आधुनिक अस्पताल परिसर वास्तुकला और मरीज़ आगमन कक्ष",
+  "Medoro Healthcare Technology": "मेडोरो हेल्थकेयर टेक्नोलॉजी",
+  "The Future of Healthcare Is": "हेल्थकेयर का भविष्य है",
+  "MEDORO connects hospital management, patient workflows and healthcare operations through intelligent technology.":
+    "MEDORO बुद्धिमान तकनीक के माध्यम से अस्पताल प्रबंधन, मरीज़ वर्कफ़्लो और स्वास्थ्य सेवाओं को जोड़ता है।",
+  "Switch across Medoro platforms, adjust hardware viewing angles and step through authentic software screens with sample interface data.":
+    "मेडोरो के प्लेटफ़ॉर्म बदलें, व्यूइंग एंगल समायोजित करें और सैंपल डेटा के साथ वास्तविक सॉफ़्टवेयर स्क्रीन देखें।",
+  "Filter workflow steps (sample)...": "वर्कफ़्लो चरण फ़िल्टर करें (सैंपल)...",
+  "No matching sample workflow step": "कोई मिलता हुआ सैंपल चरण नहीं मिला",
+  "Run Sample Workflow": "सैंपल वर्कफ़्लो चलाएँ",
+  "Environments": "विभाग दृश्य",
+  "Documentary Reel": "डॉक्यूमेंट्री रील",
+  "Connected hospital departments documentary film": "जुड़े हुए अस्पताल विभागों की डॉक्यूमेंट्री फ़िल्म",
+  "Optical Clinical Sequence": "क्लिनिकल कैमरा अनुक्रम",
+  "Architectural Reference": "वास्तुकला संदर्भ",
+  "Clinical Environment & Equipment": "क्लिनिकल वातावरण और उपकरण",
+  "MEDORO Software Role": "MEDORO सॉफ़्टवेयर की भूमिका",
 };
