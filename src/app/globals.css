@@ -594,111 +594,104 @@ html:has(.site-root) { scroll-behavior: smooth; background: #fff; }
   .home-device-tilt, .home-magnetic { transform: none !important; transition: none !important; }
 }
 
-/* Editorial dotted & halftone background patterns (Part 4 visual engine) */
-.home-dots-fine {
-  background-image: radial-gradient(rgba(18, 60, 46, .16) 1.25px, transparent 1.35px);
-  background-size: 20px 20px;
-}
-.home-dots-mint {
-  background-image: radial-gradient(rgba(16, 185, 129, .24) 1.4px, transparent 1.5px);
-  background-size: 24px 24px;
-}
-.home-tech-grid {
-  background-image:
-    linear-gradient(to right, rgba(18, 60, 46, .06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(18, 60, 46, .06) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* Editorial subtle architectural paper/stone texture & optical camera motion (Homepage Only) */
+.home-architectural {
+  --s-ink: #171a1d;
+  --s-ink-2: #3f4752;
+  --s-muted: #64748b;
+  --s-line: #e2e4e1;
+  --s-soft: #f0f0ec;
+  --s-brand: #16836b;
+  --s-brand-ink: #116653;
+  --s-brand-tint: rgba(22, 131, 107, 0.1);
 }
 .home-editorial-italic {
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 400;
 }
-@keyframes home-dots-pan { from { background-position: 0 0; } to { background-position: 48px 48px; } }
-.home-dots-pan { animation: home-dots-pan 32s linear infinite; }
 .home-bezel-sheen {
   background: linear-gradient(125deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .02) 38%, transparent 56%);
 }
+.home-stone-grid {
+  background-image: radial-gradient(rgba(23, 42, 58, 0.08) 1px, transparent 1.1px);
+  background-size: 24px 24px;
+}
+@keyframes home-ken-burns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.055) translate3d(-1%, -0.8%, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+.home-optical-still {
+  animation: home-ken-burns 22s ease-in-out infinite;
+}
 
-/* Homepage-only Obsidian Header, Marquee & ProductTours dark theme scoping */
-.home-obsidian {
-  --s-ink: #ffffff;
-  --s-ink-2: rgba(209, 250, 229, 0.78);
-  --s-muted: rgba(209, 250, 229, 0.56);
-  --s-line: rgba(16, 185, 129, 0.22);
-  --s-soft: #0b2119;
-  --s-brand: #10b981;
-  --s-brand-ink: #34d399;
-  --s-brand-tint: rgba(16, 185, 129, 0.14);
+/* Navigation underline, sticky shadow & dropdown motion (Homepage Only) */
+.home-architectural header.site-head {
+  transition: background-color .3s ease, border-color .3s ease, box-shadow .35s ease;
 }
-.home-obsidian header.site-head {
-  background-color: rgba(7, 18, 14, 0.84) !important;
-  border-bottom-color: rgba(16, 185, 129, 0.22) !important;
-  color: #ffffff;
+.home-architectural header.site-head[data-home-scrolled="true"] {
+  background-color: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 32px -20px rgba(23, 42, 58, 0.25);
+  border-bottom-color: #C7CDD1;
 }
-.home-obsidian header.site-head .site-head-tint {
-  opacity: 0.18;
+.home-architectural header.site-head .site-nav::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  height: 1.5px;
+  border-radius: 2px;
+  background-color: #16836B;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.home-obsidian header.site-head .site-logo {
-  color: #ffffff;
+.home-architectural header.site-head .site-nav:hover::after,
+.home-architectural header.site-head .site-nav[aria-expanded="true"]::after {
+  transform: scaleX(1);
 }
-.home-obsidian header.site-head .site-logo span {
-  --tw-text-opacity: 1;
+.home-architectural header.site-head #nav-solutions-panel:not([hidden]) > div,
+.home-architectural header.site-head #nav-resources-panel:not([hidden]) > div,
+.home-architectural header.site-head #site-menu:not([hidden]) {
+  animation: wa-bubble-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.home-obsidian header.site-head .site-logo .font-cond > span:first-child {
-  color: #ffffff;
+
+/* Subtle cursor spotlight & hotspot locator pulse */
+.home-spot-card {
+  position: relative;
 }
-.home-obsidian header.site-head .site-logo .font-cond > span:last-child {
-  color: #10b981;
+.home-spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(22, 131, 107, 0.08), transparent 65%);
 }
-.home-obsidian header.site-head [role="group"] {
-  background-color: rgba(11, 33, 25, 0.9);
-  border-color: rgba(16, 185, 129, 0.35);
+.home-spot-card:hover::before {
+  opacity: 1;
 }
-.home-obsidian header.site-head [role="group"] button[aria-pressed="true"] {
-  background-color: #10b981 !important;
-  color: #07120e !important;
+@keyframes home-locator-pulse {
+  0% { transform: scale(0.85); opacity: 0.85; }
+  100% { transform: scale(2.1); opacity: 0; }
 }
-.home-obsidian header.site-head [role="group"] button[aria-pressed="false"] {
-  color: #d1fae5 !important;
+.home-locator-ring {
+  animation: home-locator-pulse 2s ease-out infinite;
 }
-.home-obsidian header.site-head a[href="/signin?next=/hms"] {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: #ffffff;
+
+/* Unified GSAP engine owns homepage scroll reveals; prevent legacy view-timeline CSS from dimming lower-viewport cards */
+.home-architectural [data-reveal],
+.home-architectural [data-reveal-3d] {
+  animation: none !important;
 }
-.home-obsidian header.site-head a[href="/trial"] {
-  background-color: #10b981;
-  color: #07120e;
-}
-.home-obsidian header.site-head button[aria-controls="site-menu"] {
-  background-color: rgba(11, 33, 25, 0.92) !important;
-  border-color: rgba(16, 185, 129, 0.4) !important;
-  color: #ffffff !important;
-}
-.home-obsidian header.site-head #site-menu {
-  background-color: #07120e !important;
-  border-top-color: rgba(16, 185, 129, 0.25) !important;
-}
-.home-obsidian header.site-head #nav-solutions-panel > div,
-.home-obsidian header.site-head #nav-resources-panel > div {
-  background-color: #0b2119;
-  border-color: rgba(16, 185, 129, 0.3);
-}
-.home-obsidian #videos {
-  background-color: rgba(11, 33, 25, 0.45);
-  border-color: rgba(16, 185, 129, 0.2);
-}
-.home-obsidian #videos article {
-  background-color: rgba(7, 18, 14, 0.82);
-  border-color: rgba(16, 185, 129, 0.22);
-}
-.home-obsidian #videos .site-display,
-.home-obsidian #videos h3 {
-  color: #ffffff;
-}
-.home-obsidian #videos a.bg-\[var\(--s-brand\)\] {
-  color: #07120e;
+
+@media (prefers-reduced-motion: reduce) {
+  .home-optical-still,
+  .home-locator-ring { animation: none !important; transform: none !important; }
+  .home-architectural header.site-head .site-nav::after { transition: none !important; }
 }
 
 

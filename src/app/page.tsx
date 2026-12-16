@@ -14,8 +14,6 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { WEBSITE_ID, ORG_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
-import { HelpArt, SupplyChainArt } from "@/components/site/decor";
-import { PersistentShaderBackground } from "@/components/site/home/shader-background";
 import { HomepageMotionEngine } from "@/components/site/home/homepage-motion-engine";
 import { CinematicHeroStage } from "@/components/site/home/cinematic-hero-stage";
 import { CinematicProductStudio } from "@/components/site/home/cinematic-product-studio";
@@ -255,10 +253,10 @@ const COMPANY: [typeof Check, string, string, string][] = [
   [BriefcaseBusiness, "Careers", "Help build intelligent software for India’s healthcare and pharma ecosystem.", "/careers"],
 ];
 
-const eyebrow = "text-[13px] font-semibold uppercase tracking-[0.18em] text-[#10B981]";
-const h2 = "site-display m-0 text-[clamp(34px,4.4vw,56px)] text-white";
-const lead = "m-0 text-[clamp(17px,1.4vw,19px)] leading-[1.6] text-[#D1FAE5]/75";
-const wrap = "max-w-[1200px] mx-auto px-6 max-[640px]:px-4";
+const eyebrow = "text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#16836B]";
+const h2 = "site-display m-0 text-[clamp(34px,4.4vw,54px)] text-[#171A1D]";
+const lead = "m-0 text-[clamp(17px,1.4vw,19px)] leading-[1.6] text-[#64748B]";
+const wrap = "max-w-[1240px] mx-auto px-6 max-[640px]:px-4";
 
 const pageLd = {
   "@type": "WebPage",
@@ -306,49 +304,49 @@ function SolutionCard({ f, index }: { f: TranslatedSolutionCard; index: number }
     <article
       data-reveal
       style={{ ["--d" as string]: index }}
-      className={`site-lift site-3d-card h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,36px)] flex flex-col gap-5 backdrop-blur-md transition-colors ${
+      className={`site-lift home-spot-card h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,34px)] flex flex-col gap-5 transition-colors ${
         dark
-          ? "bg-gradient-to-br from-[#0B2119]/95 via-[#07120E]/92 to-[#0B2119]/90 border border-[#10B981]/35 text-white shadow-[0_24px_60px_-28px_rgba(16,185,129,0.28)]"
+          ? "bg-[#172A3A] border border-[#172A3A] text-white shadow-[0_24px_60px_-34px_rgba(23,42,58,0.42)]"
           : hms
-            ? "bg-gradient-to-br from-[#0E2C22]/90 via-[#0B2119]/88 to-[#07120E]/92 border border-[#10B981]/45 text-white shadow-[0_24px_60px_-28px_rgba(16,185,129,0.34)]"
-            : "bg-[#0B2119]/72 border border-[#10B981]/20 text-white hover:border-[#10B981]/45"
+            ? "bg-[#F8F7F4] border border-[#C7CDD1] text-[#171A1D]"
+            : "bg-[#FFFFFF] border border-[#E2E4E1] text-[#171A1D] hover:border-[#C7CDD1]"
       }`}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-16 size-44 rounded-full bg-[#10B981]/10 blur-2xl"
-      />
       <div className="relative flex items-start justify-between gap-3">
         <span
-          className={`size-14 rounded-xl flex items-center justify-center flex-none border ${
+          className={`size-12 rounded-xl flex items-center justify-center flex-none border ${
             hms
-              ? "bg-[#10B981] text-[#07120E] border-[#10B981]"
+              ? "bg-[#16836B] text-white border-[#16836B]"
               : dark
-                ? "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/35"
-                : "bg-white/[0.06] text-[#D1FAE5] border-white/15"
+                ? "bg-white/10 text-[#C9DDD7] border-white/15"
+                : "bg-[#F0F0EC] text-[#172A3A] border-[#E2E4E1]"
           }`}
         >
-          <f.Icon size={28} aria-hidden />
+          <f.Icon size={24} aria-hidden />
         </span>
         <span
           className={`rounded-full px-3 py-1 text-[12px] font-semibold leading-tight border ${
-            hms || dark
-              ? "bg-[#10B981]/12 text-[#D1FAE5] border-[#10B981]/30"
-              : "bg-white/[0.06] text-[#D1FAE5]/80 border-white/15"
+            dark
+              ? "bg-white/10 text-[#F0F0EC] border-white/15"
+              : "bg-[#FFFFFF] text-[#64748B] border-[#E2E4E1]"
           }`}
         >
           {f.positioning}
         </span>
       </div>
-      <div className="relative flex flex-col gap-1.5">
-        <h3 className="m-0 text-[25px] font-semibold tracking-[-.01em] text-white">{f.name}</h3>
-        <span className="text-[14.5px] text-[#D1FAE5]/65">{f.audience}</span>
+      <div className="relative flex flex-col gap-1">
+        <h3 className={`m-0 text-[24px] font-semibold tracking-[-.01em] ${dark ? "text-white" : "text-[#171A1D]"}`}>
+          {f.name}
+        </h3>
+        <span className={`text-[14px] ${dark ? "text-white/70" : "text-[#64748B]"}`}>{f.audience}</span>
       </div>
-      <p className="relative m-0 text-[16px] leading-[1.55] text-[#D1FAE5]/90">{f.line}</p>
-      <ul className="relative m-0 p-0 list-none flex flex-col gap-2.5">
+      <p className={`relative m-0 text-[15.5px] leading-[1.55] ${dark ? "text-white/90" : "text-[#3F4752]"}`}>
+        {f.line}
+      </p>
+      <ul className="relative m-0 p-0 list-none flex flex-col gap-2">
         {f.points.map((x) => (
-          <li key={x} className="flex gap-2.5 items-start text-[14.5px] text-[#D1FAE5]/80">
-            <Check size={17} aria-hidden className="text-[#10B981] mt-[3px] flex-none" />
+          <li key={x} className={`flex gap-2.5 items-start text-[14.5px] ${dark ? "text-white/85" : "text-[#3F4752]"}`}>
+            <Check size={16} aria-hidden className={`${dark ? "text-[#C9DDD7]" : "text-[#16836B]"} mt-[3px] flex-none`} />
             <span>{x}</span>
           </li>
         ))}
@@ -356,27 +354,29 @@ function SolutionCard({ f, index }: { f: TranslatedSolutionCard; index: number }
       <div className="relative mt-auto flex flex-col gap-2.5 pt-2">
         <a
           href={f.href}
-          className={`self-start site-link-arrow inline-flex items-center gap-2 min-h-12 py-2.5 px-5 rounded-xl text-[15px] font-semibold transition-all ${
-            dark || hms
-              ? "bg-[#10B981] text-[#07120E] hover:bg-[#D1FAE5] hover:text-[#07120E]"
-              : "bg-white/10 text-white border border-white/20 hover:bg-[#10B981] hover:text-[#07120E] hover:border-[#10B981]"
+          className={`self-start site-link-arrow inline-flex items-center gap-2 min-h-11 py-2.5 px-5 rounded-xl text-[14.5px] font-semibold transition-colors ${
+            dark
+              ? "bg-[#FFFFFF] text-[#171A1D] hover:bg-[#F0F0EC] hover:text-[#171A1D]"
+              : hms
+                ? "bg-[#16836B] text-white hover:bg-[#116653] hover:text-white"
+                : "bg-[#172A3A] text-white hover:bg-[#171A1D] hover:text-white"
           }`}
         >
           {f.exploreLabel}
-          <ArrowRight size={18} aria-hidden />
+          <ArrowRight size={16} aria-hidden />
         </a>
         {f.hasHmsAuth ? (
           <div className="flex flex-wrap items-center gap-2">
             <a
               href="/signin?next=/hms"
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#10B981]/30 bg-white/[0.04] text-[#D1FAE5] text-[13.5px] font-semibold transition-colors hover:border-[#10B981] hover:text-white"
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#C7CDD1] bg-white text-[#171A1D] text-[13.5px] font-semibold transition-colors hover:border-[#16836B] hover:text-[#16836B]"
             >
-              <LogIn size={15} aria-hidden className="text-[#10B981]" />
+              <LogIn size={15} aria-hidden className="text-[#16836B]" />
               {f.signInLabel}
             </a>
             <a
               href="/hospital-signup"
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-[13.5px] font-semibold text-[#10B981] hover:text-[#D1FAE5] hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-[13.5px] font-semibold text-[#16836B] hover:text-[#116653] hover:underline underline-offset-4"
             >
               {f.createWorkspaceLabel}
             </a>
@@ -411,9 +411,8 @@ export default async function Home() {
   });
 
   return (
-    <div className="site-root home-obsidian relative bg-[#07120E] text-white overflow-x-clip">
-      <PersistentShaderBackground />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:bg-[#0B2119] focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:border focus:border-[#10B981]/40">{t("Skip to content")}</a>
+    <div className="site-root home-architectural relative bg-[#FFFFFF] text-[#171A1D] overflow-x-clip">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:bg-white focus:text-[#171A1D] focus:px-4 focus:py-2 focus:rounded-lg focus:border focus:border-[#C7CDD1]">{t("Skip to content")}</a>
       <SiteHeader />
       <SiteMotion />
       <HomepageMotionEngine />
@@ -422,16 +421,16 @@ export default async function Home() {
       <JsonLd data={[pageLd, faqLd]} />
 
       <main id="main" className="relative z-10">
-        {/* Section A — Cinematic Hero Stage */}
+        {/* Section A — Architectural Hospital Documentary Hero */}
         <CinematicHeroStage />
 
         {/* Core trust strip */}
-        <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-y border-[#10B981]/20 bg-[#0B2119]/65 backdrop-blur-md">
-          <ul className={`${wrap} m-0 list-none py-7 grid gap-x-6 gap-y-4 grid-cols-2 min-[720px]:grid-cols-3 min-[1100px]:grid-cols-5`}>
-            {TRUST.map(([Icon, l], i) => (
-              <li key={l} data-reveal style={{ ["--d" as string]: i }} className="flex items-center gap-2.5 text-[15px] font-semibold text-white">
-                <span className="size-9 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center flex-none">
-                  <Icon size={18} aria-hidden className="text-[#10B981]" />
+        <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-b border-[#E2E4E1] bg-[#FFFFFF]">
+          <ul data-gsap-stagger className={`${wrap} m-0 list-none py-6 grid gap-x-6 gap-y-4 grid-cols-2 min-[720px]:grid-cols-3 min-[1100px]:grid-cols-5`}>
+            {TRUST.map(([Icon, l]) => (
+              <li key={l} data-gsap-item className="group flex items-center gap-2.5 text-[14.5px] font-semibold text-[#171A1D]">
+                <span className="size-9 rounded-lg bg-[#F0F0EC] border border-[#E2E4E1] flex items-center justify-center flex-none transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-[#16836B]/50">
+                  <Icon size={17} aria-hidden className="text-[#16836B]" />
                 </span>
                 {t(l)}
               </li>
@@ -439,36 +438,42 @@ export default async function Home() {
           </ul>
         </section>
 
-        {/* Part 6 — Signature Scroll-Controlled Kinetic Typography */}
+        {/* Realistic Hospital Walkthrough (Pinned GSAP ScrollTrigger + Genuine Photography) */}
         <ScrollStoryScene />
 
         {/* Section B — About Medoro */}
-        <section id="about" aria-labelledby="about-title" className="relative isolate bg-[#07120E]/50 border-t border-[#10B981]/15">
-          <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] grid grid-cols-12 gap-x-6 gap-y-10 items-start`}>
-            <div data-reveal className="col-span-12 min-[1000px]:col-span-5 flex flex-col gap-5">
+        <section id="about" aria-labelledby="about-title" className="relative isolate bg-[#F8F7F4] border-b border-[#E2E4E1]">
+          <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] grid grid-cols-12 gap-x-8 gap-y-10 items-start`}>
+            <div data-gsap-reveal className="col-span-12 min-[1000px]:col-span-5 flex flex-col gap-5">
               <span className={eyebrow}>{t("About Medoro")}</span>
               <h2 id="about-title" className={h2}>{t("Building the Future of Healthcare Technology.")}</h2>
-              <div className="mt-3 rounded-2xl border border-[#10B981]/20 bg-[#0B2119]/70 p-4 backdrop-blur-sm">
-                <SupplyChainArt className="w-full max-w-[440px] h-auto brightness-110 contrast-95" />
+              <div data-gsap-clip className="mt-2 overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white shadow-xs aspect-[16/10]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local photoreal clinical team photography */}
+                <img
+                  src="/home-media/nursing-corridor.webp"
+                  alt={t("Doctors and clinical staff coordinating patient care across a hospital nursing station")}
+                  data-optical-dolly
+                  className="w-full h-full object-cover"
+                />
               </div>
             </div>
-            <div data-reveal className="col-span-12 min-[1000px]:col-span-6 min-[1000px]:col-start-7 flex flex-col gap-5">
+            <div data-gsap-reveal className="col-span-12 min-[1000px]:col-span-6 min-[1000px]:col-start-7 flex flex-col gap-5">
               <p className={lead}>
                 {t("Medoro is a healthcare technology company developing intelligent software solutions for hospitals, pharmacies, healthcare organisations and pharmaceutical businesses. Our platforms simplify operations, connect workflows and enable smarter healthcare delivery.")}
               </p>
               <p className={lead}>
                 {t("Across hospital departments, WhatsApp patient communication, hospital pharmacy queues, retail counters and pharmaceutical distribution, every platform is built in India in English and हिंदी on infrastructure you control.")}
               </p>
-              <a href="/about-medoro" className="site-link-arrow self-start inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#10B981] underline underline-offset-4 decoration-[#10B981]/35 hover:text-[#D1FAE5] hover:decoration-[#D1FAE5]">
+              <a href="/about-medoro" className="site-link-arrow self-start inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#16836B] underline underline-offset-4 decoration-[#16836B]/35 hover:text-[#116653] hover:decoration-[#116653]">
                 {t("More about Medoro")}
                 <ArrowRight size={16} aria-hidden />
               </a>
             </div>
-            <dl className="col-span-12 m-0 grid grid-cols-1 min-[720px]:grid-cols-3 border-y border-[#10B981]/20 bg-[#0B2119]/45 backdrop-blur-sm rounded-2xl px-2">
+            <dl data-gsap-stagger className="col-span-12 m-0 grid grid-cols-1 min-[720px]:grid-cols-3 border border-[#E2E4E1] bg-white rounded-2xl px-2">
               {FACTS.map(([n, d], i) => (
-                <div key={d} data-reveal style={{ ["--d" as string]: i }} className={`flex flex-col gap-2 py-8 min-[720px]:px-6 ${i > 0 ? "min-[720px]:border-l max-[719px]:border-t border-[#10B981]/20" : "min-[720px]:pl-4"}`}>
-                  <dt className="site-display text-[clamp(44px,5vw,64px)] leading-none text-[#10B981]">{n}</dt>
-                  <dd className="m-0 text-[16px] text-[#D1FAE5]/80">{t(d)}</dd>
+                <div key={d} data-gsap-item className={`flex flex-col gap-2 py-8 min-[720px]:px-6 ${i > 0 ? "min-[720px]:border-l max-[719px]:border-t border-[#E2E4E1]" : "min-[720px]:pl-6"}`}>
+                  <dt className="site-display text-[clamp(40px,4.6vw,58px)] leading-none text-[#172A3A]">{n}</dt>
+                  <dd className="m-0 text-[15.5px] text-[#64748B]">{t(d)}</dd>
                 </div>
               ))}
             </dl>
@@ -476,10 +481,10 @@ export default async function Home() {
         </section>
 
         {/* Section C — Our Solutions (all 5 products) */}
-        <section id="products" aria-labelledby="products-title" className="bg-[#0B2119]/45 border-y border-[#10B981]/20 backdrop-blur-[2px]">
-          <div className={`${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-10`}>
+        <section id="products" aria-labelledby="products-title" className="bg-[#FFFFFF]">
+          <div className={`${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-10`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-5 items-end">
-              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-5">
+              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
                 <span className={eyebrow}>{t("Our Solutions")}</span>
                 <h2 id="products-title" className={h2}>{t("Intelligent platforms across clinical care and pharmacy.")}</h2>
               </div>
@@ -504,14 +509,14 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Embedded Interactive Product Demonstration & 3D Device Showcase (Homepage Only) */}
+        {/* Embedded Interactive Product Studio & Hardware Presentation */}
         <CinematicProductStudio />
 
-        {/* Section D — Connected Healthcare Ecosystem */}
-        <section id="ecosystem" aria-labelledby="ecosystem-title" className="relative isolate bg-[#07120E]/55 border-b border-[#10B981]/20">
-          <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-10`}>
+        {/* Section D — Connected Healthcare Ecosystem & Real Hospital Departments */}
+        <section id="ecosystem" aria-labelledby="ecosystem-title" className="relative isolate bg-[#FFFFFF] border-b border-[#E2E4E1]">
+          <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-10`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-5 items-end">
-              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-5">
+              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
                 <span className={eyebrow}>{t("Connected Healthcare Ecosystem")}</span>
                 <h2 id="ecosystem-title" className={h2}>{t("One Healthcare Ecosystem. Connected Solutions.")}</h2>
               </div>
@@ -525,13 +530,13 @@ export default async function Home() {
             <ol data-gsap-stagger className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1000px]:grid-cols-3 min-[1200px]:grid-cols-6">
               {ECOSYSTEM_STEPS.map(([Icon, stage, summary, href], i) => (
                 <li key={stage} data-gsap-item>
-                  <a href={href} className="site-lift group h-full flex flex-col gap-2.5 rounded-xl border border-[#10B981]/25 bg-[#0B2119]/75 backdrop-blur-md p-4 text-white hover:border-[#10B981]/70 hover:text-white">
+                  <a href={href} className="site-lift group h-full flex flex-col gap-2.5 rounded-xl border border-[#E2E4E1] bg-[#F8F7F4] p-4 text-[#171A1D] hover:border-[#16836B] hover:text-[#171A1D]">
                     <div className="flex items-center justify-between">
-                      <span className="size-9 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center"><Icon size={18} aria-hidden className="text-[#10B981]" /></span>
-                      <span className="site-num text-[12.5px] font-semibold text-[#10B981]">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="size-9 rounded-lg bg-white border border-[#E2E4E1] flex items-center justify-center"><Icon size={18} aria-hidden className="text-[#16836B]" /></span>
+                      <span className="site-num text-[12.5px] font-semibold text-[#64748B]">{String(i + 1).padStart(2, "0")}</span>
                     </div>
-                    <span className="text-[16.5px] font-semibold text-white">{t(stage)}</span>
-                    <span className="text-[13.5px] leading-[1.45] text-[#D1FAE5]/75">{t(summary)}</span>
+                    <span className="text-[16px] font-semibold text-[#171A1D]">{t(stage)}</span>
+                    <span className="text-[13.5px] leading-[1.45] text-[#64748B]">{t(summary)}</span>
                   </a>
                 </li>
               ))}
@@ -542,24 +547,24 @@ export default async function Home() {
         <ProductTours t={t} />
 
         {/* Section E — Industries We Serve */}
-        <section id="serve" aria-labelledby="serve-title" className="relative isolate bg-[#07120E]/50 border-t border-[#10B981]/15">
-          <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-10`}>
-            <div data-reveal className="flex flex-col gap-5 max-w-[780px]">
+        <section id="serve" aria-labelledby="serve-title" className="relative isolate bg-[#FFFFFF] border-t border-[#E2E4E1]">
+          <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-10`}>
+            <div data-reveal className="flex flex-col gap-4 max-w-[780px]">
               <span className={eyebrow}>{t("Industries We Serve")}</span>
               <h2 id="serve-title" className={h2}>{t("Built for healthcare providers and pharmacy businesses.")}</h2>
             </div>
             <ul data-gsap-stagger className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {SERVE.map(([Icon, who, product, href]) => (
                 <li key={who} data-gsap-item>
-                  <a href={href} className="site-lift site-3d-card group h-full flex items-center gap-3.5 rounded-xl border border-[#10B981]/20 bg-[#0B2119]/70 backdrop-blur-md p-5 text-white hover:border-[#10B981]/65 hover:text-white">
-                    <span className="size-11 rounded-xl bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center flex-none">
-                      <Icon size={21} aria-hidden className="text-[#10B981]" />
+                  <a href={href} className="site-lift group h-full flex items-center gap-3.5 rounded-xl border border-[#E2E4E1] bg-[#F8F7F4] p-5 text-[#171A1D] hover:border-[#16836B] hover:text-[#171A1D]">
+                    <span className="size-11 rounded-xl bg-white border border-[#E2E4E1] flex items-center justify-center flex-none">
+                      <Icon size={20} aria-hidden className="text-[#16836B]" />
                     </span>
                     <span className="flex flex-col gap-0.5 min-w-0">
-                      <span className="text-[16px] font-semibold leading-snug text-white">{t(who)}</span>
-                      <span className="text-[13.5px] text-[#D1FAE5]/65">{t(product)}</span>
+                      <span className="text-[15.5px] font-semibold leading-snug text-[#171A1D]">{t(who)}</span>
+                      <span className="text-[13px] text-[#64748B]">{t(product)}</span>
                     </span>
-                    <ArrowRight size={17} aria-hidden className="ml-auto flex-none text-[#10B981] transition-transform group-hover:translate-x-1" />
+                    <ArrowRight size={16} aria-hidden className="ml-auto flex-none text-[#16836B] transition-transform group-hover:translate-x-1" />
                   </a>
                 </li>
               ))}
@@ -568,10 +573,10 @@ export default async function Home() {
         </section>
 
         {/* Section F — Challenges We Solve */}
-        <section id="challenges" aria-labelledby="challenges-title" className="bg-[#0B2119]/50 border-y border-[#10B981]/20 backdrop-blur-[2px]">
-          <div className={`${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-10`}>
+        <section id="challenges" aria-labelledby="challenges-title" className="bg-[#F8F7F4] border-y border-[#E2E4E1]">
+          <div className={`${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-10`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-5 items-end">
-              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-5">
+              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
                 <span className={eyebrow}>{t("Challenges We Solve")}</span>
                 <h2 id="challenges-title" className={h2}>{t("Removing operational friction across care and supply.")}</h2>
               </div>
@@ -581,12 +586,12 @@ export default async function Home() {
             </div>
             <ul data-gsap-stagger className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {CHALLENGES.map(([Icon, title, desc]) => (
-                <li key={title} data-gsap-item className="site-lift site-3d-card rounded-xl border border-[#10B981]/20 bg-[#07120E]/75 backdrop-blur-md p-5 flex flex-col gap-3">
-                  <span className="size-10 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center">
-                    <Icon size={20} aria-hidden className="site-breathe text-[#10B981]" />
+                <li key={title} data-gsap-item className="site-lift rounded-xl border border-[#E2E4E1] bg-white p-5 flex flex-col gap-3">
+                  <span className="size-10 rounded-lg bg-[#F0F0EC] border border-[#E2E4E1] flex items-center justify-center">
+                    <Icon size={19} aria-hidden className="text-[#172A3A]" />
                   </span>
-                  <h3 className="m-0 text-[18px] font-semibold tracking-[-.01em] text-white">{t(title)}</h3>
-                  <p className="m-0 text-[14.5px] leading-[1.55] text-[#D1FAE5]/75">{t(desc)}</p>
+                  <h3 className="m-0 text-[17.5px] font-semibold tracking-[-.01em] text-[#171A1D]">{t(title)}</h3>
+                  <p className="m-0 text-[14.5px] leading-[1.55] text-[#64748B]">{t(desc)}</p>
                 </li>
               ))}
             </ul>
@@ -594,75 +599,75 @@ export default async function Home() {
         </section>
 
         {/* Section G — Why Medoro */}
-        <section id="why" aria-labelledby="why-title" className="relative isolate bg-[#07120E]/55">
-          <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-12`}>
-            <div data-reveal className="flex flex-col gap-5 max-w-[780px]">
+        <section id="why" aria-labelledby="why-title" className="relative isolate bg-[#FFFFFF]">
+          <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-12`}>
+            <div data-reveal className="flex flex-col gap-4 max-w-[780px]">
               <span className={eyebrow}>{t("Why Medoro")}</span>
               <h2 id="why-title" className={h2}>{t("Technology Designed Around Healthcare.")}</h2>
             </div>
             <ol data-gsap-stagger className="m-0 p-0 list-none grid gap-x-8 gap-y-10 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
               {WHY.map(([Icon, title, d], i) => (
-                <li key={title} data-gsap-item className="flex flex-col gap-3 border-t-2 border-[#10B981] pt-6">
+                <li key={title} data-gsap-item className="flex flex-col gap-3 border-t-2 border-[#172A3A] pt-6">
                   <span className="flex items-center justify-between">
-                    <span className="size-10 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center">
-                      <Icon size={20} aria-hidden className="site-breathe text-[#10B981]" />
+                    <span className="size-10 rounded-lg bg-[#F0F0EC] border border-[#E2E4E1] flex items-center justify-center">
+                      <Icon size={19} aria-hidden className="text-[#16836B]" />
                     </span>
-                    <span className="site-num text-[14px] text-[#10B981]">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="site-num text-[13.5px] font-semibold text-[#64748B]">{String(i + 1).padStart(2, "0")}</span>
                   </span>
-                  <h3 className="m-0 text-[20px] font-semibold tracking-[-.01em] text-white">{t(title)}</h3>
-                  <p className="m-0 text-[15.5px] leading-[1.6] text-[#D1FAE5]/75">{t(d)}</p>
+                  <h3 className="m-0 text-[19.5px] font-semibold tracking-[-.01em] text-[#171A1D]">{t(title)}</h3>
+                  <p className="m-0 text-[15px] leading-[1.6] text-[#64748B]">{t(d)}</p>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* Section H — Technology and Deployment */}
-        <section id="technology" aria-labelledby="tech-title" className="bg-[#0B2119]/70 border-y border-[#10B981]/25 text-white relative overflow-hidden backdrop-blur-md">
-          <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-12`}>
+        {/* Section H — Technology and Deployment (Architectural Slate-Navy Contrast Section) */}
+        <section id="technology" aria-labelledby="tech-title" className="bg-[#172A3A] text-white relative overflow-hidden">
+          <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-12`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-6 items-end">
-              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-5">
-                <span className={eyebrow}>{t("Technology & Deployment")}</span>
-                <h2 id="tech-title" className={h2}>{t("Flexible deployment engineered for Indian healthcare.")}</h2>
+              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
+                <span className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#C9DDD7]">{t("Technology & Deployment")}</span>
+                <h2 id="tech-title" className="site-display m-0 text-[clamp(34px,4.4vw,54px)] text-white">{t("Flexible deployment engineered for Indian healthcare.")}</h2>
               </div>
-              <p data-reveal className={`col-span-12 min-[1000px]:col-span-5 ${lead}`}>
+              <p data-reveal className="col-span-12 min-[1000px]:col-span-5 m-0 text-[17.5px] leading-[1.6] text-white/80">
                 {t("Run Medoro on cloud, hospital-owned infrastructure or on-premise servers with configurable APIs and built-in Indian regulatory rules.")}
               </p>
             </div>
             <ul data-gsap-stagger className="m-0 p-0 list-none grid gap-5 min-[640px]:grid-cols-2 min-[1000px]:grid-cols-3">
               {TECH_DEPLOY.map(([Icon, title, d]) => (
-                <li key={title} data-gsap-item className="site-lift rounded-xl border border-[#10B981]/20 bg-[#07120E]/75 p-6 flex flex-col gap-3 hover:border-[#10B981]/60">
-                  <span className="size-11 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center">
-                    <Icon size={22} aria-hidden className="site-breathe text-[#10B981]" />
+                <li key={title} data-gsap-item className="site-lift rounded-xl border border-white/15 bg-white/[0.05] p-6 flex flex-col gap-3 hover:border-[#C9DDD7]/50">
+                  <span className="size-11 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center">
+                    <Icon size={21} aria-hidden className="text-[#C9DDD7]" />
                   </span>
-                  <h3 className="m-0 text-[19px] font-semibold text-white">{t(title)}</h3>
-                  <p className="m-0 text-[15.5px] text-[#D1FAE5]/75">{t(d)}</p>
+                  <h3 className="m-0 text-[18.5px] font-semibold text-white">{t(title)}</h3>
+                  <p className="m-0 text-[15px] text-white/75">{t(d)}</p>
                 </li>
               ))}
             </ul>
             <div className="flex items-center gap-6 max-[720px]:flex-col max-[720px]:items-stretch max-[720px]:gap-3">
-              <span className="text-[14px] text-[#D1FAE5]/70 whitespace-nowrap">{t("Works with")}</span>
+              <span className="text-[14px] text-[#C9DDD7] whitespace-nowrap">{t("Works with")}</span>
               <div className="flex-1 min-w-0"><Marquee items={WORKS_WITH.map((w) => t(w))} /></div>
             </div>
           </div>
         </section>
 
         {/* Security and data ownership */}
-        <section aria-labelledby="trust-title" className="bg-[#07120E]/55 border-b border-[#10B981]/20">
-          <div className={`${wrap} py-[clamp(72px,10vw,128px)] grid grid-cols-12 gap-x-6 gap-y-10 items-center`}>
+        <section aria-labelledby="trust-title" className="bg-[#F0F0EC] border-b border-[#E2E4E1]">
+          <div className={`${wrap} py-[clamp(64px,9vw,112px)] grid grid-cols-12 gap-x-6 gap-y-10 items-center`}>
             <div data-reveal className="col-span-12 min-[1000px]:col-span-6 flex flex-col gap-5">
               <span className={eyebrow}>{t("Security and data ownership")}</span>
               <h2 id="trust-title" className={h2}>{t("Your business data is yours. Full stop.")}</h2>
               <p className={lead}>{t("Medoro runs on infrastructure you control: a PC in your shop, your own hospital server or your cloud account. Medoro’s servers see your account and plan, never your invoices, stock or patients.")}</p>
-              <a href="/pharmacy#security" className="site-link-arrow self-start inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#10B981] underline underline-offset-4 decoration-[#10B981]/35 hover:text-[#D1FAE5] hover:decoration-[#D1FAE5]">
+              <a href="/pharmacy#security" className="site-link-arrow self-start inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#16836B] underline underline-offset-4 decoration-[#16836B]/35 hover:text-[#116653] hover:decoration-[#116653]">
                 {t("How Medoro keeps your data safe")}
                 <ArrowRight size={16} aria-hidden />
               </a>
             </div>
-            <ul className="col-span-12 min-[1000px]:col-span-5 min-[1000px]:col-start-8 m-0 p-0 list-none grid gap-3 min-[560px]:grid-cols-2">
-              {([[ShieldCheck, "Two-step sign-in"], [Lock, "Encrypted backups"], [FileCheck, "Audit trail"], [UserCheck, "DPDP consent records"], [Sparkles, "AI that never gives medical advice"], [MessageCircle, "Real people on WhatsApp"]] as [typeof Check, string][]).map(([Icon, l], i) => (
-                <li key={l} data-reveal style={{ ["--d" as string]: i % 2 }} className="site-lift site-3d-card flex items-center gap-3 rounded-xl border border-[#10B981]/25 bg-[#0B2119]/75 backdrop-blur-md px-4 py-4 text-[15px] font-medium text-white">
-                  <Icon size={20} aria-hidden className="text-[#10B981] flex-none" />
+            <ul data-gsap-stagger className="col-span-12 min-[1000px]:col-span-5 min-[1000px]:col-start-8 m-0 p-0 list-none grid gap-3 min-[560px]:grid-cols-2">
+              {([[ShieldCheck, "Two-step sign-in"], [Lock, "Encrypted backups"], [FileCheck, "Audit trail"], [UserCheck, "DPDP consent records"], [Sparkles, "AI that never gives medical advice"], [MessageCircle, "Real people on WhatsApp"]] as [typeof Check, string][]).map(([Icon, l]) => (
+                <li key={l} data-gsap-item className="site-lift flex items-center gap-3 rounded-xl border border-[#C7CDD1] bg-white px-4 py-4 text-[14.5px] font-medium text-[#171A1D]">
+                  <Icon size={19} aria-hidden className="text-[#16836B] flex-none" />
                   {t(l)}
                 </li>
               ))}
@@ -671,22 +676,22 @@ export default async function Home() {
         </section>
 
         {/* Company */}
-        <section id="company" aria-labelledby="company-title" className="relative isolate bg-[#0B2119]/45">
-          <div className={`relative ${wrap} py-[clamp(72px,10vw,128px)] flex flex-col gap-10`}>
-            <div data-reveal className="flex flex-col gap-5 max-w-[760px]">
+        <section id="company" aria-labelledby="company-title" className="relative isolate bg-[#FFFFFF]">
+          <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-10`}>
+            <div data-reveal className="flex flex-col gap-4 max-w-[760px]">
               <span className={eyebrow}>{t("Company")}</span>
               <h2 id="company-title" className={h2}>{t("Get to know Medoro.")}</h2>
             </div>
             <ul data-gsap-stagger className="m-0 p-0 list-none grid gap-5 min-[900px]:grid-cols-4">
               {COMPANY.map(([Icon, title, d, href], i) => (
                 <li key={href} data-gsap-item style={{ ["--d" as string]: i }}>
-                  <a href={href} className="site-lift group h-full flex flex-col gap-3 rounded-2xl border border-[#10B981]/20 bg-[#07120E]/75 backdrop-blur-md p-7 text-white hover:border-[#10B981]/65 hover:text-white">
-                    <Icon size={26} aria-hidden className="text-[#10B981]" />
-                    <span className="text-[20px] font-semibold text-white">{t(title)}</span>
-                    <span className="text-[15.5px] text-[#D1FAE5]/75">{t(d)}</span>
-                    <span className="mt-auto pt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#10B981]">
+                  <a href={href} className="site-lift group h-full flex flex-col gap-3 rounded-2xl border border-[#E2E4E1] bg-[#F8F7F4] p-7 text-[#171A1D] hover:border-[#16836B] hover:text-[#171A1D]">
+                    <Icon size={24} aria-hidden className="text-[#16836B]" />
+                    <span className="text-[19.5px] font-semibold text-[#171A1D]">{t(title)}</span>
+                    <span className="text-[15px] text-[#64748B]">{t(d)}</span>
+                    <span className="mt-auto pt-2 inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#16836B]">
                       {t("Learn more")}
-                      <ArrowRight size={16} aria-hidden className="transition-transform group-hover:translate-x-1" />
+                      <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-1" />
                     </span>
                   </a>
                 </li>
@@ -696,66 +701,68 @@ export default async function Home() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" aria-labelledby="faq-title" className="relative isolate border-t border-[#10B981]/20 bg-[#07120E]/60">
-          <div className={`${wrap} py-[clamp(72px,10vw,128px)] grid grid-cols-12 gap-x-6 gap-y-10`}>
+        <section id="faq" aria-labelledby="faq-title" className="relative isolate border-t border-[#E2E4E1] bg-[#F8F7F4]">
+          <div className={`${wrap} py-[clamp(64px,9vw,112px)] grid grid-cols-12 gap-x-6 gap-y-10`}>
             <div className="col-span-12 min-[1000px]:col-span-4 flex flex-col gap-5 min-[1000px]:sticky min-[1000px]:top-28 self-start">
               <span className={eyebrow}>{t("FAQ")}</span>
               <h2 id="faq-title" className={h2}>{t("About Medoro")}</h2>
-              <p className="m-0 text-[16.5px] text-[#D1FAE5]/75">{t("Questions about a product? Each product page has its own FAQ, or message us on WhatsApp.")}</p>
-              <div className="rounded-2xl border border-[#10B981]/20 bg-[#0B2119]/75 p-4 max-w-[340px] max-[999px]:hidden">
-                <HelpArt className="w-full h-auto brightness-110" />
+              <p className="m-0 text-[16px] text-[#64748B]">{t("Questions about a product? Each product page has its own FAQ, or message us on WhatsApp.")}</p>
+              <div data-gsap-clip className="overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white max-w-[340px] max-[999px]:hidden aspect-[16/10]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local photoreal ICU room photography */}
+                <img
+                  src="/home-media/icu-ward.webp"
+                  alt={t("Modern hospital intensive care suite")}
+                  data-optical-dolly
+                  className="w-full h-full object-cover"
+                />
               </div>
             </div>
             <div className="site-faq col-span-12 min-[1000px]:col-span-7 min-[1000px]:col-start-6 flex flex-col">
               {FAQ.map(([q, a]) => (
-                <details key={q} name="faq" className="border-t border-[#10B981]/20 last:border-b">
-                  <summary className="flex justify-between items-center gap-6 py-5 text-[18px] font-semibold text-white rounded-md">
+                <details key={q} name="faq" className="border-t border-[#C7CDD1] last:border-b">
+                  <summary className="flex justify-between items-center gap-6 py-5 text-[18px] font-semibold text-[#171A1D] rounded-md">
                     {t(q)}
-                    <Plus size={20} aria-hidden className="site-plus flex-none text-[#10B981]" />
+                    <Plus size={20} aria-hidden className="site-plus flex-none text-[#16836B]" />
                   </summary>
-                  <p className="m-0 pb-6 pr-10 text-[16px] leading-relaxed text-[#D1FAE5]/80">{t(a)}</p>
+                  <p className="m-0 pb-6 pr-10 text-[16px] leading-relaxed text-[#3F4752]">{t(a)}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Section I — Final Cinematic CTA */}
-        <section id="contact" aria-labelledby="contact-title" className={`relative isolate ${wrap} py-[clamp(56px,8vw,96px)]`}>
-          <div data-reveal className="site-dark site-3d-card relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B2119]/95 via-[#07120E]/92 to-[#0E2B21]/95 border border-[#10B981]/40 text-white p-[clamp(28px,5vw,64px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center shadow-[0_32px_90px_-28px_rgba(16,185,129,0.45)] backdrop-blur-xl">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-[#10B981]/15 blur-3xl"
-            />
+        {/* Section I — Final Architectural CTA */}
+        <section id="contact" aria-labelledby="contact-title" className={`relative isolate ${wrap} py-[clamp(56px,8vw,88px)]`}>
+          <div data-reveal className="relative overflow-hidden rounded-3xl bg-[#171A1D] border border-[#C7CDD1] text-white p-[clamp(28px,5vw,60px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center shadow-[0_32px_80px_-34px_rgba(23,42,58,0.38)]">
             <div className="relative col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
-              <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#10B981]/40 bg-[#07120E]/80 px-3.5 py-1 text-[12.5px] font-semibold text-[#D1FAE5]">
+              <div className="inline-flex items-center gap-2 self-start rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[12.5px] font-semibold text-[#F0F0EC]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local static brand mark */}
-                <img src="/medoro-mark.png" alt="" className="size-4 object-contain site-breathe" />
+                <img src="/medoro-mark.png" alt="" className="size-4 object-contain" />
                 <span>{t("Connected Healthcare Technology")}</span>
               </div>
-              <h2 id="contact-title" className="site-display m-0 text-[clamp(30px,3.8vw,48px)] text-white">
-                {t("Let’s Build a More")} <span className="home-editorial-italic text-[#10B981]">{t("Connected")}</span> {t("Healthcare Future.")}
+              <h2 id="contact-title" className="site-display m-0 text-[clamp(30px,3.8vw,46px)] text-white">
+                {t("Let’s Build a More")} <span className="home-editorial-italic text-[#C9DDD7]">{t("Connected")}</span> {t("Healthcare Future.")}
               </h2>
-              <p className="m-0 text-[18px] text-[#D1FAE5]/85 max-w-[580px]">
+              <p className="m-0 text-[17.5px] text-white/80 max-w-[580px]">
                 {t("Discover how Medoro can transform your healthcare operations through intelligent medical software and connected technology.")}
               </p>
             </div>
             <div className="relative col-span-12 min-[1000px]:col-span-5 flex flex-col gap-3">
-              <a href={WA_DEMO} className="home-magnetic site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-[#10B981] text-[#07120E] text-[16px] font-bold hover:bg-[#D1FAE5] hover:text-[#07120E] shadow-[0_12px_30px_-10px_rgba(16,185,129,0.55)]">
+              <a href={WA_DEMO} className="home-magnetic site-link-arrow inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-[#16836B] text-white text-[15.5px] font-semibold hover:bg-[#116653] hover:text-white shadow-lg">
                 <MessageCircle size={18} aria-hidden />
                 {t("Book a Demo")}
               </a>
               <div className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
-                <a href={`mailto:${BRAND.email}`} className="home-magnetic inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-[#10B981]/35 bg-white/[0.04] text-white text-[15.5px] font-semibold hover:border-[#10B981] hover:text-[#D1FAE5]">
+                <a href={`mailto:${BRAND.email}`} className="home-magnetic inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-white/25 bg-white/[0.06] text-white text-[15px] font-semibold hover:bg-white/15 hover:text-white">
                   <Mail size={17} aria-hidden />
                   {t("Contact Us")}
                 </a>
-                <a href="#products" className="home-magnetic inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-white/20 bg-white/[0.06] text-white text-[15.5px] font-semibold hover:bg-white/15 hover:text-white">
+                <a href="#products" className="home-magnetic inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-white/25 bg-white text-[#171A1D] text-[15px] font-semibold hover:bg-[#F0F0EC] hover:text-[#171A1D]">
                   {t("Explore Solutions")}
                   <ArrowRight size={17} aria-hidden />
                 </a>
               </div>
-              <span className="text-center text-[14px] text-[#D1FAE5]/75">{t(BRAND.supportHours)}</span>
+              <span className="text-center text-[13.5px] text-white/70">{t(BRAND.supportHours)}</span>
             </div>
           </div>
         </section>
