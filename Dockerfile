@@ -20,6 +20,12 @@ FROM deps AS build
 COPY . .
 RUN node scripts/copy-sqlite.mjs && pnpm exec prisma generate && NODE_OPTIONS=--max-old-space-size=4096 NEXT_OUTPUT=standalone pnpm exec next build
 
+FROM base AS prisma-cli
+ARG NPM_CONFIG_REGISTRY
+RUN if [ -n "$NPM_CONFIG_REGISTRY" ]; then export npm_config_registry="$NPM_CONFIG_REGISTRY"; else unset NPM_CONFIG_REGISTRY; fi \
+  && npm install --prefix /opt/prisma-cli --no-save --omit=dev prisma@6.19.3 \
+  && npm cache clean --force
+
 # One-shot job: applies pending migrations, then exits. Uses DATABASE_MIGRATOR_URL when set (owner role).
 FROM base AS migrate
 COPY --from=deps /app/node_modules ./node_modules
@@ -38,11 +44,13 @@ COPY --from=build --chown=node:node /app/public ./public
 # this server" (src/app/staff/hrms/ai-speech). The model files themselves come from scripts/office/fetch-speech-model.sh.
 COPY --from=deps --chown=node:node /app/node_modules/.pnpm/onnxruntime-web@*/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.* ./ai-speech/ort/
 COPY --from=deps --chown=node:node /app/node_modules/.pnpm/onnxruntime-web@*/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs /app/node_modules/.pnpm/onnxruntime-web@*/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm ./ai-speech/ort/
-# Migration folders, read by the startup check and /api/ready.
+# Migration schema and folders, used by Render boot migrations, the startup check, and /api/ready.
+COPY --from=prisma-cli --chown=node:node /opt/prisma-cli /opt/prisma-cli
+COPY --from=build --chown=node:node /app/prisma/schema.prisma ./prisma/schema.prisma
 COPY --from=build --chown=node:node /app/prisma/migrations ./prisma/migrations
 USER node
 VOLUME ["/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "server.js"]
+CMD ["sh", "-eu", "-c", "if [ \"${RENDER:-}\" = \"true\" ] || [ -n \"${RENDER_SERVICE_ID:-}\" ]; then MIGRATE_URL=\"${DATABASE_MIGRATOR_URL:-${DIRECT_URL:-${DATABASE_URL:-}}}\"; if [ -n \"$MIGRATE_URL\" ]; then echo 'Applying pending database migrations on Render...'; HOME=/tmp CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 DATABASE_URL=\"$MIGRATE_URL\" /opt/prisma-cli/node_modules/.bin/prisma migrate deploy --schema=./prisma/schema.prisma; fi; fi; exec node server.js"]
