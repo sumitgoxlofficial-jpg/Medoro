@@ -7362,3 +7362,713 @@ model PrescriptionVersion {
 
   @@unique([prescriptionId, version])
 }
+
+
+// =============================================================================
+// MEDORO GlobalCare AI — Multi-Tenant Medical Tourism Operating System
+// =============================================================================
+
+enum GcRole {
+  SUPER_ADMIN
+  ORG_ADMIN
+  OPS_MANAGER
+  PATIENT_COORDINATOR
+  SALES_EXEC
+  FINANCE_MANAGER
+  HOSPITAL_ADMIN
+  CLINICAL_REVIEWER
+  AGENT_PARTNER
+  PATIENT
+}
+
+enum GcHospitalVerificationStatus {
+  pending_submission
+  under_review
+  verified
+  rejected
+}
+
+enum GcFinanceModel {
+  hospital_direct
+  coordinated_authorized
+}
+
+model GcTenant {
+  id                 String   @id @default(uuid())
+  linkedTenantId     String?  @unique
+  slug               String   @unique
+  name               String
+  operatingMode      String   @default("saas_operator") // medoro_direct | saas_operator
+  planTier           String   @default("growth") // starter | growth | enterprise
+  primaryCurrency    String   @default("USD")
+  branding           Json     @default("{}")
+  workflowConfig     Json     @default("{}")
+  commissionDefaults Json     @default("{}")
+  settings           Json     @default("{}")
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  users            GcUser[]
+  hospitals        GcHospital[]
+  patients         GcPatient[]
+  consents         GcPatientConsent[]
+  cases            GcMedicalCase[]
+  documents        GcMedicalDocument[]
+  quotations       GcHospitalQuotation[]
+  proposals        GcProposal[]
+  bookings         GcBooking[]
+  journeyStages    GcJourneyStage[]
+  travelPlans      GcTravelPlan[]
+  visaCases        GcVisaCase[]
+  agents           GcAgent[]
+  referralLeads    GcReferralLead[]
+  commissionRules  GcCommissionRule[]
+  commissionLedger GcCommissionLedger[]
+  invoices         GcInvoice[]
+  payments         GcPayment[]
+  followUpPlans    GcFollowUpPlan[]
+  supportTickets   GcSupportTicket[]
+  campaigns        GcCampaign[]
+  messages         GcMessage[]
+  aiConfigs        GcAiAgentConfig[]
+  aiTaskRuns       GcAiTaskRun[]
+  workflowRules    GcWorkflowRule[]
+  auditLogs        GcAuditLog[]
+}
+
+model GcUser {
+  id           String   @id @default(uuid())
+  tenantId     String
+  tenant       GcTenant @relation(fields: [tenantId], references: [id])
+  linkedUserId String?
+  email        String
+  passwordHash String
+  name         String
+  phone        String?
+  role         GcRole   @default(PATIENT)
+  countryCode  String?
+  language     String   @default("en")
+  mfaEnabled   Boolean  @default(false)
+  hospitalId   String?
+  agentId      String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId, role, active])
+}
+
+model GcCountry {
+  code                 String   @id // ISO2: BD, NP, NG, KE, TZ, ET, AE, OM, IQ, GB, US, IN
+  name                 String
+  region               String
+  visaEligible         Boolean  @default(true)
+  flightLowUsd         Int
+  flightHighUsd        Int
+  stayLowUsdPerDay     Int
+  stayHighUsdPerDay    Int
+  defaultCurrency      String
+  supportedLanguages   String[]
+  advisoryNotes        String?
+  updatedAt            DateTime @updatedAt
+}
+
+model GcCurrencyRate {
+  currency   String   @id // INR, USD, AED, BDT, NGN, KES, OMR, IQD, GBP, EUR
+  symbol     String
+  unitsPerInr Float   // e.g. USD = 0.0119
+  inrPerUnit Float    // e.g. USD = 84.0
+  source     String   @default("indicative_reference")
+  isLiveFeed Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+}
+
+model GcHospital {
+  id                    String                       @id @default(uuid())
+  tenantId              String
+  tenant                GcTenant                     @relation(fields: [tenantId], references: [id])
+  code                  String
+  legalName             String
+  displayName           String
+  city                  String
+  state                 String
+  address               String
+  verificationStatus    GcHospitalVerificationStatus @default(pending_submission)
+  accreditationBody     String?                      // NABH, JCI, NABL, Unverified
+  accreditationRef      String?
+  authorizedRepName     String
+  authorizedRepEmail    String
+  internationalDeskPhone String?
+  specialties           String[]
+  languagesSupported    String[]
+  intlBedsCount         Int                          @default(0)
+  avgResponseHours      Int                          @default(24)
+  responseSlaHours      Int                          @default(48)
+  verifiedAt            DateTime?
+  verifiedByUserId      String?
+  verificationNotes     String?
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @updatedAt
+
+  branches   GcHospitalBranch[]
+  doctors    GcDoctor[]
+  packages   GcTreatmentPackage[]
+  quotations GcHospitalQuotation[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, verificationStatus, city])
+}
+
+model GcHospitalBranch {
+  id         String     @id @default(uuid())
+  tenantId   String
+  hospitalId String
+  hospital   GcHospital @relation(fields: [hospitalId], references: [id])
+  name       String
+  city       String
+  address    String
+  createdAt  DateTime   @default(now())
+
+  @@index([tenantId, hospitalId])
+}
+
+model GcDoctor {
+  id              String     @id @default(uuid())
+  tenantId        String
+  hospitalId      String
+  hospital        GcHospital @relation(fields: [hospitalId], references: [id])
+  name            String
+  specialtySlug   String
+  qualifications  String
+  yearsExperience Int        @default(10)
+  languages       String[]
+  teleconsultReady Boolean   @default(true)
+  verified        Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+
+  @@index([tenantId, hospitalId, specialtySlug])
+}
+
+model GcTreatmentPackage {
+  id                      String     @id @default(uuid())
+  tenantId                String
+  hospitalId              String
+  hospital                GcHospital @relation(fields: [hospitalId], references: [id])
+  slug                    String
+  specialtySlug           String
+  procedureName           String
+  priceMinInrMinor        BigInt
+  priceMaxInrMinor        BigInt
+  priceKind               String     @default("indicative_range") // indicative_range | hospital_verified_package
+  expectedStayDays        Int
+  expectedRecoveryDays    Int
+  inclusions              String[]
+  exclusions              String[]
+  lastVerifiedAt          DateTime   @default(now())
+  active                  Boolean    @default(true)
+
+  @@unique([tenantId, hospitalId, slug])
+  @@index([tenantId, specialtySlug, active])
+}
+
+model GcPatient {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  tenant             GcTenant @relation(fields: [tenantId], references: [id])
+  patientRef         String
+  userId             String?
+  fullName           String
+  email              String
+  phone              String?
+  countryCode        String
+  preferredLanguage  String   @default("en")
+  preferredChannel   String   @default("whatsapp") // whatsapp | email | portal
+  preferredCurrency  String   @default("USD")
+  passportCountry    String?
+  emailVerified      Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  consents       GcPatientConsent[]
+  cases          GcMedicalCase[]
+  followUpPlans  GcFollowUpPlan[]
+  supportTickets GcSupportTicket[]
+
+  @@unique([tenantId, patientRef])
+  @@index([tenantId, countryCode, email])
+}
+
+model GcPatientConsent {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      GcTenant  @relation(fields: [tenantId], references: [id])
+  patientId   String
+  patient     GcPatient @relation(fields: [patientId], references: [id])
+  purpose     String    // hospital_record_sharing | marketing_comms | coordinator_comms | tele_followup
+  granted     Boolean
+  policyVersion String  @default("DPDP-2026.1")
+  ipAddress   String?
+  grantedAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([tenantId, patientId, purpose])
+}
+
+model GcMedicalCase {
+  id                    String    @id @default(uuid())
+  tenantId              String
+  tenant                GcTenant  @relation(fields: [tenantId], references: [id])
+  caseNumber            String
+  patientId             String
+  patient               GcPatient @relation(fields: [patientId], references: [id])
+  specialtySlug         String
+  procedureRequested    String
+  cityPreference        String?
+  budgetTier            String    @default("standard") // economy | standard | premium | custom
+  stage                 String    @default("NEW_ENQUIRY")
+  leadScore             Int       @default(50)
+  leadSource            String    @default("website") // website | estimator | whatsapp | agent | google_ads | hospital_referral
+  utmSource             String?
+  utmCampaign           String?
+  assignedCoordinatorId String?
+  hospitalShareConsent  Boolean   @default(false)
+  clinicalSummary       Json?
+  aiSummaryExtracted    Boolean   @default(true)
+  clinicianVerifiedBy   String?
+  estimateSnapshot      Json?
+  closedReason          String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  documents     GcMedicalDocument[]
+  quotations    GcHospitalQuotation[]
+  proposals     GcProposal[]
+  bookings      GcBooking[]
+  journeyStages GcJourneyStage[]
+  travelPlan    GcTravelPlan?
+  visaCase      GcVisaCase?
+  referralLeads GcReferralLead[]
+  invoices      GcInvoice[]
+  followUps     GcFollowUpPlan[]
+  messages      GcMessage[]
+
+  @@unique([tenantId, caseNumber])
+  @@index([tenantId, stage, assignedCoordinatorId])
+  @@index([tenantId, patientId])
+}
+
+model GcMedicalDocument {
+  id                   String        @id @default(uuid())
+  tenantId             String
+  tenant               GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId               String
+  caseRecord           GcMedicalCase @relation(fields: [caseId], references: [id])
+  fileName             String
+  mimeType             String
+  bytesSize            Int
+  storageKey           String
+  docCategory          String        @default("lab_report") // lab_report | imaging_report | discharge_summary | prescription | passport | visa
+  ocrStatus            String        @default("pending") // pending | extracted | fallback_parsed | unavailable | failed
+  aiExtractedData      Json?
+  aiExtractedFlag      Boolean       @default(true)
+  humanReviewRequired  Boolean       @default(true)
+  verifiedByClinician  Boolean       @default(false)
+  uploadedAt           DateTime      @default(now())
+
+  @@index([tenantId, caseId, docCategory])
+}
+
+model GcHospitalQuotation {
+  id                        String        @id @default(uuid())
+  tenantId                  String
+  tenant                    GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId                    String
+  caseRecord                GcMedicalCase @relation(fields: [caseId], references: [id])
+  hospitalId                String
+  hospital                  GcHospital    @relation(fields: [hospitalId], references: [id])
+  doctorName                String?
+  procedureName             String
+  roomCategory              String        @default("Private Single Room")
+  currency                  String        @default("USD")
+  consultationMinor         BigInt
+  investigationsMinor       BigInt
+  procedureMinor            BigInt
+  roomIcuMinor              BigInt
+  medicinesConsumablesMinor BigInt
+  otherChargesMinor         BigInt
+  totalMinMinor             BigInt
+  totalMaxMinor             BigInt
+  expectedStayDays          Int
+  expectedRecoveryDays      Int
+  inclusions                String[]
+  exclusions                String[]
+  priceNature               String        @default("provisional_estimate") // provisional_estimate | confirmed_hospital_quote
+  quoteStatus               String        @default("submitted_by_hospital") // draft | submitted_by_hospital | revision_requested | approved_for_patient | accepted | expired
+  validUntil                DateTime
+  authorizedBy              String
+  notes                     String?
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  @@index([tenantId, caseId, hospitalId])
+  @@index([tenantId, quoteStatus])
+}
+
+model GcProposal {
+  id              String        @id @default(uuid())
+  tenantId        String
+  tenant          GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId          String
+  caseRecord      GcMedicalCase @relation(fields: [caseId], references: [id])
+  quotationIds    String[]
+  tripBudgetJson  Json
+  operatorNotes   String?
+  status          String        @default("draft") // draft | sent | accepted | declined
+  acceptedQuoteId String?
+  sentAt          DateTime?
+  respondedAt     DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([tenantId, caseId, status])
+}
+
+model GcBooking {
+  id              String        @id @default(uuid())
+  tenantId        String
+  tenant          GcTenant      @relation(fields: [tenantId], references: [id])
+  bookingRef      String
+  caseId          String
+  caseRecord      GcMedicalCase @relation(fields: [caseId], references: [id])
+  hospitalId      String
+  quotationId     String
+  admissionDate   DateTime?
+  dischargeDate   DateTime?
+  status          String        @default("confirmed") // confirmed | admitted | discharged | cancelled
+  createdAt       DateTime      @default(now())
+
+  @@unique([tenantId, bookingRef])
+  @@index([tenantId, caseId])
+}
+
+model GcJourneyStage {
+  id             String        @id @default(uuid())
+  tenantId       String
+  tenant         GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId         String
+  caseRecord     GcMedicalCase @relation(fields: [caseId], references: [id])
+  stageCode      String        // e.g. NEW_ENQUIRY .. CASE_CLOSURE
+  orderIndex     Int
+  status         String        @default("pending") // pending | in_progress | completed | skipped
+  assignedToId   String?
+  dueAt          DateTime?
+  completedAt    DateTime?
+  checklistJson  Json          @default("[]")
+  escalated      Boolean       @default(false)
+  notes          String?
+
+  @@unique([tenantId, caseId, stageCode])
+  @@index([tenantId, status, dueAt])
+}
+
+model GcTravelPlan {
+  id                  String        @id @default(uuid())
+  tenantId            String
+  tenant              GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId              String        @unique
+  caseRecord          GcMedicalCase @relation(fields: [caseId], references: [id])
+  flightCarrier       String?
+  flightPnr           String?
+  arrivalAt           DateTime?
+  returnAt            DateTime?
+  airportPickupStatus String        @default("pending") // pending | assigned | completed
+  driverName          String?
+  vehicleDetails      String?
+  hotelName           String?
+  hotelDistanceKm     Float?
+  hotelStatus         String        @default("pending")
+  interpreterLanguage String?
+  interpreterName     String?
+  priceSource         String        @default("indicative_estimate")
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([tenantId, arrivalAt])
+}
+
+model GcVisaCase {
+  id                   String        @id @default(uuid())
+  tenantId             String
+  tenant               GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId               String        @unique
+  caseRecord           GcMedicalCase @relation(fields: [caseId], references: [id])
+  visaType             String        @default("e_medical") // e_medical | e_medical_attendant
+  attendantCount       Int           @default(1)
+  hospitalInviteIssued Boolean       @default(false)
+  hospitalInviteRef    String?
+  applicationRef       String?
+  status               String        @default("checklist_pending") // checklist_pending | invite_issued | submitted_by_patient | approved | expired
+  checklistJson        Json          @default("[]")
+  expiresAt            DateTime?
+  updatedAt            DateTime      @updatedAt
+
+  @@index([tenantId, status])
+}
+
+model GcAgent {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  tenant             GcTenant @relation(fields: [tenantId], references: [id])
+  agentCode          String
+  name               String
+  organizationName   String?
+  countryCode        String
+  territory          String
+  email              String
+  phone              String
+  partnerType        String   @default("independent_facilitator") // physician | clinic | independent_facilitator | corporate
+  verificationStatus String   @default("pending") // pending | verified | suspended
+  agreementRef       String?
+  agreementSigned    Boolean  @default(false)
+  referralSlug       String
+  createdAt          DateTime @default(now())
+
+  leads     GcReferralLead[]
+  rules     GcCommissionRule[]
+  ledgers   GcCommissionLedger[]
+
+  @@unique([tenantId, agentCode])
+  @@unique([tenantId, referralSlug])
+  @@index([tenantId, countryCode, verificationStatus])
+}
+
+model GcReferralLead {
+  id         String        @id @default(uuid())
+  tenantId   String
+  tenant     GcTenant      @relation(fields: [tenantId], references: [id])
+  agentId    String
+  agent      GcAgent       @relation(fields: [agentId], references: [id])
+  caseId     String
+  caseRecord GcMedicalCase @relation(fields: [caseId], references: [id])
+  utmTag     String?
+  createdAt  DateTime      @default(now())
+
+  @@unique([tenantId, caseId])
+  @@index([tenantId, agentId])
+}
+
+model GcCommissionRule {
+  id               String   @id @default(uuid())
+  tenantId         String
+  tenant           GcTenant @relation(fields: [tenantId], references: [id])
+  agentId          String?
+  agent            GcAgent? @relation(fields: [agentId], references: [id])
+  name             String
+  rateBps          Int      // Basis points of eligible net coordination fee (e.g. 1500 = 15.00%)
+  requiresSignedAgreement Boolean @default(true)
+  requiresCollectedFunds  Boolean @default(true)
+  excludedCategories      String[]
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  @@index([tenantId, agentId, active])
+}
+
+model GcCommissionLedger {
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         GcTenant @relation(fields: [tenantId], references: [id])
+  agentId        String
+  agent          GcAgent  @relation(fields: [agentId], references: [id])
+  caseId         String
+  invoiceId      String
+  currency       String   @default("USD")
+  grossBaseMinor BigInt
+  commissionMinor BigInt
+  eligible       Boolean  @default(false)
+  ineligibleReason String?
+  payoutStatus   String   @default("pending_verification") // pending_verification | eligible | paid | reversed_refund
+  settledAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, agentId, payoutStatus])
+}
+
+model GcInvoice {
+  id                 String         @id @default(uuid())
+  tenantId           String
+  tenant             GcTenant       @relation(fields: [tenantId], references: [id])
+  invoiceNo          String
+  caseId             String
+  caseRecord         GcMedicalCase  @relation(fields: [caseId], references: [id])
+  financeModel       GcFinanceModel @default(hospital_direct)
+  billedToType       String         // patient | hospital | insurer | corporate
+  currency           String         @default("USD")
+  hospitalTreatmentMinor BigInt     @default(0)
+  coordinationFeeMinor   BigInt     @default(0)
+  travelLodgingMinor     BigInt     @default(0)
+  taxMinor               BigInt     @default(0)
+  totalMinor             BigInt
+  paidMinor              BigInt     @default(0)
+  refundedMinor          BigInt     @default(0)
+  status                 String     @default("issued") // issued | partially_paid | paid | refunded | cancelled
+  exchangeRateToInr      Float      @default(84.0)
+  createdAt              DateTime   @default(now())
+
+  payments GcPayment[]
+
+  @@unique([tenantId, invoiceNo])
+  @@index([tenantId, caseId, status])
+}
+
+model GcPayment {
+  id              String    @id @default(uuid())
+  tenantId        String
+  tenant          GcTenant  @relation(fields: [tenantId], references: [id])
+  invoiceId       String
+  invoice         GcInvoice @relation(fields: [invoiceId], references: [id])
+  provider        String    @default("razorpay") // razorpay | hospital_direct_receipt | wire_transfer
+  providerRef     String?
+  currency        String    @default("USD")
+  amountMinor     BigInt
+  direction       String    @default("inbound") // inbound | refund
+  verified        Boolean   @default(false)
+  recordedById    String?
+  paidAt          DateTime  @default(now())
+
+  @@index([tenantId, invoiceId])
+}
+
+model GcFollowUpPlan {
+  id                String        @id @default(uuid())
+  tenantId          String
+  tenant            GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId            String
+  caseRecord        GcMedicalCase @relation(fields: [caseId], references: [id])
+  patientId         String
+  patient           GcPatient     @relation(fields: [patientId], references: [id])
+  dischargeSummaryKey String?
+  teleconsultAt     DateTime?
+  physioSchedule    String?
+  localDoctorName   String?
+  localDoctorEmail  String?
+  checkInStatus     String        @default("scheduled") // scheduled | completed | escalated_to_clinician
+  recoveryNotes     String?
+  escalatedFlag     Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+
+  @@index([tenantId, patientId, checkInStatus])
+}
+
+model GcSupportTicket {
+  id        String    @id @default(uuid())
+  tenantId  String
+  tenant    GcTenant  @relation(fields: [tenantId], references: [id])
+  patientId String
+  patient   GcPatient @relation(fields: [patientId], references: [id])
+  subject   String
+  status    String    @default("open") // open | in_progress | escalated | resolved
+  priority  String    @default("normal")
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId, status])
+}
+
+model GcCampaign {
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         GcTenant @relation(fields: [tenantId], references: [id])
+  name           String
+  countryCode    String
+  specialtySlug  String
+  channel        String   // google_ads | meta_ads | whatsapp | referral_partner | seo_landing
+  utmCampaign    String
+  budgetMinor    BigInt   @default(0)
+  currency       String   @default("USD")
+  leadsCount     Int      @default(0)
+  bookingsCount  Int      @default(0)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, utmCampaign])
+  @@index([tenantId, countryCode])
+}
+
+model GcMessage {
+  id          String        @id @default(uuid())
+  tenantId    String
+  tenant      GcTenant      @relation(fields: [tenantId], references: [id])
+  caseId      String
+  caseRecord  GcMedicalCase @relation(fields: [caseId], references: [id])
+  senderRole  GcRole
+  senderName  String
+  channel     String        @default("portal") // portal | whatsapp | email | sms
+  language    String        @default("en")
+  body        String
+  aiGenerated Boolean       @default(false)
+  sentAt      DateTime      @default(now())
+
+  @@index([tenantId, caseId, sentAt])
+}
+
+model GcAiAgentConfig {
+  id                    String   @id @default(uuid())
+  tenantId              String
+  tenant                GcTenant @relation(fields: [tenantId], references: [id])
+  agentKey              String   // lead_qualification | patient_support | doc_extraction | case_summary | hospital_matching | quote_analysis | travel_planning | cost_estimation | translation | follow_up | sales_assistant | ops_assistant | finance_reporting | mgmt_intel
+  displayName           String
+  providerKind          String   @default("rules") // rules | ollama | openai_compatible
+  modelName             String   @default("medoro-rules-v1")
+  requiresHumanApproval Boolean  @default(true)
+  enabled               Boolean  @default(true)
+  monthlyTokenBudget    Int      @default(250000)
+  updatedAt             DateTime @updatedAt
+
+  @@unique([tenantId, agentKey])
+}
+
+model GcAiTaskRun {
+  id              String   @id @default(uuid())
+  tenantId        String
+  tenant          GcTenant @relation(fields: [tenantId], references: [id])
+  agentKey        String
+  caseId          String?
+  actorUserId     String?
+  providerUsed    String
+  inputSummary    String
+  outputJson      Json
+  tokensEstimated Int      @default(0)
+  status          String   @default("completed") // completed | escalated_human | failed
+  escalationReason String?
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId, agentKey, createdAt])
+}
+
+model GcWorkflowRule {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      GcTenant @relation(fields: [tenantId], references: [id])
+  triggerEvent String  // case_created | quotation_submitted | proposal_accepted | stage_overdue
+  actionName   String
+  active       Boolean @default(true)
+  config       Json    @default("{}")
+
+  @@index([tenantId, triggerEvent, active])
+}
+
+model GcAuditLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    GcTenant @relation(fields: [tenantId], references: [id])
+  actorId   String?
+  actorRole String?
+  action    String
+  entity    String
+  entityId  String?
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, entity, createdAt])
+}
