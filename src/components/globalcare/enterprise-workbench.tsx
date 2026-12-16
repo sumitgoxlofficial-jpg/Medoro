@@ -175,11 +175,21 @@ export function GlobalCareEnterpriseWorkbench({ initialView = "operator" }: { in
             );
           }
         }
-        const aRes = await fetch("/api/globalcare/admin", { cache: "no-store" });
-        if (aRes.ok) {
-          const aData = (await aRes.json()) as AdminData;
-          setAdminData(aData);
-          setScResult(aData.scenarioDefault);
+        const canReadAdmin =
+          curSession.role === "SUPER_ADMIN" ||
+          curSession.role === "ORG_ADMIN" ||
+          curSession.role === "OPS_MANAGER" ||
+          curSession.role === "FINANCE_MANAGER" ||
+          curSession.role === "SALES_EXEC";
+        if (canReadAdmin) {
+          const aRes = await fetch("/api/globalcare/admin", { cache: "no-store" });
+          if (aRes.ok) {
+            const aData = (await aRes.json()) as AdminData;
+            setAdminData(aData);
+            setScResult(aData.scenarioDefault);
+          }
+        } else {
+          setAdminData(null);
         }
       }
     } catch {
