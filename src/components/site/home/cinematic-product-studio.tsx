@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Eye, Hospital, Maximize2, MessageCircle,
   MousePointerClick, Pause, Pill, Play, RotateCcw, ScanBarcode, Search, ShieldCheck,
@@ -268,7 +268,7 @@ export function CinematicProductStudio() {
 
   const [productIdx, setProductIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
   const [angle, setAngle] = useState<DeviceCameraAngle>("perspective");
   const [filterQuery, setFilterQuery] = useState("");
   const [sampleInput, setSampleInput] = useState(STUDIO_PRODUCTS[0].sampleAction.presetChoices[0]);
@@ -453,7 +453,12 @@ export function CinematicProductStudio() {
             </div>
 
             <div className="relative rounded-2xl border border-[#C7CDD1] bg-gradient-to-b from-[#FFFFFF] to-[#F0F0EC] p-4 sm:p-6 overflow-hidden">
-              <RealisticDeviceShowcase productId={product.id} lang={lang} angle={angle} />
+              <RealisticDeviceShowcase
+                productId={product.id}
+                lang={lang}
+                angle={angle}
+                focusCoord={{ x: step.x, y: step.y }}
+              />
 
               {/* Animated Guided Cursor Tracking Hotspot Coordinates */}
               <motion.div
@@ -470,10 +475,19 @@ export function CinematicProductStudio() {
             </div>
 
             <div className="rounded-2xl border border-[#E2E4E1] bg-white px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[14.5px] font-semibold text-[#171A1D]">{t(step.title)}</div>
-                <div className="text-[13px] text-[#64748B] mt-0.5">{t(step.detail)}</div>
-              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${product.id}-${step.id}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-w-0"
+                >
+                  <div className="text-[14.5px] font-semibold text-[#171A1D]">{t(step.title)}</div>
+                  <div className="text-[13px] text-[#64748B] mt-0.5">{t(step.detail)}</div>
+                </motion.div>
+              </AnimatePresence>
               <span className="rounded-full bg-[#F0F0EC] border border-[#E2E4E1] px-3 py-1 text-[11.5px] font-semibold text-[#172A3A]">
                 {t(product.tabletTag)}
               </span>

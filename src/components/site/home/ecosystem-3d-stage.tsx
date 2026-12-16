@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight, Camera, Film, Pause, Play, Volume2, VolumeX,
 } from "lucide-react";
@@ -172,8 +173,10 @@ const DEPARTMENTS: DepartmentSpec[] = [
 ];
 
 /**
- * Architectural Clinical Environment & Documentary Media Stage:
- * Replaces primitive wireframe boxes with authentic Nano Banana architectural scenes + optical clinical documentary video.
+ * Connected Healthcare Clinical Environments & Operation Theatre Tour (Section 11):
+ * - Smooth architectural curtain wipe (`data-gsap-clip`) + slow optical dolly zoom (`data-optical-dolly`)
+ * - Coordinated Framer Motion image & panel crossfades on department switches
+ * - Pulsing locator hotspot marker, Auto-Play tour, Documentary Film mode & Voice Guide
  */
 export function Ecosystem3DStage() {
   const t = useT();
@@ -292,7 +295,7 @@ export function Ecosystem3DStage() {
 
       {/* Main Photorealistic Architectural Frame */}
       <div className="grid grid-cols-1 min-[1024px]:grid-cols-12 gap-6 items-center">
-        <div className="min-[1024px]:col-span-8">
+        <div className="min-[1024px]:col-span-8" data-gsap-clip>
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#171A1D]">
             {viewMode === "film" ? (
               <DocumentaryVideo
@@ -303,22 +306,35 @@ export function Ecosystem3DStage() {
               />
             ) : (
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- local high-res photorealistic facility visual with optical dolly */}
-                <img
-                  key={active.id}
-                  src={active.image}
-                  alt={t(active.title)}
-                  data-optical-dolly
-                  className="home-optical-still w-full h-full object-cover"
-                />
-                {/* Authentic Equipment Callout Tag */}
-                <div
+                <div data-optical-dolly className="w-full h-full">
+                  <AnimatePresence mode="wait">
+                    <motion.img
+                      key={active.id}
+                      src={active.image}
+                      alt={t(active.title)}
+                      initial={{ opacity: 0.25, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0.2 }}
+                      transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                      className="home-optical-still w-full h-full object-cover"
+                    />
+                  </AnimatePresence>
+                </div>
+                {/* Authentic Equipment Callout Tag with Pulsing Locator */}
+                <motion.div
+                  key={`pin-${active.id}`}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.35, delay: 0.12 }}
                   style={{ left: `${active.hotspot.x}%`, top: `${active.hotspot.y}%` }}
                   className="hidden sm:flex -translate-x-1/2 -translate-y-1/2 absolute items-center gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#C7CDD1] px-3 py-1.5 shadow-lg text-[12px] font-semibold text-[#171A1D]"
                 >
-                  <span className="size-2.5 rounded-full bg-[#16836B]" />
+                  <span className="relative flex size-2.5">
+                    <span className="home-locator-ring absolute inline-flex h-full w-full rounded-full bg-[#16836B]" />
+                    <span className="relative inline-flex rounded-full size-2.5 bg-[#16836B]" />
+                  </span>
                   <span>{t(active.hotspot.title)}</span>
-                </div>
+                </motion.div>
               </>
             )}
 
@@ -331,47 +347,56 @@ export function Ecosystem3DStage() {
 
         {/* Clean Department Capabilities & Equipment Readout */}
         <div className="min-[1024px]:col-span-4 rounded-2xl border border-[#E2E4E1] bg-[#F8F7F4] p-6 flex flex-col gap-4 self-stretch justify-between">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#172A3A] text-white px-3 py-1 text-[11.5px] font-semibold">
-                {t(active.tag)}
-              </span>
-              <span className="rounded-full bg-[#C9DDD7]/60 text-[#116653] px-3 py-1 text-[11.5px] font-semibold">
-                {t(active.productLabel)}
-              </span>
-            </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={active.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col gap-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#172A3A] text-white px-3 py-1 text-[11.5px] font-semibold">
+                  {t(active.tag)}
+                </span>
+                <span className="rounded-full bg-[#C9DDD7]/60 text-[#116653] px-3 py-1 text-[11.5px] font-semibold">
+                  {t(active.productLabel)}
+                </span>
+              </div>
 
-            <h3 className="m-0 text-[22px] font-semibold tracking-tight text-[#171A1D]">
-              {t(active.title)}
-            </h3>
+              <h3 className="m-0 text-[22px] font-semibold tracking-tight text-[#171A1D]">
+                {t(active.title)}
+              </h3>
 
-            <p className="m-0 text-[15px] leading-[1.6] text-[#3F4752]">
-              {t(active.description)}
-            </p>
+              <p className="m-0 text-[15px] leading-[1.6] text-[#3F4752]">
+                {t(active.description)}
+              </p>
 
-            <div className="border-t border-[#E2E4E1] pt-3 flex flex-col gap-2">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                  {t("Clinical Environment & Equipment")}
+              <div className="border-t border-[#E2E4E1] pt-3 flex flex-col gap-2">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    {t("Clinical Environment & Equipment")}
+                  </div>
+                  <div className="text-[13.5px] font-medium text-[#171A1D] mt-0.5">
+                    {t(active.equipment)}
+                  </div>
                 </div>
-                <div className="text-[13.5px] font-medium text-[#171A1D] mt-0.5">
-                  {t(active.equipment)}
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#16836B]">
+                    {t("MEDORO Software Role")}
+                  </div>
+                  <div className="text-[13.5px] font-medium text-[#172A3A] mt-0.5">
+                    {t(active.softwareNote)}
+                  </div>
                 </div>
               </div>
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#16836B]">
-                  {t("MEDORO Software Role")}
-                </div>
-                <div className="text-[13.5px] font-medium text-[#172A3A] mt-0.5">
-                  {t(active.softwareNote)}
-                </div>
-              </div>
-            </div>
-          </div>
+            </motion.div>
+          </AnimatePresence>
 
           <Link
             href={active.href}
-            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#16836B] text-white text-[14px] font-semibold hover:bg-[#116653] hover:text-white transition-colors"
+            className="home-magnetic inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#16836B] text-white text-[14px] font-semibold hover:bg-[#116653] hover:text-white transition-colors"
           >
             {t("Explore Product")}
             <ArrowRight size={15} aria-hidden />

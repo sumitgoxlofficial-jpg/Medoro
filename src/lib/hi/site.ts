@@ -1216,4 +1216,7 @@ export const hi: Record<string, string> = {
   "Architectural Reference": "वास्तुकला संदर्भ",
   "Clinical Environment & Equipment": "क्लिनिकल वातावरण और उपकरण",
   "MEDORO Software Role": "MEDORO सॉफ़्टवेयर की भूमिका",
+  "Back to top": "शीर्ष पर जाएँ",
+  "The Future of Healthcare": "हेल्थकेयर का भविष्य",
+  "Is": "है",
 };

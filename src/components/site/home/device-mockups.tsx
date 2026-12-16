@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import type { MedoroProductId } from "./ui-canvas-textures";
 
 export type DeviceCameraAngle = "perspective" | "front" | "zoom";
@@ -153,19 +154,21 @@ function MobileFrameContent({ productId }: { productId: MedoroProductId }) {
 }
 
 /**
- * Architectural Brushed-Aluminium Laptop + Smartphone Presentation:
- * Shows verified Medoro UI screenshots in crisp metallic frames without primitive WebGL placeholders.
+ * Coordinated Brushed-Aluminium Laptop + Smartphone Hardware Showcase:
+ * Transitions outgoing & incoming Desktop and Mobile software screens together cleanly via Framer Motion.
  */
 export function RealisticDeviceShowcase({
   productId,
   lang,
   angle = "perspective",
   compact = false,
+  focusCoord,
 }: {
   productId: MedoroProductId;
   lang: "en" | "hi";
   angle?: DeviceCameraAngle;
   compact?: boolean;
+  focusCoord?: { x: number; y: number } | null;
 }) {
   const desktopImg =
     productId === "hms"
@@ -201,14 +204,38 @@ export function RealisticDeviceShowcase({
       >
         <div className="rounded-t-[16px] bg-[#1D2228] p-[7px] sm:p-[9px] border border-[#3B424C] shadow-[0_24px_60px_-22px_rgba(23,26,29,0.45)] relative">
           <div className="pointer-events-none home-bezel-sheen absolute inset-0 rounded-t-[16px]" />
-          <div className="aspect-[16/10] w-full overflow-hidden rounded-[9px] bg-white border border-black/15">
-            {desktopImg ? (
-              // eslint-disable-next-line @next/next/no-img-element -- local high-resolution authentic screenshot
-              <img src={desktopImg} alt={altText} className="w-full h-full object-cover object-top" />
-            ) : productId === "automation" ? (
-              <AutomationDesktopFrame />
-            ) : (
-              <PharmaFlowDesktopFrame />
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[9px] bg-white border border-black/15">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`desk-${productId}-${lang}`}
+                initial={{ opacity: 0, scale: 0.985, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.99, y: -6 }}
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full h-full"
+              >
+                {desktopImg ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- local high-resolution authentic screenshot
+                  <img src={desktopImg} alt={altText} className="w-full h-full object-cover object-top" />
+                ) : productId === "automation" ? (
+                  <AutomationDesktopFrame />
+                ) : (
+                  <PharmaFlowDesktopFrame />
+                )}
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Optional Pulsing Focus Beacon on Desktop Screen */}
+            {focusCoord && (
+              <motion.div
+                aria-hidden
+                animate={{ left: `${focusCoord.x}%`, top: `${focusCoord.y}%` }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20"
+              >
+                <span className="home-locator-ring absolute -inset-2.5 rounded-full border-2 border-[#16836B]" />
+                <span className="relative block size-3.5 rounded-full bg-[#16836B] ring-2 ring-white shadow-md" />
+              </motion.div>
             )}
           </div>
         </div>
@@ -224,8 +251,19 @@ export function RealisticDeviceShowcase({
           compact ? "w-[116px]" : "w-[144px]"
         } -ml-10 -mb-1 z-10 rounded-[22px] bg-[#1D2228] p-[5px] border border-[#454D58] shadow-[0_22px_45px_-18px_rgba(23,26,29,0.55)]`}
       >
-        <div className="aspect-[9/19] w-full overflow-hidden rounded-[17px] bg-white">
-          <MobileFrameContent productId={productId} />
+        <div className="aspect-[9/19] w-full overflow-hidden rounded-[17px] bg-white relative">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`mob-${productId}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full h-full"
+            >
+              <MobileFrameContent productId={productId} />
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </div>

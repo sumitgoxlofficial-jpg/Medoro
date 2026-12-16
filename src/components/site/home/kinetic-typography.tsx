@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
@@ -24,7 +25,7 @@ const STORY_BEATS: StoryBeat[] = [
     tag: "01 · Arrival & Reception",
     lead: "Care begins before",
     emphasis: "the front desk.",
-    sub: "Patients register cleanly on arrival or check in on WhatsApp—replacing clipboard queues across outpatient reception desks.",
+    sub: "Patients confirm bookings via WhatsApp or register smoothly at reception—eliminating paper clipboards across busy lobbies.",
     image: "/three/reception.webp",
     caption: "Outpatient Reception & Queue Allocation",
     href: "/hospital/automation",
@@ -77,15 +78,16 @@ const STORY_BEATS: StoryBeat[] = [
 ];
 
 /**
- * Architectural Documentary Hospital Walkthrough (Pinned GSAP ScrollTrigger + Optical Dolly Motion):
- * Steps visitors from Reception -> Consultation -> Radiology & Lab -> ICU/OT -> Hospital Pharmacy
- * with genuine hospital photography, slow camera push-in, and verified product links.
+ * Architectural Documentary Hospital & Diagnostic Imaging Walkthrough (Section 8 + Section 13):
+ * - Desktop: GSAP ScrollTrigger pins the stage and scrubs optical camera zoom + chapter transitions
+ * - Mobile: clean ScrollTrigger reveals + smooth Framer Motion crossfades across all 5 clinical chapters
  */
 export function ScrollStoryScene() {
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [zoomScale, setZoomScale] = useState(1.0);
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -99,10 +101,11 @@ export function ScrollStoryScene() {
         ScrollTrigger.create({
           trigger: root,
           start: "top top",
-          end: "+=2000",
+          end: "+=1900",
           pin: true,
           scrub: 0.6,
           anticipatePin: 1,
+          refreshPriority: 1,
           onUpdate: (self) => {
             const p = self.progress;
             if (progressBarRef.current) {
@@ -113,6 +116,9 @@ export function ScrollStoryScene() {
               Math.floor(p * STORY_BEATS.length),
             );
             setActiveIndex(nextIdx);
+            // Smooth optical lens push-in inside each beat
+            const localP = (p * STORY_BEATS.length) % 1;
+            setZoomScale(1.0 + localP * 0.055);
           },
         });
       });
@@ -142,35 +148,46 @@ export function ScrollStoryScene() {
 
         {/* Main Asymmetric Editorial & Photography Split */}
         <div className="grid grid-cols-1 min-[1024px]:grid-cols-12 gap-8 items-center my-auto">
-          <div className="min-[1024px]:col-span-5 flex flex-col gap-5">
-            <span className="text-[12.5px] font-semibold uppercase tracking-[0.2em] text-[#16836B]">
-              {t(current.tag)}
-            </span>
-            <h2
-              id="story-title"
-              className="site-display m-0 text-[clamp(36px,4.8vw,62px)] leading-[1.03] tracking-[-0.025em] text-[#171A1D]"
-            >
-              <span className="block">{t(current.lead)}</span>
-              <span className="home-editorial-italic text-[#172A3A] block mt-1">
-                {t(current.emphasis)}
-              </span>
-            </h2>
-            <p className="m-0 text-[17px] leading-[1.6] text-[#64748B] max-w-[460px]">
-              {t(current.sub)}
-            </p>
-            <div>
-              <a
-                href={current.href}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#C7CDD1] bg-[#F8F7F4] px-4 py-2.5 text-[14px] font-semibold text-[#171A1D] hover:border-[#16836B] hover:text-[#16836B] transition-colors"
+          <div data-gsap-reveal className="min-[1024px]:col-span-5 flex flex-col gap-5 min-h-[260px] justify-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-col gap-4"
               >
-                {t(current.cta)}
-                <ArrowRight size={15} aria-hidden />
-              </a>
-            </div>
+                <span className="text-[12.5px] font-semibold uppercase tracking-[0.2em] text-[#16836B]">
+                  {t(current.tag)}
+                </span>
+                <h2
+                  id="story-title"
+                  className="site-display m-0 text-[clamp(36px,4.8vw,62px)] leading-[1.03] tracking-[-0.025em] text-[#171A1D]"
+                >
+                  <span className="block">{t(current.lead)}</span>
+                  <span className="home-editorial-italic text-[#172A3A] block mt-1">
+                    {t(current.emphasis)}
+                  </span>
+                </h2>
+                <p className="m-0 text-[17px] leading-[1.6] text-[#64748B] max-w-[460px]">
+                  {t(current.sub)}
+                </p>
+                <div>
+                  <a
+                    href={current.href}
+                    className="home-magnetic inline-flex items-center gap-2 rounded-xl border border-[#C7CDD1] bg-[#F8F7F4] px-4 py-2.5 text-[14px] font-semibold text-[#171A1D] hover:border-[#16836B] hover:text-[#16836B] transition-colors"
+                  >
+                    {t(current.cta)}
+                    <ArrowRight size={15} aria-hidden />
+                  </a>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          {/* Right Documentary Hospital Photography Viewport with Smooth Optical Motion */}
-          <div className="min-[1024px]:col-span-7">
+          {/* Right Documentary Hospital Photography Viewport with Optical Camera Zoom */}
+          <div className="min-[1024px]:col-span-7" data-gsap-clip>
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#F0F0EC] shadow-[0_28px_70px_-34px_rgba(23,42,58,0.28)]">
               {STORY_BEATS.map((beat, idx) => (
                 // eslint-disable-next-line @next/next/no-img-element -- local photoreal architectural scenes crossfade seamlessly on scroll
@@ -178,10 +195,9 @@ export function ScrollStoryScene() {
                   key={beat.id}
                   src={beat.image}
                   alt={t(beat.caption)}
-                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
-                    idx === activeIndex
-                      ? "opacity-100 scale-[1.04]"
-                      : "opacity-0 scale-100 pointer-events-none"
+                  style={idx === activeIndex ? { transform: `scale(${zoomScale.toFixed(4)})` } : undefined}
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+                    idx === activeIndex ? "opacity-100" : "opacity-0 pointer-events-none"
                   }`}
                 />
               ))}
@@ -201,14 +217,18 @@ export function ScrollStoryScene() {
         </div>
 
         {/* Clean Chapter Strip (Interactive Direct Selection) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div data-gsap-stagger className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {STORY_BEATS.map((beat, idx) => {
             const active = idx === activeIndex;
             return (
               <button
                 key={beat.id}
                 type="button"
-                onClick={() => setActiveIndex(idx)}
+                data-gsap-item
+                onClick={() => {
+                  setActiveIndex(idx);
+                  setZoomScale(1.02);
+                }}
                 className={`text-left rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer ${
                   active
                     ? "border-[#16836B] bg-[#F8F7F4] text-[#171A1D] shadow-xs"

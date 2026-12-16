@@ -304,7 +304,7 @@ function SolutionCard({ f, index }: { f: TranslatedSolutionCard; index: number }
     <article
       data-reveal
       style={{ ["--d" as string]: index }}
-      className={`site-lift h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,34px)] flex flex-col gap-5 transition-colors ${
+      className={`site-lift home-spot-card h-full relative overflow-hidden rounded-2xl p-[clamp(24px,3.2vw,34px)] flex flex-col gap-5 transition-colors ${
         dark
           ? "bg-[#172A3A] border border-[#172A3A] text-white shadow-[0_24px_60px_-34px_rgba(23,42,58,0.42)]"
           : hms
@@ -426,10 +426,10 @@ export default async function Home() {
 
         {/* Core trust strip */}
         <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-b border-[#E2E4E1] bg-[#FFFFFF]">
-          <ul className={`${wrap} m-0 list-none py-6 grid gap-x-6 gap-y-4 grid-cols-2 min-[720px]:grid-cols-3 min-[1100px]:grid-cols-5`}>
-            {TRUST.map(([Icon, l], i) => (
-              <li key={l} data-reveal style={{ ["--d" as string]: i }} className="flex items-center gap-2.5 text-[14.5px] font-semibold text-[#171A1D]">
-                <span className="size-9 rounded-lg bg-[#F0F0EC] border border-[#E2E4E1] flex items-center justify-center flex-none">
+          <ul data-gsap-stagger className={`${wrap} m-0 list-none py-6 grid gap-x-6 gap-y-4 grid-cols-2 min-[720px]:grid-cols-3 min-[1100px]:grid-cols-5`}>
+            {TRUST.map(([Icon, l]) => (
+              <li key={l} data-gsap-item className="group flex items-center gap-2.5 text-[14.5px] font-semibold text-[#171A1D]">
+                <span className="size-9 rounded-lg bg-[#F0F0EC] border border-[#E2E4E1] flex items-center justify-center flex-none transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-[#16836B]/50">
                   <Icon size={17} aria-hidden className="text-[#16836B]" />
                 </span>
                 {t(l)}
@@ -444,19 +444,20 @@ export default async function Home() {
         {/* Section B — About Medoro */}
         <section id="about" aria-labelledby="about-title" className="relative isolate bg-[#F8F7F4] border-b border-[#E2E4E1]">
           <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] grid grid-cols-12 gap-x-8 gap-y-10 items-start`}>
-            <div data-reveal className="col-span-12 min-[1000px]:col-span-5 flex flex-col gap-5">
+            <div data-gsap-reveal className="col-span-12 min-[1000px]:col-span-5 flex flex-col gap-5">
               <span className={eyebrow}>{t("About Medoro")}</span>
               <h2 id="about-title" className={h2}>{t("Building the Future of Healthcare Technology.")}</h2>
-              <div className="mt-2 overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white shadow-xs aspect-[16/10]">
+              <div data-gsap-clip className="mt-2 overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white shadow-xs aspect-[16/10]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local photoreal clinical team photography */}
                 <img
                   src="/home-media/nursing-corridor.webp"
                   alt={t("Doctors and clinical staff coordinating patient care across a hospital nursing station")}
+                  data-optical-dolly
                   className="w-full h-full object-cover"
                 />
               </div>
             </div>
-            <div data-reveal className="col-span-12 min-[1000px]:col-span-6 min-[1000px]:col-start-7 flex flex-col gap-5">
+            <div data-gsap-reveal className="col-span-12 min-[1000px]:col-span-6 min-[1000px]:col-start-7 flex flex-col gap-5">
               <p className={lead}>
                 {t("Medoro is a healthcare technology company developing intelligent software solutions for hospitals, pharmacies, healthcare organisations and pharmaceutical businesses. Our platforms simplify operations, connect workflows and enable smarter healthcare delivery.")}
               </p>
@@ -468,9 +469,9 @@ export default async function Home() {
                 <ArrowRight size={16} aria-hidden />
               </a>
             </div>
-            <dl className="col-span-12 m-0 grid grid-cols-1 min-[720px]:grid-cols-3 border border-[#E2E4E1] bg-white rounded-2xl px-2">
+            <dl data-gsap-stagger className="col-span-12 m-0 grid grid-cols-1 min-[720px]:grid-cols-3 border border-[#E2E4E1] bg-white rounded-2xl px-2">
               {FACTS.map(([n, d], i) => (
-                <div key={d} data-reveal style={{ ["--d" as string]: i }} className={`flex flex-col gap-2 py-8 min-[720px]:px-6 ${i > 0 ? "min-[720px]:border-l max-[719px]:border-t border-[#E2E4E1]" : "min-[720px]:pl-6"}`}>
+                <div key={d} data-gsap-item className={`flex flex-col gap-2 py-8 min-[720px]:px-6 ${i > 0 ? "min-[720px]:border-l max-[719px]:border-t border-[#E2E4E1]" : "min-[720px]:pl-6"}`}>
                   <dt className="site-display text-[clamp(40px,4.6vw,58px)] leading-none text-[#172A3A]">{n}</dt>
                   <dd className="m-0 text-[15.5px] text-[#64748B]">{t(d)}</dd>
                 </div>
@@ -663,9 +664,9 @@ export default async function Home() {
                 <ArrowRight size={16} aria-hidden />
               </a>
             </div>
-            <ul className="col-span-12 min-[1000px]:col-span-5 min-[1000px]:col-start-8 m-0 p-0 list-none grid gap-3 min-[560px]:grid-cols-2">
-              {([[ShieldCheck, "Two-step sign-in"], [Lock, "Encrypted backups"], [FileCheck, "Audit trail"], [UserCheck, "DPDP consent records"], [Sparkles, "AI that never gives medical advice"], [MessageCircle, "Real people on WhatsApp"]] as [typeof Check, string][]).map(([Icon, l], i) => (
-                <li key={l} data-reveal style={{ ["--d" as string]: i % 2 }} className="site-lift flex items-center gap-3 rounded-xl border border-[#C7CDD1] bg-white px-4 py-4 text-[14.5px] font-medium text-[#171A1D]">
+            <ul data-gsap-stagger className="col-span-12 min-[1000px]:col-span-5 min-[1000px]:col-start-8 m-0 p-0 list-none grid gap-3 min-[560px]:grid-cols-2">
+              {([[ShieldCheck, "Two-step sign-in"], [Lock, "Encrypted backups"], [FileCheck, "Audit trail"], [UserCheck, "DPDP consent records"], [Sparkles, "AI that never gives medical advice"], [MessageCircle, "Real people on WhatsApp"]] as [typeof Check, string][]).map(([Icon, l]) => (
+                <li key={l} data-gsap-item className="site-lift flex items-center gap-3 rounded-xl border border-[#C7CDD1] bg-white px-4 py-4 text-[14.5px] font-medium text-[#171A1D]">
                   <Icon size={19} aria-hidden className="text-[#16836B] flex-none" />
                   {t(l)}
                 </li>
@@ -706,11 +707,12 @@ export default async function Home() {
               <span className={eyebrow}>{t("FAQ")}</span>
               <h2 id="faq-title" className={h2}>{t("About Medoro")}</h2>
               <p className="m-0 text-[16px] text-[#64748B]">{t("Questions about a product? Each product page has its own FAQ, or message us on WhatsApp.")}</p>
-              <div className="overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white max-w-[340px] max-[999px]:hidden aspect-[16/10]">
+              <div data-gsap-clip className="overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white max-w-[340px] max-[999px]:hidden aspect-[16/10]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local photoreal ICU room photography */}
                 <img
                   src="/home-media/icu-ward.webp"
                   alt={t("Modern hospital intensive care suite")}
+                  data-optical-dolly
                   className="w-full h-full object-cover"
                 />
               </div>

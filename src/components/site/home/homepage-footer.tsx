@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  ArrowLeftRight, Boxes, Building2, Calculator, ChevronRight, Heart, LayoutGrid, LogIn, Mail,
+  ArrowLeftRight, ArrowUp, Boxes, Building2, Calculator, ChevronRight, Heart, LayoutGrid, LogIn, Mail,
   MapPin, MessageCircle, Scale, Store, type LucideIcon,
 } from "lucide-react";
 import { useT } from "@/lib/i18n-client";
@@ -79,7 +79,7 @@ function FootNav({ c }: { c: FootCol }) {
   const t = useT();
   const links = c.all ? [...c.links, c.all] : c.links;
   return (
-    <nav aria-label={t(c.t)} className="flex flex-col gap-2 min-w-0">
+    <nav aria-label={t(c.t)} data-footer-col className="flex flex-col gap-2 min-w-0">
       <span className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.09em] text-[#64748B] mb-1">
         <span className="size-7 rounded-lg bg-[#FFFFFF] border border-[#E2E4E1] flex items-center justify-center">
           <c.icon size={14} aria-hidden className="text-[#16836B]" />
@@ -111,11 +111,19 @@ function FootNav({ c }: { c: FootCol }) {
  */
 export function HomepageFooter() {
   const t = useT();
+  const scrollToTop = () => {
+    const lenis = window.__MEDORO_LENIS__;
+    if (lenis && typeof lenis.scrollTo === "function") {
+      lenis.scrollTo(0, { duration: 1.1 });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
   return (
-    <footer className="relative bg-[#F8F7F4] border-t border-[#E2E4E1] text-[#171A1D]">
+    <footer data-footer-stagger className="relative bg-[#F8F7F4] border-t border-[#E2E4E1] text-[#171A1D]">
       <div className="relative max-w-[1280px] mx-auto px-6 max-[640px]:px-4 pt-16 pb-10 flex flex-col gap-12 max-[640px]:pb-24">
         <div className="grid gap-10 grid-cols-1 min-[1040px]:grid-cols-12">
-          <div className="min-[1040px]:col-span-4 flex flex-col gap-4">
+          <div data-footer-col className="min-[1040px]:col-span-4 flex flex-col gap-4">
             <Link href="/" aria-label={t("Medoro home")} className="site-logo self-start">
               <Wordmark size={21} />
             </Link>
@@ -152,7 +160,7 @@ export function HomepageFooter() {
           ))}
         </div>
 
-        <div className="border-t border-[#E2E4E1] pt-6 flex justify-between gap-x-6 gap-y-3 flex-wrap text-[13.5px] text-[#64748B]">
+        <div className="border-t border-[#E2E4E1] pt-6 flex items-center justify-between gap-x-6 gap-y-3 flex-wrap text-[13.5px] text-[#64748B]">
           <span>
             <Heart size={14} aria-hidden className="inline -mt-0.5 mr-1.5 fill-[#16836B] text-[#16836B]" />
             {t("© 2026 Medoro. Made in India for Indian pharmacies.")}{" "}
@@ -160,9 +168,17 @@ export function HomepageFooter() {
               {t("Udyam-registered MSME")} · {UDYAM.number}
             </a>
           </span>
-          <span className="max-w-[640px]">
+          <span className="max-w-[540px]">
             {t("Medoro is business software. It does not give clinical advice; compliance responsibilities stay with the licensed pharmacist.")}
           </span>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="home-magnetic inline-flex items-center gap-1.5 rounded-full border border-[#C7CDD1] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#171A1D] hover:border-[#16836B] hover:text-[#16836B] cursor-pointer transition-colors"
+          >
+            <ArrowUp size={13} aria-hidden />
+            {t("Back to top")}
+          </button>
         </div>
       </div>
     </footer>

@@ -625,8 +625,73 @@ html:has(.site-root) { scroll-behavior: smooth; background: #fff; }
 .home-optical-still {
   animation: home-ken-burns 22s ease-in-out infinite;
 }
+
+/* Navigation underline, sticky shadow & dropdown motion (Homepage Only) */
+.home-architectural header.site-head {
+  transition: background-color .3s ease, border-color .3s ease, box-shadow .35s ease;
+}
+.home-architectural header.site-head[data-home-scrolled="true"] {
+  background-color: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 32px -20px rgba(23, 42, 58, 0.25);
+  border-bottom-color: #C7CDD1;
+}
+.home-architectural header.site-head .site-nav::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  height: 1.5px;
+  border-radius: 2px;
+  background-color: #16836B;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-architectural header.site-head .site-nav:hover::after,
+.home-architectural header.site-head .site-nav[aria-expanded="true"]::after {
+  transform: scaleX(1);
+}
+.home-architectural header.site-head #nav-solutions-panel:not([hidden]) > div,
+.home-architectural header.site-head #nav-resources-panel:not([hidden]) > div,
+.home-architectural header.site-head #site-menu:not([hidden]) {
+  animation: wa-bubble-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle cursor spotlight & hotspot locator pulse */
+.home-spot-card {
+  position: relative;
+}
+.home-spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(22, 131, 107, 0.08), transparent 65%);
+}
+.home-spot-card:hover::before {
+  opacity: 1;
+}
+@keyframes home-locator-pulse {
+  0% { transform: scale(0.85); opacity: 0.85; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.home-locator-ring {
+  animation: home-locator-pulse 2s ease-out infinite;
+}
+
+/* Unified GSAP engine owns homepage scroll reveals; prevent legacy view-timeline CSS from dimming lower-viewport cards */
+.home-architectural [data-reveal],
+.home-architectural [data-reveal-3d] {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .home-optical-still { animation: none !important; transform: none !important; }
+  .home-optical-still,
+  .home-locator-ring { animation: none !important; transform: none !important; }
+  .home-architectural header.site-head .site-nav::after { transition: none !important; }
 }
 
 
