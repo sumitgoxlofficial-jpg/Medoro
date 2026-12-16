@@ -36,7 +36,12 @@ const GLOBAL = new Set(["Tenant", "SystemHeartbeat", "CatalogueMedicine", "Catal
   // single tenant. Each distributor's link to the chemist (DistConnection) and its ledger party are tenant rows.
   "DistChemistAccount", "DistPortalSession",
   // Operating partners (outside organisations managing Medoro sales employees): platform-owned.
-  "OpPartner", "OpPartnerSession", "OpPartnerEmployee", "OpPartnerTarget", "OpPartnerReport", "OpPartnerNote", "OpPartnerCandidate", "OpPartnerStatement", "OpPartnerApplication"]);
+  "OpPartner", "OpPartnerSession", "OpPartnerEmployee", "OpPartnerTarget", "OpPartnerReport", "OpPartnerNote", "OpPartnerCandidate", "OpPartnerStatement", "OpPartnerApplication",
+  // MEDORO GlobalCare AI (multi-tenant medical tourism OS): separate GcTenant boundary, never part of a pharmacy's backup/restore.
+  "GcTenant", "GcUser", "GcCountry", "GcCurrencyRate", "GcHospital", "GcHospitalBranch", "GcDoctor", "GcTreatmentPackage",
+  "GcPatient", "GcPatientConsent", "GcMedicalCase", "GcMedicalDocument", "GcHospitalQuotation", "GcProposal", "GcBooking", "GcJourneyStage",
+  "GcTravelPlan", "GcVisaCase", "GcAgent", "GcReferralLead", "GcCommissionRule", "GcCommissionLedger", "GcInvoice", "GcPayment",
+  "GcFollowUpPlan", "GcSupportTicket", "GcCampaign", "GcMessage", "GcAiAgentConfig", "GcAiTaskRun", "GcWorkflowRule", "GcAuditLog"]);
 
 type Layout = {
   /** Restored tables in insert order (parents first). Child tables have `via`: the FK column and its tenant-owned parent. */

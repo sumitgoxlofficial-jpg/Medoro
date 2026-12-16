@@ -1248,6 +1248,8 @@ export const hi: Record<string, string> = {
   "Motorised Scan Table & Coil": "मोटराइज्ड स्कैन टेबल और कॉइल",
   "Surgical Boom & Anaesthesia Sync": "सर्जिकल बूम और एनेस्थीसिया सिंक",
   "Structured RIS/PACS workflow routing and physician-ready imaging links.": "संरचित RIS/PACS वर्कफ़्लो रूटिंग और डॉक्टर के लिए तैयार इमेजिंग लिंक।",
+  "GlobalCare AI": "GlobalCare AI",
+  "AI medical tourism, cost estimator & international patient OS": "AI मेडिकल टूरिज़्म, खर्च अनुमान और अंतर्राष्ट्रीय रोगी प्रणाली",
   "Structured report routing and physician-ready imaging links.": "संरचित रिपोर्ट रूटिंग और डॉक्टर के लिए तैयार इमेजिंग लिंक।",
   "Diagnostic Automation": "डायग्नोस्टिक ऑटोमेशन",
   "Diagnostic & RIS Scheduling": "डायग्नोस्टिक और RIS शेड्यूलिंग",

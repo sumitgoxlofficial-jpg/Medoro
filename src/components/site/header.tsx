@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Boxes, BriefcaseBusiness, Building2, Calculator, ChevronDown, FileText, Handshake, Home, Hospital, LogIn, Mail, Menu,
+  Boxes, BriefcaseBusiness, Building2, Calculator, ChevronDown, FileText, Globe, Handshake, Home, Hospital, LogIn, Mail, Menu,
   MessageCircle, Pill, PlayCircle, ScanBarcode, Sparkles, Stethoscope, UserRound, Users, Warehouse, X, type LucideIcon,
 } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n-client";
@@ -39,6 +39,7 @@ const SOLUTIONS_MENU: SolutionNav[] = [
   { Icon: Pill, label: "PharmaFlow", sub: "Smart hospital pharmacy & medicine collection queues", href: "/pharmaflow" },
   { Icon: ScanBarcode, label: "Pharmacy Management", sub: "Medoro Pharmacy · Retail POS, batch stock & GST", href: "/pharmacy" },
   { Icon: Warehouse, label: "Distribution Management", sub: "Medoro Distribution · Wholesale billing & godowns", href: "/distribution" },
+  { Icon: Globe, label: "GlobalCare AI", sub: "AI medical tourism, cost estimator & international patient OS", href: "/globalcare" },
 ];
 
 const RESOURCES_MENU: SolutionNav[] = [
