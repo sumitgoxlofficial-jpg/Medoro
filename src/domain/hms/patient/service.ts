@@ -72,7 +72,7 @@ export function scoreDuplicateCandidates(
 ): DuplicateMatch[] {
   const inName = normName(input.fullName);
   const inPhone = normalizePhone(input.phone);
-  const inAbha = input.abhaNumber?.trim() || "";
+  const inAbha = input.abhaNumber?.trim().replaceAll("-", "") || "";
   const inEmp = input.employeeHealthId?.trim().toUpperCase() || "";
   const inAadhaar = input.aadhaarLast4?.trim() || "";
   const inDob = input.dob?.trim() || "";
@@ -83,7 +83,7 @@ export function scoreDuplicateCandidates(
     const reasons: string[] = [];
     const cDob = c.dob ? c.dob.toISOString().slice(0, 10) : "";
 
-    if (inAbha && c.abhaNumber && inAbha === c.abhaNumber) {
+    if (inAbha && c.abhaNumber && inAbha === c.abhaNumber.replaceAll("-", "")) {
       score += 75;
       reasons.push("Exact ABHA number match");
     }
@@ -134,7 +134,8 @@ export async function findDuplicatePatients(ctx: HmsCtx, input: DuplicateCandida
   const phone = normalizePhone(input.phone);
   const or: Record<string, unknown>[] = [];
   if (phone) or.push({ phone });
-  if (input.abhaNumber?.trim()) or.push({ abhaNumber: input.abhaNumber.trim() });
+  const digits = input.abhaNumber?.trim().replaceAll("-", "");
+  if (digits) or.push({ abhaNumber: { in: [digits, digits.replace(/^(\d{2})(\d{4})(\d{4})(\d{4})$/, "$1-$2-$3-$4")] } });
   if (input.employeeHealthId?.trim()) or.push({ employeeHealthId: input.employeeHealthId.trim() });
   if (input.fullName.trim().length >= 3) {
     const firstToken = input.fullName.trim().split(/\s+/)[0];

@@ -1,3 +1,4 @@
+import { AbdmStatus } from "@/components/abdm-status";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { requireHmsCtx } from "@/domain/hms/next-context";
@@ -56,6 +57,7 @@ export default async function HmsAdminPage() {
         title="Hospital Admin, IAM & Audit"
         sub="Manage hospitals, buildings, departments, staff accounts, roles & permissions, ABAC scoping, break-glass reviews, and immutable audit events."
       />
+      {canOrgManage && !ctx.readOnly && <AbdmStatus product="hospital" tenantId={ctx.tenantId} />}
       <HmsAdminView
         hospitals={hospitals}
         accesses={accesses}

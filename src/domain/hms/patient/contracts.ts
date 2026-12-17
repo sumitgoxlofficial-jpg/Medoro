@@ -1,3 +1,4 @@
+import { optionalAbhaNumber, optionalAbhaAddress } from "@/lib/abha";
 import { z } from "zod";
 import { zId } from "@/lib/id";
 
@@ -68,8 +69,8 @@ export const registerPatientSchema = z.object({
   city: z.string().trim().max(80).optional().default(""),
   state: z.string().trim().max(80).optional().default(""),
   pincode: z.string().trim().max(12).optional().default(""),
-  abhaNumber: z.string().trim().max(20).optional().default(""),
-  abhaAddress: z.string().trim().max(80).optional().default(""),
+  abhaNumber: optionalAbhaNumber,
+  abhaAddress: optionalAbhaAddress,
   aadhaarLast4: z
     .string()
     .trim()

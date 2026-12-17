@@ -1,7 +1,7 @@
 # Free scheduler for the HRMS AI HR Assistant (and the other minute jobs): calls /api/cron/minute every 5 minutes.
 # GitHub runs scheduled workflows on public repositories at no cost (times are best effort and can be delayed).
 # One-time setup: repository Settings → Secrets and variables → Actions:
-#   secret   CRON_SECRET   the same value as CRON_SECRET in Vercel
+#   secret   CRON_SECRET   the same value as CRON_SECRET in Render
 #   variable APP_URL       e.g. https://medoro.in
 # Without them the job does nothing. HRMS page views also run the AI job at most once a minute.
 name: AI HR scheduler

@@ -60,6 +60,7 @@ enum VoucherType {
 // ───────────── Tenancy & identity ─────────────
 
 model Tenant {
+  abdmSessions AbdmSession[]
   id        String   @id @default(uuid())
   code      String   @unique // pharmacy code staff type at employee login, e.g. SANJ-PUNE
   name      String
@@ -77,6 +78,7 @@ model Tenant {
 }
 
 model Branch {
+  abdmSessions AbdmSession[]
   id          String     @id @default(uuid())
   tenantId    String
   tenant      Tenant     @relation(fields: [tenantId], references: [id])
@@ -571,6 +573,7 @@ model Supplier {
 }
 
 model Customer {
+  abdmSessions AbdmSession[]
   id               String    @id @default(uuid())
   tenantId         String
   name             String
@@ -4679,6 +4682,7 @@ model HospitalOrganization {
 }
 
 model Hospital {
+  abdmSessions AbdmSession[]
   id             String               @id @default(uuid())
   tenantId       String
   organizationId String
@@ -4866,6 +4870,7 @@ model PatientRecordAccessLog {
 // ───────────── Medoro HMS — Phase 2: Patient, Doctor & Core EHR ─────────────
 
 model Patient {
+  abdmSessions AbdmSession[]
   id                       String                   @id @default(uuid())
   tenantId                 String
   organizationId           String
@@ -8071,4 +8076,33 @@ model GcAuditLog {
   createdAt DateTime @default(now())
 
   @@index([tenantId, entity, createdAt])
+}
+
+/// One voluntary sandbox login attempt. Product and facility are bound on creation.
+model AbdmSession {
+  id         String   @id @default(uuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product    String
+  facilityId String
+  hospitalId String?
+  hospital   Hospital? @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId   String?
+  branch     Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  patientId  String?
+  patient    Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  actorId    String
+  status     String
+  binding    String?
+  sealed     String?
+  lookup     String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([tenantId, product, facilityId, lookup])
+  @@index([tenantId, product, facilityId, status])
+  @@index([status, expiresAt])
 }

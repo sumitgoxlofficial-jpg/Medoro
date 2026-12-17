@@ -1,0 +1,97 @@
+import "server-only";
+import { constants, createPublicKey, publicEncrypt, randomUUID } from "node:crypto";
+import { z } from "zod";
+import { abha, gateway, sandbox, type Scope } from "./config";
+
+const required = z.string().trim().min(1);
+const token = z.object({ token: required, expiresIn: z.number().positive() });
+const account = z.object({ ABHANumber: required, name: required, status: required });
+export const methodSchema = z.enum(["mobile", "abha-number", "abha-address"]);
+export type Method = z.infer<typeof methodSchema>;
+const active = z.string().transform(s => s.toUpperCase()).pipe(z.literal("ACTIVE"));
+function sameName(a: string, b: string) {
+  const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+  return normalize(a) === normalize(b);
+}
+
+function encryptionOptions(cert: { publicKey: string; encryptionAlgorithm: string }) {
+  const algorithm = /^RSA\/ECB\/OAEPWithSHA-(1|256)AndMGF1Padding$/i.exec(cert.encryptionAlgorithm);
+  if (!algorithm) throw new Error("Unsupported certificate algorithm");
+  const key = createPublicKey({ key: Buffer.from(cert.publicKey, "base64"), format: "der", type: "spki" });
+  if (key.asymmetricKeyType !== "rsa" || (key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) throw new Error("Invalid key");
+  return { key, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha" + algorithm[1] };
+}
+
+export function encryptForAbha(cert: { publicKey: string; encryptionAlgorithm: string }, value: string) {
+  return publicEncrypt(encryptionOptions(cert), Buffer.from(value)).toString("base64");
+}
+
+// Tokens live only for this operation. Never cache a patient's token across requests.
+export async function mobileLogin(owner: Scope, correlation: string, method: Method = "mobile") {
+  const config = sandbox(owner);
+  if (!config) throw new Error("Sandbox disabled");
+  async function request(url: string, headers: Record<string,string>, body?: unknown, requestId: string = randomUUID()) {
+    const response = await fetch(url, {
+      method: body ? "POST" : "GET", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+      headers: { "REQUEST-ID": requestId, TIMESTAMP: new Date().toISOString(), "Content-Type": "application/json", ...headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) throw new Error("ABDM request failed");
+    return response.json() as Promise<unknown>;
+  }
+  const session = z.object({ accessToken: required, expiresIn: z.number().positive() }).parse(
+    await request(gateway + "/api/hiecm/gateway/v3/sessions", { "X-CM-ID": "sbx" },
+      { clientId: config.clientId, clientSecret: config.clientSecret, grantType: "client_credentials" }));
+  const address = method === "abha-address";
+  const scope = [address ? "abha-address-login" : "abha-login", "mobile-verify"];
+  const loginPath = address ? "phr/web/login/abha/" : "profile/login/";
+  const expires = Date.now() + session.expiresIn * 1000;
+  function profile(path: string, body?: unknown, extra = {}, id?: string) {
+    if (Date.now() >= expires) throw new Error("Expired gateway session");
+    return request(abha + "/abha/api/v3/" + path, { Authorization: "Bearer " + session.accessToken, ...extra }, body, id);
+  }
+  const cert = z.object({ publicKey: required, encryptionAlgorithm: required }).parse(await profile("profile/public/certificate"));
+  encryptionOptions(cert);
+  return {
+    async send(identifier: string) {
+      if (address) {
+        const search = await profile(loginPath + "search", { abhaAddress: identifier.split("@")[0] });
+        const found = z.object({ abhaAddress: required, status: active, authMethods: z.array(required),
+          blockedAuthMethods: z.array(required).optional() }).parse(search);
+        if (found.abhaAddress.toLowerCase() !== identifier || !found.authMethods.includes("MOBILE_OTP")
+          || found.blockedAuthMethods?.includes("MOBILE_OTP")) throw new Error("Mobile verification unavailable");
+      }
+      const result = await profile(loginPath + "request/otp", {
+        scope, loginHint: method, loginId: encryptForAbha(cert, identifier), otpSystem: "abdm",
+      }, {}, correlation);
+      return z.object({ txnId: required }).parse(result).txnId;
+    },
+    async confirm(txnId: string, otp: string, number: string, localName: string, abhaAddress = "") {
+      const result = await profile(loginPath + "verify", {
+        scope, authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, otp) } },
+      }, {}, correlation);
+      if (z.object({ authResult: required }).parse(result).authResult.toLowerCase() !== "success") throw new Error("OTP rejected");
+      if (address) {
+        const user = z.object({ abhaAddress: required, fullName: required, abhaNumber: required, status: active });
+        const verified = z.object({ tokens: token, users: z.array(user) }).parse(result);
+        const matches = (u: z.infer<typeof user>) => u.abhaAddress.toLowerCase() === abhaAddress
+          && u.abhaNumber.replaceAll("-", "") === number && sameName(u.fullName, localName);
+        if (!verified.users.some(matches)) throw new Error("Account mismatch");
+        const record = await profile("phr/web/login/profile/abha-profile", undefined, { "X-token": "Bearer " + verified.tokens.token });
+        if (!matches(user.parse(record))) throw new Error("Profile mismatch");
+        return;
+      }
+      let selected = token.parse(result);
+      if (method === "mobile") {
+        const verified = z.object({ accounts: z.array(account) }).parse(result);
+        const match = verified.accounts.find(a => a.ABHANumber.replaceAll("-", "") === number);
+        if (match?.status.toLowerCase() !== "active" || !sameName(match.name, localName)) throw new Error("Account mismatch");
+        selected = token.parse(await profile(loginPath + "verify/user", { ABHANumber: match.ABHANumber, txnId },
+          { "T-token": "Bearer " + selected.token }));
+      }
+      const record = z.object({ ABHANumber: required, name: required, status: active }).parse(
+        await profile("profile/account", undefined, { "X-token": "Bearer " + selected.token }));
+      if (record.ABHANumber.replaceAll("-", "") !== number || !sameName(record.name, localName)) throw new Error("Profile mismatch");
+    },
+  };
+}

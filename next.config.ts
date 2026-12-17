@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
  * because Turbopack can keep a chunk's file name when its content changes: a cache-first copy would otherwise keep
  * serving the old code (e.g. a counter worker without the screens a new release added).
  */
-const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || process.env.SOURCE_COMMIT?.slice(0, 12) || Date.now().toString(36);
+const BUILD_ID = process.env.RENDER_GIT_COMMIT?.slice(0, 12) || process.env.SOURCE_COMMIT?.slice(0, 12) || Date.now().toString(36);
 
 // The Docker image (NEXT_OUTPUT=standalone) is also built on small free-tier builders (Render) that report dozens of CPUs but
 // have little memory: Next then starts one prerender worker per CPU and the build is killed (OOM) at "Collecting page data".
@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/_next/static/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] }];
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] }, { source: "/_next/static/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] }];
   },
 };
 

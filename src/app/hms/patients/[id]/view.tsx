@@ -50,6 +50,7 @@ type ChartPatient = {
   state: string | null;
   pincode: string | null;
   abhaNumber: string | null;
+  abhaAddress: string | null;
   patientCategory: string;
   employeeHealthId: string | null;
   employeeNumber: string | null;
@@ -157,6 +158,7 @@ export function PatientChartView({
     city: patient.city ?? "",
     state: patient.state ?? "",
     abhaNumber: patient.abhaNumber ?? "",
+    abhaAddress: patient.abhaAddress ?? "",
   });
 
   const [allergy, setAllergy] = useState({
@@ -245,7 +247,7 @@ export function PatientChartView({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2 mt-3 text-[13px]">
                 <div><span className="text-faint block text-[11.5px]">Gender</span>{patient.gender}</div>
                 <div><span className="text-faint block text-[11.5px]">Phone</span>{patient.phone ?? "—"}</div>
-                <div><span className="text-faint block text-[11.5px]">ABHA</span>{patient.abhaNumber ?? "—"}</div>
+                <div><span className="text-faint block text-[11.5px]">ABHA · self-reported</span>{patient.abhaNumber ? "•••• " + patient.abhaNumber.slice(-4) : "—"}</div>
                 <div><span className="text-faint block text-[11.5px]">Employee Health ID</span>{patient.employeeHealthId ?? "—"}</div>
                 <div><span className="text-faint block text-[11.5px]">DOB</span>{patient.dob ? new Date(patient.dob).toISOString().slice(0, 10) : "—"}</div>
                 <div className="col-span-2"><span className="text-faint block text-[11.5px]">City / State</span>{[patient.city, patient.state].filter(Boolean).join(", ") || "—"}</div>
@@ -664,7 +666,8 @@ export function PatientChartView({
               </Select>
             </Field>
             <Field label="Phone"><Input value={demo.phone} onChange={(e) => setDemo({ ...demo, phone: e.target.value })} /></Field>
-            <Field label="ABHA Number"><Input value={demo.abhaNumber} onChange={(e) => setDemo({ ...demo, abhaNumber: e.target.value })} /></Field>
+            <Field label="ABHA address (self-reported)"><Input value={demo.abhaAddress} onChange={e => setDemo({ ...demo, abhaAddress: e.target.value })} /></Field>
+            <Field label="ABHA number (self-reported)"><Input value={demo.abhaNumber} onChange={(e) => setDemo({ ...demo, abhaNumber: e.target.value })} /></Field>
             <Field label="City"><Input value={demo.city} onChange={(e) => setDemo({ ...demo, city: e.target.value })} /></Field>
             <Field label="State"><Input value={demo.state} onChange={(e) => setDemo({ ...demo, state: e.target.value })} /></Field>
           </div>

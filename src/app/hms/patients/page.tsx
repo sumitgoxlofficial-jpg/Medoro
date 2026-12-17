@@ -1,3 +1,4 @@
+import { sandbox } from "@/server/abdm/config";
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
 import { requireHmsCtx } from "@/domain/hms/next-context";
@@ -31,6 +32,9 @@ export default async function HmsPatientsPage({
         sub="UHID registration, emergency quick registration, duplicate detection, and approval-gated record merging."
       />
       <PatientsView
+        abdmHospitals={ctx.readOnly ? [] : hospitals.filter(h => h.active && sandbox({
+          product: "hospital", tenantId: ctx.tenantId, facilityId: h.id,
+        })).map(h => h.id)}
         patients={patients}
         hospitals={hospitals}
         mergeRequests={mergeRequests}

@@ -1,0 +1,75 @@
+import { toHmsCtx } from "@/domain/hms/context";
+import { bootstrapHospitalOrg } from "@/domain/hms/org/service";
+import { registerPatient } from "@/domain/hms/patient/service";
+import { getHmsCtx } from "@/domain/hms/next-context";
+import { afterEach, expect, it, vi } from "vitest";
+import { db } from "@/server/db";
+import { identity } from "@/server/abdm/identity";
+import { ctxFor, makePharmacy, resetDb } from "./helpers";
+
+const login = vi.hoisted(() => ({ send: vi.fn(), confirm: vi.fn() }));
+vi.mock("@/server/abdm/gateway", async importOriginal => ({ ...await importOriginal<typeof import("@/server/abdm/gateway")>(), mobileLogin: async () => login }));
+afterEach(() => { vi.unstubAllEnvs(); });
+
+it("binds sandbox consent to subject, session, branch and tenant, consumes once and clears on withdrawal", async () => {
+  await resetDb();
+  await makePharmacy();
+  const ctx = await ctxFor();
+  const { id } = await db.customer.create({ data: { tenantId: ctx.tenantId, phone: "9876543210", name: "Test" } });
+  const base = { product: "pharmacy", id } as const;
+  const send = { ...base, action: "send", number: "12345678901234", consent: true } as const;
+  vi.stubEnv("ABDM_ENABLED", "false");
+  await expect(identity(ctx, send)).rejects.toThrow();
+  vi.stubEnv("ABDM_ENABLED", "true").stubEnv("ABDM_ENVIRONMENT", "sandbox")
+    .stubEnv("ABDM_PHARMACY_CLIENT_ID", "test").stubEnv("ABDM_PHARMACY_CLIENT_SECRET", "test")
+    .stubEnv("ABDM_SANDBOX_KEY", "ab".repeat(32)).stubEnv("ABDM_SANDBOX_FACILITIES", ctx.branches.map(b => "pharmacy:" + ctx.tenantId + ":" + b.id).join(","));
+  for (const invalid of [{ readOnly: true }, { tenantId: "other" }, { perms: [] }]) {
+    await expect(identity({ ...ctx, ...invalid }, send)).rejects.toThrow();
+  }
+  expect(login.send).not.toHaveBeenCalled();
+  login.send.mockResolvedValue("private-transaction");
+  const result = await identity(ctx, send);
+  if (!("challenge" in result) || !result.challenge) throw new Error("Missing challenge");
+  const verify = { ...base, challenge: result.challenge, action: "verify", otp: "123456" } as const;
+  const row = await db.abdmSession.findFirstOrThrow();
+  expect(row.sealed).not.toContain("private-transaction");
+  await expect(identity({ ...ctx, sessionId: "other" }, verify)).rejects.toThrow();
+  await expect(identity(await ctxFor("Owner", "Second"), verify)).rejects.toThrow();
+  const attempts = await Promise.allSettled([identity(ctx, verify), identity(ctx, verify)]);
+  expect(attempts.filter(r => r.status === "fulfilled")).toHaveLength(1);
+  expect(login.confirm).toHaveBeenCalledTimes(1);
+  expect(await identity(ctx, { ...base, action: "status" })).toMatchObject({ linked: true, changed: false });
+  await db.customer.update({ where: { id }, data: { name: "Changed" } });
+  expect(await identity(ctx, { ...base, action: "status" })).toMatchObject({ changed: true });
+  await identity(ctx, { ...base, action: "unlink", confirmed: true });
+  expect(await db.abdmSession.findUnique({ where: { id: row.id } })).toMatchObject({ sealed: null, lookup: null, status: "withdrawn" });
+});
+
+vi.mock("@/domain/hms/next-context", () => ({ getHmsCtx: vi.fn() }));
+
+it("requires HMS approval, patient edit rights and a matching facility even with valid pharmacy settings", async () => {
+  await resetDb();
+  await makePharmacy();
+  const ctx = await ctxFor();
+  await db.tenant.update({ where: { id: ctx.tenantId }, data: { product: "hospital" } });
+  const owner = toHmsCtx(ctx);
+  const { hospital } = await bootstrapHospitalOrg(owner, { orgCode: "ABDM", orgName: "Test hospital", firstHospital: { code: "T1", name: "First", bedCapacity: 2 } });
+  const { id } = await registerPatient(owner, { hospitalId: hospital.id, firstName: "Test", lastName: "Patient", phone: "9810000001", gender: "female" });
+  const send = { product: "hospital", id, action: "send", number: "12345678901234", consent: true } as const;
+  vi.mocked(getHmsCtx).mockResolvedValue(owner);
+  vi.stubEnv("ABDM_ENABLED", "true").stubEnv("ABDM_ENVIRONMENT", "sandbox")
+    .stubEnv("ABDM_HMS_CLIENT_ID", "test").stubEnv("ABDM_HMS_CLIENT_SECRET", "test")
+    .stubEnv("ABDM_SANDBOX_KEY", "ab".repeat(32)).stubEnv("ABDM_SANDBOX_FACILITIES", "hospital:" + ctx.tenantId + ":" + hospital.id)
+    .stubEnv("HMIS_DATA_FLOWS", "{}");
+  await expect(identity(ctx, send)).rejects.toThrow();
+  vi.stubEnv("HMIS_DATA_FLOWS", JSON.stringify({ "abdm.exchange": { destination: "https://abhasbx.abdm.gov.in", purpose: "test", approvedAt: new Date().toISOString(), approvedBy: "test" } }));
+  vi.mocked(getHmsCtx).mockResolvedValueOnce({ ...owner, hmsPerms: new Set() });
+  await expect(identity(ctx, send)).rejects.toThrow();
+  login.send.mockResolvedValue("test-transaction");
+  const sent = await identity(ctx, send);
+  if (!("challenge" in sent) || !sent.challenge) throw new Error("Missing challenge");
+  await db.abdmSession.update({ where: { id: sent.challenge }, data: { expiresAt: new Date(0) } });
+  await expect(identity(ctx, { product: "hospital", id, action: "verify", challenge: sent.challenge, otp: "123456" })).rejects.toThrow();
+  await expect(db.abdmSession.create({ data: { product: "hospital", tenantId: ctx.tenantId, facilityId: hospital.id, hospitalId: hospital.id,
+    patientId: id, actorId: "other", expiresAt: new Date(), status: "pending" } })).rejects.toThrow();
+});

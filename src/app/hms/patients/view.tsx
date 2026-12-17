@@ -1,5 +1,6 @@
 "use client";
 
+import { AbdmQr } from "@/components/abdm-qr";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ type MergeReqRow = {
 };
 
 export function PatientsView({
+  abdmHospitals = [],
   patients,
   hospitals,
   mergeRequests,
@@ -53,6 +55,7 @@ export function PatientsView({
   canRegister,
   canMerge,
 }: {
+  abdmHospitals?: string[];
   patients: PatientRow[];
   hospitals: { id: string; code: string; name: string }[];
   mergeRequests: MergeReqRow[];
@@ -71,7 +74,7 @@ export function PatientsView({
   const [mergeOpen, setMergeOpen] = useState(false);
 
   const [dups, setDups] = useState<{ patientId: string; uhid: string; fullName: string; score: number; reasons: string[] }[]>([]);
-  const [form, setForm] = useState({
+  const emptyRegistration = {
     hospitalId: hospitals[0]?.id ?? "",
     firstName: "",
     middleName: "",
@@ -84,6 +87,7 @@ export function PatientsView({
     city: "",
     state: "",
     abhaNumber: "",
+    abhaAddress: "",
     aadhaarLast4: "",
     patientCategory: "general",
     employeeHealthId: "",
@@ -93,7 +97,13 @@ export function PatientsView({
     emergencyContactName: "",
     emergencyContactPhone: "",
     allowPotentialDuplicate: false,
-  });
+  };
+  const [form, setForm] = useState(emptyRegistration);
+  const closeRegistration = () => {
+    setRegOpen(false);
+    setDups([]);
+    setForm(emptyRegistration);
+  };
 
   const [mergeForm, setMergeForm] = useState({
     hospitalId: hospitals[0]?.id ?? "",
@@ -133,8 +143,7 @@ export function PatientsView({
         isUnknownEmergency: isEmerg,
       });
       if (toastR(r) && r.ok) {
-        setRegOpen(false);
-        setDups([]);
+        closeRegistration();
         router.push(`/hms/patients/${r.data.id}`);
       }
     });
@@ -304,7 +313,7 @@ export function PatientsView({
         <Modal
           open
           width={680}
-          onClose={() => setRegOpen(false)}
+          onClose={closeRegistration}
           title={regOpen === "emergency" ? "Emergency Quick Registration" : "Register New Patient"}
           sub={
             regOpen === "emergency"
@@ -316,13 +325,19 @@ export function PatientsView({
               {regOpen === "standard" ? (
                 <Button onClick={runDupCheck} disabled={pending}>Check Duplicates</Button>
               ) : null}
-              <Button onClick={() => setRegOpen(false)}>Cancel</Button>
+              <Button onClick={closeRegistration}>Cancel</Button>
               <Button variant="primary" disabled={pending} onClick={submitRegistration}>
                 {pending ? "Registering…" : "Register & Issue UHID"}
               </Button>
             </>
           }
         >
+          {regOpen === "standard" && abdmHospitals.includes(form.hospitalId) && (
+            <AbdmQr key={form.hospitalId} apply={draft => {
+              setDups([]);
+              setForm({ ...emptyRegistration, hospitalId: form.hospitalId, ...draft });
+            }} />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Field label="Hospital *">
               <Select value={form.hospitalId} onChange={(e) => setForm({ ...form, hospitalId: e.target.value })}>
@@ -371,7 +386,10 @@ export function PatientsView({
             <Field label="Employee Health ID">
               <Input value={form.employeeHealthId} onChange={(e) => setForm({ ...form, employeeHealthId: e.target.value })} placeholder="EMP-HLTH-..." />
             </Field>
-            <Field label="ABHA Number">
+            <Field label="ABHA address (optional)">
+              <Input value={form.abhaAddress} onChange={e => setForm({ ...form, abhaAddress: e.target.value })} placeholder="Self-reported address" />
+            </Field>
+            <Field label="ABHA number (optional, unverified)">
               <Input value={form.abhaNumber} onChange={(e) => setForm({ ...form, abhaNumber: e.target.value })} placeholder="14-digit ABHA" />
             </Field>
             <Field label="Aadhaar Last 4">

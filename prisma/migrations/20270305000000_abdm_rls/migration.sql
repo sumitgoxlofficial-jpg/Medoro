@@ -1,0 +1,1 @@
+ALTER TABLE public."AbdmSession" ENABLE ROW LEVEL SECURITY;

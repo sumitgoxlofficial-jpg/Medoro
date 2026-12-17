@@ -1,3 +1,4 @@
+import { optionalAbhaNumber } from "@/lib/abha";
 import { z } from "zod";
 import { zId } from "@/lib/id";
 import { OPD_PRIORITIES } from "../opd/contracts";
@@ -23,7 +24,7 @@ export const publicPreRegSchema = z.object({
     .or(z.literal("")),
   phone: requiredPhone,
   email: z.string().trim().email("Enter a valid email.").optional().or(z.literal("")),
-  abhaNumber: z.string().trim().max(20).optional().default(""),
+  abhaNumber: optionalAbhaNumber,
   preferredDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD date format."),
   slotStartTime: z
     .string()
