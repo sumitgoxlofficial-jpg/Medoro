@@ -28,8 +28,8 @@ services:
       - key: MEDORO_AI_TOKEN
         sync: false
 
-  # The Medoro web app (medoro.in), moved off Vercel's Hobby plan. Builds the root Dockerfile (Next.js standalone server).
-  # Render dashboard > Blueprint > sync, then paste the secrets below (copy them from the Vercel project's env vars).
+  # The Medoro web app (medoro.in). Builds the root Dockerfile (Next.js standalone server).
+  # Render dashboard > Blueprint > sync, then paste the secrets below.
   # Database and file storage stay on Supabase. See docs/RENDER_CLOUDFLARE.md for DNS, cron and keep-awake steps.
   - type: web
     name: medoro-app
@@ -57,6 +57,10 @@ services:
         value: https://medoro.in
       - key: ALLOWED_ORIGINS
         value: medoro.in,www.medoro.in
+      - key: ABDM_ENABLED
+        value: "false"
+      - key: ABDM_ENVIRONMENT
+        value: sandbox
       - key: HMS_DEMO
         value: "1"               # public read-only "Try the live demo" hospital (fictional data, rebuilt daily)
       - key: DATABASE_URL
@@ -66,7 +70,7 @@ services:
       - key: SESSION_SECRET
         sync: false
       - key: HOST_KEY
-        sync: false              # must be the SAME value as on Vercel, or sealed integration secrets stop opening
+        sync: false              # keep the existing value, or sealed integration secrets stop opening
       - key: CRON_SECRET
         sync: false
       - key: SUPABASE_URL
@@ -75,4 +79,4 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         sync: false
-      # Add any other variable the Vercel project has (OTP_*, MAIL_*, RAZORPAY_*, GOOGLE_OAUTH_*, ...) the same way.
+      # Add other required variables (OTP_*, MAIL_*, RAZORPAY_*, GOOGLE_OAUTH_*, ...) the same way.

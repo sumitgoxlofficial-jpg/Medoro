@@ -18,7 +18,11 @@ export function checkEnv(env: NodeJS.ProcessEnv = process.env): string[] {
   if ((env.HOST_KEY ?? "").length < 32) problems.push(`HOST_KEY must be at least 32 characters (seals integration secrets and backup keys).${env.HOST_KEY ? " Upgrading from a shorter key? Move it to HOST_KEY_PREVIOUS and set a new HOST_KEY (docs/DEPLOYMENT.md)." : ""}`);
   else if (env.HOST_KEY === env.SESSION_SECRET) problems.push("HOST_KEY must differ from SESSION_SECRET, so rotating sessions doesn't lock stored secrets.");
   else if (env.HOST_KEY === env.HOST_KEY_PREVIOUS) problems.push("HOST_KEY_PREVIOUS is the old key and must differ from HOST_KEY.");
-  if (env.VERCEL) {
+  if (env.VERCEL || env.RENDER === "true" || env.RENDER_SERVICE_ID) {
+    if (env.ABDM_SANDBOX_SERVICE === "true" && !env.APP_URL && env.RENDER_EXTERNAL_URL &&
+        /^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(env.RENDER_EXTERNAL_URL)) {
+      env.APP_URL = env.RENDER_EXTERNAL_URL;
+    }
     previewDefaults(env);
     need("APP_URL", "public address used in links and webhooks");
     need("DIRECT_URL", "session-mode database URL for migrations and live updates");

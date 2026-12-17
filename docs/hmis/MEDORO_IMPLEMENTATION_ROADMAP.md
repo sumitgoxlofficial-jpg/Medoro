@@ -49,7 +49,7 @@ Tenancy: every hospital is a `Tenant` with one `HospitalOrganization` and one or
 | MIS / command centre | `src/domain/hms/command` | Partial | KPIs exist; KPI definitions now documented in product spec |
 | Notifications & outbox | `src/domain/hms/notifications.ts`, `outbox.ts` | Partial | In-app + outbox relay; external channels per pharmacy integrations |
 | FHIR R4 export, terminology | `src/domain/hms/fhir`, `terminology.ts` | Partial | Read-only export; terminology list curated, not licensed SNOMED |
-| ABDM / ABHA | fields only | Missing (blocked) | Needs NHA sandbox credentials |
+| ABDM / ABHA | Optional registration fields and restricted sandbox OTP links | Partial | See [readiness report](../abdm/FINAL_IMPLEMENTATION_REPORT.md) |
 | Hybrid sync | `src/domain/hms/sync`, `infra/onprem/sync-worker.mjs` | Partial | Append-only batches; no conflict review UI |
 
 ## 3. Platform capabilities (this change)

@@ -1,3 +1,4 @@
+import { sandbox } from "@/server/abdm/config";
 import { redirect } from "next/navigation";
 import { requireCtx, can } from "@/server/context";
 import { listCustomers, listSuppliers } from "@/domain/parties/service";
@@ -15,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   return (
     <>
       <PageHead title={t(ctx.lang).parties} sub="Balances, terms and payments" />
-      <PartiesView tab={tab === "cus" ? "cus" : "sup"} suppliers={suppliers} customers={customers}
+      <PartiesView abdm={!ctx.readOnly && can(ctx, "sale") && can(ctx, "payments") && !!sandbox({ product: "pharmacy", tenantId: ctx.tenantId, facilityId: ctx.branchId })} tab={tab === "cus" ? "cus" : "sup"} suppliers={suppliers} customers={customers}
         canPay={can(ctx, "payments")} canCredit={can(ctx, "credit")} canEditSup={can(ctx, "purchase") || can(ctx, "payments")} canMessage={can(ctx, "integrations")} />
     </>
   );

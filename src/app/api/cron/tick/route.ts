@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   return tick(false);
 }
 
-/** Host cron (Vercel Cron sends "Authorization: Bearer $CRON_SECRET"); runs the daily jobs. */
+/** Cloudflare scheduled request (send "Authorization: Bearer $CRON_SECRET"); runs the daily jobs. */
 export async function GET(req: Request) {
   if (!hostCronAllowed(req)) return new Response("Forbidden", { status: 403 });
   return tick(true);

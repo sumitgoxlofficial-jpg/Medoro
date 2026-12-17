@@ -45,6 +45,7 @@ test("import medicines with opening stock; a failing file shows per-row reasons 
 
   // Stock is sellable at this branch.
   await page.getByLabel("Search inventory").fill(`Imp Calpol ${run}`);
+  await page.waitForURL(url => url.searchParams.get("q") === `Imp Calpol ${run}`);
   const row = rowOf(page, `Imp Calpol ${run}`);
   await expect(row).toBeVisible();
   await expect(row.locator("td").nth(3)).toHaveText("65"); // Medicine, Manufacturer, Rack, Sellable

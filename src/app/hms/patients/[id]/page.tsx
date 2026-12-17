@@ -1,3 +1,5 @@
+import { AbdmLink } from "@/components/abdm-link";
+import { sandbox } from "@/server/abdm/config";
 import QRCode from "qrcode";
 import { notFound } from "next/navigation";
 import { UserRound } from "lucide-react";
@@ -57,6 +59,8 @@ export default async function PatientChartPage({
         title={`${chart.patient.fullName} · ${chart.patient.uhid}`}
         sub={`${chart.patient.patientCategory.toUpperCase()} · Registered at ${chart.patient.registeredHospital.name}`}
       />
+      {!ctx.readOnly && ctx.hmsPerms.has("hms.patient.edit") && !!sandbox({ tenantId: ctx.tenantId, product: "hospital", facilityId: chart.patient.registeredHospitalId }) &&
+        <AbdmLink key={id} product="hospital" id={id} />}
       <PatientChartView
         patient={chart.patient}
         accessVia={chart.accessVia}

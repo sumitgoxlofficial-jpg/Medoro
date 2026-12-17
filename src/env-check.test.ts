@@ -33,3 +33,19 @@ describe("DigiLocker", () => {
     expect(checkEnv({ ...ok, PAN_VERIFY_URL: "https://apisetu.gov.in/pan/v3" })).toContain("PAN_VERIFY_URL needs APISETU_APP_CLIENT_ID and APISETU_APP_CLIENT_SECRET or APISETU_API_KEY.");
   });
 });
+
+describe("Render web service", () => {
+  it("checks hosted storage, cron, public address and migration credentials on Render", () => {
+    const render = { ...base, VERCEL: undefined, RENDER: "true", APP_URL: "https://medoro.in" };
+    expect(checkEnv(render)).toEqual([]);
+    expect(checkEnv({ ...render, APP_URL: "", DIRECT_URL: "", CRON_SECRET: "", SUPABASE_URL: "https://example.org" })).toHaveLength(4);
+  });
+});
+
+it("derives a sandbox address only from the HTTPS Render hostname", () => {
+  const render = { ...base, VERCEL: undefined, RENDER: "true", ABDM_SANDBOX_SERVICE: "true" };
+  const env: NodeJS.ProcessEnv = { ...render, RENDER_EXTERNAL_URL: "https://medoro-abdm-sandbox.onrender.com" };
+  expect(checkEnv(env)).toEqual([]);
+  expect(env.APP_URL).toBe(env.RENDER_EXTERNAL_URL);
+  expect(checkEnv({ ...render, RENDER_EXTERNAL_URL: "https://example.invalid" })).toContain("APP_URL is not set (public address used in links and webhooks).");
+});

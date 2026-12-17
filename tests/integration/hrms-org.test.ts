@@ -68,11 +68,12 @@ describe("HRMS organisation (Phase 2)", () => {
   });
 
   it("records an applied promotion and keeps the old manager when the planned one became invalid", async () => {
-    await promote(hr, c, { toDesig: "Senior Executive", toDept: "Ops", toManagerId: a, toCtc: 600000, effective: "2026-12-15", responsibilities: "", note: "" });
-    // Before it takes effect, Anil starts reporting to Chetan: the planned line would now be a loop.
-    await db.hrProfile.update({ where: { staffId: a }, data: { managerId: c } });
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
+      vi.setSystemTime(new Date("2026-12-14T06:00:00Z"));
+      await promote(hr, c, { toDesig: "Senior Executive", toDept: "Ops", toManagerId: a, toCtc: 600000, effective: "2026-12-15", responsibilities: "", note: "" });
+      // Before it takes effect, Anil starts reporting to Chetan: the planned line would now be a loop.
+      await db.hrProfile.update({ where: { staffId: a }, data: { managerId: c } });
       vi.setSystemTime(new Date("2026-12-16T06:00:00Z"));
       await applyDuePromotions(true);
     } finally { vi.useRealTimers(); }

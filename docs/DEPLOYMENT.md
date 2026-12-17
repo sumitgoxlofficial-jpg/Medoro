@@ -8,7 +8,7 @@ how browsers reach the app change. All modes are PostgreSQL: there is no SQLite 
 | Your cloud server | PostgreSQL on a VM in the customer's cloud account | `docker compose` on the VM, a reverse proxy with a public certificate |
 | On-premises server | PostgreSQL on a customer-owned server | `docker compose` on the server |
 | Shop LAN | PostgreSQL on the main shop PC | `docker compose --profile https` on that PC, counters join over Wi-Fi/LAN |
-| Hosted PostgreSQL | A managed service (Supabase, Neon, RDS…) over TLS | Vercel + Supabase ([VERCEL_SUPABASE.md](VERCEL_SUPABASE.md)) or any app host |
+| Hosted PostgreSQL | A managed service (Supabase, Neon, RDS…) over TLS | [Render with Supabase and Cloudflare](RENDER_CLOUDFLARE.md) |
 
 The wizard records the choice on the pharmacy (shown in the app footer and to Medoro support) and refuses a
 choice that contradicts `DATABASE_URL`: "Hosted PostgreSQL" with a database on the same machine, or a
@@ -17,7 +17,7 @@ self-hosted choice while `DATABASE_URL` points at a known managed service. `DEPL
 ## Docker (any Linux/Windows/macOS host with Docker)
 `Dockerfile` is multi-stage: Node 22 on Debian slim (glibc, so Prisma and argon2 use their prebuilt engines),
 pnpm through corepack, and Next.js `output: "standalone"` (switched on by `NEXT_OUTPUT=standalone` in the image
-build only; `pnpm build`/`next start` and Vercel are unchanged). Targets: `app` (runs as the `node` user, data
+build only; `pnpm build`/`next start` are unchanged). Targets: `app` (runs as the `node` user, data
 in the `/data` volume) and `migrate` (runs `prisma migrate deploy` once and exits).
 
 `docker-compose.yml` runs:
@@ -82,9 +82,9 @@ counters) or your own internal CA.
 HSTS is sent on HTTPS responses; set `DISABLE_HSTS=1` while testing certificates so a mistake can't lock
 browsers out for the HSTS lifetime.
 
-## Hosted (Vercel + Supabase)
-See [VERCEL_SUPABASE.md](VERCEL_SUPABASE.md). Vercel builds run `prisma migrate deploy` for production
-deployments (`scripts/vercel-build.sh`); Vercel Cron calls `/api/cron/tick` daily.
+## Hosted on Render
+Follow [Render with Supabase and Cloudflare](RENDER_CLOUDFLARE.md). Render runs the Docker image and applies pending migrations at boot. The external daily schedule calls the authenticated `/api/cron/tick` route.
+See the [ABDM guide](abdm/PRODUCTION_ONBOARDING_GUIDE.md) for isolated sandbox configuration.
 
 ## Installing on counters
 - **Browser / PWA**: open the server in Chrome or Edge and choose *Install app* (Android: *Add to home screen*). Offline billing needs the site on HTTPS (or `localhost`); on a plain-HTTP LAN address browsers don't run service workers.
@@ -100,7 +100,7 @@ deployments (`scripts/vercel-build.sh`); Vercel Cron calls `/api/cron/tick` dail
   before serving and refuses to start when any are pending or failed, logging the names and the fix
   (`prisma migrate deploy`). `SKIP_MIGRATION_CHECK=1` overrides it knowingly. If the migrations folder isn't
   deployed with the build, or the database can't be reached at boot, it logs that and `/api/ready` reports it.
-  The app never migrates by itself: the compose `migrate` service, `vercel-build.sh` or an operator does.
+  The Render container entrypoint, Compose migration service or a database operator applies migrations before server startup.
 - `GET /api/metrics`: Prometheus text format, enabled only when `METRICS_TOKEN` (16+ chars) is set, and only with
   `Authorization: Bearer <METRICS_TOKEN>`. Exposes per-process API request counts by route group and status
   class, server-action outcomes, process memory/start time, whether the live-update listener is connected, and

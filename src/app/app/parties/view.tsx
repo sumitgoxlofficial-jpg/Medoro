@@ -1,4 +1,5 @@
 "use client";
+import { AbdmLink } from "@/components/abdm-link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Truck, Users, Upload, FileText } from "lucide-react";
@@ -31,7 +32,7 @@ const tableWrap = "bg-white border border-line rounded-xl shadow-[0_1px_2px_rgba
 const days = (t: TFn, n: number) => t(n === 1 ? "{n} day" : "{n} days", { n });
 const hideSm = " max-sm:hidden";
 
-export function PartiesView({ tab, suppliers, customers, canPay, canCredit, canEditSup, canMessage }: { tab: "sup" | "cus"; suppliers: Sup[]; customers: Cus[]; canPay: boolean; canCredit: boolean; canEditSup: boolean; canMessage: boolean }) {
+export function PartiesView({ abdm, tab, suppliers, customers, canPay, canCredit, canEditSup, canMessage }: { abdm?: boolean; tab: "sup" | "cus"; suppliers: Sup[]; customers: Cus[]; canPay: boolean; canCredit: boolean; canEditSup: boolean; canMessage: boolean }) {
   const router = useRouter();
   const [supEdit, setSupEdit] = useState<Sup | null | "new">(null);
   const [cusEdit, setCusEdit] = useState<Cus | null | "new">(null);
@@ -127,7 +128,7 @@ export function PartiesView({ tab, suppliers, customers, canPay, canCredit, canE
       )}
 
       <SupplierModal edit={supEdit} canPay={canPay} onClose={() => setSupEdit(null)} />
-      <CustomerModal edit={cusEdit} canCredit={canCredit} canPay={canPay} onClose={() => setCusEdit(null)} />
+      <CustomerModal abdm={abdm} edit={cusEdit} canCredit={canCredit} canPay={canPay} onClose={() => setCusEdit(null)} />
       <PayModal pay={pay} onClose={() => setPay(null)} />
       <PointsModal customer={points} onClose={() => setPoints(null)} />
       <ImportDialog key={tab} kind={tab === "sup" ? "suppliers" : "customers"} open={importing} onClose={() => setImporting(false)} />
@@ -172,7 +173,7 @@ function SupplierModal({ edit, canPay, onClose }: { edit: Sup | null | "new"; ca
 
 const BLANK_CUS = { name: "", phone: "", waOptIn: false, smsOptIn: false, marketingWa: false, marketingSms: false, consentMethod: "counter" as Method, creditLimit: "", opening: "", gstin: "", stateCode: "", address: "", pincode: "" };
 
-function CustomerModal({ edit, canCredit, canPay, onClose }: { edit: Cus | null | "new"; canCredit: boolean; canPay: boolean; onClose: () => void }) {
+function CustomerModal({ abdm, edit, canCredit, canPay, onClose }: { abdm?: boolean; edit: Cus | null | "new"; canCredit: boolean; canPay: boolean; onClose: () => void }) {
   const t = useT();
   const toast = useToast();
   const isNew = edit === "new";
@@ -196,6 +197,7 @@ function CustomerModal({ edit, canCredit, canPay, onClose }: { edit: Cus | null 
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save} disabled={pending}>Save customer</Button></>}>
       <Field label="Name *"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
       <Field label="Mobile" hint={f.phone.includes("•") ? "Masked in strict mode. Leave it as it is to keep the number." : undefined}><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
+      {abdm && edit && edit !== "new" && <AbdmLink key={edit.id} product="pharmacy" id={edit.id} />}
       <Field label="Credit limit ₹" hint={canCredit ? "0 means cash only." : "Only managers can change credit limits."}><Input value={f.creditLimit} disabled={!canCredit} onChange={(e) => setF({ ...f, creditLimit: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" placeholder="0" /></Field>
       {isNew && canPay ? <Field label="Opening balance they owe ₹" hint="From your old books, if any."><Input value={f.opening} onChange={(e) => setF({ ...f, opening: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" placeholder="0" /></Field> : null}
       <details open={!!f.gstin}>

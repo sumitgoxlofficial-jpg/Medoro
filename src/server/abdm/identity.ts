@@ -1,0 +1,104 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { db } from "@/server/db";
+import { authorize, type Ctx } from "@/server/context";
+import { hit, userKey } from "@/server/ratelimit";
+import { authorizeHospitalScope } from "@/domain/hms/context";
+import { getHmsCtx } from "@/domain/hms/next-context";
+import { abhaNumber } from "@/lib/abha";
+import { zId } from "@/lib/id";
+import { sandbox } from "./config";
+import { mobileLogin, methodSchema } from "./gateway";
+import { fingerprint, open, seal } from "./vault";
+
+const base = z.strictObject({ id: zId(), product: z.enum(["hospital", "pharmacy"]) });
+export const command = z.discriminatedUnion("action", [
+  base.extend({ action: z.literal("status") }),
+  base.extend({ action: z.literal("unlink"), confirmed: z.literal(true) }),
+  base.extend({ action: z.literal("send"), consent: z.literal(true),
+    method: methodSchema.optional(), address: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{1,64}@sbx$/).optional(),
+    number: abhaNumber }),
+  base.extend({ action: z.literal("verify"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
+]);
+
+export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
+  const { tenantId, userId: actorId } = ctx;
+  const { product, id } = input;
+  if (ctx.readOnly || ctx.realRole !== ctx.role || ctx.locked || ctx.moved || ctx.mustMove ||
+      !await db.tenant.findFirst({ where: { id: tenantId, product }, select: { id: true } })) throw new Error("Denied");
+  const person = await (async () => {
+    if (product === "hospital") {
+      const hms = await getHmsCtx();
+      if (!hms || hms.tenantId !== tenantId || hms.userId !== actorId) throw new Error("Denied");
+      const p = await db.patient.findFirstOrThrow({ where: { tenantId, id, status: "active" },
+        select: { registeredHospitalId: true, phone: true, fullName: true, abhaNumber: true } });
+      await authorizeHospitalScope(db, hms, { perm: "hms.patient.edit", hospitalId: p.registeredHospitalId, write: true });
+      return { facilityId: p.registeredHospitalId, name: p.fullName, phone: p.phone, number: p.abhaNumber };
+    }
+    authorize(ctx, "payments");
+    authorize(ctx, "sale");
+    if (!ctx.branches.some(b => b.id === ctx.branchId)) throw new Error("Denied");
+    const c = await db.customer.findFirstOrThrow({ where: { tenantId, id, erasedAt: null }, select: { name: true, phone: true } });
+    return { facilityId: ctx.branchId, name: c.name, phone: c.phone, number: null };
+  })();
+  const { facilityId, name } = person;
+  const scope = { product, tenantId, facilityId };
+  const config = sandbox(scope);
+  if (!config) throw new Error("Disabled");
+  const { key } = config;
+  const subject = { ...scope, ...(product === "hospital" ? { patientId: id, hospitalId: facilityId } : { customerId: id, branchId: facilityId }) };
+  const mobile = person.phone?.replace(/[ -]/g, "").replace(/^\+91/, "") ?? "";
+  const prefix = [product, tenantId, facilityId];
+  const binding = fingerprint(key, "subject", ...prefix, id, name, mobile, person.number ?? "");
+  const active = await db.abdmSession.findFirst({ where: { ...subject, status: "linked" } });
+  if (input.action === "status") return { linked: !!active, changed: !!active && active.binding !== binding };
+  if (input.action === "unlink") {
+    await db.$transaction(async tx => {
+      await tx.abdmSession.updateMany({ where: { ...subject, status: { in: ["linked", "pending", "sending", "verifying"] } },
+        data: { status: "withdrawn", lookup: null, sealed: null, binding: null } });
+      await tx.abdmSession.create({ data: { ...subject, actorId, status: "unlink", expiresAt: new Date() } });
+    });
+    return { linked: false };
+  }
+  if (active) throw new Error("Unavailable");
+  const context = (challenge: string) => JSON.stringify([...prefix, id, actorId, ctx.sessionId, binding, challenge]);
+  if (input.action === "send") {
+    const number = input.number.replaceAll("-", "");
+    const method = input.method ?? "mobile";
+    const address = input.address ?? "";
+    if ((method === "abha-address") !== !!address || (method === "mobile" && !/^[6-9]\d{9}$/.test(mobile))) throw new Error("Invalid identifier");
+    const identifier = method === "mobile" ? mobile : method === "abha-number" ? number : address;
+    if (person.number && person.number.replaceAll("-", "") !== number) throw new Error("Mismatch");
+    for (const subjectKey of [userKey(ctx), fingerprint(key, "identifier", identifier)]) {
+      if (!(await hit({ name: "abdmOtp", limit: 5, windowSec: 900, what: "ABHA codes" }, subjectKey)).ok) return { limited: true };
+    }
+    const challenge = randomUUID();
+    await db.abdmSession.create({ data: { ...subject, id: challenge, actorId, binding, status: "sending", expiresAt: new Date(Date.now() + 300000) } });
+    try {
+      const txn = await (await mobileLogin(scope, challenge, method)).send(identifier);
+      const sealed = seal(key, context(challenge), JSON.stringify([txn, number, method, address]));
+      await db.abdmSession.update({ where: { id: challenge, ...subject, status: "sending" }, data: { sealed, status: "pending" } });
+      return { challenge };
+    } catch {
+      await db.abdmSession.updateMany({ where: { ...subject, id: challenge, status: "sending" }, data: { status: "failed", binding: null } });
+      throw new Error("Send failed");
+    }
+  }
+
+  // Claim once before making any external call. A failed or uncertain attempt requires fresh consent and OTP.
+  const where = { ...subject, actorId, binding, id: input.challenge, status: "pending", expiresAt: { gt: new Date() } };
+  const row = await db.abdmSession.findFirstOrThrow({ where });
+  const [txn, number, method, address] = z.tuple([z.string(), z.string(), methodSchema, z.string()]).parse(JSON.parse(open(key, context(row.id), row.sealed!)));
+  const claimed = await db.abdmSession.updateMany({ where, data: { status: "verifying", sealed: null } });
+  if (!claimed.count) throw new Error("Expired");
+  try {
+    await (await mobileLogin(scope, randomUUID(), method)).confirm(txn, input.otp, number, name, address);
+    await db.abdmSession.update({ where: { ...where, status: "verifying", expiresAt: { gt: new Date() } },
+      data: { status: "linked", lookup: fingerprint(key, "number", ...prefix, number), sealed: seal(key, JSON.stringify([...prefix, id, row.id]), JSON.stringify({ number, address })) } });
+    return { linked: true };
+  } catch {
+    await db.abdmSession.updateMany({ where: { ...subject, id: row.id, status: "verifying" }, data: { status: "failed", binding: null } });
+    throw new Error("Verification failed");
+  }
+}
