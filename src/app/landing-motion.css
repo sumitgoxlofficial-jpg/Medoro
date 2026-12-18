@@ -1,0 +1,27 @@
+.home-architectural [data-backdrop] {
+  position:absolute;inset:0;background-size:cover;background-position:center;
+  pointer-events:none;opacity:.17;
+}
+.home-architectural #contact [data-backdrop]{opacity:.32;mask-image:linear-gradient(90deg,transparent,#000)}
+.home-architectural #technology li {backdrop-filter:blur(12px);background:#142c3aa6}
+.home-architectural [data-setting]:is(:hover,:focus-visible) {color:white}
+@media(prefers-reduced-motion:no-preference){
+  .home-architectural [data-setting] span:first-child {transition:transform .95s cubic-bezier(.17,.7,.17,1)}
+  .home-architectural [data-setting]:is(:hover,:focus-visible) span:first-child {transform:scale(1.1)}
+  .home-architectural [data-setting] svg:last-child {transition:rotate .4s,background-color .4s}
+  .home-architectural [data-setting]:is(:hover,:focus-visible) svg:last-child {rotate:-35deg;background-color:#008574}
+  .home-architectural details[open] p {animation:medoro-answer .38s ease-out both}
+  .home-architectural details summary>span {transition:rotate .25s}
+  .home-architectural footer a {transition:color .25s,translate .32s}
+  .home-architectural footer nav a:hover {translate:5px 0}
+  .home-architectural #videos article img {transition:scale .8s}
+  .home-architectural #videos article:hover img {scale:1.045}
+  .home-architectural #technology li svg {transition:scale .35s}
+  .home-architectural #technology li:hover svg {scale:1.18}
+}
+@keyframes medoro-answer{from{opacity:.1;translate:0 -8px;clip-path:inset(0 0 100% 0)}}
+@media(max-width:639px){
+  .home-architectural #serve ul {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .home-architectural [data-setting] {min-height:225px;padding:14px;overflow-wrap:anywhere}
+  .home-architectural [data-setting] span:nth-of-type(3){font-size:16px}
+}

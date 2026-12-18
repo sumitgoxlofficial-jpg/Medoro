@@ -1,0 +1,58 @@
+.mobileStreet {display:none}
+.hero {position:relative;text-align:center;color:#192e2b;background:radial-gradient(ellipse at 50% 73%,#cce9e4,transparent 64%),linear-gradient(white,#f6fbfa);overflow:hidden;padding:clamp(32px,4vw,64px) 0 0}
+.content {position:relative;width:min(66%,1040px);margin:auto}
+.label,.bar {font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#49756b}
+.hero h1 {font-size:clamp(38px,4.1vw,68px);line-height:1.05;letter-spacing:-.045em;font-weight:650;margin:16px 0 10px}
+.hero h1 span,.bar span {color:#008975}
+.hero p {font-size:clamp(14px,1.12vw,18px);line-height:1.6;max-width:740px;margin:auto;color:#576967}
+.links,.links a,.controls,.arrows,.bar {display:flex;align-items:center;gap:9px}
+.links {justify-content:center;margin:20px auto 9px;gap:18px;font-size:13px;font-weight:650}
+.links a:first-child {background:#008875;color:white;padding:15px 20px;border-radius:8px;box-shadow:0 6px 20px #00887527}
+.links a:hover {text-decoration:underline}
+.hero small {color:#586f69;font-size:12px}
+.controls {margin:18px auto 12px;flex-wrap:wrap;gap:6px;justify-content:center}
+.controls button {background:white;cursor:pointer;border:1px solid #dbe8e5;border-radius:30px;padding:8px 11px;font-size:11px;font-weight:550}
+.controls button:is(:hover,[aria-pressed=true]) {color:#006c59;background:#d9f5ee;border-color:#86cdbf}
+.arrows {margin-left:auto;color:#42645c;font-size:11px;gap:5px}
+.arrows button {padding:7px}
+.frame {display:block;border:1px solid #dcebe7;background:white;border-radius:19px 19px 0 0;box-shadow:0 18px 65px #194b4126;overflow:hidden;padding:0 1.6%}
+.frame img {width:100%;aspect-ratio:1.85;height:auto;object-fit:cover;object-position:top;border-radius:8px;animation:appear .5s ease-out}
+.bar {height:48px;letter-spacing:.5px;color:#566d69;text-align:left}
+.bar b {color:#89c9bd}
+.bar span {margin-left:auto}
+.district {position:absolute;inset:0;mask-image:linear-gradient(transparent 14%,black 48%,black 82%,transparent)}
+.district::before,.district::after {content:"";position:absolute;inset:0 auto 0 0;width:36%;background:url(/home-media/photos/hospital.webp) 35% center/cover;mask-image:linear-gradient(90deg,black 23%,transparent 95%)}
+.district::after {left:auto;right:0;background-image:url(/home-media/photos/pharmacy.webp);mask-image:linear-gradient(270deg,black 23%,transparent 95%)}
+.hero {background:white}
+.content {width:min(65%,1040px)}
+.frame {box-shadow:0 8px 46px #072f3033}
+.hero small a {color:#006959;font-weight:600}
+@keyframes appear {from {opacity:.35;transform:translateY(7px)}}
+@media(max-width:1100px){.content{width:78%}.controls{justify-content:center}.arrows{margin:0}.district{opacity:.8}}
+@media(max-width:760px){
+.content{width:94%}.hero h1{font-size:clamp(29px,7.7vw,42px)}.links{font-size:11px;gap:9px}.links a:first-child{padding:13px 10px}
+.district{display:none}.mobileStreet{display:block;width:100%;margin:18px auto 0;height:32vw;border-radius:14px;background:url(/home-media/photos/hospital.webp) left center/50% auto no-repeat,url(/home-media/photos/pharmacy.webp) right center/50% auto no-repeat}.controls{margin-top:16px}.controls button{font-size:10px;padding:7px}.bar{font-size:8px;height:36px}.bar b{display:none}.arrows{flex-basis:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.frame img{animation:none}.arrows button:nth-of-type(2){display:none}}
+.replay {color:#006959;font-size:12px;margin-left:12px;cursor:pointer}
+.replay:hover {text-decoration:underline}
+@media(prefers-reduced-motion:reduce),(scripting:none){.replay{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .frame img {animation:slideIn .65s cubic-bezier(.2,.7,.2,1)}
+  .controls button {transition:transform .24s,background-color .24s}
+  .controls button:hover {transform:translateY(-3px)}
+  .controls button[aria-pressed=true] {box-shadow:0 4px 14px #06776414}
+}
+@keyframes slideIn {from{opacity:.2;transform:translateX(5%) scale(.97)}}
+@media(prefers-reduced-motion:no-preference) and (scripting:enabled){
+  .hero[data-opening]:has([data-running]) .district {animation:arrive 1.8s 2.3s cubic-bezier(.18,.73,.28,1) both}
+  .hero[data-opening]:has([data-running]) .content > * {animation:enter .74s 3.18s cubic-bezier(.21,.75,.22,1) both}
+  .hero[data-opening]:has([data-running]) .content .label {animation-delay:2.65s}
+  .hero[data-opening]:has([data-running]) .content h1 {animation-delay:2.8s}
+  .hero[data-opening]:has([data-running]) .content p {animation-delay:3s}
+  .hero[data-opening]:has([data-running]) .content .controls {animation-delay:3.35s}
+  .hero[data-opening]:has([data-running]) .content .frame {animation:dashboard 1.08s 3.46s cubic-bezier(.17,.81,.23,1) both;transform-origin:50% 100%}
+}
+@keyframes arrive {from{transform:scale(1.035)}}
+@keyframes enter {from{opacity:0;transform:translateY(15px)}}
+@keyframes dashboard {from{opacity:0;transform:translateY(36px)}}

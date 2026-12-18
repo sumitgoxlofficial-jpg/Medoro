@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n-client";
+import { PatientPhone } from "./patient-phone";
 import { RealisticDeviceShowcase, type DeviceCameraAngle } from "./device-mockups";
 import type { MedoroProductId } from "./ui-canvas-textures";
 
@@ -275,6 +276,7 @@ export function CinematicProductStudio() {
   const [sampleConfirmation, setSampleConfirmation] = useState<string | null>(null);
 
   const product = STUDIO_PRODUCTS[productIdx] ?? STUDIO_PRODUCTS[0];
+  const phone=product.id==="automation"||product.id==="pharmaflow"?product.id:null;
   const filteredSteps = useMemo(() => {
     const q = filterQuery.trim().toLowerCase();
     if (!q) return product.steps;
@@ -289,7 +291,7 @@ export function CinematicProductStudio() {
   const step = filteredSteps[stepIdx] ?? product.steps[0];
 
   useEffect(() => {
-    if (!autoPlay) return;
+    if (!autoPlay || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       setStepIdx((cur) => {
         if (cur + 1 < product.steps.length) return cur + 1;
@@ -301,9 +303,9 @@ export function CinematicProductStudio() {
         });
         return 0;
       });
-    }, 3400);
+    }, phone ? 4800 : 3400);
     return () => window.clearInterval(timer);
-  }, [autoPlay, product.steps.length]);
+  }, [autoPlay, product.steps.length,phone]);
 
   const selectProduct = (idx: number) => {
     setAutoPlay(false);
@@ -421,14 +423,14 @@ export function CinematicProductStudio() {
         {/* Architectural Hardware Canvas + Interactive Tour Controller */}
         <div className="grid grid-cols-12 gap-6 items-start">
           {/* Left 8 Cols: Realistic Metallic Devices & Animated Guided Cursor */}
-          <div className="col-span-12 min-[1024px]:col-span-8 flex flex-col gap-3">
+          <div data-device-stage className="col-span-12 min-[1024px]:col-span-8 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2E4E1] bg-white px-4 py-2.5">
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#171A1D]">
                 <span className="size-2 rounded-full bg-[#16836B]" />
                 <span className="font-semibold">{t(product.name)}</span>
                 <span className="text-[#64748B] hidden min-[480px]:inline">· {t(product.positioning)}</span>
               </div>
-              <div className="flex items-center gap-1 rounded-xl bg-[#F0F0EC] p-1 border border-[#E2E4E1]">
+              {!phone && <div className="flex items-center gap-1 rounded-xl bg-[#F0F0EC] p-1 border border-[#E2E4E1]">
                 {(
                   [
                     ["perspective", "Studio Angle", Eye],
@@ -449,9 +451,12 @@ export function CinematicProductStudio() {
                     <span>{t(lbl)}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
             </div>
 
+            {phone ? <div className="overflow-hidden rounded-2xl">
+              <PatientPhone key={phone} product={phone} onInteract={()=>setAutoPlay(false)}/>
+            </div> : (
             <div className="relative rounded-2xl border border-[#C7CDD1] bg-gradient-to-b from-[#FFFFFF] to-[#F0F0EC] p-4 sm:p-6 overflow-hidden">
               <RealisticDeviceShowcase
                 productId={product.id}
@@ -474,6 +479,7 @@ export function CinematicProductStudio() {
               </motion.div>
             </div>
 
+            )}
             <div className="rounded-2xl border border-[#E2E4E1] bg-white px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <AnimatePresence mode="wait">
                 <motion.div

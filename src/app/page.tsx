@@ -1,3 +1,4 @@
+import "./landing-motion.css";
 import type { Metadata } from "next";
 import {
   Activity, ArrowRight, Boxes, BriefcaseBusiness, Building2, Check, Cloud, Database, FileCheck, Flag, FlaskConical,
@@ -15,7 +16,8 @@ import { WEBSITE_ID, ORG_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 import { HomepageMotionEngine } from "@/components/site/home/homepage-motion-engine";
-import { CinematicHeroStage } from "@/components/site/home/cinematic-hero-stage";
+import { SolutionGallery } from "@/components/site/home/solution-gallery";
+import { LandingHero } from "@/components/site/home/landing-hero";
 import { CinematicProductStudio } from "@/components/site/home/cinematic-product-studio";
 import { Ecosystem3DStage } from "@/components/site/home/ecosystem-3d-stage";
 import { HomepageFooter } from "@/components/site/home/homepage-footer";
@@ -184,6 +186,13 @@ const ECOSYSTEM_STEPS: [typeof Check, string, string, string][] = [
 ];
 
 /** Industries served by Medoro's expanded portfolio. */
+const SETTINGS = [
+  "/home-media/photos/hospital.webp", "/home-media/photos/reception.webp",
+  "/home-media/photos/consultation.webp", "/home-media/photos/room.webp",
+  "/home-media/photos/lab.webp", "/home-media/photos/dispensing.webp",
+  "/home-media/photos/pharmacy.webp", "/home-media/photos/warehouse.webp",
+];
+
 const SERVE: [typeof Check, string, string, string][] = [
   [Hospital, "Hospitals", "Medoro HMS", "/hospital"],
   [Building2, "Healthcare Groups", "Medoro HMS & Automation", "/hospital"],
@@ -410,6 +419,7 @@ export default async function Home() {
     createWorkspaceLabel: t("Create hospital workspace"),
   });
 
+  const solutions = [...FEATURED_SOLUTIONS,...CORE_PHARMA_SOLUTIONS].map(translateCard);
   return (
     <div className="site-root home-architectural relative bg-[#FFFFFF] text-[#171A1D] overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:bg-white focus:text-[#171A1D] focus:px-4 focus:py-2 focus:rounded-lg focus:border focus:border-[#C7CDD1]">{t("Skip to content")}</a>
@@ -421,8 +431,8 @@ export default async function Home() {
       <JsonLd data={[pageLd, faqLd]} />
 
       <main id="main" className="relative z-10">
-        {/* Section A — Architectural Hospital Documentary Hero */}
-        <CinematicHeroStage />
+        {/* Section A — Product previews */}
+        <LandingHero />
 
         {/* Core trust strip */}
         <section aria-label={t("Why businesses trust Medoro")} className="relative isolate border-b border-[#E2E4E1] bg-[#FFFFFF]">
@@ -450,8 +460,8 @@ export default async function Home() {
               <div data-gsap-clip className="mt-2 overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white shadow-xs aspect-[16/10]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local photoreal clinical team photography */}
                 <img
-                  src="/home-media/nursing-corridor.webp"
-                  alt={t("Doctors and clinical staff coordinating patient care across a hospital nursing station")}
+                  src="/home-media/photos/clinician.webp"
+                  alt={t("Clinician holding a stethoscope")}
                   data-optical-dolly
                   className="w-full h-full object-cover"
                 />
@@ -486,26 +496,15 @@ export default async function Home() {
             <div className="grid grid-cols-12 gap-x-6 gap-y-5 items-end">
               <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
                 <span className={eyebrow}>{t("Our Solutions")}</span>
-                <h2 id="products-title" className={h2}>{t("Intelligent platforms across clinical care and pharmacy.")}</h2>
+                <h2 id="products-title" className={h2}>{t("Explore the five Medoro platforms.")}</h2>
               </div>
               <p data-reveal className={`${lead} col-span-12 min-[1000px]:col-span-5`}>
-                {t("Five dedicated platforms designed to work independently or connect hospitals, diagnostics, pharmacies and distribution operations.")}
+                {t("Choose a workspace to see what your team can do, from admitting a patient to dispensing medicines and replenishing stock.")}
               </p>
             </div>
-            <div data-gsap-stagger className="grid gap-5 min-[1000px]:grid-cols-3">
-              {FEATURED_SOLUTIONS.map((f, i) => (
-                <div key={f.id} data-gsap-item>
-                  <SolutionCard f={translateCard(f)} index={i} />
-                </div>
-              ))}
-            </div>
-            <div data-gsap-stagger className="grid gap-5 min-[860px]:grid-cols-2">
-              {CORE_PHARMA_SOLUTIONS.map((f, i) => (
-                <div key={f.id} data-gsap-item>
-                  <SolutionCard f={translateCard(f)} index={i + 3} />
-                </div>
-              ))}
-            </div>
+            <SolutionGallery names={solutions.map(f => f.name)}>
+              {solutions.map((f,i) => <SolutionCard key={f.id} f={f} index={i} />)}
+            </SolutionGallery>
           </div>
         </section>
 
@@ -554,17 +553,15 @@ export default async function Home() {
               <h2 id="serve-title" className={h2}>{t("Built for healthcare providers and pharmacy businesses.")}</h2>
             </div>
             <ul data-gsap-stagger className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
-              {SERVE.map(([Icon, who, product, href]) => (
+              {SERVE.map(([Icon, who, product, href],i) => (
                 <li key={who} data-gsap-item>
-                  <a href={href} className="site-lift group h-full flex items-center gap-3.5 rounded-xl border border-[#E2E4E1] bg-[#F8F7F4] p-5 text-[#171A1D] hover:border-[#16836B] hover:text-[#171A1D]">
-                    <span className="size-11 rounded-xl bg-white border border-[#E2E4E1] flex items-center justify-center flex-none">
-                      <Icon size={20} aria-hidden className="text-[#16836B]" />
-                    </span>
-                    <span className="flex flex-col gap-0.5 min-w-0">
-                      <span className="text-[15.5px] font-semibold leading-snug text-[#171A1D]">{t(who)}</span>
-                      <span className="text-[13px] text-[#64748B]">{t(product)}</span>
-                    </span>
-                    <ArrowRight size={16} aria-hidden className="ml-auto flex-none text-[#16836B] transition-transform group-hover:translate-x-1" />
+                  <a data-setting href={href} className="group relative isolate flex flex-col justify-end overflow-hidden rounded-2xl bg-[#15383b] p-5 min-h-[255px] text-white">
+                    <span className="absolute inset-0 -z-10 bg-cover bg-center" style={{backgroundImage:`url(${SETTINGS[i]})`}}/>
+                    <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#061f27] via-[#061f27]/25 to-transparent"/>
+                    <Icon size={22} aria-hidden className="mb-3"/>
+                    <span className="font-semibold text-[19px] leading-tight">{t(who)}</span>
+                    <span className="mt-1 text-[13px] text-white/90">{t(product)}</span>
+                    <ArrowRight size={18} aria-hidden className="absolute right-4 top-4 rounded-full bg-black/40 size-9 p-2"/>
                   </a>
                 </li>
               ))}
@@ -574,27 +571,24 @@ export default async function Home() {
 
         {/* Section F — Challenges We Solve */}
         <section id="challenges" aria-labelledby="challenges-title" className="bg-[#F8F7F4] border-y border-[#E2E4E1]">
-          <div className={`${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-10`}>
-            <div className="grid grid-cols-12 gap-x-6 gap-y-5 items-end">
-              <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
-                <span className={eyebrow}>{t("Challenges We Solve")}</span>
-                <h2 id="challenges-title" className={h2}>{t("Removing operational friction across care and supply.")}</h2>
-              </div>
-              <p data-reveal className={`${lead} col-span-12 min-[1000px]:col-span-5`}>
-                {t("Practical software built around the real bottlenecks hospitals, clinics, laboratories and pharmacies manage every day.")}
-              </p>
+          <div className={`${wrap} py-[clamp(64px,9vw,112px)] grid gap-10 lg:grid-cols-[.85fr_1.15fr]`}>
+            <div>
+              <span className={eyebrow}>{t("Challenges We Solve")}</span>
+              <h2 id="challenges-title" className={`${h2} mt-5`}>{t("Where does your team lose time?")}</h2>
+              <p className={`${lead} mt-5`}>{t("Choose a challenge to see how Medoro helps staff handle it during a busy shift.")}</p>
             </div>
-            <ul data-gsap-stagger className="m-0 p-0 list-none grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
-              {CHALLENGES.map(([Icon, title, desc]) => (
-                <li key={title} data-gsap-item className="site-lift rounded-xl border border-[#E2E4E1] bg-white p-5 flex flex-col gap-3">
-                  <span className="size-10 rounded-lg bg-[#F0F0EC] border border-[#E2E4E1] flex items-center justify-center">
-                    <Icon size={19} aria-hidden className="text-[#172A3A]" />
-                  </span>
-                  <h3 className="m-0 text-[17.5px] font-semibold tracking-[-.01em] text-[#171A1D]">{t(title)}</h3>
-                  <p className="m-0 text-[14.5px] leading-[1.55] text-[#64748B]">{t(desc)}</p>
-                </li>
+            <div className="divide-y divide-[#cddbd6] border-y border-[#cddbd6]">
+              {CHALLENGES.map(([Icon, title, desc], i) => (
+                <details key={title} name="daily-challenges" open={i===0} className="group">
+                  <summary className="flex items-center gap-4 cursor-pointer py-5 text-lg font-semibold">
+                    <Icon size={20} aria-hidden className="shrink-0 text-[#16836B]"/>
+                    {t(title)}
+                    <span aria-hidden className="ml-auto text-2xl font-light group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="pl-9 pb-6 text-[#475b58] leading-relaxed">{t(desc)}</p>
+                </details>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 
@@ -624,6 +618,7 @@ export default async function Home() {
 
         {/* Section H — Technology and Deployment (Architectural Slate-Navy Contrast Section) */}
         <section id="technology" aria-labelledby="tech-title" className="bg-[#172A3A] text-white relative overflow-hidden">
+          <div data-backdrop aria-hidden style={{backgroundImage:"url(/home-media/photos/hospital.webp)"}}/>
           <div className={`relative ${wrap} py-[clamp(64px,9vw,112px)] flex flex-col gap-12`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-6 items-end">
               <div data-reveal className="col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
@@ -710,8 +705,8 @@ export default async function Home() {
               <div data-gsap-clip className="overflow-hidden rounded-2xl border border-[#C7CDD1] bg-white max-w-[340px] max-[999px]:hidden aspect-[16/10]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local photoreal ICU room photography */}
                 <img
-                  src="/home-media/icu-ward.webp"
-                  alt={t("Modern hospital intensive care suite")}
+                  src="/home-media/photos/ward.webp"
+                  alt={t("Hospital ward")}
                   data-optical-dolly
                   className="w-full h-full object-cover"
                 />
@@ -734,6 +729,7 @@ export default async function Home() {
         {/* Section I — Final Architectural CTA */}
         <section id="contact" aria-labelledby="contact-title" className={`relative isolate ${wrap} py-[clamp(56px,8vw,88px)]`}>
           <div data-reveal className="relative overflow-hidden rounded-3xl bg-[#171A1D] border border-[#C7CDD1] text-white p-[clamp(28px,5vw,60px)] grid grid-cols-12 gap-x-6 gap-y-8 items-center shadow-[0_32px_80px_-34px_rgba(23,42,58,0.38)]">
+          <div data-backdrop aria-hidden style={{backgroundImage:"url(/home-media/photos/clinician.webp)"}}/>
             <div className="relative col-span-12 min-[1000px]:col-span-7 flex flex-col gap-4">
               <div className="inline-flex items-center gap-2 self-start rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[12.5px] font-semibold text-[#F0F0EC]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local static brand mark */}

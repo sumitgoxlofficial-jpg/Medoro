@@ -6,7 +6,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
 import { useT } from "@/lib/i18n-client";
-import { WebGLDepthStage, type DepthFocusZone } from "./webgl-depth-stage";
+import { PatientPhone } from "./patient-phone";
+import { CareRoute } from "./care-route";
 
 type StoryBeat = {
   id: string;
@@ -14,12 +15,9 @@ type StoryBeat = {
   lead: string;
   emphasis: string;
   sub: string;
-  image: string;
   caption: string;
   href: string;
   cta: string;
-  profile: "exterior" | "corridor" | "equipment" | "room";
-  focus: DepthFocusZone;
 };
 
 const STORY_BEATS: StoryBeat[] = [
@@ -28,79 +26,61 @@ const STORY_BEATS: StoryBeat[] = [
     tag: "01 · Arrival & Reception",
     lead: "Care begins before",
     emphasis: "the front desk.",
-    sub: "Patients confirm bookings via WhatsApp or register smoothly at reception—eliminating paper clipboards across busy lobbies.",
-    image: "/three/reception.webp",
+    sub: "Patients confirm a booking on WhatsApp or check in at reception. Medoro assigns a queue token and links the visit to their hospital record.",
     caption: "Outpatient Reception & Queue Allocation",
     href: "/hospital/automation",
     cta: "Hospital Automation",
-    profile: "corridor",
-    focus: { x: 0.48, y: 0.56, radius: 0.36, strength: 0.85 },
   },
   {
     id: "consultation",
     tag: "02 · Clinical Consultation",
     lead: "Every clinician sees",
     emphasis: "one clear chart.",
-    sub: "Doctors and nursing desks track vitals, clinical schedules and e-Prescriptions without walking between fragmented counters.",
-    image: "/three/consultation.webp",
+    sub: "The nurse records vital signs. The doctor reviews the same chart, adds clinical notes and orders a blood test.",
     caption: "Outpatient Consultation & Digital Notes",
     href: "/hospital",
     cta: "Medoro HMS",
-    profile: "room",
-    focus: { x: 0.54, y: 0.5, radius: 0.35, strength: 0.82 },
   },
   {
     id: "diagnostics",
     tag: "03 · Laboratory & Imaging",
-    lead: "Diagnostics run",
-    emphasis: "on schedule.",
-    sub: "Automated haematology analysers, helical CT scanners and 3T MRI modalities coordinate bookings and validated report delivery.",
-    image: "/three/mri.webp",
-    caption: "3.0T MRI, CT & Diagnostic Suites",
+    lead: "Test results go",
+    emphasis: "back to the chart.",
+    sub: "The lab receives the order and verifies the results. The care team can review the report against the original visit.",
+    caption: "Lab orders and verified reports",
     href: "/hospital/automation",
     cta: "Diagnostic Booking",
-    profile: "equipment",
-    focus: { x: 0.6, y: 0.48, radius: 0.34, strength: 0.94 },
   },
   {
     id: "critical-care",
     tag: "04 · Critical Care & OT",
-    lead: "Ward & theatre",
-    emphasis: "readiness unified.",
-    sub: "Intensive care bays, laminar-airflow surgical theatres and inpatient billing keep bed turns and procedural consumables transparent.",
-    image: "/home-media/operation-theatre.webp",
-    caption: "Surgical Suite & Inpatient Coordination",
+    lead: "From ward care",
+    emphasis: "to discharge.",
+    sub: "For patients admitted to a ward, staff track beds, procedures and charges. At discharge, the doctor signs the prescription for the pharmacy.",
+    caption: "Ward care and discharge",
     href: "/hospital",
     cta: "Inpatient & OT Workflows",
-    profile: "room",
-    focus: { x: 0.5, y: 0.54, radius: 0.36, strength: 0.88 },
   },
   {
     id: "dispensary",
     tag: "05 · Pharmacy & Supply",
-    lead: "Prescriptions flow",
-    emphasis: "to pickup calm.",
-    sub: "Doctor e-Prescriptions move straight into hospital pharmacy verification counters, retail POS and batch-controlled wholesale supply.",
-    image: "/three/hospital-pharmacy.webp",
+    lead: "From prescription",
+    emphasis: "to pickup.",
+    sub: "The pharmacist verifies the prescription, prepares the medicines and alerts the patient when the order is ready for collection.",
     caption: "Central Dispensary & Batch Control",
     href: "/pharmaflow",
     cta: "Medoro PharmaFlow",
-    profile: "corridor",
-    focus: { x: 0.55, y: 0.52, radius: 0.36, strength: 0.84 },
   },
 ];
 
 /**
- * Architectural Documentary Hospital & Diagnostic Imaging Walkthrough (Section 8 + Section 13):
- * - Desktop: GSAP ScrollTrigger pins the stage and scrubs optical camera zoom + chapter transitions
- * - Mobile: clean ScrollTrigger reveals + smooth Framer Motion crossfades across all 5 clinical chapters
+ * Scroll or use the chapter buttons to move through the five clinical rooms.
  */
 export function ScrollStoryScene() {
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [zoomScale, setZoomScale] = useState(1.0);
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -129,9 +109,6 @@ export function ScrollStoryScene() {
               Math.floor(p * STORY_BEATS.length),
             );
             setActiveIndex(nextIdx);
-            // Smooth optical lens push-in inside each beat
-            const localP = (p * STORY_BEATS.length) % 1;
-            setZoomScale(1.0 + localP * 0.055);
           },
         });
       });
@@ -141,6 +118,8 @@ export function ScrollStoryScene() {
   }, []);
 
   const current = STORY_BEATS[activeIndex] ?? STORY_BEATS[0];
+
+  const phone=activeIndex===0?"automation":activeIndex===4?"pharmaflow":null;
 
   return (
     <section
@@ -199,46 +178,29 @@ export function ScrollStoryScene() {
             </AnimatePresence>
           </div>
 
-          {/* Right 3D Depth-Mapped Hospital Viewport with Optical Camera Zoom & Pointer Orbit */}
+          {/* Patient journey photography */}
           <div className="min-[1024px]:col-span-7" data-gsap-clip>
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#0E161D] shadow-[0_28px_70px_-34px_rgba(23,42,58,0.28)]">
-              <WebGLDepthStage
-                src={current.image}
-                alt={t(current.caption)}
-                profile={current.profile}
-                focus={current.focus}
-                zoom={Math.max(1.02, zoomScale)}
-                focusOrigin={{ x: current.focus.x, y: current.focus.y }}
-                parallaxIntensity={1.1}
-                className="w-full h-full"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#171A1D]/85 via-[#171A1D]/30 to-transparent p-5 flex items-end justify-between text-white">
-                <div>
-                  <div className="text-[11px] uppercase tracking-widest text-[#C9DDD7] font-semibold">
-                    {t(current.tag)}
-                  </div>
-                  <div className="text-[16px] font-semibold mt-0.5">{t(current.caption)}</div>
-                </div>
-                <span className="text-[12.5px] font-medium text-white/80 tabular-nums">
-                  0{activeIndex + 1} / 0{STORY_BEATS.length}
-                </span>
-              </div>
+            <div className="relative h-[454px] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#0E161D] shadow-[0_28px_70px_-34px_rgba(23,42,58,0.28)]">
+              {phone ? <PatientPhone key={phone} product={phone}/> : <CareRoute index={activeIndex} />}
+            </div>
+            <div className="flex justify-between gap-2 mt-4 text-sm text-[#41665f]">
+              <span>{t(current.caption)}</span><span>{t("Illustrative visit")} · 0{activeIndex+1} / 05</span>
             </div>
           </div>
         </div>
 
         {/* Clean Chapter Strip (Interactive Direct Selection) */}
-        <div data-gsap-stagger className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div data-gsap-stagger className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 lg:mr-36">
           {STORY_BEATS.map((beat, idx) => {
             const active = idx === activeIndex;
             return (
               <button
                 key={beat.id}
                 type="button"
+                aria-pressed={active}
                 data-gsap-item
                 onClick={() => {
                   setActiveIndex(idx);
-                  setZoomScale(1.02);
                 }}
                 className={`text-left rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer ${
                   active
@@ -249,7 +211,7 @@ export function ScrollStoryScene() {
                 <div className={`text-[11px] font-bold ${active ? "text-[#16836B]" : "text-[#64748B]"}`}>
                   0{idx + 1}
                 </div>
-                <div className="text-[13px] font-semibold truncate mt-0.5">{t(beat.cta)}</div>
+                <div className="text-[13px] font-semibold mt-0.5">{t(beat.tag.split(" · ")[1])}</div>
               </button>
             );
           })}

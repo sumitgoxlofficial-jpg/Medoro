@@ -695,3 +695,7 @@ html:has(.site-root) { scroll-behavior: smooth; background: #fff; }
 }
 
 
+
+.home-architectural header.site-head { background: white; }
+.home-architectural header.site-head > div:has(> .site-head-tint),
+.home-architectural header.site-head .site-sparkle { display: none; }
