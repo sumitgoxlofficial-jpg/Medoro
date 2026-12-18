@@ -271,7 +271,14 @@ export function WebGLDepthStage({
 
     const init = async () => {
       try {
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("webgl2", {
+          alpha: true, antialias: true, powerPreference: "high-performance",
+        });
+        if (!context) return;
         renderer = new THREE.WebGLRenderer({
+          canvas,
+          context,
           antialias: true,
           powerPreference: "high-performance",
           alpha: true,

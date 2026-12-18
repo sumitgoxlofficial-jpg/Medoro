@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowRight, Camera, Film, Pause, Play, Volume2, VolumeX,
+  ArrowRight, Pause, Play, Volume2, VolumeX,
 } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n-client";
 import { speakNarration, stopNarration, warmProductVoices } from "@/components/site/three/voice-narrator";
-import { DocumentaryVideo } from "./documentary-video";
-import { WebGLDepthStage } from "./webgl-depth-stage";
+import Image from "next/image";
+
 
 type DepartmentSpec = {
   id: string;
@@ -23,7 +23,7 @@ type DepartmentSpec = {
   href: string;
   image: string;
   voiceText: string;
-  hotspot: { x: number; y: number; title: string };
+
 };
 
 const DEPARTMENTS: DepartmentSpec[] = [
@@ -38,10 +38,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Synchronises OPD slot allocation and digital token issuance with Medoro HMS.",
     productLabel: "Medoro Hospital Automation",
     href: "/hospital/automation",
-    image: "/three/reception.webp",
+    image: "/home-media/photos/reception.webp",
     voiceText:
       "At hospital reception, patients check in via WhatsApp booking confirmation or counter registration without paper queues.",
-    hotspot: { x: 46, y: 54, title: "Front-Desk HMS Terminals" },
   },
   {
     id: "nursing",
@@ -54,10 +53,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Coordinates ward bed turns and physician orders inside Medoro HMS.",
     productLabel: "Medoro HMS",
     href: "/hospital",
-    image: "/home-media/nursing-corridor.webp",
+    image: "/home-media/photos/clinician.webp",
     voiceText:
       "Nursing stations keep clinical staff updated on ward bed occupancy, patient vitals and scheduled rounds.",
-    hotspot: { x: 52, y: 45, title: "Mobile Charting & Ward Desk" },
   },
   {
     id: "lab",
@@ -70,10 +68,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Schedules diagnostic appointments and delivers verified reports digitally.",
     productLabel: "Medoro Hospital Automation",
     href: "/hospital/automation",
-    image: "/three/lab.webp",
+    image: "/home-media/photos/lab.webp",
     voiceText:
       "In the diagnostic laboratory, automated analysers process barcoded patient samples and deliver digital reports securely.",
-    hotspot: { x: 38, y: 46, title: "Automated Biochemistry Analyser" },
   },
   {
     id: "radiology-ct",
@@ -86,10 +83,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Coordinates diagnostic slot scheduling and report retrieval.",
     productLabel: "Medoro Hospital Automation",
     href: "/hospital/automation",
-    image: "/home-media/radiology-ct.webp",
+    image: "/home-media/photos/xray.webp",
     voiceText:
       "CT and digital X-ray rooms stay aligned with outpatient slot schedules and automated prep reminders.",
-    hotspot: { x: 56, y: 50, title: "Helical CT Gantry & X-Ray Crane" },
   },
   {
     id: "mri",
@@ -102,10 +98,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Pre-scan instruction delivery and expiring digital report access.",
     productLabel: "Medoro Hospital Automation",
     href: "/hospital/automation",
-    image: "/three/mri.webp",
+    image: "/home-media/photos/neurology.webp",
     voiceText:
       "MRI suites receive structured appointment coordination so imaging queues remain predictable.",
-    hotspot: { x: 58, y: 48, title: "Wide-Bore MRI Scanner & Table" },
   },
   {
     id: "icu",
@@ -118,10 +113,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Supports ICU bed management and inpatient pharmacy billing in Medoro HMS.",
     productLabel: "Medoro HMS",
     href: "/hospital",
-    image: "/home-media/icu-ward.webp",
+    image: "/home-media/photos/ward.webp",
     voiceText:
       "Intensive care units stay connected with inpatient bed management and pharmacy supply workflows.",
-    hotspot: { x: 68, y: 38, title: "Vitals Monitor & Infusion Pumps" },
   },
   {
     id: "ot",
@@ -134,10 +128,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Tracks OT scheduling, surgical inventory and IPD billing.",
     productLabel: "Medoro HMS",
     href: "/hospital",
-    image: "/home-media/operation-theatre.webp",
+    image: "/home-media/photos/theatre.webp",
     voiceText:
       "Operation theatres coordinate procedure scheduling and surgical pharmacy inventory inside Medoro HMS.",
-    hotspot: { x: 52, y: 35, title: "Surgical Lighting & Anaesthesia System" },
   },
   {
     id: "pharmacy",
@@ -150,10 +143,9 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Powers e-Rx ingestion, verification and live pickup queues in PharmaFlow.",
     productLabel: "Medoro PharmaFlow",
     href: "/pharmaflow",
-    image: "/three/hospital-pharmacy.webp",
+    image: "/home-media/photos/dispensing.webp",
     voiceText:
       "At the hospital pharmacy, PharmaFlow guides pharmacist verification, medicine packing and patient queue notifications.",
-    hotspot: { x: 48, y: 52, title: "Pharmacist Verification Terminals" },
   },
   {
     id: "supply",
@@ -166,37 +158,31 @@ const DEPARTMENTS: DepartmentSpec[] = [
     softwareNote: "Managed daily with Medoro Pharmacy and Medoro Distribution.",
     productLabel: "Pharmacy & Distribution",
     href: "/pharmacy",
-    image: "/three/retail-pharmacy.webp",
+    image: "/home-media/photos/pharmacy.webp",
     voiceText:
       "Medoro Pharmacy and Medoro Distribution power counter GST billing, batch expiry tracking and wholesale supply chains.",
-    hotspot: { x: 56, y: 58, title: "Barcode POS & Inventory Counter" },
   },
 ];
 
-/**
- * Connected Healthcare Clinical Environments & Operation Theatre Tour (Section 11):
- * - Smooth architectural curtain wipe (`data-gsap-clip`) + slow optical dolly zoom (`data-optical-dolly`)
- * - Coordinated Framer Motion image & panel crossfades on department switches
- * - Pulsing locator hotspot marker, Auto-Play tour, Documentary Film mode & Voice Guide
- */
+/** Department photography with optional guided playback and narration. */
 export function Ecosystem3DStage() {
   const t = useT();
   const lang = useLang();
   const [activeIdx, setActiveIdx] = useState(0);
-  const [viewMode, setViewMode] = useState<"photo" | "film">("photo");
   const [autoPlay, setAutoPlay] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
-  const [hotspotZoomed, setHotspotZoomed] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
 
   const active = DEPARTMENTS[activeIdx] ?? DEPARTMENTS[0];
 
   useEffect(() => {
-    if (!autoPlay || viewMode === "film") return;
+    if (!autoPlay) return;
     const id = window.setInterval(() => {
+      setZoomed(false);
       setActiveIdx((cur) => (cur + 1) % DEPARTMENTS.length);
     }, 4500);
     return () => window.clearInterval(id);
-  }, [autoPlay, viewMode]);
+  }, [autoPlay]);
 
   useEffect(() => {
     if (!voiceOn) {
@@ -217,16 +203,15 @@ export function Ecosystem3DStage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E4E1] pb-4">
         <div className="flex flex-wrap gap-1.5">
           {DEPARTMENTS.map((dept, idx) => {
-            const isSel = idx === activeIdx && viewMode === "photo";
+            const isSel = idx === activeIdx;
             return (
               <button
                 key={dept.id}
                 type="button"
                 aria-pressed={isSel}
                 onClick={() => {
-                  setViewMode("photo");
                   setAutoPlay(false);
-                  setHotspotZoomed(false);
+                  setZoomed(false);
                   setActiveIdx(idx);
                 }}
                 className={`rounded-xl px-3 py-2 text-[12.5px] font-semibold border transition-colors cursor-pointer ${
@@ -241,32 +226,8 @@ export function Ecosystem3DStage() {
           })}
         </div>
 
-        {/* Media Mode + Documentary Playback + Voice Guide */}
+        {/* Photo tour and voice guide */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#E2E4E1] bg-[#F0F0EC] p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("photo")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold cursor-pointer transition-colors ${
-                viewMode === "photo" ? "bg-white text-[#171A1D] shadow-xs" : "text-[#64748B]"
-              }`}
-            >
-              <Camera size={13} aria-hidden />
-              {t("Environments")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("film")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold cursor-pointer transition-colors ${
-                viewMode === "film" ? "bg-white text-[#171A1D] shadow-xs" : "text-[#64748B]"
-              }`}
-            >
-              <Film size={13} aria-hidden />
-              {t("Documentary Reel")}
-            </button>
-          </div>
-
-          {viewMode === "photo" && (
             <button
               type="button"
               onClick={() => setAutoPlay((v) => !v)}
@@ -277,9 +238,8 @@ export function Ecosystem3DStage() {
               }`}
             >
               {autoPlay ? <Pause size={13} aria-hidden /> : <Play size={13} aria-hidden />}
-              {autoPlay ? t("Pause Tour") : t("Auto-Play Tour")}
+              {autoPlay ? t("Pause Tour") : t("Photo tour")}
             </button>
-          )}
 
           <button
             type="button"
@@ -300,53 +260,21 @@ export function Ecosystem3DStage() {
       <div className="grid grid-cols-1 min-[1024px]:grid-cols-12 gap-6 items-center">
         <div className="min-[1024px]:col-span-8" data-gsap-clip>
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#C7CDD1] bg-[#171A1D]">
-            {viewMode === "film" ? (
-              <DocumentaryVideo
-                webmSrc="/home-media/hospital-departments-reel.webm"
-                posterSrc="/three/lab.webp"
-                alt={t("Connected hospital departments documentary film")}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <>
-                <WebGLDepthStage
-                  src={active.image}
-                  alt={t(active.title)}
-                  profile={active.id === "mri" || active.id === "ct" ? "equipment" : active.id === "ot" || active.id === "icu" ? "room" : "corridor"}
-                  focus={{ x: active.hotspot.x / 100, y: active.hotspot.y / 100, radius: 0.34, strength: 0.9 }}
-                  zoom={hotspotZoomed ? 1.2 : 1.03}
-                  focusOrigin={{ x: active.hotspot.x / 100, y: active.hotspot.y / 100 }}
-                  parallaxIntensity={1.15}
-                  className="w-full h-full"
-                />
-                {/* Authentic Equipment Callout Tag with Pulsing Locator & Zoom-to-Subject Control */}
-                <motion.button
-                  key={`pin-${active.id}`}
-                  type="button"
-                  onClick={() => setHotspotZoomed((z) => !z)}
-                  aria-pressed={hotspotZoomed}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.35, delay: 0.12 }}
-                  style={{ left: `${active.hotspot.x}%`, top: `${active.hotspot.y}%` }}
-                  className={`hidden sm:flex -translate-x-1/2 -translate-y-1/2 absolute z-10 items-center gap-2 rounded-full backdrop-blur-md border px-3 py-1.5 shadow-lg text-[12px] font-semibold cursor-pointer transition-colors ${
-                    hotspotZoomed
-                      ? "bg-[#16836B] border-[#16836B] text-white"
-                      : "bg-white/95 border-[#C7CDD1] text-[#171A1D] hover:border-[#16836B]"
-                  }`}
-                >
-                  <span className="relative flex size-2.5">
-                    <span className={`home-locator-ring absolute inline-flex h-full w-full rounded-full ${hotspotZoomed ? "bg-white" : "bg-[#16836B]"}`} />
-                    <span className={`relative inline-flex rounded-full size-2.5 ${hotspotZoomed ? "bg-white" : "bg-[#16836B]"}`} />
-                  </span>
-                  <span>{t(active.hotspot.title)}</span>
-                </motion.button>
-              </>
-            )}
+            <button type="button" className="absolute inset-0 overflow-hidden"
+              aria-label={t("Zoom photograph")} aria-pressed={zoomed}
+              onClick={()=>setZoomed(v=>!v)}>
+              <AnimatePresence initial={false}>
+                <motion.div className="absolute inset-0" key={active.id}
+                  initial={{opacity:0}} animate={{opacity:1,scale:zoomed?1.18:1}}
+                  exit={{opacity:0}} transition={{duration:.6}}>
+                  <Image src={active.image} fill unoptimized alt="" className="object-cover"/>
+                </motion.div>
+              </AnimatePresence>
+            </button>
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#171A1D]/75 via-[#171A1D]/20 to-transparent p-4 flex items-center justify-between text-[12px] text-white/90">
               <span>{t(active.tag)}</span>
-              <span>{viewMode === "film" ? t("Optical Clinical Sequence") : t("Architectural Reference")}</span>
+              <span>{t("Illustrative photograph")}</span>
             </div>
           </div>
         </div>
