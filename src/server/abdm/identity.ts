@@ -10,10 +10,13 @@ import { abhaNumber } from "@/lib/abha";
 import { zId } from "@/lib/id";
 import { sandbox } from "./config";
 import { mobileLogin, methodSchema } from "./gateway";
+import { generateLink } from "./link-token";
 import { fingerprint, open, seal } from "./vault";
 
 const base = z.strictObject({ id: zId(), product: z.enum(["hospital", "pharmacy"]) });
 export const command = z.discriminatedUnion("action", [
+  base.extend({ action: z.literal("generate-link"), consent: z.literal(true),
+    gender: z.enum(["M", "F", "O", "D", "T", "U"]), yearOfBirth: z.number().int().min(1900).max(new Date().getUTCFullYear()) }),
   base.extend({ action: z.literal("status") }),
   base.extend({ action: z.literal("unlink"), confirmed: z.literal(true) }),
   base.extend({ action: z.literal("send"), consent: z.literal(true),
@@ -53,11 +56,18 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   const prefix = [product, tenantId, facilityId];
   const binding = fingerprint(key, "subject", ...prefix, id, name, mobile, person.number ?? "");
   const active = await db.abdmSession.findFirst({ where: { ...subject, status: "linked" } });
-  if (input.action === "status") return { linked: !!active, changed: !!active && active.binding !== binding };
+  if (input.action === "status") return { linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult, linked: !!active, changed: !!active && active.binding !== binding };
+  if (input.action === "generate-link") {
+    if (!active?.sealed || active.binding !== binding) throw new Error("Verify again");
+    const saved = z.object({ number: z.string().regex(/^\d{14}$/), address: z.string().min(1) })
+      .parse(JSON.parse(open(key, JSON.stringify([...prefix, id, active.id]), active.sealed)));
+    if (!(await hit({ name: "abdmLink", limit: 5, windowSec: 900, what: "link tokens" }, userKey(ctx))).ok) return { limited: true };
+    return generateLink(scope, active.id, binding, { ...saved, name, gender: input.gender, yearOfBirth: input.yearOfBirth });
+  }
   if (input.action === "unlink") {
     await db.$transaction(async tx => {
       await tx.abdmSession.updateMany({ where: { ...subject, status: { in: ["linked", "pending", "sending", "verifying"] } },
-        data: { status: "withdrawn", lookup: null, sealed: null, binding: null } });
+        data: { status: "withdrawn", linkReceipt: null, linkSecret: null, linkRequest: null, linkExpires: null, linkResult: null, lookup: null, sealed: null, binding: null } });
       await tx.abdmSession.create({ data: { ...subject, actorId, status: "unlink", expiresAt: new Date() } });
     });
     return { linked: false };
