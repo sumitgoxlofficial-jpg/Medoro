@@ -1,4 +1,4 @@
-.mobileStreet {display:none}
+.productPicker {display:none}
 .hero {position:relative;text-align:center;color:#192e2b;background:radial-gradient(ellipse at 50% 73%,#cce9e4,transparent 64%),linear-gradient(white,#f6fbfa);overflow:hidden;padding:clamp(32px,4vw,64px) 0 0}
 .content {position:relative;width:min(66%,1040px);margin:auto}
 .label,.bar {font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#49756b}
@@ -30,8 +30,36 @@
 @keyframes appear {from {opacity:.35;transform:translateY(7px)}}
 @media(max-width:1100px){.content{width:78%}.controls{justify-content:center}.arrows{margin:0}.district{opacity:.8}}
 @media(max-width:760px){
-.content{width:94%}.hero h1{font-size:clamp(29px,7.7vw,42px)}.links{font-size:11px;gap:9px}.links a:first-child{padding:13px 10px}
-.district{display:none}.mobileStreet{display:block;width:100%;margin:18px auto 0;height:32vw;border-radius:14px;background:url(/home-media/photos/hospital.webp) left center/50% auto no-repeat,url(/home-media/photos/pharmacy.webp) right center/50% auto no-repeat}.controls{margin-top:16px}.controls button{font-size:10px;padding:7px}.bar{font-size:8px;height:36px}.bar b{display:none}.arrows{flex-basis:100%;justify-content:center}
+.hero {padding-top:22px;background:linear-gradient(#fff 30%,#effaf7)}
+.content {width:94%}
+.district {opacity:.14;mask-image:linear-gradient(transparent 38%,black 90%)}
+.hero h1 {font-size:clamp(25px,7.8vw,42px);margin:12px 0}
+.hero p {max-width:36em;padding:0 6px;line-height:1.48}
+.links {font-size:12px;gap:12px;margin:16px 0 9px;flex-wrap:wrap}
+.links a {min-height:44px;gap:5px}
+.links a:first-child {padding:10px 12px}
+.hero small {display:block;font-size:11px}
+.hero .replay {margin:0;min-height:34px}
+.controls {margin:6px auto 12px;justify-content:space-between;flex-wrap:nowrap;gap:8px}
+.controls>button,.arrows span {display:none}
+.productPicker {
+  display:block;min-width:0;flex:1;height:44px;padding:0 8px;
+  background:white;border:1px solid #a6d7cb;border-radius:12px;
+  font-size:13px;font-weight:600;color:#006959;text-overflow:ellipsis;
+}
+.arrows {gap:4px;flex:none}
+.arrows button {width:42px;height:42px;display:grid;place-items:center}
+.bar {height:36px;font-size:9px;letter-spacing:0;gap:4px}
+.bar b {display:none}
+.frame {border-radius:12px 12px 0 0}
+}
+@media(max-width:374px){
+  .links {gap:4px;font-size:11px}
+  .links a:first-child {padding:8px}
+  .links svg {width:13px}
+  .arrows button {width:38px}
+  .productPicker {font-size:12px}
+  .hero small {font-size:10.5px}
 }
 @media(prefers-reduced-motion:reduce){.frame > a > div:last-child{animation:none}.arrows button:nth-of-type(2){display:none}}
 .replay {color:#006959;font-size:12px;margin-left:12px;cursor:pointer}
@@ -65,7 +93,46 @@
 }
 @media (max-width:760px) and (prefers-reduced-motion:no-preference) {
   .track {
-    width: calc(88% + 16% * var(--expand, 0));
-    margin-inline: calc(6% - 8% * var(--expand, 0));
+    width: calc(96% + 8% * var(--expand, 0));
+    margin-inline: calc(2% - 4% * var(--expand, 0));
   }
 }
+
+.pulse { display:none }
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+  .district {
+    pointer-events:none;
+    opacity:1;
+    mask-image:linear-gradient(transparent 13%,#0004 34%,black 55%,black 90%,transparent);
+  }
+  .district::before,.district::after {
+    width:50%;
+    opacity:.24;
+    animation:pan 10s ease-in-out infinite alternate paused;
+  }
+  .district::after { animation-direction:alternate-reverse }
+  .pulse {
+    display:block;
+    position:absolute;
+    inset:39% 0 auto;
+    width:100%;
+    height:74px;
+    stroke:#008875;
+    stroke-width:1.5;
+    stroke-linejoin:round;
+    mask-image:linear-gradient(90deg,black,transparent 38%,transparent 62%,black);
+  }
+  .pulse use:last-child {
+    stroke-dasharray:13 87;
+    stroke-width:2.3;
+    animation:heartbeat 5s linear infinite paused;
+  }
+  .district[data-moving=true]::before,
+  .district[data-moving=true]::after,
+  .district[data-moving=true] .pulse use:last-child { animation-play-state:running }
+}
+@keyframes pan {
+  from { transform:scale(1.03) }
+  to { transform:scale(1.19) translateX(5%) }
+}
+@keyframes heartbeat { to { stroke-dashoffset:-100 } }

@@ -56,10 +56,19 @@ export function HomepageMotionEngine() {
       if (node) navObserver.observe(node);
     });
 
+    // The hero already has a WhatsApp demo link. Keep the floating shortcut off its controls.
+    const hero = document.getElementById("hero");
+    const fab = document.querySelector<HTMLElement>(".home-architectural .site-fab");
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      fab?.toggleAttribute("data-clear-of-hero", !entry.isIntersecting);
+    });
+    if (hero) heroObserver.observe(hero);
+
     if (reduce) {
       return () => {
         window.removeEventListener("scroll", onNavScroll);
         navObserver.disconnect();
+        heroObserver.disconnect();
       };
     }
 
@@ -332,6 +341,7 @@ export function HomepageMotionEngine() {
       window.removeEventListener("scroll", onNavScroll);
       window.removeEventListener("load", refresh);
       navObserver.disconnect();
+      heroObserver.disconnect();
       ro?.disconnect();
       clearTimeout(resizeTimer);
       cancelAnimationFrame(anchorFrame);

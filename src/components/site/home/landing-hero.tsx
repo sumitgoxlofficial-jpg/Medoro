@@ -77,7 +77,13 @@ export function LandingHero() {
   }
   return <section id="hero" className={styles.hero} data-opening={intro || undefined}>
     {intro && <CampusIntro finish={finish}/>}
-    <div className={styles.district} aria-hidden/>
+    <div className={styles.district} data-moving={playing && !intro && inView} aria-hidden>
+      <svg className={styles.pulse} viewBox="0 0 400 70" preserveAspectRatio="none" fill="none">
+        <defs><path id="medoro-hero-pulse" pathLength="100" d="M0 42 H38 Q45 29 52 42 H70 L76 49 85 11 94 61 101 42 H130 Q143 24 156 42 H258 Q266 32 274 42 H302 L310 52 318 9 328 60 337 42 H357 Q368 26 379 42 H400" /></defs>
+        <use href="#medoro-hero-pulse" opacity=".16" />
+        <use href="#medoro-hero-pulse" />
+      </svg>
+    </div>
     <div className={styles.content} onFocusCapture={finish}>
       <div className={styles.label}>● {t("Healthcare operations, connected")}</div>
       <h1>{t("Healthcare software for")}<br/><span>{t("every part of care.")}</span></h1>
@@ -88,11 +94,15 @@ export function LandingHero() {
       </div>
       <small>✓ {t("No credit card required")} &nbsp; · &nbsp; <a href="#story">{t("Follow a patient visit")} ↓</a></small>
       <button type="button" className={styles.replay} onClick={()=>{window.scrollTo({top:0,behavior:"instant"});setIntro(true);}}>{t("Replay intro")} ↻</button>
-      <div className={styles.mobileStreet} aria-hidden/>
+
       <div className={styles.controls}>
+        <select className={styles.productPicker} aria-label={t("Products")} value={index}
+          onChange={event => select(Number(event.target.value))}>
+          {products.map(([title], i) => <option key={title} value={i}>{t(title)}</option>)}
+        </select>
         {products.map(([title],i)=><button key={title} aria-pressed={i===index} onClick={()=>select(i)}>{t(title)}</button>)}
         <div className={styles.arrows}>
-          0{index+1} / 05
+          <span>0{index+1} / 05</span>
           <button aria-label={t("Previous product")} onClick={()=>select(index-1)}><ArrowLeft size={15}/></button>
           <button aria-label={t(playing?"Pause":"Play")} onClick={()=>setPlaying(!playing)}>{playing?<Pause size={13}/>:<Play size={13}/>}</button>
           <button aria-label={t("Next product")} onClick={()=>select(index+1)}><ArrowRight size={15}/></button>
