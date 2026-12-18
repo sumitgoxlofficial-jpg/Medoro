@@ -1,4 +1,5 @@
 "use client";
+import { TrendTrace } from "@/components/ui/trend-trace";
 import { useEffect, useState } from "react";
 import { IndianRupee, Percent, Truck, Receipt, Users, CalendarClock, Hourglass, PackageMinus, Download, CloudCheck } from "lucide-react";
 import { PageHead } from "@/components/page-head";
@@ -87,7 +88,7 @@ export function Dashboard({ cfg, owner, refresh, go, userName = "" }: { cfg: Cfg
       </div>
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))]">
         <div className={`${card} app-up app-card`} style={{ ["--d" as string]: 3 }}>
-          <div className="flex items-center justify-between"><div className="font-semibold">{t("Sales, last 14 days")}</div><div className="text-[12px] text-faint">{t("Incl. GST")}</div></div>
+          <div className="flex items-center justify-between"><div className="font-semibold">{t("Sales, last 14 days")}</div><TrendTrace values={d.chart.map(c => c.salesPaise)} /><div className="text-[12px] text-faint">{t("Incl. GST")}</div></div>
           <div className="flex items-end gap-1.5 h-40" aria-label={t("Sales by day")}>
             {d.chart.map((c, i) => (
               <div key={c.date} className="flex-1 flex flex-col items-center gap-1 h-full justify-end" title={`${dm(c.date, lang)}: ${inr(c.salesPaise)}`}>
@@ -97,7 +98,7 @@ export function Dashboard({ cfg, owner, refresh, go, userName = "" }: { cfg: Cfg
             ))}
           </div>
           <div className="text-[12.5px] text-muted">{t("Collections today")}</div>
-          <div className="flex h-2.5 rounded-full overflow-hidden bg-line-soft">{collTotal ? coll.map(([k, v, cls]) => v ? <div key={k} className={cls} style={{ width: `${(v / collTotal) * 100}%` }} /> : null) : null}</div>
+          <div className="workspace-meter flex h-2.5 rounded-full overflow-hidden bg-line-soft">{collTotal ? coll.map(([k, v, cls]) => v ? <div key={k} className={cls} style={{ width: `${(v / collTotal) * 100}%` }} /> : null) : null}</div>
           <div className="flex gap-4 flex-wrap text-[12.5px]">{coll.map(([k, v, cls]) => <span key={k} className="flex items-center gap-1.5"><span className={`size-2 rounded-full ${cls}`} />{t(k)} <b className="tabular-nums">{inr(v)}</b></span>)}</div>
         </div>
         <div className={`${card} app-up app-card`} style={{ ["--d" as string]: 4 }}>

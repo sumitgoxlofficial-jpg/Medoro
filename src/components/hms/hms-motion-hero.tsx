@@ -443,6 +443,14 @@ export function HmsOverviewDashboard({
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                {effectiveBeds > 0 && (
+                  <svg aria-hidden="true" className="absolute inset-0 text-teal" viewBox="0 0 156 156" fill="none">
+                    <circle cx="78" cy="78" r="41" stroke="currentColor" strokeWidth="3" opacity=".12" />
+                    <circle className="workspace-ring" cx="78" cy="78" r="41" stroke="currentColor"
+                      strokeWidth="3" strokeLinecap="round" pathLength="100" transform="rotate(-90 78 78)"
+                      strokeDasharray="100" strokeDashoffset={100 - Math.min(100, Math.max(0, occPct))} />
+                  </svg>
+                )}
                 <strong className="text-[20px] font-bold text-[#0E1614] tnum">{occPct}%</strong>
               </div>
             </div>

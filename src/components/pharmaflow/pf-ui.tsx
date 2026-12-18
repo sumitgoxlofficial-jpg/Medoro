@@ -22,7 +22,7 @@ export function AvailBadge({ status }: { status: string }) { return <Badge tone=
 
 export function Stat({ label: l, value, tone, href }: { label: string; value: number | string; tone?: Tone; href?: string }) {
   const body = (
-    <div className="bg-white border border-line rounded-[10px] shadow-card px-3.5 py-3 flex flex-col gap-0.5 min-w-[120px]">
+    <div className="bg-white border border-line rounded-[10px] shadow-card workspace-stat px-3.5 py-3 flex flex-col gap-0.5 min-w-[120px]">
       <div className="text-[11.5px] uppercase tracking-wide text-faint font-medium">{l}</div>
       <div className="text-[24px] font-semibold tracking-tight" style={tone ? { color: { green: "#1E7F4F", amber: "#94570A", red: "#B3261E", blue: "#2459C9", gray: "#4B535B", teal: "#0B5E5B", purple: "#5B45B0" }[tone] } : undefined}>{value}</div>
     </div>

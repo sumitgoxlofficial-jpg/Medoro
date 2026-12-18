@@ -1,3 +1,4 @@
+import { DashboardPreview } from "@/components/site/dashboard-preview";
 import { demoEnabled } from "@/domain/hms/demo/service";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -459,6 +460,10 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
             </div>
           </div>
         </section>
+
+        <div className="mx-auto w-[92%] max-w-[1060px] overflow-hidden rounded-t-2xl border border-[var(--s-line)] shadow-xl">
+          <DashboardPreview src="/hms/live-demo-overview.webp" alt="Medoro HMS · Hospital Overview" />
+        </div>
 
         {/* Numbers strip with CountUp */}
         <section aria-labelledby="facts-title" className="border-y border-[var(--s-line)] bg-[var(--s-soft)]">

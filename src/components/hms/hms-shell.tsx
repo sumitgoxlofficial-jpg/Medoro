@@ -247,7 +247,7 @@ function HmsShellInner({
         />
       ) : null}
 
-      <aside
+      <aside data-workspace=""
         className={cn(
           "bg-[#0B5E5B] text-white flex flex-col min-h-0",
           phone && "fixed inset-y-0 left-0 z-[80] w-[272px] max-w-[85vw] shadow-pop transition-transform duration-200",
@@ -519,7 +519,7 @@ function HmsShellInner({
 
         <div className="relative flex-1 min-h-0 flex flex-col bg-page">
           <DashBackdrop />
-          <main className="relative flex-1 overflow-auto px-7 pt-6 pb-12 min-h-0 max-[640px]:px-4 app-motion">
+          <main data-workspace="" className="relative flex-1 overflow-auto px-7 pt-6 pb-12 min-h-0 max-[640px]:px-4 app-motion">
             <HmsRouteHero pathname={path} />
             {children}
           </main>

@@ -250,11 +250,11 @@ export function GlobalCareEnterpriseWorkbench({ initialView = "operator" }: { in
 
   return (
     <div className="min-h-screen bg-[#F5F6F7] text-[#1F2328] flex flex-col">
-      <GlobalCareSubNav />
+      <GlobalCareSubNav view={view} />
 
       <div className="flex-1 flex flex-col lg:flex-row">
         {/* MEDORO Enterprise Sidebar Shell (#0B5E5B matching existing App Shell) */}
-        <aside className="w-full lg:w-[260px] bg-[#0B5E5B] text-white shrink-0 flex flex-col justify-between p-4 gap-5">
+        <aside data-workspace="" className="w-full lg:w-[260px] bg-[#0B5E5B] text-white shrink-0 flex flex-col justify-between p-4 gap-5">
           <div className="space-y-4">
             <div>
               <Link
@@ -350,7 +350,7 @@ export function GlobalCareEnterpriseWorkbench({ initialView = "operator" }: { in
         </aside>
 
         {/* Main Workspace Content */}
-        <main className="flex-1 p-5 lg:p-7 space-y-5 max-w-[1380px]">
+        <main data-workspace="" className="flex-1 p-5 lg:p-7 space-y-5 max-w-[1380px]">
           {/* Header Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E6E8EB] rounded-xl p-4">
             <div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CareGlobe } from "./care-globe";
+import "./patient-landing.css";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -11,13 +13,13 @@ import {
   Download,
   FileText,
   HeartHandshake,
-  Languages,
+  HeartPulse, Bone, Ribbon, Brain, Eye, Droplet, Activity, Smile, Baby, Sparkle,
   Plane,
   Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Stethoscope,
+
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -216,119 +218,72 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
   };
 
   return (
-    <div className="bg-[#FFFFFF] text-[#171A1D]">
-      {/* 1. International Patient Hero */}
-      <section className="relative overflow-hidden border-b border-[#E2E4E1] bg-gradient-to-br from-[#F8FAF9] via-[#FFFFFF] to-[#EEF5F3]">
-        <div className="max-w-[1320px] mx-auto px-6 max-[640px]:px-4 py-[clamp(44px,6vw,84px)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 flex flex-col gap-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="teal">MEDORO GlobalCare AI</Badge>
-              <Badge tone="green">India NABH / JCI Verified Network</Badge>
-              <Badge tone="gray">Multi-Tenant SaaS + Direct MVT</Badge>
+    <div className="gc-page">
+      <section className="gc-hero">
+        <svg className="gc-sky" aria-hidden="true" viewBox="0 0 1440 680" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="gc-stars" width="367" height="271" patternUnits="userSpaceOnUse">
+              {Array.from({ length: 42 }, (_, i) => (
+                <circle key={i} cx={(i * 137 + i * i) % 367} cy={(i * 73 + i * i * 3) % 271}
+                  r={i % 7 === 0 ? 1.35 : 0.75} opacity={0.16 + (i % 6) * 0.09} fill="#208f80" />
+              ))}
+            </pattern>
+          </defs>
+          <rect x="-200" y="-120" width="1840" height="920" fill="url(#gc-stars)" />
+          {["M-80 540 Q580 910 1540 35", "M-80 630 Q730 870 1530 145", "M230 -70 Q1010 325 1510 18"].map((d) => (
+            <g key={d} fill="none" stroke="#008575">
+              <path d={d} opacity=".14" />
+              <path className="gc-trail" d={d} pathLength="1000" strokeLinecap="round" strokeWidth="2" />
+            </g>
+          ))}
+        </svg>
+        <div className="gc-intro">
+          <div className="gc-copy">
+            <div className="gc-kicker"><Plane size={17} /> International patient services</div>
+            <h1>Medical care in India, <em>planned from home.</em></h1>
+            <p>Compare verified hospitals, estimate your treatment and travel costs, and plan your recovery with MEDORO GlobalCare.</p>
+            <div className="gc-actions">
+              <a href="#estimator"><Calculator size={18} /> Estimate my costs</a>
+              <a href="#hospitals">Explore hospitals <ArrowRight size={17} /></a>
             </div>
-
-            <h1 className="site-display m-0 text-[clamp(36px,4.6vw,58px)] leading-[1.05] tracking-[-0.025em] text-[#101418]">
-              One Platform. Every Hospital.{" "}
-              <span className="home-editorial-italic text-[#0B5E5B]">Connected International Care.</span>
-            </h1>
-
-            <p className="m-0 text-[17px] leading-[1.6] text-[#4B5563] max-w-[640px]">
-              Discover accredited hospitals in India, estimate complete medical &amp; travel budgets with transparent currency breakdown before registration, submit reports with AI structuring, and coordinate treatment through recovery at home.
-            </p>
-
-            {/* AI Specialty Search Bar */}
-            <div className="flex flex-col sm:flex-row gap-2.5 bg-white border border-[#C7CDD1] rounded-2xl p-2 shadow-sm">
-              <div className="flex items-center gap-2 flex-1 px-2">
-                <Search size={18} className="text-[#0B5E5B]" aria-hidden />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search cardiac surgery, knee replacement, oncology, MRI evaluation..."
-                  aria-label="Search treatments or medical specialties"
-                  className="w-full h-10 text-[14.5px] text-[#171A1D] placeholder:text-[#9CA3AF] focus:outline-none bg-transparent"
-                />
-              </div>
-              <a
-                href="#estimator"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B5E5B] hover:bg-[#094A48] text-white px-5 py-2.5 text-[14px] font-semibold no-underline transition-colors"
-              >
-                <Calculator size={16} aria-hidden />
-                Estimate Budget Free
-              </a>
-            </div>
-
-            <div className="flex flex-wrap gap-3 pt-1 text-[13px] text-[#4B5563]">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck size={15} className="text-[#0B5E5B]" /> Explicit DPDP Sharing Consent
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Stethoscope size={15} className="text-[#0B5E5B]" /> Hospital Clinical Sign-Off Only
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Languages size={15} className="text-[#0B5E5B]" /> EN · AR · BN · FR · RU · HI
-              </span>
-            </div>
+            <small><ShieldCheck size={16} /> Free estimates without signing up</small>
           </div>
-
-          {/* Interactive Global Portal Role Launchpad */}
-          <div className="lg:col-span-5">
-            <Card className="p-5 border-[#C7CDD1] bg-white/95 shadow-[0_24px_60px_-34px_rgba(11,94,91,0.22)]">
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0B5E5B]">
-                Six Connected Experiences
-              </div>
-              <h2 className="mt-1 mb-3 text-[19px] font-bold text-[#101418]">
-                Dual-Engine Medical Tourism Operating System
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {[
-                  { title: "1. Global Patient Portal", desc: "Free guest estimator, case tracker & follow-ups", href: "/globalcare/portal?view=patient" },
-                  { title: "2. Operator OS (CRM)", desc: "21-stage journey, consent gating & quotes", href: "/globalcare/portal?view=operator" },
-                  { title: "3. Hospital Portal", desc: "Verified onboarding & itemized quote builder", href: "/globalcare/portal?view=hospital" },
-                  { title: "4. Partner Connect", desc: "Global agent referral links & eligible commissions", href: "/globalcare/portal?view=agent" },
-                  { title: "5. MEDORO Super Admin", desc: "Multi-tenant SaaS provisioning & 14 AI agents", href: "/globalcare/portal?view=admin" },
-                  { title: "6. AI Treatment Estimator", desc: "Multi-currency medical + travel breakdown + PDF", href: "#estimator" },
-                ].map((box) => (
-                  <Link
-                    key={box.title}
-                    href={box.href}
-                    className="group rounded-xl border border-[#E2E4E1] hover:border-[#0B5E5B] bg-[#F8FAF9] hover:bg-white p-3 no-underline transition-all"
-                  >
-                    <div className="flex items-center justify-between text-[13px] font-semibold text-[#101418] group-hover:text-[#0B5E5B]">
-                      <span>{box.title}</span>
-                      <ArrowRight size={13} aria-hidden />
-                    </div>
-                    <p className="m-0 mt-1 text-[11.5px] text-[#64748B] leading-[1.4]">{box.desc}</p>
-                  </Link>
-                ))}
-              </div>
-            </Card>
-          </div>
+          <CareGlobe />
         </div>
       </section>
-
-      {/* 2. Specialties Discovery Pills */}
-      <section className="max-w-[1320px] mx-auto px-6 max-[640px]:px-4 py-10 border-b border-[#E2E4E1]">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+      <nav className="gc-steps" aria-label="Plan your care">
+        {["Choose treatment", "Plan your budget", "Compare hospitals", "Submit your case"].map((label, i) => (
+          <a key={label} href={["#specialties", "#estimator", "#hospitals", "#submit-case"][i]}>
+            <span>0{i+1}</span>{label}<ArrowRight size={16} />
+          </a>
+        ))}
+      </nav>
+      <section id="specialties" className="max-w-[1320px] mx-auto px-6 max-[640px]:px-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#0B5E5B]">
-              AI Treatment &amp; Specialty Discovery
+            <div className="gc-kicker">01 / Treatments
+              <svg className="gc-pulse" viewBox="0 0 160 32" aria-hidden="true">
+                <path pathLength="100" d="M0 17 H32 Q39 5 46 17 H60 L66 24 74 2 81 30 88 17 H104 Q113 3 122 17 H160" />
+              </svg>
             </div>
-            <h2 className="m-0 mt-1 text-[26px] font-bold text-[#101418]">
-              Select a clinical specialty to update estimates &amp; verified hospital matches
-            </h2>
+            <h2>What care do you need?</h2>
+            <p className="text-sm text-slate-600 mt-2">Choose a specialty to update your estimate and hospital matches.</p>
           </div>
-          <span className="text-[12.5px] text-[#64748B]">
-            Non-diagnostic navigation · Final diagnosis rests solely with verified treating physicians
-          </span>
+          <label className="gc-search">
+            <Search size={18} />
+            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search treatments or specialties" aria-label="Search treatments or medical specialties" />
+          </label>
         </div>
-
+        {!filteredSpecialties.length && <p role="status">No matching specialties. Try another treatment or <button className="underline" onClick={() => setSearchQuery("")}>clear the search</button>.</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {filteredSpecialties.map((s) => {
+            const Icon = [HeartPulse, Bone, Ribbon, Brain, Eye, Droplet, Activity, Smile, Baby, Sparkle][GC_SPECIALTIES.indexOf(s)] ?? Activity;
             const active = s.slug === selectedSpecialty;
             return (
               <button
                 key={s.slug}
+                aria-pressed={active}
                 type="button"
                 onClick={() => selectSpecialtySafely(s.slug)}
                 className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer ${
@@ -337,6 +292,7 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                     : "border-[#E2E4E1] bg-white hover:border-[#0B5E5B]/50"
                 }`}
               >
+                <Icon size={24} strokeWidth={1.65} className="mb-4 text-teal-700" />
                 <div className={`text-[13.5px] font-bold ${active ? "text-[#0B5E5B]" : "text-[#101418]"}`}>
                   {s.name}
                 </div>
@@ -358,15 +314,15 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
               <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#0B5E5B]">
-                <Sparkles size={14} aria-hidden /> AI Indicative Treatment &amp; Complete Trip Budgeter
+                <Sparkles size={14} aria-hidden /> 02 / Cost estimator
               </div>
               <h2 className="m-0 mt-1 text-[30px] font-bold text-[#101418]">
-                Transparent Medical + Travel Expense Calculator (No Sign-Up Required)
+                Plan your treatment and travel budget
               </h2>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="md" onClick={handleSaveEstimateAndAttach}>
-                Save Estimate &amp; Request Personalized Plan
+                Save &amp; request a plan
               </Button>
               <a
                 href={downloadPdfUrl}
@@ -579,7 +535,7 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                   <div className="text-[11.5px] uppercase tracking-[0.14em] text-[#A7F3D0] font-semibold">
                     Total Estimated Medical + Travel Budget ({estimate.currency.currency})
                   </div>
-                  <div className="text-[28px] font-bold mt-0.5 tabular-nums">
+                  <div key={estimate.totalTarget.join("-") + currency} className="gc-total text-[28px] font-bold mt-0.5 tabular-nums">
                     {estimate.currency.symbol}
                     {fmtNum(estimate.totalTarget[0], estimate.currency.currency)} – {estimate.currency.symbol}
                     {fmtNum(estimate.totalTarget[1], estimate.currency.currency)}
@@ -603,6 +559,15 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                 </div>
               </div>
 
+              <div className="gc-stay">
+                <div><strong>{estimate.hospitalDays} inpatient days</strong>
+                  <span>{estimate.recoveryDays} recovery days</span>
+                </div>
+                <div className="gc-duration" aria-hidden="true">
+                  <i style={{ flexGrow: estimate.hospitalDays }} />
+                  <i style={{ flexGrow: estimate.recoveryDays }} />
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead>
@@ -651,10 +616,10 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#0B5E5B]">
-              Transparent Configurable Matching (Verified Hospitals Only)
+              03 / Verified hospitals
             </div>
             <h2 className="m-0 mt-1 text-[28px] font-bold text-[#101418]">
-              Recommended Indian Partner Hospitals &amp; Facility Comparison
+              Compare hospitals in India
             </h2>
           </div>
 
@@ -685,6 +650,12 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
           </div>
         </div>
 
+        <div className="gc-hospital-scene" aria-hidden="true">
+          <div />
+          <svg viewBox="0 0 500 140" preserveAspectRatio="none">
+            <path d="M-10 110 C145 125 160 10 262 65 S420 110 510 20" pathLength="100" />
+          </svg>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {recommendations.map((rec) => {
             const isComp = compareIds.includes(rec.hospital.id);
@@ -693,7 +664,11 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <Badge tone="green">Verified · {rec.hospital.accreditationBody}</Badge>
-                    <span className="text-[12px] font-bold text-[#0B5E5B] bg-[#F2F9F8] px-2.5 py-0.5 rounded-full">
+                    <span className="gc-score">
+                      <svg viewBox="0 0 40 40" aria-hidden="true">
+                        <circle cx="20" cy="20" r="17" />
+                        <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${rec.score} 100`} />
+                      </svg>
                       Match {rec.score}/100
                     </span>
                   </div>
@@ -786,9 +761,9 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
       <section id="submit-case" className="max-w-[1320px] mx-auto px-6 max-[640px]:px-4 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 flex flex-col gap-5">
           <div>
-            <Badge tone="blue">India e-Medical Visa &amp; Aftercare</Badge>
+            <div className="gc-kicker">04 / Visa and aftercare</div>
             <h2 className="mt-2 mb-2 text-[26px] font-bold text-[#101418]">
-              Structured Travel, Hospital Invitation &amp; Home Recovery
+              From your first visit to recovery at home
             </h2>
             <p className="m-0 text-[14.5px] leading-[1.6] text-[#4B5563]">
               Once a verified hospital confirms clinical review and you accept a proposal, MEDORO GlobalCare coordinates your invitation letter checklist for India&apos;s official{" "}
@@ -796,6 +771,7 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
             </p>
           </div>
 
+          <div className="gc-photo" aria-hidden="true" />
           <div className="space-y-3">
             {[
               { icon: Plane, title: "Hospital Visa Invitation Letters", body: "Tracks e-Medical & Medical Attendant eligibility checklists (MEDORO does not represent a govt visa authority)." },
@@ -805,7 +781,7 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="flex items-start gap-3 rounded-xl border border-[#E2E4E1] bg-[#F8FAF9] p-3.5">
+                <div key={item.title} className="gc-milestone flex items-start gap-3 rounded-xl border border-[#E2E4E1] bg-[#F8FAF9] p-3.5">
                   <Icon size={18} className="text-[#0B5E5B] shrink-0 mt-0.5" aria-hidden />
                   <div>
                     <div className="text-[13.5px] font-semibold text-[#101418]">{item.title}</div>
@@ -966,6 +942,12 @@ export function GlobalCarePatientLanding({ initialHospitals, countries, currenci
           </form>
         </Card>
       </section>
+      <nav className="gc-portals" aria-label="GlobalCare Modules">
+        <strong>GlobalCare portals</strong>
+        {Object.entries({patient:"Patient dashboard",operator:"Operator OS",hospital:"Hospital portal",agent:"Partner Connect",admin:"Super Admin"}).map(([view,label]) => (
+          <Link key={view} href={`/globalcare/portal?view=${view}`}>{label} <ArrowRight size={14} /></Link>
+        ))}
+      </nav>
     </div>
   );
 }

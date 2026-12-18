@@ -16,6 +16,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-sans-condensed/700.css";
 import "./globals.css";
+import "./workspace-motion.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "https://medoro.in"),

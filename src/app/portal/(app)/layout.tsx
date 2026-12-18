@@ -15,7 +15,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <form action={signOutAction}><button className="text-[13px] text-[#C3CFDF] hover:text-white">Sign out</button></form>
         </div>
       </header>
-      <main className="max-w-[1100px] mx-auto px-4 py-6">{children}</main>
+      <main data-workspace="" className="max-w-[1100px] mx-auto px-4 py-6">{children}</main>
     </>
   );
 }

@@ -1,0 +1,141 @@
+/* Dashboard presentation only. Keep the shell, scroll containers and fixed overlays stationary. */
+@media screen {
+  [data-workspace] {
+    --workspace-ease: cubic-bezier(.2,.8,.2,1);
+  }
+
+  [data-workspace] :is(.workspace-panel,.app-tile.rounded-xl,.app-card,.shadow-card) {
+    border-radius: 14px;
+    box-shadow: var(--shadow-card), 0 5px 16px -12px color-mix(in srgb, currentColor 20%, transparent);
+  }
+
+  [data-workspace] :is(.app-tile,.workspace-stat) {
+    font-variant-numeric: tabular-nums;
+    background-image: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent,currentColor) 4%, transparent), transparent 72%);
+  }
+
+  [data-workspace] :is(.app-tile,.workspace-stat) .font-semibold {
+    letter-spacing: -.015em;
+  }
+
+  [data-workspace] .trend-trace {
+    width: clamp(54px, 7vw, 104px);
+    align-self: center;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  [data-workspace] :is(.app-card,.shadow-card,.workspace-panel) thead th {
+    font-weight: 600;
+    letter-spacing: .012em;
+  }
+
+  [data-workspace] .recharts-default-tooltip {
+    box-shadow: var(--shadow-card);
+  }
+}
+
+@media screen and (max-width: 640px), print {
+  .trend-trace { display: none }
+}
+
+@keyframes workspace-enter {
+  from { opacity: .42; translate: 0 9px }
+}
+@keyframes workspace-reveal {
+  from { clip-path: inset(0 100% 0 0) }
+  to { clip-path: inset(0) }
+}
+@keyframes workspace-ring {
+  from { stroke-dashoffset: 100 }
+}
+@keyframes workspace-grow {
+  from { scale: 1 .025 }
+}
+@keyframes workspace-detail {
+  from { opacity: .55 }
+}
+@keyframes workspace-icon {
+  from { scale: .84; rotate: -8deg }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Use the dashboard's existing sequence when supplied. Cap the wait on long grids. */
+  [data-workspace] .grid > :nth-child(2) { --workspace-order: 1 }
+  [data-workspace] .grid > :nth-child(3) { --workspace-order: 2 }
+  [data-workspace] .grid > :nth-child(4) { --workspace-order: 3 }
+  [data-workspace] .grid > :nth-child(n+5) { --workspace-order: 4 }
+
+  [data-workspace] :is(.app-up,.app-card,.app-tile,.workspace-panel,.shadow-card,
+    .grid > .rounded-xl.border,li.rounded-xl.border,.hr-sect):not(.fixed,.sticky,[role="dialog"]) {
+    animation: workspace-enter 420ms var(--workspace-ease) backwards;
+    animation-delay: min(180ms, calc(var(--d,var(--workspace-order,0)) * 42ms));
+  }
+
+  [data-workspace] .app-ico {
+    animation: workspace-icon 360ms var(--workspace-ease) 100ms backwards;
+    transform-origin: left center;
+  }
+
+  [data-workspace] .workspace-stat > :nth-child(2) {
+    animation: workspace-detail 360ms ease-out 100ms backwards;
+  }
+
+  [data-workspace] :is(.trend-trace,.recharts-line-curve,.recharts-area-area,.workspace-meter) {
+    animation: workspace-reveal 740ms var(--workspace-ease) 140ms backwards;
+  }
+
+  [data-workspace] .workspace-ring {
+    animation: workspace-ring 850ms var(--workspace-ease) 140ms backwards;
+    transition: stroke-dashoffset 400ms ease-out;
+  }
+
+  [data-workspace] .app-bar {
+    transform-origin: bottom;
+    animation: workspace-grow 560ms var(--workspace-ease) backwards;
+    animation-delay: calc(110ms + var(--d,0) * 15ms);
+    transition: height 360ms var(--workspace-ease);
+  }
+
+  [data-workspace] :is(.recharts-pie,.recharts-bar-rectangles,.recharts-tooltip-wrapper) {
+    animation: workspace-detail 240ms ease-out;
+  }
+
+  [data-workspace] tbody > tr:nth-child(-n+8) {
+    animation: workspace-detail 260ms ease-out backwards;
+  }
+  [data-workspace] tbody > tr:nth-child(n+3):nth-child(-n+5) { animation-delay: 50ms }
+  [data-workspace] tbody > tr:nth-child(n+6):nth-child(-n+8) { animation-delay: 95ms }
+
+  [data-workspace] :is(.app-tile,.workspace-stat,.app-card,.workspace-panel,.shadow-card) {
+    transition: box-shadow 250ms ease, border-color 220ms ease, translate 250ms var(--workspace-ease);
+  }
+
+  aside[data-workspace] :is(a,button) > svg,
+  [data-workspace] :is(.app-tile,.workspace-stat,.app-card) :is(a,button) > svg {
+    transition: translate 200ms var(--workspace-ease), scale 200ms var(--workspace-ease);
+  }
+
+  [data-workspace] :is(button,a,tbody tr,[role="tab"]) {
+    transition-duration: 170ms;
+    transition-property: background-color, border-color, color, box-shadow, scale;
+  }
+
+  [data-workspace] :is(button:enabled,[role="tab"]):active {
+    scale: .985;
+    transition-duration: 70ms;
+  }
+
+  @media (hover:hover) and (pointer:fine) {
+    [data-workspace] :is(.app-tile,.workspace-stat,.app-card,.workspace-panel,.shadow-card):hover {
+      box-shadow: var(--shadow-card), 0 12px 26px -16px color-mix(in srgb,currentColor 26%,transparent);
+    }
+    [data-workspace] :is(a,button) > :is(.app-tile,.workspace-stat,.shadow-card):hover {
+      translate: 0 -2px;
+    }
+    aside[data-workspace] :is(a,button):hover > svg,
+    [data-workspace] :is(.app-tile,.workspace-stat,.app-card) :is(a,button):hover > svg {
+      translate: 2px 0;
+      scale: 1.08;
+    }
+  }
+}

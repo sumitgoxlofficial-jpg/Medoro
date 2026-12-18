@@ -31,7 +31,7 @@ export function RoleDashboardView({ dash }: { dash: RoleDashboard }) {
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
         {dash.tiles.map((t) => {
           const body = (
-            <Card className="p-3.5 h-full">
+            <Card className="workspace-stat p-3.5 h-full">
               <div className="text-[12px] text-muted">{t.label}</div>
               <div className={`mt-1 text-[26px] font-semibold leading-tight ${VALUE_TONE[t.tone ?? "normal"]}`}>{t.value}</div>
               {t.hint ? <div className="text-[11.5px] text-faint mt-0.5">{t.hint}</div> : null}

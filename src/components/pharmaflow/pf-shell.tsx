@@ -18,7 +18,7 @@ export function PfShell({ nav, pharmacyName, hospitalName, userName, role, rende
   return (
     <ToastProvider>
       <div className="min-h-dvh bg-page flex">
-        <aside className={cn("fixed md:sticky top-0 z-40 h-dvh w-[248px] shrink-0 bg-white border-r border-line flex flex-col transition-transform md:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+        <aside data-workspace="" className={cn("fixed md:sticky top-0 z-40 h-dvh w-[248px] shrink-0 bg-white border-r border-line flex flex-col transition-transform md:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
           <div className="px-4 pt-4 pb-3 border-b border-line flex items-center gap-2.5">
             <span className="size-9 rounded-lg bg-teal text-white flex items-center justify-center"><Pill size={18} /></span>
             <div className="min-w-0">
@@ -47,7 +47,7 @@ export function PfShell({ nav, pharmacyName, hospitalName, userName, role, rende
             <button className="size-9 rounded-md hover:bg-chip flex items-center justify-center" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
             <span className="font-semibold text-[14px]">PharmaFlow</span>
           </header>
-          <main className="app-motion flex-1 p-4 md:p-6 max-w-[1500px] w-full">{children}</main>
+          <main data-workspace="" className="app-motion flex-1 p-4 md:p-6 max-w-[1500px] w-full">{children}</main>
         </div>
       </div>
     </ToastProvider>
