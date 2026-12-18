@@ -15,7 +15,7 @@ export function OfflineDevice() {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", on); };
   }, []);
   return (
-    <div className="min-h-dvh bg-bg p-4 md:p-6 flex flex-col gap-4">
+    <div data-workspace="" className="min-h-dvh bg-bg p-4 md:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="text-[19px] font-semibold">{t("Counter · Drive mode")}</div>
         <div className="flex items-center gap-3 text-[13px]">

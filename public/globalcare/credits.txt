@@ -1,0 +1,4 @@
+GlobalCare routes: original orthographic Earth animation with illustrative travel paths.
+Earth surface and cloud textures via three.js examples (NASA / Visible Earth):
+https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg
+https://threejs.org/examples/textures/planets/earth_clouds_1024.png

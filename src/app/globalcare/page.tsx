@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import { SiteFooter, SiteHeader, WhatsAppFab } from "@/components/site/chrome";
 import { GlobalCareSubNav } from "@/components/globalcare/globalcare-nav";
+import type { Metadata } from "next";
+import { SiteFooter, WhatsAppFab } from "@/components/site/chrome";
 import { GlobalCarePatientLanding } from "@/components/globalcare/patient-landing";
 import { INDICATIVE_COUNTRIES, INDICATIVE_CURRENCIES } from "@/domain/globalcare/estimator";
 import { getStore } from "@/domain/globalcare/store";
@@ -24,9 +24,8 @@ export default function GlobalCarePublicPage() {
 
   return (
     <div className="site-root min-h-screen flex flex-col bg-[#FFFFFF]">
-      <SiteHeader />
       <GlobalCareSubNav />
-      <main id="main" className="flex-1">
+      <main id="main" className="flex-1 scroll-mt-20">
         <GlobalCarePatientLanding
           initialHospitals={verifiedHospitals}
           countries={INDICATIVE_COUNTRIES}

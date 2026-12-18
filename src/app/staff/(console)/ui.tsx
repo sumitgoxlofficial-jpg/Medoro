@@ -4,7 +4,7 @@ import { useCallback, useTransition } from "react";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/cn";
 
-export const panel = "bg-white border border-[#E6E8EB] rounded-xl";
+export const panel = "workspace-panel bg-white border border-[#E6E8EB] rounded-xl";
 export const th = "text-left px-4 py-2.5 font-medium";
 export const td = "px-4 py-2.5 border-t border-[#F1F3F4]";
 export const fieldCls = "border border-input rounded-lg px-[11px] py-[9px] text-[14px] outline-none bg-white focus:border-teal w-full";
@@ -29,7 +29,7 @@ export function Panel({ title, sub, right, children, className }: { title?: Reac
 
 export function Kpi({ l, v, d, c }: { l: string; v: string; d?: string; c?: string }) {
   return (
-    <div className={cn(panel, "px-[18px] py-4 flex flex-col gap-1 min-w-0")}>
+    <div className={cn(panel, "workspace-stat px-[18px] py-4 flex flex-col gap-1 min-w-0")}>
       <span className="text-[12.5px] text-muted">{l}</span>
       <span className="text-[24px] font-bold tracking-[-.02em] tnum truncate" style={{ color: c }}>{v}</span>
       {d ? <span className="text-[12px] text-muted">{d}</span> : null}

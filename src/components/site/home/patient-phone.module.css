@@ -49,3 +49,12 @@
 }
 .stage {position:relative;min-height:454px}
 @container(min-width:466px){.device{max-height:calc(100% - 8px)}}
+
+@media (prefers-reduced-motion:no-preference) {
+  .device { animation: openChat .55s cubic-bezier(.18,.8,.24,1) backwards }
+  .chat .day + .bubble { animation-delay: .52s; animation-fill-mode: backwards }
+  .composer { animation: incoming .35s .25s ease-out backwards }
+}
+@keyframes openChat {
+  from { opacity: .2; translate: 0 18px; scale: .94 }
+}

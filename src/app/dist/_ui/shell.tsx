@@ -143,7 +143,7 @@ function Inner(p: DistShellProps) {
   return (
     <div className="grid h-dvh w-full overflow-hidden bg-bg text-[14px]" style={{ gridTemplateColumns: (phone ? "" : rail ? "76px " : "232px ") + "minmax(0,1fr)" }}>
       {phone && drawer ? <div className="fixed inset-0 z-[79] bg-[rgba(16,24,40,.35)]" onClick={() => setDrawer(false)} aria-hidden /> : null}
-      <aside className={cn("bg-[#0B5E5B] text-white flex flex-col min-h-0", phone && "fixed inset-y-0 left-0 z-[80] w-[272px] max-w-[85vw] shadow-pop transition-transform duration-200", phone && !drawer && "-translate-x-full invisible")} aria-label={t("Menu")}>
+      <aside data-workspace="" className={cn("bg-[#0B5E5B] text-white flex flex-col min-h-0", phone && "fixed inset-y-0 left-0 z-[80] w-[272px] max-w-[85vw] shadow-pop transition-transform duration-200", phone && !drawer && "-translate-x-full invisible")} aria-label={t("Menu")}>
         <div className="h-14 flex items-center px-2.5 border-b border-white/10 flex-none">
           <div className="flex items-center gap-[9px] w-full p-1.5 rounded-lg">
             <span className="size-8 rounded-[8px] bg-white flex items-center justify-center flex-none p-[2px]">
@@ -291,7 +291,7 @@ function Inner(p: DistShellProps) {
         </header>
         <div className="relative flex-1 min-h-0 flex flex-col bg-page">
           <DashBackdrop />
-          <main className="app-motion relative flex-1 overflow-auto px-7 pt-6 pb-12 min-h-0 max-[640px]:px-4">{p.children}</main>
+          <main data-workspace="" className="app-motion relative flex-1 overflow-auto px-7 pt-6 pb-12 min-h-0 max-[640px]:px-4">{p.children}</main>
         </div>
       </div>
     </div>

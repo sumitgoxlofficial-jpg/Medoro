@@ -10,7 +10,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (!me) redirect(`${OP_BASE}/login`);
   return (
     <div className="min-h-screen flex max-[900px]:flex-col bg-[#F8FAFC]" style={{ fontFamily: "Inter, system-ui, sans-serif" }}>
-      <aside className="w-[240px] shrink-0 bg-[#0B5E5B] text-white flex flex-col max-[900px]:w-full">
+      <aside data-workspace="" className="w-[240px] shrink-0 bg-[#0B5E5B] text-white flex flex-col max-[900px]:w-full">
         <div className="px-5 pt-5 pb-4 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/medoro-mark.png" alt="" className="size-9 rounded-[9px] bg-white p-[2px]" />
@@ -23,7 +23,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <form action={opSignOutAction}><button className="mt-2 text-white/80 underline bg-transparent border-0 cursor-pointer p-0 text-[12.5px]">Sign out</button></form>
         </div>
       </aside>
-      <main className="flex-1 min-w-0 p-6 max-[600px]:p-4">{children}</main>
+      <main data-workspace="" className="flex-1 min-w-0 p-6 max-[600px]:p-4">{children}</main>
     </div>
   );
 }

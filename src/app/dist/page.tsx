@@ -1,3 +1,4 @@
+import { TrendTrace } from "@/components/ui/trend-trace";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BadgeIndianRupee, CalendarRange, IndianRupee, PackageCheck, Wallet } from "lucide-react";
@@ -32,7 +33,7 @@ export default async function Page() {
         </div>
       ) : null}
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-3 mb-4">
-        {money ? <Panel d={3} title="Sales, last 30 days" sub="Incl. GST · cancelled invoices excluded" className="lg:col-span-2"><TrendChart data={d.trend} /></Panel> : null}
+        {money ? <Panel d={3} right={<TrendTrace values={d.trend.map(day => day.sales)} />} title="Sales, last 30 days" sub="Incl. GST · cancelled invoices excluded" className="lg:col-span-2"><TrendChart data={d.trend} /></Panel> : null}
         <Panel d={4} title="Order pipeline">
           <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[13.5px]">
             {[["Awaiting approval", d.pipeline.pending, "pending", "/dist/orders?status=pending"], ["Approved, to pick", d.pipeline.approved, "approved", "/dist/warehouse"], ["Being picked", d.pipeline.picking, "picking", "/dist/warehouse"], ["Packed, to invoice", d.pipeline.packed, "packed", "/dist/orders?status=packed"], ["Invoiced, to dispatch", d.pipeline.toDispatch, "planned", "/dist/dispatch"], ["Out for delivery", d.pipeline.out, "out", "/dist/dispatch"]].map(([l, n, s, h]) => (
@@ -61,7 +62,7 @@ export default async function Page() {
                 return (
                   <li key={b}>
                     <div className="flex justify-between text-[12.5px]"><span>{b} days</span><span className="tnum">{inr(ag[b])}</span></div>
-                    <div className="h-1.5 rounded bg-line-soft mt-1"><div className="h-1.5 rounded" style={{ width: `${(ag[b] / tot) * 100}%`, background: b === "0-30" ? "#0B5E5B" : b === "120+" ? "#B3261E" : "#C98A1B" }} /></div>
+                    <div className="workspace-meter h-1.5 rounded bg-line-soft mt-1"><div className="h-1.5 rounded" style={{ width: `${(ag[b] / tot) * 100}%`, background: b === "0-30" ? "#0B5E5B" : b === "120+" ? "#B3261E" : "#C98A1B" }} /></div>
                   </li>
                 );
               })}

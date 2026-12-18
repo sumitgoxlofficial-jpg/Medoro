@@ -92,7 +92,7 @@ export function Frame({ sh, screen, title, sub, data, gate }: { sh: Shell; scree
   const subtitle = screen === sh.home && screen === "slhome" ? `${HR_ROLE_LABEL[sh.me.role]} · ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}` : sub;
   return (
     <div className="flex min-h-screen print:block">
-      <aside className={cx("w-[210px] flex-none bg-[#0B5E5B] text-white flex-col px-3 py-5 sticky top-0 h-screen print:hidden", navOpen ? "flex fixed z-40 left-0 top-0" : "hidden min-[860px]:flex")}>
+      <aside data-workspace="" className={cx("w-[210px] flex-none bg-[#0B5E5B] text-white flex-col px-3 py-5 sticky top-0 h-screen print:hidden", navOpen ? "flex fixed z-40 left-0 top-0" : "hidden min-[860px]:flex")}>
         <div className="flex items-center gap-2.5 px-1.5 mb-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/medoro-mark.png" alt="" className="size-9 rounded-[9px] bg-white p-[2px]" />
@@ -177,7 +177,7 @@ export function Frame({ sh, screen, title, sub, data, gate }: { sh: Shell; scree
             </div> : null}
           </div>
         </header>}
-        <main key={screen} className={cx("hr-main relative flex flex-col gap-4 px-6 max-[560px]:px-3", fullChat ? "pt-3 pb-4" : "py-4 pb-12")}>{guard.banner}{hero ? <ScreenHero icon={def!.icon} title={title} sub={sub} /> : NO_TITLE_SCREENS.includes(screen) || fullChat ? null : <div key={screen} className="hr-title min-w-0 flex items-center gap-3">
+        <main data-workspace="" key={screen} className={cx("hr-main relative flex flex-col gap-4 px-6 max-[560px]:px-3", fullChat ? "pt-3 pb-4" : "py-4 pb-12")}>{guard.banner}{hero ? <ScreenHero icon={def!.icon} title={title} sub={sub} /> : NO_TITLE_SCREENS.includes(screen) || fullChat ? null : <div key={screen} className="hr-title min-w-0 flex items-center gap-3">
           <span aria-hidden className="hr-tile-ico flex-none size-10 rounded-xl bg-gradient-to-br from-[#0B5E5B] to-[#14907F] text-white flex items-center justify-center shadow-[0_8px_18px_-10px_rgba(11,94,91,.8)]"><Ico n={def?.icon ?? "home"} s={19} /></span>
           <div className="min-w-0"><h1 className="text-[20px] font-semibold tracking-[-.01em] truncate">{greet}</h1>{subtitle ? <p className="text-[12.5px] text-[#475569] truncate">{subtitle}</p> : null}</div>
         </div>}{sh.first && screen === sh.home ? <FirstDayCard f={sh.first} /> : null}<Screen screen={screen} data={data} sh={sh} /></main>

@@ -23,5 +23,5 @@ export default async function GlobalCarePortalPage({
   const initialView: ViewKind =
     v === "patient" || v === "hospital" || v === "agent" || v === "admin" ? v : "operator";
 
-  return <GlobalCareEnterpriseWorkbench initialView={initialView} />;
+  return <GlobalCareEnterpriseWorkbench key={initialView} initialView={initialView} />;
 }

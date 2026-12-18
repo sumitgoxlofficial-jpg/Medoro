@@ -21,7 +21,7 @@ export function ConsoleShell({ me, badges, growth, children }: { me: { name: str
   return (
     <ToastProvider>
       <div className="h-dvh grid grid-cols-1 min-[900px]:grid-cols-[240px_minmax(0,1fr)] bg-[#F5F6F7] text-ink overflow-hidden leading-[1.45]">
-        <aside className="hidden min-[900px]:flex flex-col min-h-0 bg-[#0E1A1F] text-[#DCE6E9]">
+        <aside data-workspace="" className="hidden min-[900px]:flex flex-col min-h-0 bg-[#0E1A1F] text-[#DCE6E9]">
           <div className="h-16 flex items-center gap-2.5 px-4 border-b border-white/[.08]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/medoro-mark.png" alt="" className="w-7 h-auto" />
@@ -66,7 +66,7 @@ export function ConsoleShell({ me, badges, growth, children }: { me: { name: str
               <Link key={"g" + v} href={`/staff/growth/${v}`} className={`whitespace-nowrap text-[12.5px] px-2.5 py-1.5 rounded-md ${sub?.[0] === v ? "bg-white/15 text-white font-semibold" : "text-[#9DB0B5]"}`}>{label}</Link>
             )) : null}
           </nav>
-          <main className="flex-1 overflow-auto p-5 grid auto-rows-max content-start gap-4 min-h-0 max-[640px]:p-3">{children}</main>
+          <main data-workspace="" className="flex-1 overflow-auto p-5 grid auto-rows-max content-start gap-4 min-h-0 max-[640px]:p-3">{children}</main>
         </div>
       </div>
     </ToastProvider>

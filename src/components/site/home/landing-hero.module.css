@@ -16,7 +16,7 @@
 .arrows {margin-left:auto;color:#42645c;font-size:11px;gap:5px}
 .arrows button {padding:7px}
 .frame {display:block;border:1px solid #dcebe7;background:white;border-radius:19px 19px 0 0;box-shadow:0 18px 65px #194b4126;overflow:hidden;padding:0 1.6%}
-.frame img {width:100%;aspect-ratio:1.85;height:auto;object-fit:cover;object-position:top;border-radius:8px;animation:appear .5s ease-out}
+.frame > a > div:last-child {width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;object-position:top;border-radius:8px;animation:appear .5s ease-out}
 .bar {height:48px;letter-spacing:.5px;color:#566d69;text-align:left}
 .bar b {color:#89c9bd}
 .bar span {margin-left:auto}
@@ -33,12 +33,12 @@
 .content{width:94%}.hero h1{font-size:clamp(29px,7.7vw,42px)}.links{font-size:11px;gap:9px}.links a:first-child{padding:13px 10px}
 .district{display:none}.mobileStreet{display:block;width:100%;margin:18px auto 0;height:32vw;border-radius:14px;background:url(/home-media/photos/hospital.webp) left center/50% auto no-repeat,url(/home-media/photos/pharmacy.webp) right center/50% auto no-repeat}.controls{margin-top:16px}.controls button{font-size:10px;padding:7px}.bar{font-size:8px;height:36px}.bar b{display:none}.arrows{flex-basis:100%;justify-content:center}
 }
-@media(prefers-reduced-motion:reduce){.frame img{animation:none}.arrows button:nth-of-type(2){display:none}}
+@media(prefers-reduced-motion:reduce){.frame > a > div:last-child{animation:none}.arrows button:nth-of-type(2){display:none}}
 .replay {color:#006959;font-size:12px;margin-left:12px;cursor:pointer}
 .replay:hover {text-decoration:underline}
 @media(prefers-reduced-motion:reduce),(scripting:none){.replay{display:none}}
 @media(prefers-reduced-motion:no-preference){
-  .frame img {animation:slideIn .65s cubic-bezier(.2,.7,.2,1)}
+  .frame > a > div:last-child {animation:slideIn .65s cubic-bezier(.2,.7,.2,1)}
   .controls button {transition:transform .24s,background-color .24s}
   .controls button:hover {transform:translateY(-3px)}
   .controls button[aria-pressed=true] {box-shadow:0 4px 14px #06776414}
@@ -51,8 +51,21 @@
   .hero[data-opening]:has([data-running]) .content h1 {animation-delay:2.8s}
   .hero[data-opening]:has([data-running]) .content p {animation-delay:3s}
   .hero[data-opening]:has([data-running]) .content .controls {animation-delay:3.35s}
-  .hero[data-opening]:has([data-running]) .content .frame {animation:dashboard 1.08s 3.46s cubic-bezier(.17,.81,.23,1) both;transform-origin:50% 100%}
+  .hero[data-opening]:has([data-running]) .content .track {animation:dashboard 1.08s 3.46s cubic-bezier(.17,.81,.23,1) both;transform-origin:50% 100%}
 }
 @keyframes arrive {from{transform:scale(1.035)}}
 @keyframes enter {from{opacity:0;transform:translateY(15px)}}
 @keyframes dashboard {from{opacity:0;transform:translateY(36px)}}
+
+/* Resize the layout itself so the next section stays below the enlarged screen. */
+.track {
+  position: relative;
+  width: calc(100% + (min(92vw, 1440px) - 100%) * var(--expand, 0));
+  margin-inline: calc((100% - min(92vw, 1440px)) * var(--expand, 0) / 2);
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+  .track {
+    width: calc(88% + 16% * var(--expand, 0));
+    margin-inline: calc(6% - 8% * var(--expand, 0));
+  }
+}

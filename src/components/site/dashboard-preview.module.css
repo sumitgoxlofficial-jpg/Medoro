@@ -1,0 +1,85 @@
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  isolation: isolate;
+}
+.frame img { display: block; width: 100%; height: auto }
+.layers { position: absolute; inset: 0; width: 100%; pointer-events: none; display: none }
+@keyframes settle {
+  from { opacity: .5; translate: 0 8px }
+  to { opacity: 1; translate: 0 }
+}
+@keyframes uncover {
+  from { opacity: .92 }
+  to { opacity: 0 }
+}
+@keyframes grow {
+  from { transform: scaleY(1) }
+  to { transform: scaleY(0) }
+}
+@keyframes sweep {
+  from { stroke-dashoffset: 0 }
+  to { stroke-dashoffset: -100 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame[data-ready] { animation: settle .42s ease-out }
+  .frame[data-ready] .layers { display: block; fill: #f6f8f9 }
+  .tile, .panel { animation: uncover .46s ease-out both }
+  .panel { animation-delay: .22s }
+  .bar {
+    fill: white;
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: grow .7s cubic-bezier(.22,.78,.22,1) both;
+  }
+  .ring {
+    fill: none;
+    stroke: white;
+    stroke-width: 39;
+    animation: sweep 1s .45s ease-out both;
+  }
+}
+.occupancy, .retail, .wholesale {
+  position: absolute;
+  pointer-events: none;
+  color: var(--color-teal);
+  fill: none;
+}
+.occupancy { inset: 0; width: 100% }
+.retail { left: 38%; top: 47.4%; width: 9% }
+.wholesale { left: 57%; top: 33.3%; width: 11% }
+.frame :global(.trend-trace) { width: 100%; height: auto }
+@keyframes draw { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+@keyframes occupancy { from { stroke-dashoffset: 100 } }
+@media (prefers-reduced-motion: no-preference) {
+  .frame[data-ready] .occupancy circle:last-child { animation: occupancy .9s .5s ease-out backwards }
+  .frame[data-ready] :global(.trend-trace) { animation: draw 1s .45s ease-out backwards }
+}
+
+@keyframes load {
+  0% { transform: scaleX(0) }
+  65% { transform: scaleX(.8) }
+  90% { opacity: 1; transform: scaleX(1) }
+  100% { opacity: 0; transform: scaleX(1) }
+}
+@keyframes navigate {
+  0% { opacity: 0; transform: translate(790px, 495px) }
+  8% { opacity: 1 }
+  23%, 33% { transform: translate(197px, 207px) }
+  72%, 91% { opacity: 1; transform: translate(982px, 652px) }
+  100% { opacity: 0; transform: translate(1012px, 670px) }
+}
+@keyframes click {
+  from { opacity: 1; r: 5px }
+  to { opacity: 0; r: 56px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .frame[data-launch][data-ready] .ring,
+  .frame[data-launch][data-ready] .occupancy circle:last-child,
+  .frame[data-launch][data-ready] :global(.trend-trace) { animation-delay: 1.15s }
+  .loading { transform-box: fill-box; transform-origin: left; animation: load 1.35s ease-out both }
+  .pointer { animation: navigate 2.65s cubic-bezier(.28,.7,.35,1) both }
+  .tap { animation: click .42s .65s ease-out both }
+}

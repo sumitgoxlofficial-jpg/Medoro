@@ -1,4 +1,5 @@
 "use client";
+import { TrendTrace } from "@/components/ui/trend-trace";
 import Link from "next/link";
 import { askAi } from "@/components/shell/ai-drawer";
 import { useRouter } from "next/navigation";
@@ -101,7 +102,7 @@ export function Dashboard({ data, dict: d, perms, userName = "", branch = "" }: 
 
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))]">
         <div className={card + " app-up app-card gap-3.5 [--d:3]"}>
-          <div className="flex justify-between items-baseline gap-2"><div className="font-semibold text-[15px]">{t("Sales, last 14 days")}</div><div className="text-[12.5px] text-faint whitespace-nowrap">{t("Incl. GST")}</div></div>
+          <div className="flex justify-between items-baseline gap-2"><div className="font-semibold text-[15px]">{t("Sales, last 14 days")}</div><TrendTrace values={data.history.map(h => h.total)} /><div className="text-[12.5px] text-faint whitespace-nowrap">{t("Incl. GST")}</div></div>
           <div className="flex items-end gap-1.5 max-sm:gap-1 h-[170px]">
             {data.history.map((h, i) => (
               <div key={h.date} title={`${h.date} · ${inr0(h.total)}`} className="flex-1 flex flex-col items-center gap-1 justify-end h-full">
@@ -115,7 +116,7 @@ export function Dashboard({ data, dict: d, perms, userName = "", branch = "" }: 
             <div className="text-[12.5px] text-muted font-medium">{d.coll} {t(rangeLabel[data.range])}</div>
             {payTotal ? (
               <>
-                <div className="flex h-2.5 rounded-[5px] overflow-hidden gap-0.5">{pays.map((p) => <div key={p[0]} style={{ width: (p[1] / payTotal) * 100 + "%", background: p[2] }} />)}</div>
+                <div className="workspace-meter flex h-2.5 rounded-[5px] overflow-hidden gap-0.5">{pays.map((p) => <div key={p[0]} style={{ width: (p[1] / payTotal) * 100 + "%", background: p[2] }} />)}</div>
                 <div className="flex flex-wrap gap-4">{pays.map((p) => <div key={p[0]} className="flex items-center gap-1.5 text-[13px]"><span className="size-[9px] rounded-sm" style={{ background: p[2] }} />{t(p[0])} <strong className="tnum">{inr0(p[1])}</strong></div>)}</div>
               </>
             ) : <div className="text-[13px] text-fainter">{t("No collections yet.")}</div>}
@@ -165,7 +166,7 @@ export function Dashboard({ data, dict: d, perms, userName = "", branch = "" }: 
           {data.branchPerf.map((b) => (
             <div key={b.name} className="flex flex-col gap-[5px]">
               <div className="flex justify-between text-[13.5px]"><span className="font-medium">{b.name}</span><span className="tnum"><strong>{inr0(b.total)}</strong> <span className="text-muted">· {t(b.bills === 1 ? "{n} bill" : "{n} bills", { n: b.bills })}</span></span></div>
-              <div className="h-2 bg-line-soft rounded overflow-hidden"><div className="h-full bg-blue rounded" style={{ width: Math.round((b.total / bm) * 100) + "%" }} /></div>
+              <div className="workspace-meter h-2 bg-line-soft rounded overflow-hidden"><div className="h-full bg-blue rounded" style={{ width: Math.round((b.total / bm) * 100) + "%" }} /></div>
             </div>
           ))}
           <div className="mt-auto pt-3 border-t border-line-soft flex items-center gap-2.5">
