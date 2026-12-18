@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Eye, Hospital, Maximize2, MessageCircle,
@@ -267,6 +267,8 @@ export function CinematicProductStudio() {
   const t = useT();
   const lang = useLang();
 
+  const stage = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const [productIdx, setProductIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
@@ -291,48 +293,60 @@ export function CinematicProductStudio() {
   const step = filteredSteps[stepIdx] ?? product.steps[0];
 
   useEffect(() => {
-    if (!autoPlay || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setStepIdx((cur) => {
-        if (cur + 1 < product.steps.length) return cur + 1;
-        setProductIdx((p) => {
-          const next = (p + 1) % STUDIO_PRODUCTS.length;
-          setSampleInput(STUDIO_PRODUCTS[next].sampleAction.presetChoices[0]);
-          setSampleConfirmation(null);
-          return next;
-        });
-        return 0;
-      });
-    }, phone ? 4800 : 3400);
-    return () => window.clearInterval(timer);
-  }, [autoPlay, product.steps.length,phone]);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    function sync() {
+      setInView(visible && !document.hidden);
+      if (motion.matches) setAutoPlay(false);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .3;
+      sync();
+    }, { threshold: .3 });
+    observer.observe(stage.current!);
+    document.addEventListener("visibilitychange", sync);
+    motion.addEventListener("change", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener("change", sync);
+    };
+  }, []);
 
-  const selectProduct = (idx: number) => {
-    setAutoPlay(false);
+  const showProduct = (idx: number, position = 0) => {
     setProductIdx(idx);
-    setStepIdx(0);
+    setStepIdx(position);
     setFilterQuery("");
     setSampleInput(STUDIO_PRODUCTS[idx].sampleAction.presetChoices[0]);
     setSampleConfirmation(null);
   };
 
-  const prevStep = () => {
+  useEffect(() => {
+    if (!autoPlay || !inView || !filteredSteps.length) return;
+    const timer = window.setTimeout(() => {
+      if (stepIdx + 1 < filteredSteps.length) setStepIdx(stepIdx + 1);
+      else if (filterQuery.trim()) setStepIdx(0);
+      else showProduct((productIdx + 1) % STUDIO_PRODUCTS.length);
+    }, phone ? 4800 : 3400);
+    return () => window.clearTimeout(timer);
+  }, [autoPlay, inView, productIdx, stepIdx, filteredSteps.length, filterQuery, phone]);
+
+  const selectProduct = (idx: number) => {
     setAutoPlay(false);
-    if (stepIdx > 0) setStepIdx(stepIdx - 1);
-    else {
-      const nextP = (productIdx - 1 + STUDIO_PRODUCTS.length) % STUDIO_PRODUCTS.length;
-      setProductIdx(nextP);
-      setStepIdx(STUDIO_PRODUCTS[nextP].steps.length - 1);
-    }
+    showProduct(idx);
   };
 
-  const nextStep = () => {
+  const moveStep = (direction: 1 | -1) => {
     setAutoPlay(false);
-    if (stepIdx + 1 < product.steps.length) setStepIdx(stepIdx + 1);
-    else {
-      setProductIdx((productIdx + 1) % STUDIO_PRODUCTS.length);
-      setStepIdx(0);
+    const count = filteredSteps.length;
+    if (!count) return;
+    const next = stepIdx + direction;
+    if (filterQuery.trim() || (next >= 0 && next < count)) {
+      setStepIdx((next + count) % count);
+      return;
     }
+    const idx = (productIdx + direction + STUDIO_PRODUCTS.length) % STUDIO_PRODUCTS.length;
+    showProduct(idx, direction === 1 ? 0 : STUDIO_PRODUCTS[idx].steps.length - 1);
   };
 
   const handleRestart = () => {
@@ -399,7 +413,10 @@ export function CinematicProductStudio() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setAutoPlay((v) => !v)}
+              onClick={() => {
+                if (!autoPlay) { setFilterQuery(""); setStepIdx(product.steps.indexOf(step)); }
+                setAutoPlay((v) => !v);
+              }}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-semibold border cursor-pointer transition-colors ${
                 autoPlay
                   ? "bg-[#172A3A] border-[#172A3A] text-white"
@@ -423,7 +440,7 @@ export function CinematicProductStudio() {
         {/* Architectural Hardware Canvas + Interactive Tour Controller */}
         <div className="grid grid-cols-12 gap-6 items-start">
           {/* Left 8 Cols: Realistic Metallic Devices & Animated Guided Cursor */}
-          <div data-device-stage className="col-span-12 min-[1024px]:col-span-8 flex flex-col gap-3">
+          <div ref={stage} data-device-stage className="col-span-12 min-[1024px]:col-span-8 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2E4E1] bg-white px-4 py-2.5">
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#171A1D]">
                 <span className="size-2 rounded-full bg-[#16836B]" />
@@ -510,7 +527,7 @@ export function CinematicProductStudio() {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={prevStep}
+                    onClick={() => moveStep(-1)} disabled={!filteredSteps.length}
                     aria-label={t("Previous step")}
                     className="size-8 rounded-lg border border-[#C7CDD1] bg-[#F8F7F4] text-[#171A1D] flex items-center justify-center hover:border-[#16836B] cursor-pointer"
                   >
@@ -518,7 +535,7 @@ export function CinematicProductStudio() {
                   </button>
                   <button
                     type="button"
-                    onClick={nextStep}
+                    onClick={() => moveStep(1)} disabled={!filteredSteps.length}
                     aria-label={t("Next step")}
                     className="size-8 rounded-lg border border-[#C7CDD1] bg-[#F8F7F4] text-[#171A1D] flex items-center justify-center hover:border-[#16836B] cursor-pointer"
                   >
@@ -534,6 +551,7 @@ export function CinematicProductStudio() {
                   type="search"
                   value={filterQuery}
                   onChange={(e) => {
+                    setAutoPlay(false);
                     setFilterQuery(e.target.value);
                     setStepIdx(0);
                   }}
@@ -578,6 +596,7 @@ export function CinematicProductStudio() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  setAutoPlay(false);
                   setSampleConfirmation(
                     `${product.sampleAction.confirmationTitle}: ${sampleInput} (isolated sample preview)`,
                   );
@@ -591,6 +610,7 @@ export function CinematicProductStudio() {
                   aria-label={t(product.sampleAction.promptLabel)}
                   value={sampleInput}
                   onChange={(e) => {
+                    setAutoPlay(false);
                     setSampleInput(e.target.value);
                     setSampleConfirmation(null);
                   }}

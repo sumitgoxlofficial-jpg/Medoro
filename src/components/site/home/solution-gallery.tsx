@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useT } from "@/lib/i18n-client";
 import styles from "./solution-gallery.module.css";
@@ -17,6 +17,28 @@ export function SolutionGallery({names,children}:{names:string[]; children:React
   const t=useT();
   const [active,setActive]=useState(0);
   const rail=useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = rail.current!;
+    let timer: number;
+    const onScroll = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (container.scrollWidth <= container.clientWidth) return;
+        const center = container.scrollLeft + container.clientWidth / 2;
+        const cards = Array.from(container.querySelectorAll("button"));
+        const distance = (card: HTMLButtonElement) =>
+          Math.abs(card.offsetLeft + card.offsetWidth / 2 - center);
+        const nearest = cards.reduce((a, b) => distance(a) < distance(b) ? a : b);
+        setActive(cards.indexOf(nearest));
+      }, 150);
+    };
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      container.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   function select(position:number) {
     const next=(position+names.length)%names.length;
     setActive(next);

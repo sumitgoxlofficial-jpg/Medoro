@@ -11,7 +11,6 @@ export function scrollScenes() {
     });
   }
 
-  track("#hero [data-dashboard]",{yPercent:0,scale:1},{yPercent:-4,scale:.975},"bottom top","top top");
   track("[data-photo-rail] button",(i:number)=>({clipPath:"inset(0 0 85% 0 round 18px)",
     y:18+i*12}),{clipPath:"inset(0 0 0% 0 round 18px)",y:0},"top 58%");
   track("#about dt",{clipPath:"inset(100% 0 0 0)",y:12},{clipPath:"inset(0% 0 0 0)",y:0},"top 74%");

@@ -79,21 +79,21 @@ const STORY_BEATS: StoryBeat[] = [
 export function ScrollStoryScene() {
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
+  const pinned = useRef<ScrollTrigger | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const root = sectionRef.current;
     if (!root) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
 
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
-      mm.add("(min-width: 1024px)", () => {
-        ScrollTrigger.create({
+      mm.add("(min-width: 1024px) and (min-height: 820px) and (prefers-reduced-motion: no-preference)", () => {
+        const trigger = ScrollTrigger.create({
           trigger: root,
-          start: "top top",
+          start: "top 72px",
           end: "+=1900",
           pin: true,
           scrub: 0.6,
@@ -101,9 +101,6 @@ export function ScrollStoryScene() {
           refreshPriority: 1,
           onUpdate: (self) => {
             const p = self.progress;
-            if (progressBarRef.current) {
-              progressBarRef.current.style.transform = `scaleX(${Math.max(0.05, p)})`;
-            }
             const nextIdx = Math.min(
               STORY_BEATS.length - 1,
               Math.floor(p * STORY_BEATS.length),
@@ -111,6 +108,8 @@ export function ScrollStoryScene() {
             setActiveIndex(nextIdx);
           },
         });
+        pinned.current = trigger;
+        return () => { pinned.current = null; };
       });
     }, root);
 
@@ -126,13 +125,12 @@ export function ScrollStoryScene() {
       id="story"
       ref={sectionRef}
       aria-labelledby="story-title"
-      className="relative overflow-hidden bg-[#FFFFFF] border-b border-[#E2E4E1] text-[#171A1D]"
+      className="relative scroll-mt-[72px] overflow-hidden bg-[#FFFFFF] border-b border-[#E2E4E1] text-[#171A1D]"
     >
-      <div className="relative max-w-[1280px] mx-auto px-6 max-[640px]:px-4 py-[clamp(48px,7vw,88px)] min-[1024px]:min-h-screen flex flex-col justify-between gap-8">
+      <div className="relative max-w-[1280px] mx-auto px-6 max-[640px]:px-4 py-[clamp(32px,5vh,56px)] min-[1024px]:min-h-[calc(100svh-72px)] flex flex-col justify-between gap-8">
         {/* Top Progress Hairline */}
         <div className="w-full h-[2px] rounded-full bg-[#E2E4E1] overflow-hidden">
           <div
-            ref={progressBarRef}
             style={{ transform: `scaleX(${(activeIndex + 1) / STORY_BEATS.length})` }}
             className="h-full w-full origin-left bg-[#16836B] transition-transform duration-300"
           />
@@ -201,6 +199,14 @@ export function ScrollStoryScene() {
                 data-gsap-item
                 onClick={() => {
                   setActiveIndex(idx);
+                  const trigger = pinned.current;
+                  if (trigger) {
+                    const target = trigger.start + (trigger.end - trigger.start) * (idx + .5) / STORY_BEATS.length;
+                    if (window.__MEDORO_LENIS__) window.__MEDORO_LENIS__.scrollTo(target, { immediate: true });
+                    else window.scrollTo({ top: target, behavior: "instant" });
+                  } else if (sectionRef.current && sectionRef.current.getBoundingClientRect().top < -120) {
+                    sectionRef.current.scrollIntoView({ block: "start", behavior: "instant" });
+                  }
                 }}
                 className={`text-left rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer ${
                   active
