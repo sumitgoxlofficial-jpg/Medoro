@@ -27,3 +27,9 @@ Use an empty disposable PostgreSQL database with DATABASE_URL and TEST_DATABASE_
 ## FHIR validation record
 
 The local draft uses DocumentBundle and PrescriptionRecord canonical URLs and SNOMED CT 440545006 from the [NRCeS R4 guide v6.5.0](https://nrces.in/ndhm/fhir/r4/). Tests check composition ordering, internal references, stable care context and ownership. Full terminology, cardinality, narrative, signatures, profile validation and NHA transfer validation are outstanding. No external validation report is available.
+
+## Local cancellation verification
+
+The targeted run of `vitest run abdm abha-qr src/env-check.test.ts` passed 20 tests in five files using a disposable PostgreSQL 16 database with all migrations applied. The HMS and Pharmacy integration tests simulate gateway responses. They reject cancellation from a different session, verify that cancellation clears the sealed transaction and binding, and reject verification after cancellation. Cancellation applies to the local pending request only. No NHA transaction or remote OTP revocation was tested.
+
+[HMS](HMS.csv) and [Pharmacy](Pharmacy.csv) each track 129 cases from the repository matrix. Keep identifiable data and secrets out of these files. Confirm each case against the private portal before assigning applicability or recording review results.
