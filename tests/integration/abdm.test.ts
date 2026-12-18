@@ -28,10 +28,18 @@ it("binds sandbox consent to subject, session, branch and tenant, consumes once 
   }
   expect(login.send).not.toHaveBeenCalled();
   login.send.mockResolvedValue("private-transaction");
+  const pending = await identity(ctx, send);
+  if (!("challenge" in pending) || !pending.challenge) throw new Error("Expected pending challenge");
+  const cancel = { ...base, action: "cancel", challenge: pending.challenge } as const;
+  await expect(identity({ ...ctx, sessionId: "other" }, cancel)).rejects.toThrow();
+  expect(await identity(ctx, cancel)).toEqual({ cancelled: true });
+  expect(await db.abdmSession.findUniqueOrThrow({ where: { id: pending.challenge } }))
+    .toMatchObject({ status: "withdrawn", sealed: null, binding: null });
+  await expect(identity(ctx, { ...cancel, action: "verify", otp: "123456" })).rejects.toThrow();
   const result = await identity(ctx, send);
   if (!("challenge" in result) || !result.challenge) throw new Error("Missing challenge");
   const verify = { ...base, challenge: result.challenge, action: "verify", otp: "123456" } as const;
-  const row = await db.abdmSession.findFirstOrThrow();
+  const row = await db.abdmSession.findUniqueOrThrow({ where: { id: result.challenge } });
   expect(row.sealed).not.toContain("private-transaction");
   await expect(identity({ ...ctx, sessionId: "other" }, verify)).rejects.toThrow();
   await expect(identity(await ctxFor("Owner", "Second"), verify)).rejects.toThrow();
@@ -66,6 +74,14 @@ it("requires HMS approval, patient edit rights and a matching facility even with
   vi.mocked(getHmsCtx).mockResolvedValueOnce({ ...owner, hmsPerms: new Set() });
   await expect(identity(ctx, send)).rejects.toThrow();
   login.send.mockResolvedValue("test-transaction");
+  const pending = await identity(ctx, send);
+  if (!("challenge" in pending) || !pending.challenge) throw new Error("Expected pending challenge");
+  const cancel = { ...{ product: "hospital" as const, id }, action: "cancel", challenge: pending.challenge } as const;
+  await expect(identity({ ...ctx, sessionId: "other" }, cancel)).rejects.toThrow();
+  expect(await identity(ctx, cancel)).toEqual({ cancelled: true });
+  expect(await db.abdmSession.findUniqueOrThrow({ where: { id: pending.challenge } }))
+    .toMatchObject({ status: "withdrawn", sealed: null, binding: null });
+  await expect(identity(ctx, { ...cancel, action: "verify", otp: "123456" })).rejects.toThrow();
   const sent = await identity(ctx, send);
   if (!("challenge" in sent) || !sent.challenge) throw new Error("Missing challenge");
   await db.abdmSession.update({ where: { id: sent.challenge }, data: { expiresAt: new Date(0) } });

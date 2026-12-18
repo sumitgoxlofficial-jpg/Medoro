@@ -19,6 +19,7 @@ export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("send"), consent: z.literal(true),
     method: methodSchema.optional(), address: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{1,64}@sbx$/).optional(),
     number: abhaNumber }),
+  base.extend({ action: z.literal("cancel"), challenge: z.uuid() }),
   base.extend({ action: z.literal("verify"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
 ]);
 
@@ -89,6 +90,15 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   // Claim once before making any external call. A failed or uncertain attempt requires fresh consent and OTP.
   const where = { ...subject, actorId, binding, id: input.challenge, status: "pending", expiresAt: { gt: new Date() } };
   const row = await db.abdmSession.findFirstOrThrow({ where });
+  if (input.action === "cancel") {
+    // Authenticate the original login session before discarding this pending request.
+    open(key, context(row.id), row.sealed!);
+    const cancelled = await db.abdmSession.updateMany({
+      where, data: { status: "withdrawn", sealed: null, binding: null, lookup: null },
+    });
+    if (!cancelled.count) throw new Error("No longer pending");
+    return { cancelled: true };
+  }
   const [txn, number, method, address] = z.tuple([z.string(), z.string(), methodSchema, z.string()]).parse(JSON.parse(open(key, context(row.id), row.sealed!)));
   const claimed = await db.abdmSession.updateMany({ where, data: { status: "verifying", sealed: null } });
   if (!claimed.count) throw new Error("Expired");
