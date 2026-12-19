@@ -1,3 +1,4 @@
+import { receiveHiu } from "@/server/abdm/hiu";
 import { POST as receiveCare } from "@/app/api/v3/link/on_carecontext/route";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
@@ -113,6 +114,71 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await Promise.all([callback(), callback()])).toEqual([200, 200]);
     expect(await status()).toMatchObject({ careStatus: "linked" });
     expect(await callback(false)).toBe(400);
+    const init = { ...base, action: "init-consent", consent: true } as const;
+    const poll = { ...base, action: "poll-consent" } as const;
+    expect(command.safeParse({ ...init, consent: false }).success).toBe(false);
+    await expect(identity(ctx, init)).rejects.toThrow();
+    const fixture = { product: "pharmacy", tenantId: ctx.tenantId, facilityId: ctx.branchId, actorId: ctx.userId,
+      subjectId: id, hip: "hip", hiu: "hiu", purposeUri: "https://example.org/care",
+      requester: { name: "Synthetic", identifier: { type: "REG", value: "TEST", system: "https://example.org" } } };
+    vi.stubEnv("ABDM_HIU_FIXTURE", JSON.stringify({ ...fixture, actorId: "other" }));
+    expect(await status()).toMatchObject({ canHiu: false });
+    vi.stubEnv("ABDM_HIU_FIXTURE", JSON.stringify(fixture));
+    expect(await status()).toMatchObject({ canHiu: true });
+    const consentId = randomUUID();
+    let correlation = "";
+    let acks = 0;
+    vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
+      if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });
+      const headers = new Headers(options.headers);
+      expect(headers.get("x-hiu-id")).toBe("hiu");
+      const payload = JSON.parse(String(options.body));
+      if (url.endsWith("/on-notify")) {
+        expect(payload.acknowledgement[0].status).toBe("OK");
+        acks++;
+      } else {
+        correlation = headers.get("request-id")!;
+        expect(await db.abdmSession.count({ where: { hiuRequest: correlation } })).toBe(1);
+        if (url.endsWith("/init")) {
+          expect(payload.consent).toMatchObject({ patient: { id: abhaAddress }, hiTypes: ["Prescription"],
+            hip: { id: "hip" }, hiu: { id: "hiu" }, permission: { accessMode: "VIEW" } });
+          expect(String(options.body)).not.toContain(ctx.tenantId);
+        } else expect(payload).toEqual({ consentRequestId: consentId });
+      }
+      return new Response(null, { status: 202 });
+    });
+    const send = async (kind: "init" | "status" | "notify", payload: object, hiu = "hiu", auth = authorization) =>
+      (await receiveHiu(new Request("https://example.org", { method: "POST", headers: {
+        authorization: auth, "x-hiu-id": hiu, timestamp: new Date().toISOString(),
+        "request-id": randomUUID(), "content-type": "application/json" },
+        body: JSON.stringify({ response: { requestId: correlation }, ...payload }) }), kind)).status;
+    await identity(ctx, init);
+    expect(await status()).toMatchObject({ hiuStatus: "PENDING" });
+    const accepted = { consentRequest: { id: consentId } };
+    expect(await send("init", accepted, "other")).toBe(400);
+    expect(await send("init", accepted, "hiu", "invalid")).toBe(401);
+    expect(await send("init", { ...accepted, response: { requestId: randomUUID() } })).toBe(400);
+    expect(await send("init", accepted)).toBe(200);
+    expect(await send("init", accepted)).toBe(200);
+    expect(await status()).toMatchObject({ hiuStatus: "REQUESTED" });
+    expect(JSON.stringify(await db.abdmSession.findUnique({ where: { id: record.id } }))).not.toContain(consentId);
+    await identity(ctx, poll);
+    expect(await send("status", { consentRequest: { id: randomUUID(), status: "REQUESTED" } })).toBe(400);
+    const requested = { consentRequest: { id: consentId, status: "REQUESTED" } };
+    expect(await send("status", requested)).toBe(200);
+    const notice = { consentRequestId: consentId, consentArtefacts: [{ id: randomUUID() }] };
+    const grant = { notification: { ...notice, status: "GRANTED" } };
+    expect(await send("notify", grant)).toBe(200);
+    expect(await status()).toMatchObject({ hiuStatus: "GRANTED" });
+    expect(await send("notify", { notification: { ...notice, status: "REVOKED" } })).toBe(200);
+    expect(acks).toBe(2);
+    expect(await send("notify", grant)).toBe(400);
+    expect(await send("status", requested)).toBe(200);
+    expect(await status()).toMatchObject({ hiuStatus: "REVOKED" });
+    await expect(identity(ctx, poll)).rejects.toThrow();
+    await db.abdmSession.update({ where: { id: record.id }, data: { hiuErase: new Date(0) } });
+    expect((await clearExpiredAbdmSecrets(new Date()))[3].count).toBe(1);
+    expect(await db.abdmSession.findUnique({ where: { id: record.id } })).toMatchObject({ hiuSecret: null, hiuLookup: null });
     await expect(identity(ctx, link)).rejects.toThrow();
     await db.abdmSession.update({ where: { id: record.id }, data: { linkExpires: new Date(0) } });
     expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(1);
