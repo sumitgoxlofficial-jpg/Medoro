@@ -8080,6 +8080,11 @@ model GcAuditLog {
 
 /// One voluntary sandbox login attempt. Product and facility are bound on creation.
 model AbdmSession {
+  linkRequest String? @unique
+  linkExpires DateTime?
+  linkResult String?
+  linkReceipt String?
+  linkSecret String?
   id         String   @id @default(uuid())
   tenantId   String
   tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)

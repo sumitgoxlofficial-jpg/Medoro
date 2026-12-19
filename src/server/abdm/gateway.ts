@@ -6,7 +6,7 @@ import { abha, gateway, sandbox, type Scope } from "./config";
 const required = z.string().trim().min(1);
 const token = z.object({ token: required, expiresIn: z.number().positive() });
 const account = z.object({ ABHANumber: required, name: required, status: required });
-export const methodSchema = z.enum(["mobile", "abha-number", "abha-address"]);
+export const methodSchema = z.enum(["mobile", "abha-number", "abha-address", "abha-number-aadhaar", "abha-address-aadhaar"]);
 export type Method = z.infer<typeof methodSchema>;
 const active = z.string().transform(s => s.toUpperCase()).pipe(z.literal("ACTIVE"));
 function sameName(a: string, b: string) {
@@ -42,8 +42,11 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
   const session = z.object({ accessToken: required, expiresIn: z.number().positive() }).parse(
     await request(gateway + "/api/hiecm/gateway/v3/sessions", { "X-CM-ID": "sbx" },
       { clientId: config.clientId, clientSecret: config.clientSecret, grantType: "client_credentials" }));
-  const address = method === "abha-address";
-  const scope = [address ? "abha-address-login" : "abha-login", "mobile-verify"];
+  const aadhaar = method.endsWith("-aadhaar");
+  const address = method.startsWith("abha-address");
+  const authMethod = aadhaar ? "AADHAAR_OTP" : "MOBILE_OTP";
+  const loginHint = address ? "abha-address" : method === "mobile" ? "mobile" : "abha-number";
+  const scope = [address ? "abha-address-login" : "abha-login", aadhaar ? "aadhaar-verify" : "mobile-verify"];
   const loginPath = address ? "phr/web/login/abha/" : "profile/login/";
   const expires = Date.now() + session.expiresIn * 1000;
   function profile(path: string, body?: unknown, extra = {}, id?: string) {
@@ -53,16 +56,45 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
   const cert = z.object({ publicKey: required, encryptionAlgorithm: required }).parse(await profile("profile/public/certificate"));
   encryptionOptions(cert);
   return {
+    async enrolOtp(identifier: string, txnId?: string) {
+      const result = await profile("enrollment/request/otp", {
+        ...(txnId ? { txnId } : {}), scope: txnId ? ["abha-enrol", "mobile-verify"] : ["abha-enrol"],
+        loginHint: txnId ? "mobile" : "aadhaar", otpSystem: txnId ? "abdm" : "aadhaar",
+        loginId: encryptForAbha(cert, identifier),
+      });
+      return z.object({ txnId: required }).parse(result).txnId;
+    },
+    async enrol(txnId: string, otp: string, mobile: string, name: string) {
+      const data = await profile("enrollment/enrol/byAadhaar", {
+        authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, otp), mobile } },
+        consent: { code: "abha-enrollment", version: "1.4" },
+      });
+      const result = z.object({ txnId: required, isNew: z.boolean(), tokens: token,
+        ABHAProfile: z.object({ ABHANumber: required, abhaStatus: active, firstName: required,
+          middleName: z.string().nullish(), lastName: z.string().nullish() }) }).parse(data);
+      const p = result.ABHAProfile;
+      const number = p.ABHANumber.replaceAll("-", "");
+      if (!/^\d{14}$/.test(number) || !sameName([p.firstName,p.middleName,p.lastName].filter(Boolean).join(" "), name))
+        throw new Error("Unexpected profile");
+      return { number, isNew: result.isNew, txnId: result.txnId };
+    },
+    async verifyEnrolMobile(txnId: string, otp: string) {
+      const data = await profile("enrollment/auth/byAbdm", {
+        scope: ["abha-enrol", "mobile-verify"],
+        authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, otp) } },
+      });
+      z.object({ authResult: z.literal("success") }).parse(data);
+    },
     async send(identifier: string) {
       if (address) {
         const search = await profile(loginPath + "search", { abhaAddress: identifier.split("@")[0] });
         const found = z.object({ abhaAddress: required, status: active, authMethods: z.array(required),
           blockedAuthMethods: z.array(required).optional() }).parse(search);
-        if (found.abhaAddress.toLowerCase() !== identifier || !found.authMethods.includes("MOBILE_OTP")
-          || found.blockedAuthMethods?.includes("MOBILE_OTP")) throw new Error("Mobile verification unavailable");
+        if (found.abhaAddress.toLowerCase() !== identifier || !found.authMethods.includes(authMethod)
+          || found.blockedAuthMethods?.includes(authMethod)) throw new Error("Selected verification unavailable");
       }
       const result = await profile(loginPath + "request/otp", {
-        scope, loginHint: method, loginId: encryptForAbha(cert, identifier), otpSystem: "abdm",
+        scope, loginHint, loginId: encryptForAbha(cert, identifier), otpSystem: aadhaar ? "aadhaar" : "abdm",
       }, {}, correlation);
       return z.object({ txnId: required }).parse(result).txnId;
     },

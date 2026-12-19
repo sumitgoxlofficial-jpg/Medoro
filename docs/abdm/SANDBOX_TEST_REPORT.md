@@ -33,3 +33,15 @@ The local draft uses DocumentBundle and PrescriptionRecord canonical URLs and SN
 The targeted run of `vitest run abdm abha-qr src/env-check.test.ts` passed 20 tests in five files using a disposable PostgreSQL 16 database with all migrations applied. The HMS and Pharmacy integration tests simulate gateway responses. They reject cancellation from a different session, verify that cancellation clears the sealed transaction and binding, and reject verification after cancellation. Cancellation applies to the local pending request only. No NHA transaction or remote OTP revocation was tested.
 
 [HMS](HMS.csv) and [Pharmacy](Pharmacy.csv) each track 129 cases from the repository matrix. Keep identifiable data and secrets out of these files. Confirm each case against the private portal before assigning applicability or recording review results.
+
+## Existing ABHA verification by Aadhaar OTP
+
+VRFY_ABHA_101 and VRFY_ABHA_102 have local contract coverage only. In the sandbox patient or customer link panel, select ABHA number or ABHA address with Aadhaar OTP. Use the assigned test ABHA number and, for the address flow, its matching @sbx address. Do not enter an Aadhaar number. Obtain consent for the selected method. Test successful matching, a wrong OTP and an address with Aadhaar OTP blocked. Verify no link is created on failure. Remove the test link after the demonstration. The OTP method is bound to the server challenge and cannot be changed during verification.
+
+The focused suite passed 31 tests across seven files with simulated gateway responses. This does not establish NHA acceptance, new ABHA enrollment, or live OTP delivery. Confirm the cases separately in each product's portal before collecting redacted evidence.
+
+## Enrollment regression
+
+The local run of vitest run abdm abha-qr src/env-check.test.ts tests/integration/security.test.ts passed 44 tests using isolated PostgreSQL and simulated gateway responses. Targeted TypeScript and ESLint checks also passed. New and returning test profiles, a second communication OTP, session mismatch, replay, consent refusal, unknown records and refusal of client-supplied Aadhaar fields were exercised. The expanded suite exercises both HMS and Pharmacy with simulated gateway responses. See PRODUCTION_ONBOARDING_GUIDE.md for the opt-in conditions. This run provides no live NHA transactions, independent VAPT or certification evidence.
+
+A follow-up run passed 49 tests across ten files. It added both HMS enrollment outcomes and local Scan and Share decisions for new, repeat, changed-address, mismatched, expired and cross-facility cases. The decisions have no external effects. No signed patient-share callback or queue write was performed.

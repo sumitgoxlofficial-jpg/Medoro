@@ -1,0 +1,16 @@
+import "server-only";
+import { db } from "@/server/db";
+
+// Keep the verified identity and its validity separate from the HIP link token.
+export function clearExpiredAbdmSecrets(now: Date) {
+  return db.$transaction([
+    db.abdmSession.updateMany({
+      where: { status: { in: ["pending", "sending", "verifying"] }, expiresAt: { lte: now } },
+      data: { status: "expired", sealed: null, binding: null },
+    }),
+    db.abdmSession.updateMany({
+      where: { linkRequest: { not: null }, linkExpires: { lte: now } },
+      data: { linkSecret: null, linkRequest: null, linkReceipt: null, linkResult: "expired" },
+    }),
+  ]);
+}
