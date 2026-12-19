@@ -10,7 +10,7 @@ import { abhaNumber } from "@/lib/abha";
 import { zId } from "@/lib/id";
 import { sandbox } from "./config";
 import { mobileLogin, methodSchema } from "./gateway";
-import { generateLink } from "./link-token";
+import { callbackHip, generateLink } from "./link-token";
 import { fingerprint, open, seal } from "./vault";
 
 const base = z.strictObject({ id: zId(), product: z.enum(["hospital", "pharmacy"]) });
@@ -56,7 +56,17 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   const prefix = [product, tenantId, facilityId];
   const binding = fingerprint(key, "subject", ...prefix, id, name, mobile, person.number ?? "");
   const active = await db.abdmSession.findFirst({ where: { ...subject, status: "linked" } });
-  if (input.action === "status") return { linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult, linked: !!active, changed: !!active && active.binding !== binding };
+  if (input.action === "status") {
+    let canRequest = false;
+    if (active?.sealed && active.binding === binding) {
+      try {
+        const saved = JSON.parse(open(key, JSON.stringify([...prefix, id, active.id]), active.sealed));
+        canRequest = !!saved.address && !!callbackHip(scope);
+      } catch { /* A configuration issue must never prevent unlinking. */ }
+    }
+    return { canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
+      linked: !!active, changed: !!active && active.binding !== binding };
+  }
   if (input.action === "generate-link") {
     if (!active?.sealed || active.binding !== binding) throw new Error("Verify again");
     const saved = z.object({ number: z.string().regex(/^\d{14}$/), address: z.string().min(1) })

@@ -38,7 +38,7 @@ export function configuration(product: Product, env: Record<string, string | und
   const enabled = approved && allowedService && env.ABDM_ENABLED === "true" && env.ABDM_ENVIRONMENT === "sandbox"
     && (env.ABDM_GATEWAY_BASE_URL || gateway) === gateway && (env.ABDM_ABHA_BASE_URL || abha) === abha
     && !!key && /^[a-f0-9]{64}$/i.test(key);
-  return { credentials, enabled: enabled && credentials, clientId, clientSecret, key };
+  return { approved, credentials, enabled: enabled && credentials, clientId, clientSecret, key };
 }
 
 export function sandbox(scope: Scope) {

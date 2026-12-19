@@ -14,6 +14,10 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [linkStatus, setLinkStatus] = useState("");
+  const [canRequest, setCanRequest] = useState(false);
+  const [year, setYear] = useState("");
+  const [gender, setGender] = useState("");
   const linked = stage === "linked" || stage === "changed";
 
   const invalidNumber = !abhaNumber.safeParse(value).success;
@@ -21,6 +25,10 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const invalidOtp = !/^\d{6}$/.test(value);
 
   function resetInputs() {
+    setYear("");
+    setGender("");
+    setCanRequest(false);
+    setLinkStatus("");
     setValue("");
     setAddress("");
     setConsent(false);
@@ -28,14 +36,16 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false) {
+  async function run(cancel = false, task?: "status" | "generate-link") {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
       return;
     }
-    if (linked && !window.confirm("Remove this local sandbox link? This leaves the ABHA account and any manually entered details unchanged.")) return;
-    const request = cancel ? { action: "cancel", challenge }
+    if (!task && linked && !window.confirm("Remove this local sandbox link? This leaves the ABHA account and any manually entered details unchanged.")) return;
+    const request = task === "status" ? { action: "status" }
+      : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
+      : cancel ? { action: "cancel", challenge }
       : linked ? { action: "unlink", confirmed: true }
       : stage === "send" ? { action: "send", number: value.trim(), consent, method, address: method === "abha-address" ? address : undefined }
       : stage === "verify" ? { action: "verify", challenge, otp: value.trim() } : { action: "status" };
@@ -50,6 +60,13 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setError(result.error || "Request failed. Start again.");
         return;
       }
+      if (result.requested) {
+        setLinkStatus("pending");
+        setStage("linked");
+        return;
+      }
+      setLinkStatus(result.linkStatus || "");
+      setCanRequest(result.canRequest === true);
       setChallenge(result.challenge || "");
       setStage(result.cancelled ? "start" : result.changed ? "changed" : result.linked ? "linked" : result.challenge ? "verify" : "send");
     } catch {
@@ -79,6 +96,24 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       </>}
       {stage === "verify" && <Field label="Six-digit mobile OTP"><Input disabled={busy} type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value} onChange={e => setValue(e.target.value.replace(/\D/g, ""))} /></Field>}
       <div role="status">{busy ? "Checking…" : stage === "changed" ? "Saved details changed. Remove the old link before verifying again." : linked ? "Verified in sandbox · Local link active" : error}</div>
+      {stage === "linked" && <>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => run(false, "status")}>Refresh M2 link status</Button>
+        <p role="status">{linkStatus === "pending" ? "Awaiting gateway callback. Refresh before retrying."
+          : linkStatus === "ready" ? "Sandbox link token received. No records shared."
+          : linkStatus === "failed" ? "Gateway declined the request. Check the test details."
+          : linkStatus === "expired" ? "Request or token expired." : ""}</p>
+        {canRequest && !["pending", "ready"].includes(linkStatus) && <>
+          <Field label="Test year of birth"><Input disabled={busy} inputMode="numeric" maxLength={4}
+            value={year} onChange={e => setYear(e.target.value.replace(/[^0-9]/g, ""))} /></Field>
+          <Field label="Gender code on test ABHA"><Select disabled={busy} value={gender} onChange={e => setGender(e.target.value)}>
+            <option value="">Choose a code</option>
+            {["M","F","O","D","T","U"].map(code => <option key={code}>{code}</option>)}
+          </Select></Field>
+          <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> The test participant agrees to send the test name, ABHA number and address, gender and birth year to the ABDM sandbox and store the encrypted link token.</label>
+          <Button type="button" disabled={busy || !consent || !gender || Number(year) < 1900 || Number(year) > new Date().getUTCFullYear()}
+            onClick={() => run(false, "generate-link")}>Request sandbox link token</Button>
+        </>}
+      </>}
       <Button type="button" className="justify-self-start" disabled={busy || (stage === "send" && (!consent || invalidNumber || invalidAddress)) || (stage === "verify" && invalidOtp)} onClick={() => run()}>
         {linked ? "Remove local link" : stage === "send" ? "Send mobile OTP" : stage === "verify" ? "Verify and link" : "Check ABHA link"}
       </Button>
