@@ -6,15 +6,25 @@ import { Button } from "./ui/button";
 export function AbdmConnection({ facilityId }: { facilityId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function check() {
+  async function check(action: "check" | "inspect" | "activate") {
+    if (action === "activate" && !window.confirm("Register this sandbox as the callback destination for this dedicated HIP bridge? All callbacks will go here. Only the M2 link-token callback is supported.")) return;
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/abdm/connection", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facilityId }), cache: "no-store",
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facilityId, action, confirmed: action === "activate" ? true : undefined }), cache: "no-store",
       });
       const data = await response.json();
-      if (response.ok && data.result === "connected") setMessage("Gateway login and ABHA encryption certificate verified.");
+      const messages = new Map([
+        ["registered", "ABDM confirms this sandbox URL. A signed link-token callback is still required for end-to-end verification."],
+        ["empty", "No URL registered. Use Register callback for a dedicated test HIP."],
+        ["conflict", "Existing URL or shared bridge detected. No changes made."],
+        ["ineligible", "Check the assigned HIP and bridge status with ABDM."],
+        ["unconfigured", "Check the gateway signing settings, receiver and HIP mapping in Render."],
+        ["unconfirmed", "Update accepted. Check bridge again before retrying."],
+      ]);
+      if (messages.has(data.result)) setMessage(messages.get(data.result)!);
+      else if (response.ok && data.result === "connected") setMessage("Gateway login and ABHA encryption certificate verified.");
       else if (response.status === 429) setMessage("Check limit reached. Retry in five minutes.");
       else if (response.status === 403) setMessage("Administrator access required.");
       else setMessage("Connection unconfirmed. Check the sandbox credentials and facility settings.");
@@ -25,7 +35,9 @@ export function AbdmConnection({ facilityId }: { facilityId: string }) {
     }
   }
   return <div className="flex flex-wrap items-center gap-2">
-    <Button size="sm" disabled={busy} onClick={check}>{busy ? "Checking…" : "Test sandbox connection"}</Button>
+    <Button size="sm" disabled={busy} type="button" onClick={() => check("check")}>{busy ? "Checking…" : "Test sandbox connection"}</Button>
+    <Button type="button" size="sm" disabled={busy} onClick={() => check("inspect")}>Check bridge</Button>
+    <Button type="button" size="sm" disabled={busy} onClick={() => check("activate")}>Register callback</Button>
     <span role="status">{message}</span>
   </div>;
 }

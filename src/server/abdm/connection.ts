@@ -6,11 +6,12 @@ import { authorize, type Ctx } from "@/server/context";
 import { db } from "@/server/db";
 import { hit } from "@/server/ratelimit";
 import { sandbox } from "./config";
+import { bridge } from "./bridge";
 import { mobileLogin } from "./gateway";
 
 // Derive the product and permitted facilities from the authenticated account.
 // The probe stops after gateway authentication and certificate validation.
-export async function checkConnection(ctx: Ctx, facilityId: string) {
+export async function checkConnection(ctx: Ctx, facilityId: string, action: "check" | "inspect" | "activate" = "check") {
   const { tenantId, userId } = ctx;
   if (ctx.readOnly || ctx.role !== ctx.realRole || ctx.locked || ctx.moved || ctx.mustMove) throw new Error("Denied");
   const { product } = await db.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { product: true } });
@@ -29,6 +30,12 @@ export async function checkConnection(ctx: Ctx, facilityId: string) {
   const limit = await hit({ name: "abdmProbe", limit: 3, windowSec: 300, what: "sandbox connection checks" }, tenantId + ":" + facilityId);
   if (!limit.ok) return "limited";
   const audit = { tenantId, userId, entity: "abdm_connection", entityId: facilityId, detail: product };
+  if (action !== "check") {
+    await writeAudit(db, { ...audit, action: "ABDM bridge " + action + " started" });
+    const result = await bridge(scope, action === "activate").catch(() => "failed" as const);
+    await writeAudit(db, { ...audit, action: "ABDM bridge " + action + " " + result });
+    return result;
+  }
   await writeAudit(db, { ...audit, action: "ABDM sandbox connection check started" });
   let connected = false;
   try {
