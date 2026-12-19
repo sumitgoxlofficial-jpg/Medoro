@@ -1,5 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
+import { clearExpiredAbdmSecrets } from "@/server/abdm/retention";
 import { db } from "@/server/db";
 import { command, identity } from "@/server/abdm/identity";
 import { POST } from "@/app/api/v3/hip/token/on-generate-token/route";
@@ -74,6 +75,16 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
   expect(record.linkResult).toBe(success ? "ready" : "failed");
   expect(!!record.linkSecret).toBe(success);
   expect(JSON.stringify(record)).not.toContain("sensitive");
+  expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(0);
+  if (success) {
+    await db.abdmSession.update({ where: { id: record.id }, data: { linkExpires: new Date(0) } });
+    expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(1);
+    expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(0);
+    expect(await status()).toMatchObject({ linked: true, linkStatus: "expired" });
+    expect(await db.abdmSession.findUniqueOrThrow({ where: { id: record.id } }))
+      .toMatchObject({ linkReceipt: null, linkRequest: null, linkSecret: null });
+    expect(await post()).toBe(400);
+  }
   await identity(ctx, { ...base, action: "unlink", confirmed: true });
   expect(await post()).toBe(400);
   expect(await db.abdmSession.findUniqueOrThrow({ where: { id: record.id } })).toMatchObject({ linkSecret: null, linkRequest: null });

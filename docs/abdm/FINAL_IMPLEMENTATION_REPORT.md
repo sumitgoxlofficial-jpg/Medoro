@@ -1,3 +1,5 @@
+> Historical baseline. See the [release audit](RELEASE_AUDIT.md) for current implementation, deployment limits and remaining work.
+
 # Medoro ABDM implementation report
 
 **Decision — continue sandbox development. Neither product is ready for NHA submission or production.** The owner reports business approval and M1 open for both applications, with M2 and M3 awaiting prerequisites. These states have not been independently verified. No deployment or submission was made.
