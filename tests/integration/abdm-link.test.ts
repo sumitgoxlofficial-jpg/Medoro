@@ -167,11 +167,30 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     const requested = { consentRequest: { id: consentId, status: "REQUESTED" } };
     expect(await send("status", requested)).toBe(200);
     const notice = { consentRequestId: consentId, consentArtefacts: [{ id: randomUUID() }] };
+    notice.consentArtefacts.push({ id: randomUUID() });
     const grant = { notification: { ...notice, status: "GRANTED" } };
-    expect(await send("notify", grant)).toBe(200);
+    const refs = notice.consentArtefacts;
+    const withRefs = (consentArtefacts: typeof refs) => ({
+      notification: { ...grant.notification, consentArtefacts },
+    });
+    expect(await send("notify", withRefs([]))).toBe(400);
+    expect(await send("notify", withRefs([refs[0], refs[0]]))).toBe(400);
+    expect(await Promise.all([send("notify", grant), send("notify", withRefs([...refs].reverse()))]))
+      .toEqual([200, 200]);
+    const readReceipt = () => db.abdmSession.findUniqueOrThrow({ where: { id: record.id }, select: { hiuSecret: true } });
+    const receipt = await readReceipt();
+    expect(receipt.hiuSecret).toBeTruthy();
+    for (const ref of refs) {
+      expect(receipt.hiuSecret).not.toContain(ref.id);
+      expect(JSON.stringify(await status())).not.toContain(ref.id);
+    }
+    expect(await send("notify", withRefs([refs[0]]))).toBe(400);
+    expect(await send("notify", withRefs([refs[0], { id: randomUUID() }]))).toBe(400);
+    expect(await readReceipt()).toEqual(receipt);
     expect(await status()).toMatchObject({ hiuStatus: "GRANTED" });
     expect(await send("notify", { notification: { ...notice, status: "REVOKED" } })).toBe(200);
-    expect(acks).toBe(2);
+    expect(acks).toBe(3);
+    expect(await readReceipt()).toEqual({ hiuSecret: null });
     expect(await send("notify", grant)).toBe(400);
     expect(await send("status", requested)).toBe(200);
     expect(await status()).toMatchObject({ hiuStatus: "REVOKED" });

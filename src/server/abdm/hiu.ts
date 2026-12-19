@@ -109,13 +109,34 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "notify
     if (kind === "notify") {
       const { notification: n } = notification.parse(data);
       const ids = n.consentArtefacts ?? [];
-      if (n.status === "GRANTED" && !ids.length) return reply(400);
       const match = { ...active, hiuLookup: lookup(n.consentRequestId) };
-      // A grant notification is informational only. Never authorize retrieval from this state.
-      const changed = await db.abdmSession.updateMany({ where: { ...match,
-        hiuStatus: { in: ["REQUESTED","GRANTED",n.status] } },
-        data: { hiuStatus: n.status, hiuSecret: null, hiuUntil: null } });
-      if (!changed.count) return reply(400);
+      // A receipt is not authority to view data. Bind its encrypted IDs to the exact
+      // facility, subject, session and consent request, separately from polling secrets.
+      if (n.status === "GRANTED") {
+        const refs = ids.map(a => a.id.toLowerCase()).sort();
+        if (!refs.length || new Set(refs).size !== refs.length) return reply(400);
+        const row = await db.abdmSession.findFirst({ where: match, select: { id: true } });
+        if (!row) return reply(400);
+        const aad = fingerprint(key, "hiu-grant-v1", tag, row.id, match.hiuLookup);
+        const payload = JSON.stringify(refs);
+        const claimed = await db.abdmSession.updateMany({
+          where: { ...match, id: row.id, hiuStatus: "REQUESTED" },
+          data: { hiuStatus: "GRANTED", hiuSecret: seal(key, aad, payload), hiuUntil: null },
+        });
+        if (!claimed.count) {
+          // Concurrent delivery or retry after a lost acknowledgement. Never replace
+          // a previous set of artefacts or reinstate withdrawn consent.
+          const prior = await db.abdmSession.findFirst({
+            where: { ...match, id: row.id, hiuStatus: "GRANTED" }, select: { hiuSecret: true },
+          });
+          if (!prior?.hiuSecret || open(key, aad, prior.hiuSecret) !== payload) return reply(400);
+        }
+      } else {
+        const changed = await db.abdmSession.updateMany({ where: { ...match,
+          hiuStatus: { in: ["REQUESTED","GRANTED",n.status] } },
+          data: { hiuStatus: n.status, hiuSecret: null, hiuUntil: null } });
+        if (!changed.count) return reply(400);
+      }
       const access = await gatewaySession(config);
       const ack = await gatewayPost("consent/v3/request/hiu/on-notify", {
         acknowledgement: ids.map(a => ({ status: "OK", consentId: a.id })), response: { requestId: request },
