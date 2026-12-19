@@ -88,8 +88,8 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     const number = input.number.replaceAll("-", "");
     const method = input.method ?? "mobile";
     const address = input.address ?? "";
-    if ((method === "abha-address") !== !!address || (method === "mobile" && !/^[6-9]\d{9}$/.test(mobile))) throw new Error("Invalid identifier");
-    const identifier = method === "mobile" ? mobile : method === "abha-number" ? number : address;
+    if ((method.startsWith("abha-address")) !== !!address || (method === "mobile" && !/^[6-9]\d{9}$/.test(mobile))) throw new Error("Invalid identifier");
+    const identifier = method === "mobile" ? mobile : method.startsWith("abha-number") ? number : address;
     if (person.number && person.number.replaceAll("-", "") !== number) throw new Error("Mismatch");
     for (const subjectKey of [userKey(ctx), fingerprint(key, "identifier", identifier)]) {
       if (!(await hit({ name: "abdmOtp", limit: 5, windowSec: 900, what: "ABHA codes" }, subjectKey)).ok) return { limited: true };
