@@ -111,8 +111,8 @@ The owner reports M1 open for both products. M2 and M3 await prerequisites. For 
 | [PROF_ABHA_601](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#prof_abha_601) | Optional | Mobile Update | Not started | Not started |
 | [VRFY_ABHA_501](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_501) | Optional | Reading ABHA Profile Info using ABHA QR Code | Not started | In development |
 | [TAGGING_UNIQUEPATIENTID_UNIQUEABHANUMBER](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#tagging_uniquepatientid_uniqueabhanumber) | Mandatory | Verify one ABHA Number is linked to the unique patient ID in HMIS | In development | In development |
-| [SHARE_PATIENT_PROFILE_701](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#share_patient_profile_701) | Mandatory | Share Patient Profile | Not started | Not started |
-| [SHARE_PATIENT_PROFILE_702](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#share_patient_profile_702) | Mandatory | Returing patient | Not started | Not started |
+| [SHARE_PATIENT_PROFILE_701](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#share_patient_profile_701) | Mandatory | Share Patient Profile | Not started | Local decision tests only |
+| [SHARE_PATIENT_PROFILE_702](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#share_patient_profile_702) | Mandatory | Returing patient | Not started | Local decision tests only |
 
 ## M2 · 13 public cases
 
