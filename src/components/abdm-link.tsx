@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { abhaNumber } from "@/lib/abha";
 import { Button } from "./ui/button";
 import { Field, Input, Select } from "./ui/field";
@@ -11,6 +11,13 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const [communication, setCommunication] = useState(false);
   const [method, setMethod] = useState("mobile");
   const [address, setAddress] = useState("");
+  const [seconds, setSeconds] = useState(0);
+  const [remaining, setRemaining] = useState(2);
+  useEffect(() => {
+    if (stage !== "verify" || seconds <= 0 || !remaining) return;
+    const timer = setTimeout(() => setSeconds(s => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [stage, seconds, remaining]);
   const [challenge, setChallenge] = useState("");
   const [value, setValue] = useState("");
   const [consent, setConsent] = useState(false);
@@ -46,7 +53,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent") {
+  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent" | "resend") {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
@@ -57,6 +64,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       : task === "poll-consent" ? { action: task }
       : task === "init-consent" || task === "link-care" ? { action: task, consent }
       : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
+      : task === "resend" ? { action: task, challenge }
       : cancel ? { action: "cancel", challenge }
       : enrolling && stage === "send" ? { action: "enrol", consent }
       : enrolling && stage === "verify" ? { action: "enrol-confirm", challenge, otp: value.trim() }
@@ -64,8 +72,13 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       : stage === "send" ? { action: "send", number: value.trim(), consent, method, address: byAddress ? address : undefined }
       : stage === "verify" ? { action: "verify", challenge, otp: value.trim() } : { action: "status" };
     setBusy(true);
-    setCommunication(false);
-    resetInputs();
+    if (task !== "resend") {
+      setCommunication(false);
+      resetInputs();
+    } else {
+      setValue("");
+      setError("");
+    }
     try {
       const response = await fetch("/api/abdm/identity", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product, id, ...request }), cache: "no-store" });
@@ -74,6 +87,22 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setStage("start");
         setError(request.action === "enrol-confirm" ? "Enrollment unconfirmed. Check whether an ABHA exists before retrying." : result.error || "Request failed. Start again.");
         return;
+      }
+      if (result.stopped) {
+        setRemaining(0);
+        if (task !== "resend") {
+          setStage("start");
+          setError("Maximum OTP resend attempts reached. Please try again after 30 minutes.");
+        }
+        return;
+      }
+      if (result.retrySeconds) {
+        setSeconds(result.retrySeconds);
+        return;
+      }
+      if (result.challenge) {
+        setSeconds(60);
+        setRemaining(result.remaining ?? 2);
       }
       if (result.enrolled) {
         setMethod("mobile");
@@ -179,6 +208,12 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       <Button type="button" className="justify-self-start" disabled={busy || (stage === "send" && (!consent || (!enrolling && (invalidNumber || invalidAddress)))) || (stage === "verify" && invalidOtp)} onClick={() => run()}>
         {linked ? "Remove local link" : stage === "send" ? "Send " + otpLabel : stage === "verify" ? (enrolling ? (communication ? "Verify mobile" : "Confirm test enrollment") : "Verify and link") : "Check ABHA link"}
       </Button>
+      {stage === "verify" && <>
+        <Button type="button" variant="outline" disabled={busy || !remaining || seconds > 0}
+          onClick={() => run(false, "resend")}>{remaining && seconds ? "Resend OTP in " + seconds + "s" : "Resend OTP"}</Button>
+        <p role="status">{remaining ? remaining + " of 2 resends remaining. Use only the latest code."
+          : "Maximum OTP resend attempts reached. Please try again after 30 minutes. You can still verify the latest code."}</p>
+      </>}
       {(stage === "send" || stage === "verify") && <Button type="button" variant="outline" disabled={busy}
         onClick={() => run(true)}>Cancel verification</Button>}
     </section>

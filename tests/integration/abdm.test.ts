@@ -38,8 +38,15 @@ it("binds sandbox consent to subject, session, branch and tenant, consumes once 
   await expect(identity(ctx, { ...cancel, action: "verify", otp: "123456" })).rejects.toThrow();
   const result = await identity(ctx, send);
   if (!("challenge" in result) || !result.challenge) throw new Error("Missing challenge");
-  const verify = { ...base, challenge: result.challenge, action: "verify", otp: "123456" } as const;
-  const row = await db.abdmSession.findUniqueOrThrow({ where: { id: result.challenge } });
+  const resend = { ...base, action: "resend", challenge: result.challenge } as const;
+  expect(await identity(ctx, resend)).toMatchObject({ retrySeconds: expect.any(Number) });
+  await db.abdmSession.update({ where: { id: result.challenge }, data: { updatedAt: new Date(Date.now() - 61000) } });
+  const retries = await Promise.allSettled([identity(ctx, resend), identity(ctx, resend)]);
+  const next = retries.flatMap(r => r.status === "fulfilled" && "challenge" in r.value && r.value.challenge ? [r.value.challenge] : []);
+  expect(next).toHaveLength(1);
+  await expect(identity(ctx, resend)).rejects.toThrow();
+  const verify = { ...base, challenge: next[0], action: "verify", otp: "123456" } as const;
+  const row = await db.abdmSession.findUniqueOrThrow({ where: { id: next[0] } });
   expect(row.sealed).not.toContain("private-transaction");
   await expect(identity({ ...ctx, sessionId: "other" }, verify)).rejects.toThrow();
   await expect(identity(await ctxFor("Owner", "Second"), verify)).rejects.toThrow();
