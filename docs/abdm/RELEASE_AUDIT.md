@@ -1,0 +1,24 @@
+# MEDORO ABDM release audit · PR 364
+
+**Decision** — keep actual government exchange disabled. The software release and government certification are separate decisions. All evidence below is internal. Neither product tracker contains an NHA decision or verified government test result. The signed-in dashboard was inaccessible at review time.
+
+| Item | Evidence and outstanding work |
+|---|---|
+| Government API credentials | Render sandbox has the environment, seed and service flags only. The authorized representative must retrieve credentials for APP-2026-17569 and APP-2026-17570 through the NHA portal. Provision them privately and verify the gateway session. |
+| Callback | The dedicated HIP bridge registration and M2 link-token receiver have simulated coverage. Confirm NHA signing profile and trust anchor before activation. The current administrator action only registers an empty dedicated single-HIP bridge. If no facility exists yet, complete the initial bridge setup through NHA before using it. Never overwrite a shared URL. |
+| Healthcare facility | No verified HFR registration, facility role or mapping in the deployment. The authorized facility manager must establish the facility and roles. Map IDs to local test facilities and verify via bridge-services. |
+| ABHA creation | Opt-in, synthetic OTP enrollment, existing account, optional communication mobile verification and separate local linking tested. No live test identity or NHA confirmation. Complete remaining applicable M1 cases including resend, demographic flows and profile management. |
+| Scan and Share | Local decision tests cover five-field matching and queue reuse. Implement authenticated profile intake, transactional patient and queue writes and on-share responses before inviting scans. |
+| M1 government testing | Reconcile each product's private cases. Run approved synthetic identities through the sandbox and retain redacted evidence. No government runs recorded. |
+| M2 sharing | Token generation and callback implemented. Complete care-context linking, signed FHIR validation, consent callbacks, authorized encrypted transfer and acknowledgement reconciliation. |
+| M3 retrieval | Local consent scope checks only. Complete HIU request and receipt, decryption, clinician view, revocation and expiry enforcement with live test evidence. |
+| Internal security | 59 focused checks passed on isolated PostgreSQL including simulated ABDM, security and PharmaFlow tests. Added scheduled clearance of expired encrypted link tokens with tests for replay, idempotency and preservation of verified identity. Verify scheduling and retention in hosting. |
+| Independent audit | No verified certificate. Confirm precise product/platform scope and staging equivalence with an empanelled auditor. Obtain functional and security reports, functional certificate and valid Safe to Host coverage. |
+| Government demonstration | Rehearsal plan available. Integration team demonstration, agency tests, signed undertaking, exit submission and committee presentation outstanding. |
+| Production certification | No verified decision or production client IDs. Keep the sandbox gateway and credentials separate. A future approved production adapter and controlled release are required. |
+
+## Evidence limits
+
+The repository records 37 mandatory M1 cases per product. HMS lists 20 unstarted, 15 in development and two with matching logic only. Pharmacy lists 22 unstarted and 15 in development. These are engineering baselines, subject to product applicability. They do not measure NHA acceptance.
+
+See [HMS](HMS.csv), [Pharmacy](Pharmacy.csv), [rehearsal and submission sequence](NHA_SUBMISSION_CHECKLIST.md), [callback safeguards](LINK_CALLBACK.md), [NHA exit guide](https://docs.abdm.gov.in/docs/hiecm/v3/getting-started/going-live) and [support](https://sandboxsupport.abdm.gov.in/). Do not put secrets or identifiable patient data in the trackers.
