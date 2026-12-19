@@ -8081,6 +8081,10 @@ model GcAuditLog {
 
 /// One voluntary sandbox login attempt. Product and facility are bound on creation.
 model AbdmSession {
+  careRequest String? @unique
+  careReceipt String?
+  careStatus String?
+  careUntil DateTime?
   linkRequest String? @unique
   linkExpires DateTime?
   linkResult String?
