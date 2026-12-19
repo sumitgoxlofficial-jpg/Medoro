@@ -135,3 +135,9 @@ export async function receiveLink(req: Request) {
     return reply(duplicate ? 200 : 400);
   } catch { return reply(503); }
 }
+
+// An activation may only target a facility whose receiver is configured.
+export function callbackHip(scope: Scope) {
+  const cfg = settings();
+  return cfg && hipId(scope, cfg.hips);
+}
