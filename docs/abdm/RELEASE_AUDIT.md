@@ -1,4 +1,4 @@
-# MEDORO ABDM release audit · PR 364
+# MEDORO ABDM release audit
 
 **Decision** — keep actual government exchange disabled. The software release and government certification are separate decisions. All evidence below is internal. Neither product tracker contains an NHA decision or verified government test result. The signed-in dashboard was inaccessible at review time.
 
@@ -8,11 +8,11 @@
 | Callback | The dedicated HIP bridge registration and M2 link-token receiver have simulated coverage. Confirm NHA signing profile and trust anchor before activation. The current administrator action only registers an empty dedicated single-HIP bridge. If no facility exists yet, complete the initial bridge setup through NHA before using it. Never overwrite a shared URL. |
 | Healthcare facility | No verified HFR registration, facility role or mapping in the deployment. The authorized facility manager must establish the facility and roles. Map IDs to local test facilities and verify via bridge-services. |
 | ABHA creation | Opt-in, synthetic OTP enrollment, existing account, optional communication mobile verification and separate local linking tested. No live test identity or NHA confirmation. Complete remaining applicable M1 cases including resend, demographic flows and profile management. |
-| Scan and Share | Local decision tests cover five-field matching and queue reuse. Implement authenticated profile intake, transactional patient and queue writes and on-share responses before inviting scans. |
+| Scan and Share | Signed profile intake, transactional sandbox queue and on-share adapter for pre-registered synthetic fixtures only. New registration, staff review, counter UI, durable redelivery and live PHR confirmation remain open. |
 | M1 government testing | Reconcile each product's private cases. Run approved synthetic identities through the sandbox and retain redacted evidence. No government runs recorded. |
 | M2 sharing | Token generation and callback implemented. Complete care-context linking, signed FHIR validation, consent callbacks, authorized encrypted transfer and acknowledgement reconciliation. |
 | M3 retrieval | Local consent scope checks only. Complete HIU request and receipt, decryption, clinician view, revocation and expiry enforcement with live test evidence. |
-| Internal security | 59 focused checks passed on isolated PostgreSQL including simulated ABDM, security and PharmaFlow tests. Added scheduled clearance of expired encrypted link tokens with tests for replay, idempotency and preservation of verified identity. Verify scheduling and retention in hosting. |
+| Internal security | 60 focused checks passed on isolated PostgreSQL including simulated ABDM, security and PharmaFlow tests. Added scheduled clearance of expired encrypted link tokens with tests for replay, idempotency and preservation of verified identity. Verify scheduling and retention in hosting. |
 | Independent audit | No verified certificate. Confirm precise product/platform scope and staging equivalence with an empanelled auditor. Obtain functional and security reports, functional certificate and valid Safe to Host coverage. |
 | Government demonstration | Rehearsal plan available. Integration team demonstration, agency tests, signed undertaking, exit submission and committee presentation outstanding. |
 | Production certification | No verified decision or production client IDs. Keep the sandbox gateway and credentials separate. A future approved production adapter and controlled release are required. |
@@ -22,3 +22,11 @@
 The repository records 37 mandatory M1 cases per product. HMS lists 20 unstarted, 15 in development and two with matching logic only. Pharmacy lists 22 unstarted and 15 in development. These are engineering baselines, subject to product applicability. They do not measure NHA acceptance.
 
 See [HMS](HMS.csv), [Pharmacy](Pharmacy.csv), [rehearsal and submission sequence](NHA_SUBMISSION_CHECKLIST.md), [callback safeguards](LINK_CALLBACK.md), [NHA exit guide](https://docs.abdm.gov.in/docs/hiecm/v3/getting-started/going-live) and [support](https://sandboxsupport.abdm.gov.in/). Do not put secrets or identifiable patient data in the trackers.
+
+## Controlled Scan and Share rehearsal
+
+Follow the [NHA API guide](https://docs.abdm.gov.in/docs/hiecm/v3/api/scan-and-register/). Use only the isolated sandbox with approved synthetic profiles. Confirm bearer trust settings, the dedicated HIP mapping, facility allowlist, gateway credentials and expiry units with NHA first. Keep the feature disabled when any are uncertain.
+
+The callback is POST /api/v3/hip/patient/share. ABDM_SCAN_FIXTURES is a JSON array of synthetic objects with hip, counter, patient (local test reference), name, gender, mobile, number and address (sandbox ABHA address). Use one unique fixture per beneficiary per counter. The handler requires ABDM_SCAN_ENABLED=true and ABDM_SCAN_EXPIRY_UNIT=minutes. Never use production identities or real patient details.
+
+Verify rejection of wrong HIP and mismatched profiles. Scan twice at one counter and once at a second. Check one reused token followed by a distinct token. HTTP 200 confirms receipt only. AbdmScan.delivered records gateway HTTP 202. A failed delivery requires replay of the original request with fresh authentication and timestamp before expiry. Verify actual token display in the PHR app independently. Retain only redacted evidence. Disable the feature after rehearsal.
