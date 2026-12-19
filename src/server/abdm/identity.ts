@@ -9,6 +9,7 @@ import { getHmsCtx } from "@/domain/hms/next-context";
 import { abhaNumber } from "@/lib/abha";
 import { zId } from "@/lib/id";
 import { sandbox } from "./config";
+import { enrolFixture } from "./enrol";
 import { mobileLogin, methodSchema } from "./gateway";
 import { callbackHip, generateLink } from "./link-token";
 import { fingerprint, open, seal } from "./vault";
@@ -17,6 +18,8 @@ const base = z.strictObject({ id: zId(), product: z.enum(["hospital", "pharmacy"
 export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("generate-link"), consent: z.literal(true),
     gender: z.enum(["M", "F", "O", "D", "T", "U"]), yearOfBirth: z.number().int().min(1900).max(new Date().getUTCFullYear()) }),
+  base.extend({ action: z.literal("enrol"), consent: z.literal(true) }),
+  base.extend({ action: z.literal("enrol-confirm"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
   base.extend({ action: z.literal("status") }),
   base.extend({ action: z.literal("unlink"), confirmed: z.literal(true) }),
   base.extend({ action: z.literal("send"), consent: z.literal(true),
@@ -56,6 +59,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   const prefix = [product, tenantId, facilityId];
   const binding = fingerprint(key, "subject", ...prefix, id, name, mobile, person.number ?? "");
   const active = await db.abdmSession.findFirst({ where: { ...subject, status: "linked" } });
+  const test = !active && !person.number ? enrolFixture(scope, id, name, mobile) : null;
   if (input.action === "status") {
     let canRequest = false;
     if (active?.sealed && active.binding === binding) {
@@ -64,7 +68,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
         canRequest = !!saved.address && !!callbackHip(scope);
       } catch { /* A configuration issue must never prevent unlinking. */ }
     }
-    return { canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
+    return { canEnrol: !!test, canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
       linked: !!active, changed: !!active && active.binding !== binding };
   }
   if (input.action === "generate-link") {
@@ -84,6 +88,52 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   }
   if (active) throw new Error("Unavailable");
   const context = (challenge: string) => JSON.stringify([...prefix, id, actorId, ctx.sessionId, binding, challenge]);
+  if (input.action === "enrol" || input.action === "enrol-confirm") {
+    if (!test) throw new Error("No matching test fixture");
+    const marker = fingerprint(key, "enrol-1.4", binding, test.aadhaar, String(test.verifyMobile));
+    const state = z.object({ marker: z.literal(marker), txnId: z.string().min(1),
+      account: z.object({ number: z.string(), isNew: z.boolean() }).optional() });
+    const challenge = randomUUID();
+    const expiresAt = new Date(Date.now() + 300000);
+    const pending = async (txnId: string, account?: { number: string; isNew: boolean }) => {
+      const sealed = seal(key, context(challenge), JSON.stringify({ marker, txnId, account }));
+      await db.abdmSession.update({ where: { ...subject, id: challenge, status: "sending" }, data: { sealed, status: "pending" } });
+      return { challenge, step: account ? "communication" : "aadhaar" };
+    };
+    if (input.action === "enrol") {
+      for (const who of [userKey(ctx), marker]) {
+        if (!(await hit({ name: "abdmEnrol", limit: 3, windowSec: 900, what: "test enrolments" }, who)).ok) return { limited: true };
+      }
+      await db.abdmSession.create({ data: { ...subject, id: challenge, actorId, binding, status: "sending", expiresAt } });
+      try {
+        return await pending(await (await mobileLogin(scope, challenge)).enrolOtp(test.aadhaar));
+      } catch {
+        await db.abdmSession.updateMany({ where: { ...subject, id: challenge, status: "sending" }, data: { status: "failed", binding: null } });
+        throw new Error("Test enrolment unavailable");
+      }
+    }
+    const where = { ...subject, actorId, binding, id: input.challenge, status: "pending", expiresAt: { gt: new Date() } };
+    const row = await db.abdmSession.findFirstOrThrow({ where });
+    const saved = state.parse(JSON.parse(open(key, context(row.id), row.sealed!)));
+    // Rotate the challenge before each external operation so replay cannot consume the next step.
+    await db.abdmSession.update({ where, data: { id: challenge, status: "sending", sealed: null, expiresAt } });
+    const claimed = { ...subject, id: challenge, status: "sending" };
+    try {
+      const api = await mobileLogin(scope, challenge);
+      let account = saved.account;
+      if (account) await api.verifyEnrolMobile(saved.txnId, input.otp);
+      else {
+        const result = await api.enrol(saved.txnId, input.otp, test.mobile, name);
+        account = { number: result.number, isNew: result.isNew };
+        if (test.verifyMobile && result.isNew) return await pending(await api.enrolOtp(test.mobile, result.txnId), account);
+      }
+      await db.abdmSession.update({ where: claimed, data: { status: account.isNew ? "created" : "existing", binding: null } });
+      return { enrolled: account };
+    } catch {
+      await db.abdmSession.updateMany({ where: claimed, data: { status: "failed", binding: null } });
+      throw new Error("Check account before retry");
+    }
+  }
   if (input.action === "send") {
     const number = input.number.replaceAll("-", "");
     const method = input.method ?? "mobile";

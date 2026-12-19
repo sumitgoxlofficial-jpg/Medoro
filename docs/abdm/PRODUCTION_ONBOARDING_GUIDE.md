@@ -21,3 +21,11 @@ Disable ABDM_ENABLED, restart and verify the controls disappear and API access f
 ## Before production
 
 Finish applicable flows and validate the official [NHA checklist](NHA_SUBMISSION_CHECKLIST.md). Obtain written authorization for each product. Confirm India data residency, retention, auditing, callback availability and capacity requirements. The existing Render region in render.yaml is Singapore. Assess that explicitly before processing regulated data. Provision separate approved production secrets and endpoints only after a reviewed implementation adds production support, isolated keys, signed callbacks, runbooks and a tested rollback.
+
+## Optional synthetic enrollment rehearsal
+
+Use only an isolated sandbox, with NHA authorization and assigned synthetic identities. Leave ABDM_TEST_ENROLMENTS unset otherwise. Never use live patient, Aadhaar or staff data. Ask the designated manager to verify the records and approve the sandbox location and consent wording before any external test.
+
+In the isolated service's private environment settings, ABDM_TEST_ENROLMENTS is a JSON object keyed by product:tenantId:facilityId:recordId. Use hospital and the test patient ID or pharmacy and the test customer ID. Each value has name (exact saved synthetic name), mobile (ten-digit test string), aadhaar (twelve-digit synthetic test string) and verifyMobile (boolean, true if a different communication mobile must be verified). Keep these values out of source control, screenshots and chat. Remove the test configuration after the exercise.
+
+Open the saved test record without an existing ABHA and check its ABHA link. Select Create or recover a test ABHA. Review test authorization and request the code. Confirm with the assigned test OTP. If requested, verify the communication mobile in the second step. A cancellation after creation cannot undo the remote account. After any ambiguous response check for an existing account before trying again. The returned test number is shown to the operator for separate voluntary verification. No automatic record link is made.

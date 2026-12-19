@@ -56,6 +56,35 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
   const cert = z.object({ publicKey: required, encryptionAlgorithm: required }).parse(await profile("profile/public/certificate"));
   encryptionOptions(cert);
   return {
+    async enrolOtp(identifier: string, txnId?: string) {
+      const result = await profile("enrollment/request/otp", {
+        ...(txnId ? { txnId } : {}), scope: txnId ? ["abha-enrol", "mobile-verify"] : ["abha-enrol"],
+        loginHint: txnId ? "mobile" : "aadhaar", otpSystem: txnId ? "abdm" : "aadhaar",
+        loginId: encryptForAbha(cert, identifier),
+      });
+      return z.object({ txnId: required }).parse(result).txnId;
+    },
+    async enrol(txnId: string, otp: string, mobile: string, name: string) {
+      const data = await profile("enrollment/enrol/byAadhaar", {
+        authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, otp), mobile } },
+        consent: { code: "abha-enrollment", version: "1.4" },
+      });
+      const result = z.object({ txnId: required, isNew: z.boolean(), tokens: token,
+        ABHAProfile: z.object({ ABHANumber: required, abhaStatus: active, firstName: required,
+          middleName: z.string().nullish(), lastName: z.string().nullish() }) }).parse(data);
+      const p = result.ABHAProfile;
+      const number = p.ABHANumber.replaceAll("-", "");
+      if (!/^\d{14}$/.test(number) || !sameName([p.firstName,p.middleName,p.lastName].filter(Boolean).join(" "), name))
+        throw new Error("Unexpected profile");
+      return { number, isNew: result.isNew, txnId: result.txnId };
+    },
+    async verifyEnrolMobile(txnId: string, otp: string) {
+      const data = await profile("enrollment/auth/byAbdm", {
+        scope: ["abha-enrol", "mobile-verify"],
+        authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, otp) } },
+      });
+      z.object({ authResult: z.literal("success") }).parse(data);
+    },
     async send(identifier: string) {
       if (address) {
         const search = await profile(loginPath + "search", { abhaAddress: identifier.split("@")[0] });
