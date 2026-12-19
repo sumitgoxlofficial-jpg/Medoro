@@ -44,6 +44,22 @@ function hipId(scope: Scope, hips: Record<string, string>) {
   return hips[[scope.product, scope.tenantId, scope.facilityId].join(":")];
 }
 
+export async function gatewayPost(path: string, body: object, headers: Record<string, string>, id: string) {
+    return fetch(gateway + "/api/hiecm/" + path, {
+      method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+      headers: { "Content-Type": "application/json", "X-CM-ID": "sbx", "REQUEST-ID": id,
+        TIMESTAMP: new Date().toISOString(), ...headers }, body: JSON.stringify(body),
+    });
+  }
+
+export async function gatewaySession(config: { clientId: string; clientSecret: string }) {
+  const session = await gatewayPost("gateway/v3/sessions", { clientId: config.clientId,
+    clientSecret: config.clientSecret, grantType: "client_credentials" }, {}, randomUUID());
+  if (!session.ok) throw new Error("Session failed");
+  const { accessToken } = z.object({ accessToken: z.string().min(1) }).parse(await session.json());
+  return accessToken;
+}
+
 export async function generateLink(scope: Scope, sessionId: string, binding: string,
   person: { number: string; address: string; name: string; gender: string; yearOfBirth: number }) {
   const config = sandbox(scope);
@@ -53,17 +69,7 @@ export async function generateLink(scope: Scope, sessionId: string, binding: str
   const data = { abhaAddress: address.parse(person.address), abhaNumber: Number(person.number),
     name: person.name, gender: person.gender, yearOfBirth: person.yearOfBirth };
   const requestId = randomUUID();
-  async function post(path: string, body: object, headers: Record<string, string>, id: string) {
-    return fetch(gateway + "/api/hiecm/" + path, {
-      method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
-      headers: { "Content-Type": "application/json", "X-CM-ID": "sbx", "REQUEST-ID": id,
-        TIMESTAMP: new Date().toISOString(), ...headers }, body: JSON.stringify(body),
-    });
-  }
-  const session = await post("gateway/v3/sessions", { clientId: config.clientId,
-    clientSecret: config.clientSecret, grantType: "client_credentials" }, {}, randomUUID());
-  if (!session.ok) throw new Error("Session failed");
-  const { accessToken } = z.object({ accessToken: z.string().min(1) }).parse(await session.json());
+  const accessToken = await gatewaySession(config);
   const now = new Date();
   const claim = await db.abdmSession.updateMany({
     where: { ...scope, id: sessionId, binding, status: "linked",
@@ -72,7 +78,7 @@ export async function generateLink(scope: Scope, sessionId: string, binding: str
       linkResult: "pending", linkSecret: null, linkReceipt: fingerprint(config.key, "hip", requestId, hip) },
   });
   if (!claim.count) throw new Error("Already requested");
-  const result = await post("v3/token/generate-token", data,
+  const result = await gatewayPost("v3/token/generate-token", data,
     { Authorization: "Bearer " + accessToken, "X-HIP-ID": hip }, requestId);
   if (result.status !== 202) throw new Error("Request not accepted");
   return { requested: true };
@@ -122,7 +128,7 @@ export async function receiveLink(req: Request) {
     const context = JSON.stringify([row.product, row.tenantId, row.facilityId, row.patientId ?? row.customerId, row.id]);
     const saved = JSON.parse(open(config.key, context, row.sealed));
     if (saved.address !== abhaAddress) return reply(400);
-    const linkReceipt = fingerprint(config.key, "callback", response.requestId, abhaAddress,
+    const linkReceipt = fingerprint(config.key, "callback", response.requestId, abhaAddress, h.get("x-hip-id")!,
       linkToken ? "ok" : "error", linkToken ?? error!.code);
     const expires = new Date();
     expires.setUTCMonth(expires.getUTCMonth() + 6);
