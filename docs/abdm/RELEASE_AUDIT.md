@@ -50,3 +50,9 @@ Use one pre-approved sandbox subject already linked through the M2 test workflow
 5. Capture redacted timestamps, outcome and test-case IDs per product. Do not include identifiers, access tokens, OTPs, or raw callback bodies.
 
 The callbacks are POST /api/v3/hiu/consent/request/on-init, /api/v3/hiu/consent/request/on-status and /api/v3/hiu/consent/request/notify. If a notification acknowledgement fails, the decision remains recorded and a repeated matching notification can be acknowledged again. No unattended retry worker is configured.
+
+### M3 grant receipts and remaining retrieval steps
+
+A new grant replaces the encrypted polling ID with an encrypted, sorted set of consent artefact IDs. Reordering is allowed. Empty, repeated or conflicting IDs fail. Revocation, denial, expiry cleanup and local unlink remove the ciphertext. A grant recorded before this change with no retained IDs needs reconciliation with the consent manager. Never infer permission from the displayed status.
+
+Next, implement [artefact fetch and the signed response](https://docs.abdm.gov.in/docs/hiecm/v3/api/m3/endpoints/m3-callbacks/04-m3-post-v3-hiu-consent-on-fetch). Confirm the trust anchor and signed representation, check the approved subject, requester, provider, contexts, purposes, record types and time limits, and recheck revocation before requesting or displaying any data. Encrypted transfer, clinical display and live evidence remain outstanding.
