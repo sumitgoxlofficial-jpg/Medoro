@@ -9,6 +9,7 @@ import { getHmsCtx } from "@/domain/hms/next-context";
 import { abhaNumber } from "@/lib/abha";
 import { zId } from "@/lib/id";
 import { sandbox } from "./config";
+import { resendLocked, resendOtp } from "./resend";
 import { enrolFixture } from "./enrol";
 import { mobileLogin, methodSchema } from "./gateway";
 import { canRequestHiu, clearHiu, requestHiu } from "./hiu";
@@ -30,6 +31,7 @@ export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("send"), consent: z.literal(true),
     method: methodSchema.optional(), address: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{1,64}@sbx$/).optional(),
     number: abhaNumber }),
+  base.extend({ action: z.literal("resend"), challenge: z.uuid() }),
   base.extend({ action: z.literal("cancel"), challenge: z.uuid() }),
   base.extend({ action: z.literal("verify"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
 ]);
@@ -110,6 +112,10 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   }
   if (active) throw new Error("Unavailable");
   const context = (challenge: string) => JSON.stringify([...prefix, id, actorId, ctx.sessionId, binding, challenge]);
+  if (input.action === "resend") {
+    return resendOtp(scope, key, mobile, { ...subject, actorId, binding, id: input.challenge,
+      status: "pending", expiresAt: { gt: new Date() } }, context, test);
+  }
   if (input.action === "enrol" || input.action === "enrol-confirm") {
     if (!test) throw new Error("No matching test fixture");
     const marker = fingerprint(key, "enrol-1.4", binding, test.aadhaar, String(test.verifyMobile));
@@ -117,12 +123,14 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
       account: z.object({ number: z.string(), isNew: z.boolean() }).optional() });
     const challenge = randomUUID();
     const expiresAt = new Date(Date.now() + 300000);
-    const pending = async (txnId: string, account?: { number: string; isNew: boolean }) => {
-      const sealed = seal(key, context(challenge), JSON.stringify({ marker, txnId, account }));
+    const pending = async (txnId: string, account?: { number: string; isNew: boolean }, mobileTxn?: string) => {
+      const sealed = seal(key, context(challenge), JSON.stringify({ marker, txnId, account, mobileTxn }));
       await db.abdmSession.update({ where: { ...subject, id: challenge, status: "sending" }, data: { sealed, status: "pending" } });
       return { challenge, step: account ? "communication" : "aadhaar" };
     };
     if (input.action === "enrol") {
+      if (await resendLocked(key, "aadhaar", test.aadhaar) ||
+          (test.verifyMobile && await resendLocked(key, "communication", test.mobile))) return { stopped: true };
       for (const who of [userKey(ctx), marker]) {
         if (!(await hit({ name: "abdmEnrol", limit: 3, windowSec: 900, what: "test enrolments" }, who)).ok) return { limited: true };
       }
@@ -147,7 +155,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
       else {
         const result = await api.enrol(saved.txnId, input.otp, test.mobile, name);
         account = { number: result.number, isNew: result.isNew };
-        if (test.verifyMobile && result.isNew) return await pending(await api.enrolOtp(test.mobile, result.txnId), account);
+        if (test.verifyMobile && result.isNew) return await pending(await api.enrolOtp(test.mobile, result.txnId), account, result.txnId);
       }
       await db.abdmSession.update({ where: claimed, data: { status: account.isNew ? "created" : "existing", binding: null } });
       return { enrolled: account };
@@ -163,6 +171,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     if ((method.startsWith("abha-address")) !== !!address || (method === "mobile" && !/^[6-9]\d{9}$/.test(mobile))) throw new Error("Invalid identifier");
     const identifier = method === "mobile" ? mobile : method.startsWith("abha-number") ? number : address;
     if (person.number && person.number.replaceAll("-", "") !== number) throw new Error("Mismatch");
+    if (await resendLocked(key, "login", identifier)) return { stopped: true };
     for (const subjectKey of [userKey(ctx), fingerprint(key, "identifier", identifier)]) {
       if (!(await hit({ name: "abdmOtp", limit: 5, windowSec: 900, what: "ABHA codes" }, subjectKey)).ok) return { limited: true };
     }
