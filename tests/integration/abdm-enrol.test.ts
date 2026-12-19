@@ -80,13 +80,29 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
   if (!("challenge" in sent) || !sent.challenge) throw Error("No challenge");
   const confirm = { ...base, action: "enrol-confirm", challenge: sent.challenge, otp: "123456" } as const;
   await expect(identity({ ...ctx, sessionId: "wrong" }, confirm)).rejects.toThrow();
-  let result = await identity(ctx, confirm);
+  const resend = async (challenge: string) => {
+    const request = { ...base, action: "resend", challenge } as const;
+    await expect(identity({ ...ctx, sessionId: "wrong" }, request)).rejects.toThrow();
+    expect(await identity(ctx, request)).toMatchObject({ retrySeconds: expect.any(Number) });
+    const past = new Date(Date.now() - 61000);
+    await db.abdmSession.update({ where: { id: challenge }, data: { updatedAt: past } });
+    await db.rateLimit.updateMany({ where: { key: { not: { contains: ":" } } }, data: { windowStart: past } });
+    const next = await identity(ctx, request);
+    if (!("challenge" in next) || !next.challenge) throw Error("Expected rotated challenge");
+    await expect(identity(ctx, { ...confirm, challenge })).rejects.toThrow();
+    return next.challenge;
+  };
+  const first = await resend(sent.challenge);
+  const second = await resend(first);
+  expect(await identity(ctx, { ...base, action: "resend", challenge: second })).toMatchObject({ stopped: true });
+  expect(await identity(ctx, start)).toMatchObject({ stopped: true });
+  let result = await identity(ctx, { ...confirm, challenge: second });
   await expect(identity(ctx, confirm)).rejects.toThrow();
   if (isNew) {
     if (!("challenge" in result) || !result.challenge) throw Error("Missing mobile verification");
-    result = await identity(ctx, { ...confirm, challenge: result.challenge });
+    result = await identity(ctx, { ...confirm, challenge: await resend(result.challenge) });
   }
   expect(result).toEqual({ enrolled: { number, isNew } });
-  expect(operations).toEqual(["request/otp","enrol/byAadhaar", ...(isNew ? ["request/otp","auth/byAbdm"] : [])]);
+  expect(operations).toEqual(["request/otp","request/otp","request/otp","enrol/byAadhaar", ...(isNew ? ["request/otp","request/otp","auth/byAbdm"] : [])]);
   expect(await db.abdmSession.findFirstOrThrow()).toMatchObject({ sealed: null, binding: null, status: isNew ? "created" : "existing" });
 });
