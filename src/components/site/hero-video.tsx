@@ -10,6 +10,8 @@ const VIDEO_HOST = (process.env.NEXT_PUBLIC_VIDEO_BASE_URL ?? "").replace(/\/$/,
 export type HeroVideoProps = {
   /** Base filename under /site without extension (defaults to "hero-loop"). */
   file?: string;
+  /** Resolve on the server so runtime and build-time environments cannot disagree during hydration. */
+  videoHost?: string;
   /** Poster image path served from /public (defaults to "/site/hero-poster.webp"). */
   poster?: string;
   /** Whether a `.webm` sibling file exists alongside `.mp4`. */
@@ -36,6 +38,7 @@ export function heroVideoSources(
  */
 export function HeroVideo({
   file = "hero-loop",
+  videoHost = "",
   poster = "/site/hero-poster.webp",
   hasWebm = true,
 }: HeroVideoProps = {}) {
@@ -48,7 +51,7 @@ export function HeroVideo({
     return () => mq.removeEventListener("change", apply);
   }, []);
 
-  const sources = heroVideoSources(file, hasWebm);
+  const sources = heroVideoSources(file, hasWebm, videoHost);
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

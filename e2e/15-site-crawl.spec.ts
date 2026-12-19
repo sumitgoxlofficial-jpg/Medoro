@@ -9,6 +9,28 @@ const internal = async (page: Page, scope = "body") =>
 test.describe("site", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  test("product tours fit tablets and link to the hospital automation demo", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.setViewportSize({ width: 1024, height: 760 });
+    await page.goto("/hospital/automation");
+    const stops = page.getByRole("tablist", { name: "Interactive 3D product tour stops" });
+    await expect(stops).toBeVisible();
+    await expect(stops.locator("..")).toHaveCSS("position", "static");
+    const demo = page.getByRole("link", { name: "Try WhatsApp Demo below" });
+    await expect(demo).toHaveAttribute("href", "#demo");
+    await demo.click();
+    await expect(page.locator("#demo")).toBeInViewport();
+
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.goto("/distribution");
+    await expect(stops).toBeVisible();
+    const listen = page.locator("#tour-3d").getByRole("button", { name: "Listen", exact: true });
+    await expect(listen).toBeVisible();
+    expect(await listen.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(360);
+    expect(errors).toEqual([]);
+  });
+
   test("marketing and legal pages render; their internal links work", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

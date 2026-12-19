@@ -128,6 +128,7 @@ export function Homepage3DWalkthrough() {
     activeStep: active,
     autoPlay,
     scrollDriven,
+    canPin,
     scrollProgress,
     voiceEnabled,
     isSpeaking,
@@ -156,8 +157,8 @@ export function Homepage3DWalkthrough() {
   }, []);
 
   return (
-    <div ref={wrapperRef} className="min-[1024px]:min-h-[2500px]">
-      <div className="min-[1024px]:sticky min-[1024px]:top-[72px] flex flex-col gap-3">
+    <div ref={wrapperRef} className={scrollDriven ? "min-h-[2500px]" : ""}>
+      <div className={`flex flex-col gap-3 ${scrollDriven ? "sticky top-[72px]" : ""}`}>
         {/* Top Department Ribbon */}
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t("Hospital walkthrough stations")}>
           {STATIONS.map((s) => {
@@ -207,6 +208,7 @@ export function Homepage3DWalkthrough() {
           steps={STATIONS}
           autoPlay={autoPlay}
           scrollDriven={scrollDriven}
+          canPin={canPin}
           voiceEnabled={voiceEnabled}
           isSpeaking={isSpeaking}
           stepProgress={stepProgress}
