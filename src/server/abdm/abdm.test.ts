@@ -93,25 +93,39 @@ it("builds stable care context references and closed FHIR document references on
     expect(() => prescriptionDraft(key, owner, { ...rx, ...patch })).toThrow();
 });
 
-it.each(["abha-number", "abha-address"] as const)("uses the %s login profile and rejects unsuccessful OTP results", async method => {
+it.each(["abha-number", "abha-address", "abha-number-aadhaar", "abha-address-aadhaar"] as const)("uses the %s login profile and rejects unsuccessful OTP results", async method => {
   vi.stubEnv("ABDM_ENABLED", "true").stubEnv("ABDM_ENVIRONMENT", "sandbox").stubEnv("ABDM_SANDBOX_FACILITIES", "pharmacy:tenant:branch")
     .stubEnv("ABDM_SANDBOX_KEY", key.toString("hex")).stubEnv("ABDM_PHARMACY_CLIENT_ID", "client").stubEnv("ABDM_PHARMACY_CLIENT_SECRET", "secret");
   const number = "12345678901234", address = "test@sbx";
   const user = { abhaNumber: number, abhaAddress: address, fullName: "Test", status: "ACTIVE" };
   const token = { token: "user", expiresIn: 60 };
   const responses: unknown[] = [{ accessToken: "gateway", expiresIn: 60 }, certificate];
-  if (method === "abha-address") responses.push({ ...user, authMethods: ["MOBILE_OTP"] });
+  const aadhaar = method.endsWith("-aadhaar");
+  const byAddress = method.startsWith("abha-address");
+  if (byAddress) responses.push({ ...user, authMethods: [aadhaar ? "AADHAAR_OTP" : "MOBILE_OTP"] });
   responses.push({ txnId: "txn" }, { authResult: "failed" });
-  if (method === "abha-address") responses.push({ authResult: "success", tokens: token, users: [user] }, user);
+  if (byAddress) responses.push({ authResult: "success", tokens: token, users: [user] }, user);
   else responses.push({ authResult: "success", ...token }, { ABHANumber: number, status: "ACTIVE", name: "Test" });
   const fetcher = vi.fn<(_url: string, _init: RequestInit) => Promise<Response>>(async () => Response.json(responses.shift()));
   vi.stubGlobal("fetch", fetcher);
   const client = await mobileLogin(scope, randomUUID(), method);
-  await client.send(method === "abha-address" ? address : number);
+  await client.send(byAddress ? address : number);
+  const expectedScope = [byAddress ? "abha-address-login" : "abha-login", aadhaar ? "aadhaar-verify" : "mobile-verify"];
+  const sent = JSON.parse(String(fetcher.mock.calls.at(-1)?.[1].body));
+  expect(sent).toMatchObject({ loginHint: byAddress ? "abha-address" : "abha-number",
+    scope: expectedScope, otpSystem: aadhaar ? "aadhaar" : "abdm" });
+  expect(sent.loginId).not.toBe(byAddress ? address : number);
   await expect(client.confirm("txn", "123456", number, "Test", address)).rejects.toThrow("OTP rejected");
   await client.confirm("txn", "123456", number, "Test", address);
+  expect(JSON.parse(String(fetcher.mock.calls.at(-2)?.[1].body)).scope).toEqual(expectedScope);
+  if (byAddress && aadhaar) {
+    responses.push({ ...user, authMethods: ["AADHAAR_OTP"], blockedAuthMethods: ["AADHAAR_OTP"] });
+    await expect(client.send(address)).rejects.toThrow("Selected verification unavailable");
+    expect(fetcher.mock.calls.at(-1)?.[0]).toMatch(/search$/);
+    return;
+  }
   expect(fetcher.mock.calls.at(-1)?.[0]).toBe("https://abhasbx.abdm.gov.in/abha/api/v3/" +
-    (method === "abha-address" ? "phr/web/login/profile/abha-profile" : "profile/account"));
+    (byAddress ? "phr/web/login/profile/abha-profile" : "profile/account"));
 });
 
 it("keeps internal ownership out of consent requests and rejects expired or reversed windows", () => {

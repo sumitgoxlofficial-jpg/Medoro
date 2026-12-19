@@ -74,9 +74,9 @@ The owner reports M1 open for both products. M2 and M3 await prerequisites. For 
 | [CRT_ABHA_408](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_408) | Optional | Display of ABHA Number | Not started | Not started |
 | [CRT_ABHA_410](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_410) | Optional | View and Download ABHA details (If integrators is generating ABHA card) | Not started | Not started |
 | [CRT_ABHA_411](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_411) | Optional | View and Download ABHA details (If integrators is not generating ABHA card) | Not started | Not started |
-| [VRFY_ABHA_101](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_101) | Mandatory | ABHA Number Verification using Aadhaar OTP | Not started | Not started |
+| [VRFY_ABHA_101](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_101) | Mandatory | ABHA Number Verification using Aadhaar OTP | In development | In development |
 | [VRFY_ABHA_201](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_201) | Mandatory | ABHA Number Verification using Mobile OTP (ABHA Linked Mobile Number) | In development | In development |
-| [VRFY_ABHA_102](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_102) | Mandatory | ABHA Address Verification using Aadhaar OTP | Not started | Not started |
+| [VRFY_ABHA_102](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_102) | Mandatory | ABHA Address Verification using Aadhaar OTP | In development | In development |
 | [VRFY_ABHA_202](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_202) | Mandatory | ABHA address Verification using Mobile OTP (ABHA Linked Mobile Number) | In development | In development |
 | [VRFY_ABHA_301](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_301) | Mandatory | Validate Communication Mobile Number Input | In development | In development |
 | [VRFY_ABHA_302](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_302) | Mandatory | Fetch Associated ABHA Profiles Using Communication Mobile Number | Not started | Not started |
