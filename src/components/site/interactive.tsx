@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPreview } from "@/components/site/dashboard-preview";
 import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -52,7 +53,7 @@ export function Hero() {
 
         <div className="site-up [--d:3] relative">
           <BrowserFrame label={t("Dashboard · Sanjeevani Pharmacy, FC Road")}>
-            <Image src={lang === "hi" ? "/site/dashboard-hi.webp" : "/site/dashboard.webp"} alt={t("Medoro dashboard for Sanjeevani Pharmacy: today’s sales, margin, receivables, a 14-day sales chart, low stock and batches expiring within 90 days")} width={2000} height={1250} priority sizes="(min-width: 1248px) 630px, (min-width: 1000px) 52vw, calc(100vw - 32px)" className="block w-full h-auto" />
+            <DashboardPreview key={lang} src={lang === "hi" ? "/site/dashboard-hi.webp" : "/site/dashboard.webp"} alt={t("Medoro dashboard for Sanjeevani Pharmacy: today’s sales, margin, receivables, a 14-day sales chart, low stock and batches expiring within 90 days")} priority />
           </BrowserFrame>
           <ul aria-hidden className="m-0 p-0 list-none max-[560px]:hidden">
             {HERO_CHIPS.map(([icon, text, pos], i) => (
@@ -84,7 +85,7 @@ export function DistHeroShot() {
   return (
     <div className="relative">
       <BrowserFrame label={t("Distributor dashboard · Shah Pharma Distributors, Pune")}>
-        <Image src={lang === "hi" ? "/site/dist-dashboard-hi.webp" : "/site/dist-dashboard.webp"} alt={t("Medoro Distribution dashboard for Shah Pharma Distributors: sales today and this month, collections, receivables, a 30-day sales chart, the order pipeline, top outstanding chemists and ageing")} width={2000} height={1250} priority sizes="(min-width: 1248px) 600px, (min-width: 1000px) 46vw, calc(100vw - 32px)" className="block w-full h-auto" />
+        <DashboardPreview key={lang} src={lang === "hi" ? "/site/dist-dashboard-hi.webp" : "/site/dist-dashboard.webp"} alt={t("Medoro Distribution dashboard for Shah Pharma Distributors: sales today and this month, collections, receivables, a 30-day sales chart, the order pipeline, top outstanding chemists and ageing")} priority />
       </BrowserFrame>
       <ul aria-hidden className="m-0 p-0 list-none max-[560px]:hidden">
         {DIST_CHIPS.map(([icon, text, pos], i) => (

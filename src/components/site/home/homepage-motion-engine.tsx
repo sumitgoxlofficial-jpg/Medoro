@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { scrollScenes } from "./scroll-scenes";
 import Lenis from "lenis";
 
 declare global {
@@ -55,10 +56,19 @@ export function HomepageMotionEngine() {
       if (node) navObserver.observe(node);
     });
 
+    // The hero already has a WhatsApp demo link. Keep the floating shortcut off its controls.
+    const hero = document.getElementById("hero");
+    const fab = document.querySelector<HTMLElement>(".home-architectural .site-fab");
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      fab?.toggleAttribute("data-clear-of-hero", !entry.isIntersecting);
+    });
+    if (hero) heroObserver.observe(hero);
+
     if (reduce) {
       return () => {
         window.removeEventListener("scroll", onNavScroll);
         navObserver.disconnect();
+        heroObserver.disconnect();
       };
     }
 
@@ -92,51 +102,10 @@ export function HomepageMotionEngine() {
 
     const cleanups: (() => void)[] = [];
     const ctx = gsap.context(() => {
-      // 1. Orchestrated Hero Entrance Timeline (snappier on returning visits in same tab)
-      const speed = isReturning ? 0.55 : 1;
-      const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-      const heroBg = document.querySelector("[data-hero-media]");
-      const heroNav = document.querySelectorAll("header.site-head .site-nav");
-      const heroBadge = document.querySelectorAll("[data-hero-badge]");
-      const heroLines = document.querySelectorAll("[data-hero-line]");
-      const heroSub = document.querySelectorAll("[data-hero-sub]");
-      const heroCtas = document.querySelectorAll("[data-hero-cta]");
-      const heroDevices = document.querySelector("[data-hero-devices]");
-
-      if (heroBg) {
-        heroTl.from(heroBg, { scale: 1.045, opacity: 0.72, duration: 0.95 * speed, clearProps: "transform" }, 0);
-      }
-      if (heroNav.length) {
-        heroTl.from(heroNav, { y: -8, opacity: 0, stagger: 0.03 * speed, duration: 0.35 * speed, clearProps: "all" }, 0.04);
-      }
-      if (heroBadge.length) {
-        heroTl.from(heroBadge, { y: 12, opacity: 0, duration: 0.42 * speed, clearProps: "all" }, 0.08 * speed);
-      }
-      if (heroLines.length) {
-        heroTl.from(
-          heroLines,
-          { yPercent: 28, opacity: 0, stagger: 0.085 * speed, duration: 0.62 * speed, clearProps: "all" },
-          0.14 * speed,
-        );
-      }
-      if (heroSub.length) {
-        heroTl.from(heroSub, { y: 14, opacity: 0, duration: 0.48 * speed, clearProps: "all" }, 0.28 * speed);
-      }
-      if (heroCtas.length) {
-        heroTl.from(
-          heroCtas,
-          { y: 14, opacity: 0, stagger: 0.07 * speed, duration: 0.45 * speed, clearProps: "all" },
-          0.34 * speed,
-        );
-      }
-      if (heroDevices) {
-        heroTl.from(
-          heroDevices,
-          { y: 24, opacity: 0, scale: 0.97, duration: 0.7 * speed, clearProps: "all" },
-          0.22 * speed,
-        );
-      }
+      scrollScenes();
+      gsap.from("header.site-head .site-nav", {
+        y:-8,opacity:0,stagger:.035,duration:isReturning ? .2 : .42,clearProps:"opacity,transform",
+      });
 
       // 2–4 & 6. Viewport-guaranteed GSAP reveals (immune to pinSpacer offsets & hash jumps)
       const revealTargets: {
@@ -166,8 +135,11 @@ export function HomepageMotionEngine() {
         items.forEach((item, idx) => {
           primeBelowFold(
             item,
-            { y: 18, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.48, delay: (idx % 3) * 0.055, ease: "power2.out", clearProps: "all" },
+            group.closest("#technology") ? { y: 40, opacity: 0, scale:.97 }
+              : group.closest("#ecosystem, #company") ? { x:-26, opacity:0 }
+              : group.closest("#why") ? { clipPath:"inset(0 0 100% 0)", opacity:.6 }
+              : { y: 24, opacity: 0 },
+            { x:0, y:0, scale:1, opacity:1, ...(group.closest("#why") ? {clipPath:"inset(0 0 0% 0)"} : {}), duration:.75,delay:(idx%4)*.085,ease:"power3.out",clearProps:"opacity,transform,clipPath" },
           );
         });
       });
@@ -260,7 +232,7 @@ export function HomepageMotionEngine() {
     // Pointer-responsive tilt, spotlight & magnetic feedback (fine pointers only)
     if (window.matchMedia("(pointer: fine)").matches) {
       const heroBox = document.querySelector<HTMLElement>("#hero");
-      const heroDevicesEl = document.querySelector<HTMLElement>("[data-hero-devices]");
+      const heroDevicesEl = document.querySelector<HTMLElement>("[data-dashboard]");
       if (heroBox && heroDevicesEl) {
         const onHeroMove = (e: PointerEvent) => {
           const r = heroBox.getBoundingClientRect();
@@ -337,7 +309,30 @@ export function HomepageMotionEngine() {
     if (document.fonts?.ready) void document.fonts.ready.then(refresh);
 
     const mainEl = document.getElementById("main");
-    const ro = mainEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => ScrollTrigger.refresh()) : null;
+    // Avoid re-pinning every frame while the preview expands during scrolling.
+    let resizeTimer: number;
+    const ro = mainEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(refresh, 160);
+    }) : null;
+
+    // Re-align anchors after the hero has expanded and the story pin has settled.
+    let anchorFrame: number;
+    const alignAnchor = () => {
+      cancelAnimationFrame(anchorFrame);
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target || !mainEl?.contains(target)) return;
+      anchorFrame = requestAnimationFrame(() => {
+        anchorFrame = requestAnimationFrame(() => {
+          refresh();
+          const y = target.getBoundingClientRect().top + scrollY - (header?.offsetHeight ?? 72);
+          if (lenis) lenis.scrollTo(y, { immediate: true });
+          else window.scrollTo({ top: y, behavior: "instant" });
+        });
+      });
+    };
+    window.addEventListener("hashchange", alignAnchor);
+    if (location.hash) alignAnchor();
     if (ro && mainEl) ro.observe(mainEl);
 
     return () => {
@@ -346,7 +341,11 @@ export function HomepageMotionEngine() {
       window.removeEventListener("scroll", onNavScroll);
       window.removeEventListener("load", refresh);
       navObserver.disconnect();
+      heroObserver.disconnect();
       ro?.disconnect();
+      clearTimeout(resizeTimer);
+      cancelAnimationFrame(anchorFrame);
+      window.removeEventListener("hashchange", alignAnchor);
       for (const fn of cleanups) fn();
       ctx.revert();
       gsap.ticker.remove(tick);

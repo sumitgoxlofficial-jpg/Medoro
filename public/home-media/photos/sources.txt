@@ -1,0 +1,16 @@
+Photographs from Unsplash, https://unsplash.com/license. Illustrative scenes, no affiliation implied.
+reception.webp https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d
+ward.webp https://images.unsplash.com/photo-1538108149393-fbbd81895907
+hospital.webp https://images.unsplash.com/photo-1586773860418-d37222d8fce3
+lab.webp https://images.unsplash.com/photo-1579154204601-01588f351e67
+pharmacy.webp https://images.unsplash.com/photo-1576602976047-174e57a47881
+theatre.webp https://images.unsplash.com/photo-1516549655169-df83a0774514
+dispensing.webp https://images.unsplash.com/photo-1580281657527-47f249e8f4df
+warehouse.webp https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d
+neurology.webp https://images.unsplash.com/photo-1559757175-5700dde675bc
+xray.webp https://images.unsplash.com/photo-1516069677018-378515003435
+testing.webp https://images.unsplash.com/photo-1582719471384-894fbb16e074
+consultation.webp https://images.unsplash.com/photo-1631217868264-e5b90bb7e133
+clinician.webp https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7
+chart.webp https://images.unsplash.com/photo-1576091160550-2173dba999ef
+room.webp https://images.unsplash.com/photo-1519494080410-f9aa76cb4283

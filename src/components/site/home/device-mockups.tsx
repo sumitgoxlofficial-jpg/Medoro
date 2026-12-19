@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardPreview } from "@/components/site/dashboard-preview";
 import { AnimatePresence, motion } from "framer-motion";
 import type { MedoroProductId } from "./ui-canvas-textures";
 
@@ -215,8 +216,7 @@ export function RealisticDeviceShowcase({
                 className="w-full h-full"
               >
                 {desktopImg ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- local high-resolution authentic screenshot
-                  <img src={desktopImg} alt={altText} className="w-full h-full object-cover object-top" />
+                  <DashboardPreview src={desktopImg} alt={altText} />
                 ) : productId === "automation" ? (
                   <AutomationDesktopFrame />
                 ) : (

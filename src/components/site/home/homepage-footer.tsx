@@ -181,6 +181,9 @@ export function HomepageFooter() {
           </button>
         </div>
       </div>
+      <div aria-hidden className="overflow-hidden">
+        <div data-signature className="text-center text-[15vw] font-bold leading-[.84] text-[#c9e4db] tracking-[-.05em]">MEDORO</div>
+      </div>
     </footer>
   );
 }

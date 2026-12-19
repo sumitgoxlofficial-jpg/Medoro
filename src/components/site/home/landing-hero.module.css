@@ -1,0 +1,138 @@
+.productPicker {display:none}
+.hero {position:relative;text-align:center;color:#192e2b;background:radial-gradient(ellipse at 50% 73%,#cce9e4,transparent 64%),linear-gradient(white,#f6fbfa);overflow:hidden;padding:clamp(32px,4vw,64px) 0 0}
+.content {position:relative;width:min(66%,1040px);margin:auto}
+.label,.bar {font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#49756b}
+.hero h1 {font-size:clamp(38px,4.1vw,68px);line-height:1.05;letter-spacing:-.045em;font-weight:650;margin:16px 0 10px}
+.hero h1 span,.bar span {color:#008975}
+.hero p {font-size:clamp(14px,1.12vw,18px);line-height:1.6;max-width:740px;margin:auto;color:#576967}
+.links,.links a,.controls,.arrows,.bar {display:flex;align-items:center;gap:9px}
+.links {justify-content:center;margin:20px auto 9px;gap:18px;font-size:13px;font-weight:650}
+.links a:first-child {background:#008875;color:white;padding:15px 20px;border-radius:8px;box-shadow:0 6px 20px #00887527}
+.links a:hover {text-decoration:underline}
+.hero small {color:#586f69;font-size:12px}
+.controls {margin:18px auto 12px;flex-wrap:wrap;gap:6px;justify-content:center}
+.controls button {background:white;cursor:pointer;border:1px solid #dbe8e5;border-radius:30px;padding:8px 11px;font-size:11px;font-weight:550}
+.controls button:is(:hover,[aria-pressed=true]) {color:#006c59;background:#d9f5ee;border-color:#86cdbf}
+.arrows {margin-left:auto;color:#42645c;font-size:11px;gap:5px}
+.arrows button {padding:7px}
+.frame {display:block;border:1px solid #dcebe7;background:white;border-radius:19px 19px 0 0;box-shadow:0 18px 65px #194b4126;overflow:hidden;padding:0 1.6%}
+.frame > a > div:last-child {width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;object-position:top;border-radius:8px;animation:appear .5s ease-out}
+.bar {height:48px;letter-spacing:.5px;color:#566d69;text-align:left}
+.bar b {color:#89c9bd}
+.bar span {margin-left:auto}
+.district {position:absolute;inset:0;mask-image:linear-gradient(transparent 14%,black 48%,black 82%,transparent)}
+.district::before,.district::after {content:"";position:absolute;inset:0 auto 0 0;width:36%;background:url(/home-media/photos/hospital.webp) 35% center/cover;mask-image:linear-gradient(90deg,black 23%,transparent 95%)}
+.district::after {left:auto;right:0;background-image:url(/home-media/photos/pharmacy.webp);mask-image:linear-gradient(270deg,black 23%,transparent 95%)}
+.hero {background:white}
+.content {width:min(65%,1040px)}
+.frame {box-shadow:0 8px 46px #072f3033}
+.hero small a {color:#006959;font-weight:600}
+@keyframes appear {from {opacity:.35;transform:translateY(7px)}}
+@media(max-width:1100px){.content{width:78%}.controls{justify-content:center}.arrows{margin:0}.district{opacity:.8}}
+@media(max-width:760px){
+.hero {padding-top:22px;background:linear-gradient(#fff 30%,#effaf7)}
+.content {width:94%}
+.district {opacity:.14;mask-image:linear-gradient(transparent 38%,black 90%)}
+.hero h1 {font-size:clamp(25px,7.8vw,42px);margin:12px 0}
+.hero p {max-width:36em;padding:0 6px;line-height:1.48}
+.links {font-size:12px;gap:12px;margin:16px 0 9px;flex-wrap:wrap}
+.links a {min-height:44px;gap:5px}
+.links a:first-child {padding:10px 12px}
+.hero small {display:block;font-size:11px}
+.hero .replay {margin:0;min-height:34px}
+.controls {margin:6px auto 12px;justify-content:space-between;flex-wrap:nowrap;gap:8px}
+.controls>button,.arrows span {display:none}
+.productPicker {
+  display:block;min-width:0;flex:1;height:44px;padding:0 8px;
+  background:white;border:1px solid #a6d7cb;border-radius:12px;
+  font-size:13px;font-weight:600;color:#006959;text-overflow:ellipsis;
+}
+.arrows {gap:4px;flex:none}
+.arrows button {width:42px;height:42px;display:grid;place-items:center}
+.bar {height:36px;font-size:9px;letter-spacing:0;gap:4px}
+.bar b {display:none}
+.frame {border-radius:12px 12px 0 0}
+}
+@media(max-width:374px){
+  .links {gap:4px;font-size:11px}
+  .links a:first-child {padding:8px}
+  .links svg {width:13px}
+  .arrows button {width:38px}
+  .productPicker {font-size:12px}
+  .hero small {font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){.frame > a > div:last-child{animation:none}.arrows button:nth-of-type(2){display:none}}
+.replay {color:#006959;font-size:12px;margin-left:12px;cursor:pointer}
+.replay:hover {text-decoration:underline}
+@media(prefers-reduced-motion:reduce),(scripting:none){.replay{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .frame > a > div:last-child {animation:slideIn .65s cubic-bezier(.2,.7,.2,1)}
+  .controls button {transition:transform .24s,background-color .24s}
+  .controls button:hover {transform:translateY(-3px)}
+  .controls button[aria-pressed=true] {box-shadow:0 4px 14px #06776414}
+}
+@keyframes slideIn {from{opacity:.2;transform:translateX(5%) scale(.97)}}
+@media(prefers-reduced-motion:no-preference) and (scripting:enabled){
+  .hero[data-opening]:has([data-running]) .district {animation:arrive 1.8s 2.3s cubic-bezier(.18,.73,.28,1) both}
+  .hero[data-opening]:has([data-running]) .content > * {animation:enter .74s 3.18s cubic-bezier(.21,.75,.22,1) both}
+  .hero[data-opening]:has([data-running]) .content .label {animation-delay:2.65s}
+  .hero[data-opening]:has([data-running]) .content h1 {animation-delay:2.8s}
+  .hero[data-opening]:has([data-running]) .content p {animation-delay:3s}
+  .hero[data-opening]:has([data-running]) .content .controls {animation-delay:3.35s}
+  .hero[data-opening]:has([data-running]) .content .track {animation:dashboard 1.08s 3.46s cubic-bezier(.17,.81,.23,1) both;transform-origin:50% 100%}
+}
+@keyframes arrive {from{transform:scale(1.035)}}
+@keyframes enter {from{opacity:0;transform:translateY(15px)}}
+@keyframes dashboard {from{opacity:0;transform:translateY(36px)}}
+
+/* Resize the layout itself so the next section stays below the enlarged screen. */
+.track {
+  position: relative;
+  width: calc(100% + (min(92vw, 1440px) - 100%) * var(--expand, 0));
+  margin-inline: calc((100% - min(92vw, 1440px)) * var(--expand, 0) / 2);
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+  .track {
+    width: calc(96% + 8% * var(--expand, 0));
+    margin-inline: calc(2% - 4% * var(--expand, 0));
+  }
+}
+
+.pulse { display:none }
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+  .district {
+    pointer-events:none;
+    opacity:1;
+    mask-image:linear-gradient(transparent 13%,#0004 34%,black 55%,black 90%,transparent);
+  }
+  .district::before,.district::after {
+    width:50%;
+    opacity:.24;
+    animation:pan 10s ease-in-out infinite alternate paused;
+  }
+  .district::after { animation-direction:alternate-reverse }
+  .pulse {
+    display:block;
+    position:absolute;
+    inset:39% 0 auto;
+    width:100%;
+    height:74px;
+    stroke:#008875;
+    stroke-width:1.5;
+    stroke-linejoin:round;
+    mask-image:linear-gradient(90deg,black,transparent 38%,transparent 62%,black);
+  }
+  .pulse use:last-child {
+    stroke-dasharray:13 87;
+    stroke-width:2.3;
+    animation:heartbeat 5s linear infinite paused;
+  }
+  .district[data-moving=true]::before,
+  .district[data-moving=true]::after,
+  .district[data-moving=true] .pulse use:last-child { animation-play-state:running }
+}
+@keyframes pan {
+  from { transform:scale(1.03) }
+  to { transform:scale(1.19) translateX(5%) }
+}
+@keyframes heartbeat { to { stroke-dashoffset:-100 } }
