@@ -1,4 +1,5 @@
 import "server-only";
+import { clearHiu } from "./hiu";
 import { db } from "@/server/db";
 
 // Keep the verified identity and its validity separate from the HIP link token.
@@ -13,5 +14,6 @@ export function clearExpiredAbdmSecrets(now: Date) {
       data: { linkSecret: null, linkRequest: null, linkReceipt: null, linkResult: "expired" },
     }),
     db.abdmScan.deleteMany({ where: { expiresAt: { lte: new Date(now.getTime() - 300000) } } }),
+    db.abdmSession.updateMany({ where: { hiuErase: { lte: now } }, data: clearHiu }),
   ]);
 }

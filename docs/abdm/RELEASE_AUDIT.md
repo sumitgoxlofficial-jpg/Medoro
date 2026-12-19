@@ -11,7 +11,7 @@
 | Scan and Share | Signed profile intake, transactional sandbox queue and on-share adapter for pre-registered synthetic fixtures only. New registration, staff review, counter UI, durable redelivery and live PHR confirmation remain open. |
 | M1 government testing | Reconcile each product's private cases. Run approved synthetic identities through the sandbox and retain redacted evidence. No government runs recorded. |
 | M2 sharing | Token generation and synthetic care-context linking with signed callback checks implemented. Complete real record mapping, change notifications, signed FHIR validation, consent callbacks, authorized encrypted transfer and acknowledgement reconciliation. |
-| M3 retrieval | Local consent scope checks only. Complete HIU request and receipt, decryption, clinician view, revocation and expiry enforcement with live test evidence. |
+| M3 retrieval | Synthetic HIU consent initiation, polling, notifications, acknowledgements, revocation and expiry checks implemented. Complete signed artefact validation, encrypted data request and receipt, decryption, clinician view and live revocation tests. |
 | Internal security | 60 focused checks passed on isolated PostgreSQL including simulated ABDM, security and PharmaFlow tests. Added scheduled clearance of expired encrypted link tokens with tests for replay, idempotency and preservation of verified identity. Verify scheduling and retention in hosting. |
 | Independent audit | No verified certificate. Confirm precise product/platform scope and staging equivalence with an empanelled auditor. Obtain functional and security reports, functional certificate and valid Safe to Host coverage. |
 | Government demonstration | Rehearsal plan available. Integration team demonstration, agency tests, signed undertaking, exit submission and committee presentation outstanding. |
@@ -36,3 +36,17 @@ Verify rejection of wrong HIP and mismatched profiles. Scan twice at one counter
 Use the [HIP linking request](https://docs.abdm.gov.in/docs/hiecm/v3/api/m2/endpoints/m2-abdm-hip-initiated-linking-hip/01-m2-post-hip-v3-link-carecontext) and [confirmation contract](https://docs.abdm.gov.in/docs/hiecm/v3/api/m2/endpoints/m2-callbacks/02-m2-post-v3-link-on-carecontext). Keep ABDM_CARE_FIXTURES unset outside an approved synthetic rehearsal. In the isolated sandbox, list only authorized test subjects as comma-separated product:tenantId:facilityId:localSubjectId values. Confirm the HIP, role, Prescription type, test ABHA, callback signing settings and consent first. Use a fresh link token issued for the mapped HIP. Previous receipts without a facility binding cannot authorize this flow.
 
 Refresh M2 status after token generation, consent to linking the synthetic reference, then refresh again. A 202 only starts the request. The signed callback at /api/v3/link/on_carecontext must confirm the link within five minutes. Check the PHR and reconcile uncertain responses before retrying. Local unlink removes local state only. A synthetic reference does not demonstrate delivery of a FHIR document or authorization for retrieval.
+
+## M3 consent rehearsal
+
+Follow the [NHA HIU API](https://docs.abdm.gov.in/docs/hiecm/v3/api/m3). This is a synthetic consent lifecycle only. No health information is requested or displayed. Confirm HIU eligibility, requester identity, issuer, audience, key, callback paths and gateway credentials with NHA before enabling. Never put credentials or patient data into the repository or evidence.
+
+Use one pre-approved sandbox subject already linked through the M2 test workflow. ABDM_HIU_FIXTURE is unset by default. Its JSON object contains product, tenantId, facilityId, actorId, subjectId, hip, hiu, purposeUri and requester. The requester object contains name and identifier with type, value and HTTPS system. Match the operator, subject, HIP and local IDs to the existing test facility. Only the mapped account may initiate or check a request. Keep the mapping unchanged during the test.
+
+1. Refresh link and consent status. Confirm the synthetic prescription reference was linked within the last day. Opt in and submit once. The request is limited to viewing one prescription for care management with a one-day lookback and one-day erasure deadline.
+2. Verify HTTP 202 leaves the request pending. Check the signed on-init callback before polling. Reconcile an unconfirmed request in the gateway before retrying.
+3. Compare the PHR decision with the notification and acknowledgement. Check a separate denied request and a grant followed by revocation. A late grant must never reverse revocation. The displayed grant is informational. It cannot authorize any record access.
+4. Verify cleanup after 24 hours and on local unlink. Local deletion cannot revoke an external consent. Confirm the expiry cleanup schedule and erase test data after the run.
+5. Capture redacted timestamps, outcome and test-case IDs per product. Do not include identifiers, access tokens, OTPs, or raw callback bodies.
+
+The callbacks are POST /api/v3/hiu/consent/request/on-init, /api/v3/hiu/consent/request/on-status and /api/v3/hiu/consent/request/notify. If a notification acknowledgement fails, the decision remains recorded and a repeated matching notification can be acknowledged again. No unattended retry worker is configured.

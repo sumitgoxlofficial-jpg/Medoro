@@ -16,6 +16,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [hiu, setHiu] = useState("");
+  const [canHiu, setCanHiu] = useState(false);
   const [care, setCare] = useState("");
   const [canCare, setCanCare] = useState(false);
   const [linkStatus, setLinkStatus] = useState("");
@@ -44,7 +46,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false, task?: "status" | "generate-link" | "link-care") {
+  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent") {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
@@ -52,7 +54,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     }
     if (!task && linked && !window.confirm("Remove this local sandbox link? This leaves the ABHA account and any manually entered details unchanged.")) return;
     const request = task === "status" ? { action: "status" }
-      : task === "link-care" ? { action: task, consent }
+      : task === "poll-consent" ? { action: task }
+      : task === "init-consent" || task === "link-care" ? { action: task, consent }
       : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
       : cancel ? { action: "cancel", challenge }
       : enrolling && stage === "send" ? { action: "enrol", consent }
@@ -90,6 +93,13 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setStage("linked");
         return;
       }
+      if (result.hiuPending) {
+        setHiu("PENDING");
+        setStage("linked");
+        return;
+      }
+      setCanHiu(result.canHiu === true);
+      setHiu(result.hiuStatus || "");
       setCare(result.careStatus || "");
       setCanCare(result.canCare === true);
       setLinkStatus(result.linkStatus || "");
@@ -131,7 +141,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       {stage === "verify" && <Field label={"Six-digit " + otpLabel}><Input disabled={busy} type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value} onChange={e => setValue(e.target.value.replace(/\D/g, ""))} /></Field>}
       <div role="status">{busy ? "Checking…" : stage === "changed" ? "Saved details changed. Remove the old link before verifying again." : linked ? "Verified in sandbox · Local link active" : error}</div>
       {stage === "linked" && <>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => run(false, "status")}>Refresh M2 link status</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => run(false, "status")}>Refresh link and consent status</Button>
         <p role="status">{linkStatus === "pending" ? "Awaiting gateway callback. Refresh before retrying."
           : linkStatus === "ready" ? "Sandbox link token received. No records shared."
           : linkStatus === "failed" ? "Gateway declined the request. Check the test details."
@@ -139,6 +149,17 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         {care && <p role="status">{care === "linked" ? "Sandbox confirmed the synthetic prescription link."
           : care === "pending" ? "Waiting for care context confirmation. Refresh to check."
           : care === "failed" ? "Sandbox declined the care context." : "Care context unconfirmed. Check the gateway before retrying."}</p>}
+        {canHiu && <>
+          <p role="status">M3 sandbox consent · {hiu || "No request"}. No records retrieved.
+            {hiu === "PENDING" && " Waiting for a gateway callback. Refresh to check."}
+            {hiu === "UNCONFIRMED" && " Check the gateway before making another request."}
+            {hiu === "GRANTED" && " Notification received. The consent artefact still requires verification."}</p>
+          {(!hiu || hiu === "FAILED") && <>
+            <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> Send a sandbox request to view the linked synthetic prescription from the last 24 hours for care management. The request specifies erasure in 24 hours. The participant decides in their app.</label>
+            <Button type="button" disabled={busy || !consent} onClick={() => run(false, "init-consent")}>Request test consent</Button>
+          </>}
+          {hiu === "REQUESTED" && <Button type="button" disabled={busy} onClick={() => run(false, "poll-consent")}>Check with consent manager</Button>}
+        </>}
         {canCare && linkStatus === "ready" && !["pending", "linked"].includes(care) && <>
           <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> I agree to link a synthetic prescription reference to the test ABHA in the ABDM sandbox. Removing the local link will not undo this.</label>
           <Button type="button" disabled={busy || !consent} onClick={() => run(false, "link-care")}>Link test prescription</Button>
