@@ -46,7 +46,10 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
   });
   const cmd = { ...base, action: "generate-link", gender: "U", yearOfBirth: 1990, consent: true };
   expect(command.safeParse({ ...cmd, consent: false }).success).toBe(false);
+  const status = () => identity(ctx, { ...base, action: "status" });
+  expect(await status()).toMatchObject({ canRequest: true, linkStatus: null });
   await identity(ctx, command.parse(cmd));
+  expect(await status()).toMatchObject({ linkStatus: "pending" });
   const encode = (obj: object) => Buffer.from(JSON.stringify(obj)).toString("base64url");
   const raw = encode({ alg: "RS256" }) + "." + encode({ iss: "issuer", sub: "gateway", aud: "app", exp: Date.now()/1000 + 300 });
   const authorization = "Bearer " + raw + "." + sign("RSA-SHA256", Buffer.from(raw), keys.privateKey).toString("base64url");
@@ -66,6 +69,8 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
   expect(await Promise.all([post(), post()])).toEqual([200, 200]);
   expect(await post({ linkToken: "other" })).toBe(400);
   const record = await db.abdmSession.findUniqueOrThrow({ where: { linkRequest: requestId } });
+  expect(await status()).toMatchObject({ linkStatus: success ? "ready" : "failed" });
+  expect(await status()).not.toHaveProperty("linkSecret");
   expect(record.linkResult).toBe(success ? "ready" : "failed");
   expect(!!record.linkSecret).toBe(success);
   expect(JSON.stringify(record)).not.toContain("sensitive");

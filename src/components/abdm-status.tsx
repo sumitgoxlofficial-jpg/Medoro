@@ -1,3 +1,4 @@
+import { readiness } from "@/server/abdm/readiness";
 import { AbdmConnection } from "./abdm-connection";
 import { configuration, sandbox, products, type Product } from "@/server/abdm/config";
 import { db } from "@/server/db";
@@ -18,12 +19,22 @@ export async function AbdmStatus({ product, tenantId, facilityId }: { product: P
         {["linked", "pending", "failed", "expired"].map(s => <div key={s}><dt className="capitalize text-muted">{s}</dt><dd className="text-lg font-semibold">{count(s)}</dd></div>)}
       </dl>
       <p>Local identity attempts only. NHA milestones are unconfirmed. Record exchange is off.</p>
-      {facilities.map(f => <div key={f.id} className="mt-3 border-t border-line pt-3">
+      {process.env.ABDM_SANDBOX_SERVICE === "true" && <p className="mt-2">
+        Use synthetic records only. Get credentials for this product from the{" "}
+        <a className="underline" href="https://sbxai.abdm.gov.in/dashboard/" target="_blank" rel="noreferrer">NHA portal</a>.
+        Store secrets only in the isolated Render environment. Enable each feature last.
+      </p>}
+      {facilities.map(f => {
+        const missing = readiness({ product, tenantId, facilityId: f.id });
+        return <div key={f.id} className="mt-3 border-t border-line pt-3">
         <p className="font-semibold">{f.name}</p>
+        <p className="break-all">Facility configuration for Render <code>{product}:{tenantId}:{f.id}</code></p>
+        <p className="break-words">Identity setup · {missing.identity.join(", ") || "Configured locally"}</p>
+        <p className="break-words">M2 callback setup · {missing.callback.join(", ") || (missing.identity.length ? "Check after identity setup" : "Configured locally")}</p>
         {sandbox({ product, tenantId, facilityId: f.id })
           ? <AbdmConnection facilityId={f.id} />
-          : <p className="text-muted break-all">Facility configuration for Render <code>{product}:{tenantId}:{f.id}</code></p>}
-      </div>)}
+          : null}
+      </div>; })}
     </section>
   );
 }
