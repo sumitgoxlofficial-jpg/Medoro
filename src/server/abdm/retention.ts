@@ -12,5 +12,6 @@ export function clearExpiredAbdmSecrets(now: Date) {
       where: { linkRequest: { not: null }, linkExpires: { lte: now } },
       data: { linkSecret: null, linkRequest: null, linkReceipt: null, linkResult: "expired" },
     }),
+    db.abdmScan.deleteMany({ where: { expiresAt: { lte: new Date(now.getTime() - 300000) } } }),
   ]);
 }

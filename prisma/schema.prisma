@@ -60,6 +60,7 @@ enum VoucherType {
 // ───────────── Tenancy & identity ─────────────
 
 model Tenant {
+  abdmScans AbdmScan[]
   abdmSessions AbdmSession[]
   id        String   @id @default(uuid())
   code      String   @unique // pharmacy code staff type at employee login, e.g. SANJ-PUNE
@@ -8110,4 +8111,21 @@ model AbdmSession {
   @@unique([tenantId, product, facilityId, lookup])
   @@index([tenantId, product, facilityId, status])
   @@index([status, expiresAt])
+}
+
+/// Synthetic sandbox queue receipts. No profile, ABHA or gateway bearer is persisted.
+model AbdmScan {
+  outboundId String @default(uuid())
+  id        Int @id @default(autoincrement())
+  requestId String @unique
+  tenantId  String
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  queueKey  String
+  digest    String
+  token     Int?
+  expiresAt DateTime
+  delivered Boolean @default(false)
+
+  @@index([queueKey, expiresAt])
+  @@index([expiresAt])
 }

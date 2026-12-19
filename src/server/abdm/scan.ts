@@ -4,7 +4,7 @@ import { abhaNumber } from "@/lib/abha";
 
 // Internal decision only. Supply authenticated sandbox profiles and facility-scoped
 // candidates. Apply decisions inside the same transaction as the queue lookup.
-const profile = z.object({
+export const profile = z.object({
   name: z.string().trim().min(1).transform(v => v.normalize("NFC").toLowerCase().replace(/\s+/g, " ")),
   mobile: z.string().trim().transform(v => v.replace(/[ -]/g, "").replace(/^\+91/, "")).pipe(z.string().regex(/^[6-9]\d{9}$/)),
   gender: z.enum(["M","F","T","O","U","D"]),

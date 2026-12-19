@@ -13,10 +13,10 @@ const claims = z.object({
 });
 
 // Pin the gateway identity independently of the token and facility supplied by the caller.
-function settings() {
+export function settings(scan = false) {
   const e = process.env;
   if (e.ABDM_SANDBOX_SERVICE !== "true" || e.ABDM_ENVIRONMENT !== "sandbox" ||
-      e.ABDM_ENABLED !== "true" || e.ABDM_LINK_CALLBACK_ENABLED !== "true" ||
+      e.ABDM_ENABLED !== "true" || (scan ? e.ABDM_SCAN_ENABLED : e.ABDM_LINK_CALLBACK_ENABLED) !== "true" ||
       !e.ABDM_CALLBACK_ISSUER || !e.ABDM_CALLBACK_SUBJECT || !e.ABDM_CALLBACK_AUDIENCE ||
       !e.ABDM_CALLBACK_PUBLIC_KEY || !e.ABDM_HIP_MAP) return null;
   const key = createPublicKey(e.ABDM_CALLBACK_PUBLIC_KEY.replace(/\\n/g, "\n"));
@@ -25,7 +25,7 @@ function settings() {
   return { key, hips, issuer: e.ABDM_CALLBACK_ISSUER, subject: e.ABDM_CALLBACK_SUBJECT, audience: e.ABDM_CALLBACK_AUDIENCE };
 }
 
-function authenticate(auth: string, cfg: NonNullable<ReturnType<typeof settings>>) {
+export function authenticate(auth: string, cfg: NonNullable<ReturnType<typeof settings>>) {
   const parts = /^Bearer ([\w-]+)\.([\w-]+)\.([\w-]+)$/i.exec(auth);
   if (!parts || auth.length > 8192) return false;
   try {
@@ -84,7 +84,7 @@ const payload = z.object({
   error: z.object({ code: z.string().min(1), message: z.string() }).nullish(),
 }).refine(v => !!v.linkToken !== !!v.error);
 
-async function readLimited(req: Request) {
+export async function readLimited(req: Request) {
   const reader = req.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = [];
