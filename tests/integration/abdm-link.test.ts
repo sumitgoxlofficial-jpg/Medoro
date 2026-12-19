@@ -1,3 +1,4 @@
+import { POST as receiveCare } from "@/app/api/v3/link/on_carecontext/route";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { clearExpiredAbdmSecrets } from "@/server/abdm/retention";
@@ -77,6 +78,42 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
   expect(JSON.stringify(record)).not.toContain("sensitive");
   expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(0);
   if (success) {
+    const link = { ...base, action: "link-care", consent: true } as const;
+    expect(command.safeParse({ ...link, consent: false }).success).toBe(false);
+    await expect(identity(ctx, link)).rejects.toThrow();
+    vi.stubEnv("ABDM_CARE_FIXTURES", scope + ":" + id);
+    expect(await status()).toMatchObject({ canCare: true });
+    let careId = "";
+    vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
+      if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });
+      expect(url).toBe("https://dev.abdm.gov.in/api/hiecm/hip/v3/link/carecontext");
+      const headers = new Headers(opts.headers);
+      careId = headers.get("request-id")!;
+      expect(headers.get("x-link-token")).toBe("sensitive");
+      expect(headers.get("x-hip-id")).toBe("hip");
+      expect(String(opts.body)).not.toContain(id);
+      expect(JSON.parse(String(opts.body))).toMatchObject({ abhaAddress, patient: [{ count: 1, hiType: "Prescription" }] });
+      expect(await db.abdmSession.count({ where: { careRequest: careId, careStatus: "pending" } })).toBe(1);
+      return new Response(null, { status: 202 });
+    });
+    const callback = async (ok = true, hip = "hip", address = abhaAddress) =>
+      (await receiveCare(new Request("https://example.org", { method: "POST", headers: { authorization,
+        "request-id": randomUUID(), "x-hip-id": hip, timestamp: new Date().toISOString(), "content-type": "application/json" },
+        body: JSON.stringify({ response: { requestId: careId }, abhaAddress: address,
+          ...(ok ? { status: "Successfully Linked care context" } :
+            { status: "Failed to link care context", error: { code: "ABDM-1038", message: "Denied" } }) }) }))).status;
+    await identity(ctx, link);
+    expect(await status()).toMatchObject({ careStatus: "pending" });
+    expect(await callback(true, "wrong")).toBe(400);
+    expect(await callback(true, "hip", "wrong@sbx")).toBe(400);
+    expect(await callback(false)).toBe(200);
+    expect(await status()).toMatchObject({ careStatus: "failed" });
+    expect(await callback()).toBe(400);
+    await identity(ctx, link);
+    expect(await Promise.all([callback(), callback()])).toEqual([200, 200]);
+    expect(await status()).toMatchObject({ careStatus: "linked" });
+    expect(await callback(false)).toBe(400);
+    await expect(identity(ctx, link)).rejects.toThrow();
     await db.abdmSession.update({ where: { id: record.id }, data: { linkExpires: new Date(0) } });
     expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(1);
     expect((await clearExpiredAbdmSecrets(new Date()))[1].count).toBe(0);

@@ -11,11 +11,13 @@ import { zId } from "@/lib/id";
 import { sandbox } from "./config";
 import { enrolFixture } from "./enrol";
 import { mobileLogin, methodSchema } from "./gateway";
+import { careEnabled, requestCare } from "./care";
 import { callbackHip, generateLink } from "./link-token";
 import { fingerprint, open, seal } from "./vault";
 
 const base = z.strictObject({ id: zId(), product: z.enum(["hospital", "pharmacy"]) });
 export const command = z.discriminatedUnion("action", [
+  base.extend({ action: z.literal("link-care"), consent: z.literal(true) }),
   base.extend({ action: z.literal("generate-link"), consent: z.literal(true),
     gender: z.enum(["M", "F", "O", "D", "T", "U"]), yearOfBirth: z.number().int().min(1900).max(new Date().getUTCFullYear()) }),
   base.extend({ action: z.literal("enrol"), consent: z.literal(true) }),
@@ -68,8 +70,15 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
         canRequest = !!saved.address && !!callbackHip(scope);
       } catch { /* A configuration issue must never prevent unlinking. */ }
     }
-    return { canEnrol: !!test, canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
+    return { canCare: canRequest && careEnabled(scope, id),
+      careStatus: active?.careStatus === "pending" && active.careUntil && active.careUntil <= new Date() ? "unconfirmed" : active?.careStatus,
+      canEnrol: !!test, canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
       linked: !!active, changed: !!active && active.binding !== binding };
+  }
+  if (input.action === "link-care") {
+    if (!active || active.binding !== binding) throw Error("Verify again");
+    if (!(await hit({ name: "abdmCare", limit: 5, windowSec: 900, what: "care links" }, userKey(ctx))).ok) return { limited: true };
+    return requestCare(scope, id, active.id, binding);
   }
   if (input.action === "generate-link") {
     if (!active?.sealed || active.binding !== binding) throw new Error("Verify again");
@@ -81,7 +90,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   if (input.action === "unlink") {
     await db.$transaction(async tx => {
       await tx.abdmSession.updateMany({ where: { ...subject, status: { in: ["linked", "pending", "sending", "verifying"] } },
-        data: { status: "withdrawn", linkReceipt: null, linkSecret: null, linkRequest: null, linkExpires: null, linkResult: null, lookup: null, sealed: null, binding: null } });
+        data: { status: "withdrawn", careRequest: null, careReceipt: null, careStatus: null, careUntil: null, linkReceipt: null, linkSecret: null, linkRequest: null, linkExpires: null, linkResult: null, lookup: null, sealed: null, binding: null } });
       await tx.abdmSession.create({ data: { ...subject, actorId, status: "unlink", expiresAt: new Date() } });
     });
     return { linked: false };

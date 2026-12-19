@@ -16,6 +16,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [care, setCare] = useState("");
+  const [canCare, setCanCare] = useState(false);
   const [linkStatus, setLinkStatus] = useState("");
   const [canRequest, setCanRequest] = useState(false);
   const [year, setYear] = useState("");
@@ -42,7 +44,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false, task?: "status" | "generate-link") {
+  async function run(cancel = false, task?: "status" | "generate-link" | "link-care") {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
@@ -50,6 +52,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     }
     if (!task && linked && !window.confirm("Remove this local sandbox link? This leaves the ABHA account and any manually entered details unchanged.")) return;
     const request = task === "status" ? { action: "status" }
+      : task === "link-care" ? { action: task, consent }
       : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
       : cancel ? { action: "cancel", challenge }
       : enrolling && stage === "send" ? { action: "enrol", consent }
@@ -87,6 +90,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setStage("linked");
         return;
       }
+      setCare(result.careStatus || "");
+      setCanCare(result.canCare === true);
       setLinkStatus(result.linkStatus || "");
       setCanRequest(result.canRequest === true);
       setChallenge(result.challenge || "");
@@ -131,6 +136,13 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
           : linkStatus === "ready" ? "Sandbox link token received. No records shared."
           : linkStatus === "failed" ? "Gateway declined the request. Check the test details."
           : linkStatus === "expired" ? "Request or token expired." : ""}</p>
+        {care && <p role="status">{care === "linked" ? "Sandbox confirmed the synthetic prescription link."
+          : care === "pending" ? "Waiting for care context confirmation. Refresh to check."
+          : care === "failed" ? "Sandbox declined the care context." : "Care context unconfirmed. Check the gateway before retrying."}</p>}
+        {canCare && linkStatus === "ready" && !["pending", "linked"].includes(care) && <>
+          <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> I agree to link a synthetic prescription reference to the test ABHA in the ABDM sandbox. Removing the local link will not undo this.</label>
+          <Button type="button" disabled={busy || !consent} onClick={() => run(false, "link-care")}>Link test prescription</Button>
+        </>}
         {canRequest && !["pending", "ready"].includes(linkStatus) && <>
           <Field label="Test year of birth"><Input disabled={busy} inputMode="numeric" maxLength={4}
             value={year} onChange={e => setYear(e.target.value.replace(/[^0-9]/g, ""))} /></Field>
