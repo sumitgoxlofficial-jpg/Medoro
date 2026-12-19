@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Lock, Pause, Play, RotateCcw, Sparkles, Unlock, Volume2, VolumeX } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n-client";
 import { isVoiceSupported, speakNarration, stopNarration, warmProductVoices } from "./voice-narrator";
@@ -29,7 +29,9 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [activeId, setActiveId] = useState<string>(steps[0]?.id ?? "");
-  const [scrollDriven, setScrollDriven] = useState<boolean>(true);
+  const [canPin, setCanPin] = useState(false);
+  const [syncScroll, setScrollDriven] = useState(true);
+  const scrollDriven = canPin && syncScroll;
   const [scrollProgress, setScrollProgress] = useState<number | null>(0);
   const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
@@ -114,18 +116,44 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
     };
   }, []);
 
+  // Only pin when the complete tour, including its player controls, fits below the header.
+  useEffect(() => {
+    const panel = wrapperRef.current?.firstElementChild;
+    if (!panel) return;
+    const media = matchMedia("(min-width: 1040px) and (prefers-reduced-motion: no-preference)");
+    const measure = () => setCanPin(media.matches && panel.clientHeight + 80 <= window.innerHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    measure();
+    media.addEventListener("change", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      media.removeEventListener("change", measure);
+      window.removeEventListener("resize", measure);
+      observer.disconnect();
+    };
+  }, []);
+
+  // Keep the selected control in view when switching away from a pinned step.
+  useLayoutEffect(() => {
+    const el = wrapperRef.current;
+    if (el && !scrollDriven && scrollDrivenRef.current && inViewRef.current && el.getBoundingClientRect().top < 0) {
+      window.scrollBy({ top: el.getBoundingClientRect().top - 72, behavior: "instant" });
+    }
+  }, [scrollDriven]);
+
   // Desktop Sticky Scroll-Hold Workflow progression: drives steps purely via scroll-down (never disabled by timers)
   useEffect(() => {
     if (!scrollDriven || steps.length < 2) return;
     const onScroll = () => {
       const el = wrapperRef.current;
       if (!el) return;
-      if (window.innerWidth < 1024) return;
+
       const r = el.getBoundingClientRect();
       if (r.bottom < 80 || r.top > window.innerHeight * 0.85) return;
 
-      const span = Math.max(1, el.offsetHeight - window.innerHeight * 0.78);
-      const passed = Math.max(0, 76 - r.top);
+      const span = Math.max(1, el.offsetHeight - (el.firstElementChild?.clientHeight ?? window.innerHeight));
+      const passed = Math.max(0, 72 - r.top);
       const rawP = Math.max(0, Math.min(1, passed / span));
       const segs = steps.length - 1;
       const scaled = rawP * segs;
@@ -153,7 +181,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
 
   // Optional Play-Button looping timer (only active when user presses Play at the bottom)
   useEffect(() => {
-    if (!autoPlay || steps.length < 2) return;
+    if (!autoPlay || !inView || steps.length < 2) return;
     const interval = setInterval(() => {
       if (voiceEnabledRef.current && isSpeakingRef.current) {
         setStepProgress((prev) => Math.min(92, prev + 3));
@@ -178,10 +206,11 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
       }
     }, 200);
     return () => clearInterval(interval);
-  }, [autoPlay, steps, speakCurrent]);
+  }, [autoPlay, inView, steps, speakCurrent]);
 
   const selectStep = useCallback(
     (id: string) => {
+      setAutoPlay(false);
       elapsedRef.current = 0;
       setStepProgress(0);
       setScrollDriven(false);
@@ -264,6 +293,7 @@ export function useGuidedTourDirector<T extends GuidedStepLike>(
     activeStep,
     autoPlay,
     scrollDriven,
+    canPin,
     scrollProgress,
     voiceEnabled,
     isSpeaking,
@@ -287,6 +317,7 @@ export function TourBottomBar({
   stepLabel,
   autoPlay,
   scrollDriven,
+  canPin,
   voiceEnabled,
   isSpeaking,
   stepProgress,
@@ -303,6 +334,7 @@ export function TourBottomBar({
   stepLabel: string;
   autoPlay: boolean;
   scrollDriven: boolean;
+  canPin: boolean;
   voiceEnabled: boolean;
   isSpeaking: boolean;
   stepProgress: number;
@@ -409,8 +441,9 @@ export function TourBottomBar({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            hidden={!canPin}
             onClick={onToggleScrollHold}
-            className={`hidden min-[1024px]:inline-flex items-center gap-1.5 rounded-full h-8 px-3 text-[12px] font-semibold border cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-full h-8 px-3 text-[12px] font-semibold border cursor-pointer transition-colors ${
               scrollDriven
                 ? darkSection
                   ? "bg-[#134E4A] text-[#9FEBE0] border-[#2DD4BF]/40"

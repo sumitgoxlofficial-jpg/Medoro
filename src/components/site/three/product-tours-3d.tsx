@@ -73,6 +73,7 @@ function ProductTour3DShell({
     activeStep: active,
     autoPlay,
     scrollDriven,
+    canPin,
     scrollProgress,
     voiceEnabled,
     isSpeaking,
@@ -85,7 +86,7 @@ function ProductTour3DShell({
     restartTour,
   } = useGuidedTourDirector(spots, buildNarration);
 
-  const trackHeight = spots.length > 7 ? "min-[1024px]:min-h-[2950px]" : "min-[1024px]:min-h-[2500px]";
+  const trackHeight = scrollDriven ? (spots.length > 7 ? "min-h-[2950px]" : "min-h-[2500px]") : "";
 
   return (
     <div className="flex flex-col gap-5">
@@ -104,7 +105,7 @@ function ProductTour3DShell({
 
       {/* Desktop Sticky Scroll-Hold Workflow Cinema Container */}
       <div ref={wrapperRef} className={trackHeight}>
-        <div className="min-[1024px]:sticky min-[1024px]:top-[72px] flex flex-col gap-3">
+        <div className={`flex min-w-0 flex-col gap-3 ${scrollDriven ? "sticky top-[72px]" : ""}`}>
           {/* Interactive Station Pills */}
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("Interactive 3D product tour stops")}>
             {spots.map((s, idx) => {
@@ -134,8 +135,8 @@ function ProductTour3DShell({
           </div>
 
           {/* Main 3D Stage + Authentic Interface & Buyer Explanation Panel */}
-          <div className="grid gap-5 min-[1040px]:grid-cols-12 items-stretch">
-            <div className="min-[1040px]:col-span-7 flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-5 min-[1040px]:grid-cols-12 items-stretch">
+            <div className="min-w-0 min-[1040px]:col-span-7 flex flex-col gap-3">
               <ThreeStage
                 buildScene={buildScene}
                 hotspots={spots}
@@ -155,6 +156,7 @@ function ProductTour3DShell({
                 stepLabel={active.title}
                 steps={spots}
                 autoPlay={autoPlay}
+                canPin={canPin}
                 scrollDriven={scrollDriven}
                 voiceEnabled={voiceEnabled}
                 isSpeaking={isSpeaking}
@@ -169,7 +171,7 @@ function ProductTour3DShell({
             </div>
 
             <div
-              className={`min-[1040px]:col-span-5 rounded-2xl border p-4 min-[640px]:p-5 flex flex-col gap-3 ${
+              className={`min-w-0 [overflow-wrap:anywhere] min-[1040px]:col-span-5 rounded-2xl border p-4 min-[640px]:p-5 flex flex-col gap-3 ${
                 darkSection ? "border-white/15 bg-[#061817]/90 text-white" : "border-[var(--s-line)] bg-white text-[var(--s-ink)] shadow-sm"
               }`}
             >
@@ -420,7 +422,7 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     description: "No extra mobile app needed. Patients message the hospital’s official WhatsApp number directly from home.",
     highlights: ["Works on official WhatsApp Business Platform webhooks", "No app download required for patients", "Tenant-isolated consent logging"],
     actionLabel: "Try WhatsApp Demo below",
-    actionHref: "#live-demo",
+    actionHref: "#demo",
     camPos: [0.0, 1.88, 4.35],
     lookAt: [0.0, 1.82, 0.0],
     pinPos: [0.0, 1.5, 0.35],
@@ -434,7 +436,7 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     description: "Interactive WhatsApp list replies guide patients cleanly to Cardiology, Orthopaedics, General Medicine, or Diagnostics.",
     highlights: ["Zero free-text confusion", "Supports hospital-approved specialties", "Opt-out & session state safeguards"],
     actionLabel: "Launch interactive scenario",
-    actionHref: "#live-demo",
+    actionHref: "#demo",
     camPos: [0.35, 1.76, 3.05],
     lookAt: [0.35, 1.58, 0.15],
     pinPos: [0.3, 1.62, 0.38],
@@ -448,7 +450,7 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     description: "Reads physician schedules so only genuinely open time windows are offered to the patient.",
     highlights: ["Real-time schedule consultation slots", "Prevents double-booked timeslots", "Configurable consultation duration"],
     actionLabel: "Inspect live calendar grid",
-    actionHref: "#live-demo",
+    actionHref: "#demo",
     camPos: [7.4, 1.86, 4.15],
     lookAt: [7.4, 1.78, 0.0],
     pinPos: [6.75, 1.56, 0.38],
@@ -462,7 +464,7 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     description: "Confirms the appointment against hospital records and issues a structured Booking Reference (e.g. MED-20261215-001).",
     highlights: ["Transaction-safe slot reservation", "Duplicate booking prevention", "Immediate WhatsApp confirmation receipt"],
     actionLabel: "Test booking confirmation",
-    actionHref: "#live-demo",
+    actionHref: "#demo",
     camPos: [6.85, 1.74, 3.05],
     lookAt: [6.65, 1.58, 0.15],
     pinPos: [6.55, 1.52, 0.38],
@@ -524,7 +526,7 @@ const AUTOMATION_SPOTS: ProductTourSpot[] = [
     description: "Patients verify identity before viewing or downloading PDF reports via expiring, patient-scoped access links.",
     highlights: ["Patient-scoped & expiring access tokens", "Complete access log & DPDP alignment", "Zero publicly accessible diagnostic URLs"],
     actionLabel: "Test report OTP in demo",
-    actionHref: "#live-demo",
+    actionHref: "#demo",
     camPos: [16.1, 1.78, 3.05],
     lookAt: [16.25, 1.62, 0.15],
     pinPos: [16.45, 1.62, 0.38],
