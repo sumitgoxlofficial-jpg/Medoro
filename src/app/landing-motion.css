@@ -25,3 +25,10 @@
   .home-architectural [data-setting] {min-height:225px;padding:14px;overflow-wrap:anywhere}
   .home-architectural [data-setting] span:nth-of-type(3){font-size:16px}
 }
+
+/* Native smooth scrolling fights Lenis and the resizing hero on hash navigation. */
+html:has(.site-root.home-architectural) { scroll-behavior: auto }
+.home-architectural main > section[id], .home-architectural #story { scroll-margin-top: 72px }
+@media (max-width: 760px) and (scripting: enabled) {
+  .home-architectural .site-fab:not([data-clear-of-hero]) { visibility: hidden }
+}

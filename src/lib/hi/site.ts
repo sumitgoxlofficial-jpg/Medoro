@@ -1286,6 +1286,7 @@ export const hi: Record<string, string> = {
   "No credit card required": "क्रेडिट कार्ड ज़रूरी नहीं",
   "Follow a patient visit": "मरीज़ की यात्रा देखें",
   "Replay intro": "परिचय फिर देखें",
+  "Products": "उत्पाद",
   "Previous product": "पिछला उत्पाद",
   "Next product": "अगला उत्पाद",
   "Explore": "विस्तार से देखें",

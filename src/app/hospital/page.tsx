@@ -280,7 +280,7 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
       <main id="main">
         {/* Hero */}
         <section aria-labelledby="hero-title" className="site-dark relative overflow-hidden bg-[#061412] text-white min-[1000px]:min-h-[calc(100svh-65px)] min-[1000px]:flex min-[1000px]:items-center">
-          <HeroVideo file="hospital-hero-loop" poster="/site/hospital-hero-poster.webp" hasWebm={false} />
+          <HeroVideo videoHost={process.env.NEXT_PUBLIC_VIDEO_BASE_URL ?? ""} file="hospital-hero-loop" poster="/site/hospital-hero-poster.webp" hasWebm={false} />
           <div className={`relative w-full ${wrap} pt-[clamp(48px,7vw,88px)] pb-[clamp(72px,9vw,120px)] flex flex-col items-center text-center gap-6`}>
             <span className="site-up inline-flex items-center gap-2 rounded-full bg-white/12 backdrop-blur border border-white/25 px-3.5 py-1.5 text-[14px] font-semibold text-[#8FF0DD]">
               <Hospital size={15} aria-hidden />

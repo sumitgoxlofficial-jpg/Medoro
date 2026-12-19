@@ -56,10 +56,19 @@ export function HomepageMotionEngine() {
       if (node) navObserver.observe(node);
     });
 
+    // The hero already has a WhatsApp demo link. Keep the floating shortcut off its controls.
+    const hero = document.getElementById("hero");
+    const fab = document.querySelector<HTMLElement>(".home-architectural .site-fab");
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      fab?.toggleAttribute("data-clear-of-hero", !entry.isIntersecting);
+    });
+    if (hero) heroObserver.observe(hero);
+
     if (reduce) {
       return () => {
         window.removeEventListener("scroll", onNavScroll);
         navObserver.disconnect();
+        heroObserver.disconnect();
       };
     }
 
@@ -300,7 +309,30 @@ export function HomepageMotionEngine() {
     if (document.fonts?.ready) void document.fonts.ready.then(refresh);
 
     const mainEl = document.getElementById("main");
-    const ro = mainEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => ScrollTrigger.refresh()) : null;
+    // Avoid re-pinning every frame while the preview expands during scrolling.
+    let resizeTimer: number;
+    const ro = mainEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(refresh, 160);
+    }) : null;
+
+    // Re-align anchors after the hero has expanded and the story pin has settled.
+    let anchorFrame: number;
+    const alignAnchor = () => {
+      cancelAnimationFrame(anchorFrame);
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target || !mainEl?.contains(target)) return;
+      anchorFrame = requestAnimationFrame(() => {
+        anchorFrame = requestAnimationFrame(() => {
+          refresh();
+          const y = target.getBoundingClientRect().top + scrollY - (header?.offsetHeight ?? 72);
+          if (lenis) lenis.scrollTo(y, { immediate: true });
+          else window.scrollTo({ top: y, behavior: "instant" });
+        });
+      });
+    };
+    window.addEventListener("hashchange", alignAnchor);
+    if (location.hash) alignAnchor();
     if (ro && mainEl) ro.observe(mainEl);
 
     return () => {
@@ -309,7 +341,11 @@ export function HomepageMotionEngine() {
       window.removeEventListener("scroll", onNavScroll);
       window.removeEventListener("load", refresh);
       navObserver.disconnect();
+      heroObserver.disconnect();
       ro?.disconnect();
+      clearTimeout(resizeTimer);
+      cancelAnimationFrame(anchorFrame);
+      window.removeEventListener("hashchange", alignAnchor);
       for (const fn of cleanups) fn();
       ctx.revert();
       gsap.ticker.remove(tick);
