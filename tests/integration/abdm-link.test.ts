@@ -216,6 +216,9 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("fetch", answer({ hiTypes: ["Prescription","DiagnosticReport"] }))).toBe(400);
     expect(await send("fetch", answer({ careContexts: [] }))).toBe(400);
     expect(await send("fetch", answer({ dataEraseAt: new Date(Date.now() + 172800000).toISOString() }))).toBe(400);
+    expect(await send("fetch", answer({ consentManager: { id: "other" } }))).toBe(400);
+    expect(await send("fetch", answer({ createdAt: new Date(0).toISOString() }))).toBe(400);
+    expect(await send("fetch", answer({ lastUpdated: new Date(Date.now() + 3600000).toISOString() }))).toBe(400);
     const valid = answer();
     expect(await send("fetch", valid)).toBe(200);
     expect(await send("fetch", valid)).toBe(200);

@@ -43,6 +43,8 @@ Follow the [NHA HIU API](https://docs.abdm.gov.in/docs/hiecm/v3/api/m3). This is
 
 Use one pre-approved sandbox subject already linked through the M2 test workflow. ABDM_HIU_FIXTURE is unset by default. Its JSON object contains product, tenantId, facilityId, actorId, subjectId, hip, hiu, purposeUri and requester. The requester object contains name and identifier with type, value and HTTPS system. Match the operator, subject, HIP and local IDs to the existing test facility. Only the mapped account may initiate or check a request. Keep the mapping unchanged during the test.
 
+The optional consentManagerId in ABDM_HIU_FIXTURE pins the expected consent document issuer ID. The synthetic default is sbx. Confirm the assigned value before initiating a request. Changing the fixture invalidates in-flight correlations. The callback rejects creation before the request or updates in the future with five minutes of clock tolerance. These checks do not verify the document signature.
+
 1. Refresh link and consent status. Confirm the synthetic prescription reference was linked within the last day. Opt in and submit once. The request is limited to viewing one prescription for care management with a one-day lookback and one-day erasure deadline.
 2. Verify HTTP 202 leaves the request pending. Check the signed on-init callback before polling. Reconcile an unconfirmed request in the gateway before retrying.
 3. Compare the PHR decision with the notification and acknowledgement. Check a separate denied request and a grant followed by revocation. A late grant must never reverse revocation. The displayed grant is informational. It cannot authorize any record access.

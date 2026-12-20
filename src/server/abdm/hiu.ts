@@ -11,7 +11,7 @@ import { fingerprint, open, seal } from "./vault";
 const id = z.string().regex(/^[\w.-]{1,128}$/);
 const fixture = z.strictObject({
   product: z.enum(["pharmacy","hospital"]), tenantId: id, facilityId: id, actorId: id, subjectId: id,
-  hip: id, hiu: id, purposeUri: z.url({ protocol: /^https$/ }),
+  hip: id, hiu: id, consentManagerId: id.optional(), purposeUri: z.url({ protocol: /^https$/ }),
   requester: z.strictObject({ name: z.string().trim().min(1),
     identifier: z.strictObject({ type: id, value: id, system: z.url({ protocol: /^https$/ }) }) }),
 });
@@ -172,7 +172,9 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
         const erase = row.hiuErase.getTime();
         // This fixture requests exactly the day preceding initiation, with erasure one day later.
         const requestedAt = erase - 86400000;
-        if (d.consentId.toLowerCase() !== expected || d.patient.id !== saved.address ||
+        if (d.consentManager.id !== (f.consentManagerId ?? "sbx") ||
+            Date.parse(d.createdAt) < requestedAt - ttl || Date.parse(d.lastUpdated) > Date.now() + ttl ||
+            d.consentId.toLowerCase() !== expected || d.patient.id !== saved.address ||
             d.hip.id !== f.hip || d.hiu.id !== f.hiu || d.purpose.refUri !== f.purposeUri ||
             JSON.stringify(d.requester) !== JSON.stringify(f.requester) ||
             d.careContexts[0].patientReference !== ref("test-patient") ||
