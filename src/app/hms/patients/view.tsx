@@ -16,6 +16,7 @@ import { BLOOD_GROUPS, GENDERS, PATIENT_CATEGORIES } from "@/domain/hms/patient/
 import {
   checkDuplicatePatientAction,
   registerPatientAction,
+  returningPatientAction,
   requestMergeAction,
   reviewMergeAction,
 } from "../actions";
@@ -81,6 +82,7 @@ export function PatientsView({
     lastName: "",
     dob: "",
     ageYears: "",
+    revisitUhid: "",
     gender: "unknown",
     bloodGroup: "unknown",
     phone: "",
@@ -133,6 +135,19 @@ export function PatientsView({
       });
       if (r.ok) setDups(r.data);
     });
+
+  const openReturning = () => start(async () => {
+    const r = await returningPatientAction({
+      hospitalId: form.hospitalId, uhid: form.revisitUhid,
+      fullName: [form.firstName, form.middleName, form.lastName].filter(Boolean).join(" "),
+      dob: form.dob, gender: form.gender, phone: form.phone,
+      abhaNumber: form.abhaNumber, abhaAddress: form.abhaAddress,
+    });
+    if (toastR(r) && r.ok) {
+      closeRegistration();
+      router.push(`/hms/patients/${r.data.id}`);
+    }
+  });
 
   const submitRegistration = () =>
     start(async () => {
@@ -326,7 +341,7 @@ export function PatientsView({
                 <Button onClick={runDupCheck} disabled={pending}>Check Duplicates</Button>
               ) : null}
               <Button onClick={closeRegistration}>Cancel</Button>
-              <Button variant="primary" disabled={pending} onClick={submitRegistration}>
+              <Button variant="primary" disabled={pending || !!form.revisitUhid.trim()} onClick={submitRegistration}>
                 {pending ? "Registering…" : "Register & Issue UHID"}
               </Button>
             </>
@@ -340,7 +355,7 @@ export function PatientsView({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Field label="Hospital *">
-              <Select value={form.hospitalId} onChange={(e) => setForm({ ...form, hospitalId: e.target.value })}>
+              <Select value={form.hospitalId} onChange={(e) => setForm({ ...form, hospitalId: e.target.value, revisitUhid: "" })}>
                 {hospitals.map((h) => (
                   <option key={h.id} value={h.id}>{h.code} · {h.name}</option>
                 ))}
@@ -399,6 +414,17 @@ export function PatientsView({
               <Input value={form.emergencyContactPhone} onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })} />
             </Field>
           </div>
+          {regOpen === "standard" && abdmHospitals.includes(form.hospitalId) && (
+            <section className="mt-3 grid gap-2 rounded-lg border border-line p-3">
+              <strong>Returning patient · ABHA sandbox</strong>
+              <p>Enter the name, date of birth, gender, mobile and previously verified test ABHA number above. An exact match opens the existing chart without creating a patient or visit.</p>
+              <Field label="Existing UHID (if known)">
+                <Input value={form.revisitUhid} onChange={e => setForm({ ...form, revisitUhid: e.target.value })} />
+              </Field>
+              <Button type="button" disabled={pending || !form.dob || !form.phone || !form.firstName ||
+                form.gender === "unknown" || !form.abhaNumber} onClick={openReturning}>Open matching UHID</Button>
+            </section>
+          )}
           {dups.length > 0 ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-[12.5px]">
               <div className="flex items-center gap-1.5 font-semibold text-amber-900">

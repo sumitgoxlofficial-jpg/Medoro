@@ -4,6 +4,7 @@ import { registerPatient } from "@/domain/hms/patient/service";
 import { getHmsCtx } from "@/domain/hms/next-context";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
+import { returningPatient } from "@/server/abdm/revisit";
 import { identity } from "@/server/abdm/identity";
 import { ctxFor, makePharmacy, resetDb } from "./helpers";
 
@@ -95,4 +96,23 @@ it("requires HMS approval, patient edit rights and a matching facility even with
   await expect(identity(ctx, { product: "hospital", id, action: "verify", challenge: sent.challenge, otp: "123456" })).rejects.toThrow();
   await expect(db.abdmSession.create({ data: { product: "hospital", tenantId: ctx.tenantId, facilityId: hospital.id, hospitalId: hospital.id,
     patientId: id, actorId: "other", expiresAt: new Date(), status: "pending" } })).rejects.toThrow();
+
+  const patient = await db.patient.update({ where: { id }, data: { dob: new Date("1995-02-03") } });
+  const revisit = { hospitalId: hospital.id, fullName: " TEST  patient ", phone: "+91 9810000001",
+    gender: "female", dob: "1995-02-03", abhaNumber: "12-3456-7890-1234", uhid: patient.uhid };
+  await expect(returningPatient(owner, revisit)).rejects.toThrow();
+  const fresh = await identity(ctx, send);
+  if (!("challenge" in fresh) || !fresh.challenge) throw Error("Missing challenge");
+  await identity(ctx, { product: "hospital", id, action: "verify", challenge: fresh.challenge, otp: "123456" });
+  expect(await returningPatient(owner, revisit)).toEqual({ id });
+  expect(await returningPatient(owner, { ...revisit, uhid: "" })).toEqual({ id });
+  for (const diff of [{ gender: "male" }, { dob: "1995-02-04" }, { fullName: "Other Patient" },
+    { phone: "9810000002" }, { abhaNumber: "12345678901235" }, { uhid: "OTHER" },
+    { abhaAddress: "other@sbx" }, { hospitalId: "wrong" }])
+    await expect(returningPatient(owner, { ...revisit, ...diff })).rejects.toThrow();
+  await expect(returningPatient({ ...owner, readOnly: true }, revisit)).rejects.toThrow();
+  await expect(returningPatient({ ...owner, hmsPerms: new Set() }, revisit)).rejects.toThrow();
+  expect(await db.patient.count({ where: { tenantId: ctx.tenantId } })).toBe(1);
+  await identity(ctx, { product: "hospital", id, action: "unlink", confirmed: true });
+  await expect(returningPatient(owner, revisit)).rejects.toThrow();
 });
