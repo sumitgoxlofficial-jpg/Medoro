@@ -26,7 +26,7 @@ The owner reports M1 open for both products. M2 and M3 await prerequisites. For 
 | [CRT_ABHA_113](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_113) | Mandatory | Display of ABHA Number | In development | In development |
 | [CRT_ABHA_114](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_114) | Mandatory for Private | View and Download ABHA details. (If integrators is generating ABHA card) | Not started | Not started |
 | [CRT_ABHA_115](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_115) | Government: CRT_ABHA_114 or CRT_ABHA_115 is mandatory. Private: optional. | View and Download ABHA details. (If integrators is not generating ABHA card) | Not started | Not started |
-| [CRT_ABHA_116](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_116) | Mandatory | Returning patient | Not started | Not started |
+| [CRT_ABHA_116](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_116) | Mandatory | Returning patient | Not started | Verified revisit lookup - simulated only |
 | [CRT_ABHA_101_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_101_fa) | Optional | Create ABHA Option using Face Auth | Not started | Not started |
 | [CRT_ABHA_102_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_102_fa) | Optional | Aadhaar Collection and Error Handling | Not started | Not started |
 | [CRT_ABHA_103_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_103_fa) | Optional | Consent Collection | Not started | Not started |
