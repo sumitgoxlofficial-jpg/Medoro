@@ -42,7 +42,17 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
   const fetcher = vi.fn(async (url: string, init: RequestInit) => {
     if (url.endsWith("/sessions")) return Response.json({ accessToken: "gateway", expiresIn: 60 });
     if (url.endsWith("/certificate")) return Response.json({ publicKey, encryptionAlgorithm: "RSA/ECB/OAEPWithSHA-1AndMGF1Padding" });
+    if (url.endsWith("/enrol/suggestion")) {
+      expect(new Headers(init.headers).get("transaction_id")).toBe("verified");
+      return Response.json({ txnId: "choice", abhaAddressList: ["test.one@sbx","test_two","third123","wrong@abdm","test_two"] });
+    }
     const data = JSON.parse(String(init.body));
+    if (url.endsWith("/enrol/abha-address")) {
+      expect(data.txnId).toBe("choice");
+      expect(data.preferred).toBe(1);
+      if (data.abhaAddress === "taken123") return Response.json({ message: "ABHA address already exists" }, { status: 400 });
+      return Response.json({ txnId: "choice", healthIdNumber: number, preferredAbhaAddress: "test.one@sbx" });
+    }
     operations.push(url.split("/enrollment/")[1]);
     if (url.endsWith("/request/otp")) {
       expect(data.loginId).not.toBe(aadhaar);
@@ -59,7 +69,7 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
     expect(data.authData.otp.otpValue).not.toBe("123456");
     if (url.endsWith("/byAbdm")) {
       expect(data.authData.otp.txnId).toBe("second");
-      return Response.json({ authResult: "success" });
+      return Response.json({ authResult: "success", txnId: "verified" });
     }
     expect(data.consent).toEqual({ code: "abha-enrollment", version: "1.4" });
     expect(data.authData.otp.txnId).toBe("first");
@@ -100,9 +110,23 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
   await expect(identity(ctx, confirm)).rejects.toThrow();
   if (isNew) {
     if (!("challenge" in result) || !result.challenge) throw Error("Missing mobile verification");
-    result = await identity(ctx, { ...confirm, challenge: await resend(result.challenge) });
+    const address = await identity(ctx, { ...confirm, challenge: await resend(result.challenge) });
+    expect(address).toMatchObject({ choices: ["test.one","test_two","third123"], number });
+    if (!("choices" in address) || !address.challenge) throw Error("Missing address challenge");
+    const choose = { ...base, challenge: address.challenge, action: "choose-address", local: "test.one", consent: true } as const;
+    expect(JSON.stringify(address)).not.toContain("verified");
+    expect(command.safeParse({ ...choose, consent: false }).success).toBe(false);
+    for (const local of ["a","a..bc","a__bc","bad-abc","_abcd","abcd.","abc@sbx","123456789012345"])
+      expect(command.safeParse({ ...choose, local }).success).toBe(false);
+    await expect(identity({ ...ctx, sessionId: "other" }, choose)).rejects.toThrow();
+    await expect(identity(ctx, { ...confirm, challenge: address.challenge })).rejects.toThrow();
+    await expect(identity(ctx, { ...base, action: "resend", challenge: address.challenge })).rejects.toThrow();
+    expect(await identity(ctx, { ...choose, local: "taken123" })).toEqual({ taken: true });
+    result = await identity(ctx, product === "hospital" ? choose : { ...base, action: "skip-address", challenge: address.challenge });
+    if (product === "hospital") expect(result).toMatchObject({ preferredAddress: "test.one@sbx" });
+    await expect(identity(ctx, choose)).rejects.toThrow();
   }
-  expect(result).toEqual({ enrolled: { number, isNew } });
+  expect(result).toMatchObject({ enrolled: { number, isNew } });
   expect(operations).toEqual(["request/otp","request/otp","request/otp","enrol/byAadhaar", ...(isNew ? ["request/otp","request/otp","auth/byAbdm"] : [])]);
   expect(await db.abdmSession.findFirstOrThrow()).toMatchObject({ sealed: null, binding: null, status: isNew ? "created" : "existing" });
 });
