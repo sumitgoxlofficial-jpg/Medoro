@@ -45,12 +45,12 @@ export async function queuePfNotification(
   const phone = input.patient.phone?.trim() || null;
   const email = input.patient.email?.trim() || null;
 
-  const wa = await db.integration.findUnique({ where: { tenantId_kind: { tenantId: input.tenantId, kind: "whatsapp" } }, select: { connectedAt: true, config: true } });
+  const wa = await tx.integration.findUnique({ where: { tenantId_kind: { tenantId: input.tenantId, kind: "whatsapp" } }, select: { connectedAt: true, config: true } });
   const waConnected = !!wa?.connectedAt && !(wa.config as { disconnected?: string | null } | null)?.disconnected;
   let waBlocked = false;
   if (phone && waConnected && n.whatsapp) {
     const p10 = normalizePhone10(phone);
-    waBlocked = p10 ? (await optedOut(input.tenantId, [p10])).has(p10) : true;
+    waBlocked = p10 ? (await optedOut(input.tenantId, [p10], tx)).has(p10) : true;
   }
 
   let channel: "whatsapp" | "sms" | "email" | null = null;
