@@ -5,7 +5,7 @@ The links below open the public HIE-CM v3 test steps and API mappings. The marki
 | Product | M1 | M2 | M3 |
 | --- | --- | --- | --- |
 | Medoro Pharmacy · APP-2026-17570 | Customer verification via Parties, mobile account selection by number, local withdrawal | Confirm HIP applicability and prescription scope. Exclude ordinary sales | Confirm HIU applicability and professional role |
-| Medoro HMS · APP-2026-17569 | Patient chart verification, local withdrawal and registration fields | Signed prescription draft only | Local consent policy only |
+| Medoro HMS · APP-2026-17569 | Patient chart verification, local withdrawal and registration fields | Prescription draft and synthetic reference linking | Synthetic consent workflow only |
 
 The owner reports M1 open for both products. M2 and M3 await prerequisites. For each case, capture the product, sandbox facility, build, expected and observed result, redacted request ID, timestamp, evidence location and portal decision separately. See [sandbox testing](SANDBOX_TEST_REPORT.md) for local coverage and dependencies.
 
@@ -18,11 +18,11 @@ The owner reports M1 open for both products. M2 and M3 await prerequisites. For 
 | [CRT_ABHA_102](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_102) | Mandatory | Consent collection | In development | In development |
 | [CRT_ABHA_103](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_103) | Optional | Consent collection should be multilingual | Not started | Not started |
 | [CRT_ABHA_105](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_105) | Mandatory | Aadhaar OTP Collection | In development | In development |
-| [CRT_ABHA_106](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_106) | Mandatory | Resend OTP | Not started | Not started |
+| [CRT_ABHA_106](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_106) | Mandatory | Resend OTP | Simulated tests only | Simulated tests only |
 | [CRT_ABHA_107](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_107) | Mandatory | OTP based Aadhaar Authentication | In development | In development |
 | [CRT_ABHA_108](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_108) | Mandatory | Communication Mobile Number Verification – I | In development | In development |
 | [CRT_ABHA_109](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_109) | Mandatory | Communication Mobile Number verification-II | In development | In development |
-| [CRT_ABHA_112](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_112) | Mandatory for Private /Government (Optional only if integrated program using demo auth as they have default ABHA address generated) | Suggested ABHA Address | Not started | Not started |
+| [CRT_ABHA_112](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_112) | Mandatory for Private /Government (Optional only if integrated program using demo auth as they have default ABHA address generated) | Suggested ABHA Address | Simulated tests only | Simulated tests only |
 | [CRT_ABHA_113](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_113) | Mandatory | Display of ABHA Number | In development | In development |
 | [CRT_ABHA_114](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_114) | Mandatory for Private | View and Download ABHA details. (If integrators is generating ABHA card) | Not started | Not started |
 | [CRT_ABHA_115](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_115) | Government: CRT_ABHA_114 or CRT_ABHA_115 is mandatory. Private: optional. | View and Download ABHA details. (If integrators is not generating ABHA card) | Not started | Not started |
@@ -38,7 +38,7 @@ The owner reports M1 open for both products. M2 and M3 await prerequisites. For 
 | [CRT_ABHA_109_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_109_fa) | Optional | Face Authentication Failure / PID Error Handling | Not started | Not started |
 | [CRT_ABHA_110_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_110_fa) | Optional | Communication Mobile Number Collection after Face Auth | Not started | Not started |
 | [CRT_ABHA_111_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_111_fa) | Optional | Communication Mobile Number OTP Collection | Not started | Not started |
-| [CRT_ABHA_112_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_112_fa) | Optional | Resend OTP for Communication Mobile Number | Not started | Not started |
+| [CRT_ABHA_112_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_112_fa) | Optional | Resend OTP for Communication Mobile Number | Simulated tests only | Simulated tests only |
 | [CRT_ABHA_113_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_113_fa) | Optional | Suggested ABHA Address | Not started | Not started |
 | [CRT_ABHA_114_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_114_fa) | Optional | Display of Created ABHA Number | Not started | Not started |
 | [CRT_ABHA_115_FA](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_115_fa) | Optional | View and Download ABHA Card (If Integrator is Generating ABHA Card) | Not started | Not started |
@@ -103,7 +103,7 @@ The owner reports M1 open for both products. M2 and M3 await prerequisites. For 
 | [VRFY_ABHA_402](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_402) | Mandatory | Incorrect OTP | Not started | Not started |
 | [VRFY_ABHA_403](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_403) | Mandatory | ABHA Details Not Found for Aadhaar Number | Not started | Not started |
 | [VRFY_ABHA_404](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_404) | Mandatory | ABHA Details Exist for Aadhaar Number | Not started | Not started |
-| [VRFY_ABHA_405](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_405) | Mandatory | Resend OTP Functionality | Not started | Not started |
+| [VRFY_ABHA_405](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_405) | Mandatory | Resend OTP Functionality | Simulated tests only | Simulated tests only |
 | [VRFY_ABHA_801](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_801) | Optional | Fetch ABHA Details Using Aadhaar Number | Not started | Not started |
 | [VRFY_ABHA_802](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_802) | Optional | Biometric based Aadhaar Authentication | Not started | Not started |
 | [VRFY_ABHA_803](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_803) | Optional | ABHA Details Not Found for Aadhaar Number | Not started | Not started |

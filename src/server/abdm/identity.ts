@@ -6,7 +6,7 @@ import { authorize, type Ctx } from "@/server/context";
 import { hit, userKey } from "@/server/ratelimit";
 import { authorizeHospitalScope } from "@/domain/hms/context";
 import { getHmsCtx } from "@/domain/hms/next-context";
-import { abhaNumber } from "@/lib/abha";
+import { abhaNumber, sandboxAddressName } from "@/lib/abha";
 import { zId } from "@/lib/id";
 import { sandbox } from "./config";
 import { resendLocked, resendOtp } from "./resend";
@@ -24,6 +24,8 @@ export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("link-care"), consent: z.literal(true) }),
   base.extend({ action: z.literal("generate-link"), consent: z.literal(true),
     gender: z.enum(["M", "F", "O", "D", "T", "U"]), yearOfBirth: z.number().int().min(1900).max(new Date().getUTCFullYear()) }),
+  base.extend({ action: z.literal("choose-address"), challenge: z.uuid(), local: sandboxAddressName, consent: z.literal(true) }),
+  base.extend({ action: z.literal("skip-address"), challenge: z.uuid() }),
   base.extend({ action: z.literal("enrol"), consent: z.literal(true) }),
   base.extend({ action: z.literal("enrol-confirm"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
   base.extend({ action: z.literal("status") }),
@@ -116,7 +118,8 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     return resendOtp(scope, key, mobile, { ...subject, actorId, binding, id: input.challenge,
       status: "pending", expiresAt: { gt: new Date() } }, context, test);
   }
-  if (input.action === "enrol" || input.action === "enrol-confirm") {
+  if (input.action === "enrol" || input.action === "enrol-confirm" ||
+      input.action === "choose-address" || input.action === "skip-address") {
     if (!test) throw new Error("No matching test fixture");
     const marker = fingerprint(key, "enrol-1.4", binding, test.aadhaar, String(test.verifyMobile));
     const state = z.object({ marker: z.literal(marker), txnId: z.string().min(1),
@@ -128,6 +131,33 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
       await db.abdmSession.update({ where: { ...subject, id: challenge, status: "sending" }, data: { sealed, status: "pending" } });
       return { challenge, step: account ? "communication" : "aadhaar" };
     };
+    if (input.action === "choose-address" || input.action === "skip-address") {
+      // Separate encryption context prevents OTP verification or resend from using an address challenge.
+      const where = { ...subject, actorId, binding, id: input.challenge, status: "pending", expiresAt: { gt: new Date() } };
+      const row = await db.abdmSession.findFirstOrThrow({ where });
+      const saved = state.parse(JSON.parse(open(key, context(row.id) + ":address", row.sealed!)));
+      if (!saved.account?.isNew) throw Error("Missing enrollment");
+      if (input.action === "skip-address") {
+        await db.abdmSession.update({ where, data: { status: "created", binding: null, sealed: null } });
+        return { enrolled: saved.account };
+      }
+      if (!(await hit({ name: "abdmAddress", limit: 5, windowSec: 900, what: "address choices" }, marker)).ok)
+        return { limited: true };
+      await db.abdmSession.update({ where, data: { status: "sending", sealed: null } });
+      const claimed = { ...where, status: "sending" };
+      try {
+        const ok = await (await mobileLogin(scope, challenge)).chooseAddress(saved.txnId, input.local, saved.account.number);
+        if (!ok) {
+          await db.abdmSession.update({ where: claimed, data: { status: "pending", sealed: row.sealed } });
+          return { taken: true };
+        }
+        await db.abdmSession.update({ where: claimed, data: { status: "created", binding: null } });
+        return { enrolled: saved.account, preferredAddress: input.local + "@sbx" };
+      } catch {
+        await db.abdmSession.updateMany({ where: claimed, data: { status: "failed", binding: null } });
+        throw Error("Check address before retrying");
+      }
+    }
     if (input.action === "enrol") {
       if (await resendLocked(key, "aadhaar", test.aadhaar) ||
           (test.verifyMobile && await resendLocked(key, "communication", test.mobile))) return { stopped: true };
@@ -151,14 +181,24 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     try {
       const api = await mobileLogin(scope, challenge);
       let account = saved.account;
-      if (account) await api.verifyEnrolMobile(saved.txnId, input.otp);
+      let txnId: string;
+      if (account) txnId = await api.verifyEnrolMobile(saved.txnId, input.otp);
       else {
         const result = await api.enrol(saved.txnId, input.otp, test.mobile, name);
+        txnId = result.txnId;
         account = { number: result.number, isNew: result.isNew };
         if (test.verifyMobile && result.isNew) return await pending(await api.enrolOtp(test.mobile, result.txnId), account, result.txnId);
       }
+      if (account.isNew) {
+        const suggestions = await api.suggestions(txnId).catch(() => null);
+        if (suggestions) {
+          const sealed = seal(key, context(challenge) + ":address", JSON.stringify({ marker, account, txnId: suggestions.txnId }));
+          await db.abdmSession.update({ where: claimed, data: { status: "pending", sealed } });
+          return { challenge, choices: suggestions.choices, number: account.number };
+        }
+      }
       await db.abdmSession.update({ where: claimed, data: { status: account.isNew ? "created" : "existing", binding: null } });
-      return { enrolled: account };
+      return { enrolled: account, ...(account.isNew ? { suggestionsUnavailable: true } : {}) };
     } catch {
       await db.abdmSession.updateMany({ where: claimed, data: { status: "failed", binding: null } });
       throw new Error("Check account before retry");
