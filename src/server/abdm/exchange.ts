@@ -42,6 +42,17 @@ const profile = "https://nrces.in/ndhm/fhir/r4/StructureDefinition/";
 const code = { coding: [{ system: "http://snomed.info/sct", code: "440545006", display: "Prescription record" }] };
 const urn = () => "urn:uuid:" + randomUUID();
 
+const identifierType = (code: string, display: string) => ({
+  coding: [{ system: "http://terminology.hl7.org/CodeSystem/v2-0203", code, display }],
+});
+
+// FHIR narratives are XHTML. All clinical strings must be rendered as text nodes.
+function narrative(...lines: string[]) {
+  const html = lines.map(line => "<p>" + line.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;") + "</p>").join("");
+  return { status: "generated", div: '<div xmlns="http://www.w3.org/1999/xhtml">' + html + "</div>" };
+}
+
 // Local draft only. No network transport or implicit permission to release this bundle.
 export function prescriptionDraft(key: Buffer, scope: { tenantId: string; facilityId: string; patientId: string }, source: unknown) {
   const rx = prescription.parse(source);
@@ -52,12 +63,16 @@ export function prescriptionDraft(key: Buffer, scope: { tenantId: string; facili
   const subject = { reference: urn() };
   const author = { reference: urn() };
   const date = rx.signedAt.toISOString();
-  const orders = rx.lines.map(line => ({
+  const directions = rx.lines.map(line => [line.dosage, line.frequency, line.durationDays + " days", line.instructions]
+    .filter(Boolean).join(" · "));
+  const summaries = rx.lines.map((line, i) => line.medicineName + " — " + directions[i]);
+  const orders = rx.lines.map((line, i) => ({
     fullUrl: urn(),
     resource: {
-      resourceType: "MedicationRequest", status: rx.status === "dispensed" ? "completed" : "active", intent: "order",
+      resourceType: "MedicationRequest", meta: { profile: [profile + "MedicationRequest"] },
+      text: narrative(summaries[i]), status: rx.status === "dispensed" ? "completed" : "active", intent: "order",
       subject, requester: author, authoredOn: date, medicationCodeableConcept: { text: line.medicineName },
-      dosageInstruction: [{ text: [line.dosage, line.frequency, line.durationDays + " days", line.instructions].filter(Boolean).join(" · ") }],
+      dosageInstruction: [{ text: directions[i] }],
     },
   }));
   return {
@@ -69,13 +84,17 @@ export function prescriptionDraft(key: Buffer, scope: { tenantId: string; facili
       entry: [
         { fullUrl: urn(), resource: {
           resourceType: "Composition", meta: { profile: [profile + "PrescriptionRecord"] }, status: "final",
+          text: narrative("Prescription " + rx.rxNo, rx.patient.fullName, rx.doctor.fullName, date, ...summaries),
           title: "Prescription " + rx.rxNo, type: code, date, subject, author: [author],
           section: [{ code, entry: orders.map(o => ({ reference: o.fullUrl, type: "MedicationRequest" })) }],
         } },
-        { fullUrl: subject.reference, resource: { resourceType: "Patient", name: [{ text: rx.patient.fullName }],
-          identifier: [{ system: "https://medoro.in/fhir/uhid", value: rx.patient.uhid }] } },
-        { fullUrl: author.reference, resource: { resourceType: "Practitioner", name: [{ text: rx.doctor.fullName }],
-          identifier: [{ value: rx.doctor.registrationNo }] } },
+        { fullUrl: subject.reference, resource: { resourceType: "Patient", meta: { profile: [profile + "Patient"] },
+          text: narrative(rx.patient.fullName, rx.patient.uhid), name: [{ text: rx.patient.fullName }],
+          identifier: [{ type: identifierType("MR", "Medical record number"),
+            system: "https://medoro.in/fhir/uhid", value: rx.patient.uhid }] } },
+        { fullUrl: author.reference, resource: { resourceType: "Practitioner", meta: { profile: [profile + "Practitioner"] },
+          text: narrative(rx.doctor.fullName, rx.doctor.registrationNo), name: [{ text: rx.doctor.fullName }],
+          identifier: [{ type: identifierType("MD", "Medical License number"), value: rx.doctor.registrationNo }] } },
         ...orders,
       ],
     },
