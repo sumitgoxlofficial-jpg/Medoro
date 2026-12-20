@@ -87,6 +87,17 @@ it("builds stable care context references and closed FHIR document references on
   const draft = prescriptionDraft(key, owner, rx);
   expect(draft.context).toBe(prescriptionDraft(key, owner, rx).context);
   expect(draft.bundle.entry[0].resource.resourceType).toBe("Composition");
+  const resources = draft.bundle.entry.map(e => e.resource);
+  expect(resources.map(r => r.meta.profile[0].split("/").pop()))
+    .toEqual(["PrescriptionRecord", "Patient", "Practitioner", "MedicationRequest"]);
+  expect(resources[1]).toMatchObject({ identifier: [{ type: { coding: [{ code: "MR" }] } }] });
+  expect(resources[2]).toMatchObject({ identifier: [{ type: { coding: [{ code: "MD" }] } }] });
+  const unsafe = prescriptionDraft(key, owner, { ...rx,
+    lines: [{ ...rx.lines[0], instructions: "Before <food> & water" }] });
+  for (const [index, entry] of unsafe.bundle.entry.entries()) {
+    expect(entry.resource.text.div).toMatch(/^<div xmlns="http:\/\/www.w3.org\/1999\/xhtml">/);
+    if (index === 0 || index === 3) expect(entry.resource.text.div).toContain("Before &lt;food&gt; &amp; water");
+  }
   const urls = draft.bundle.entry.map(e => e.fullUrl);
   for (const [, ref] of JSON.stringify(draft.bundle).matchAll(/"reference":"([^"]+)"/g)) expect(urls).toContain(ref);
   for (const patch of [{ status: "draft" }, { tenantId: "other" }, { lines: [] }, { source: "manual" }, { isSigned: false }])
