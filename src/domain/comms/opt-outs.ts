@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { db } from "@/server/db";
+import { db, type DbOrTx } from "@/server/db";
 
 /**
  * WhatsApp opt-outs for Drive mode pharmacies. Their customers live on the counters, not on Medoro's server, so a STOP
@@ -22,9 +22,9 @@ export async function clearOptOut(tenantId: string, phone10: string) {
 }
 
 /** Which of these 10-digit numbers opted out, and when. */
-export async function optedOut(tenantId: string, phones: string[]): Promise<Map<string, Date>> {
+export async function optedOut(tenantId: string, phones: string[], client: DbOrTx = db): Promise<Map<string, Date>> {
   if (!phones.length) return new Map();
   const byHash = new Map(phones.map((p) => [optOutHash(tenantId, p), p]));
-  const rows = await db.waOptOut.findMany({ where: { tenantId, phoneHash: { in: [...byHash.keys()] } }, select: { phoneHash: true, createdAt: true } });
+  const rows = await client.waOptOut.findMany({ where: { tenantId, phoneHash: { in: [...byHash.keys()] } }, select: { phoneHash: true, createdAt: true } });
   return new Map(rows.map((r) => [byHash.get(r.phoneHash)!, r.createdAt]));
 }
