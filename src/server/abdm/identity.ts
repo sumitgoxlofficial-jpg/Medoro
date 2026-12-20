@@ -21,6 +21,7 @@ const base = z.strictObject({ id: zId(), product: z.enum(["hospital", "pharmacy"
 export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("init-consent"), consent: z.literal(true) }),
   base.extend({ action: z.literal("poll-consent") }),
+  base.extend({ action: z.literal("fetch-consent") }),
   base.extend({ action: z.literal("link-care"), consent: z.literal(true) }),
   base.extend({ action: z.literal("generate-link"), consent: z.literal(true),
     gender: z.enum(["M", "F", "O", "D", "T", "U"]), yearOfBirth: z.number().int().min(1900).max(new Date().getUTCFullYear()) }),
@@ -82,15 +83,17 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     const pending = active?.hiuUntil && active.hiuUntil > new Date();
     return { canHiu, hiuStatus: canHiu ? (expired ? "EXPIRED" : pending ? "PENDING" :
       active.hiuStatus === "PENDING" ? "UNCONFIRMED" : active.hiuStatus) : null,
+      fetchStatus: canHiu && !expired && active.hiuStatus === "GRANTED" ?
+        (active.fetchUntil && active.fetchUntil <= new Date() ? "timeout" : active.fetchStatus) : null,
       canCare: canRequest && careEnabled(scope, id),
       careStatus: active?.careStatus === "pending" && active.careUntil && active.careUntil <= new Date() ? "unconfirmed" : active?.careStatus,
       canEnrol: !!test, canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
       linked: !!active, changed: !!active && active.binding !== binding };
   }
-  if (input.action === "init-consent" || input.action === "poll-consent") {
+  if (input.action === "init-consent" || input.action === "poll-consent" || input.action === "fetch-consent") {
     if (!active || active.binding !== binding) throw Error("Verify again");
     if (!(await hit({ name: "abdmHiu", limit: 10, windowSec: 900, what: "consent requests" }, userKey(ctx))).ok) return { limited: true };
-    return requestHiu(scope, id, actorId, active.id, binding, input.action === "init-consent" ? "init" : "status");
+    return requestHiu(scope, id, actorId, active.id, binding, input.action === "init-consent" ? "init" : input.action === "fetch-consent" ? "fetch" : "status");
   }
   if (input.action === "link-care") {
     if (!active || active.binding !== binding) throw Error("Verify again");
