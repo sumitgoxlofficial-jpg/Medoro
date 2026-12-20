@@ -25,6 +25,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fetchStatus, setFetchStatus] = useState("");
   const [hiu, setHiu] = useState("");
   const [canHiu, setCanHiu] = useState(false);
   const [care, setCare] = useState("");
@@ -55,7 +56,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent" | "resend" | "choose-address" | "skip-address") {
+  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent" | "fetch-consent" | "resend" | "choose-address" | "skip-address") {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
@@ -63,7 +64,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     }
     if (!task && linked && !window.confirm("Remove this local sandbox link? This leaves the ABHA account and any manually entered details unchanged.")) return;
     const request = task === "status" ? { action: "status" }
-      : task === "poll-consent" ? { action: task }
+      : task === "poll-consent" || task === "fetch-consent" ? { action: task }
       : task === "init-consent" || task === "link-care" ? { action: task, consent }
       : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
       : task === "choose-address" ? { action: task, local: address, consent, challenge }
@@ -143,6 +144,11 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setStage("linked");
         return;
       }
+      if (result.fetchPending) {
+        setFetchStatus("pending");
+        return;
+      }
+      setFetchStatus(result.fetchStatus || "");
       if (result.hiuPending) {
         setHiu("PENDING");
         setStage("linked");
@@ -223,6 +229,15 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
           {(!hiu || hiu === "FAILED") && <>
             <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> Send a sandbox request to view the linked synthetic prescription from the last 24 hours for care management. The request specifies erasure in 24 hours. The participant decides in their app.</label>
             <Button type="button" disabled={busy || !consent} onClick={() => run(false, "init-consent")}>Request test consent</Button>
+          </>}
+          {hiu === "GRANTED" && <>
+            <p role="status">{fetchStatus === "pending" ? "Waiting for the consent document. Refresh to check."
+              : fetchStatus === "unverified" ? "Document scope checked. Signature unverified. Clinical access blocked."
+              : fetchStatus === "more" ? "Scope checked. Another consent document remains."
+              : fetchStatus ? "Document unconfirmed. Check the gateway before retrying."
+              : "Fetch only the sandbox consent document. No clinical records will be requested."}</p>
+            {!["pending", "unverified"].includes(fetchStatus) && <Button type="button" disabled={busy}
+              onClick={() => run(false, "fetch-consent")}>Fetch consent document</Button>}
           </>}
           {hiu === "REQUESTED" && <Button type="button" disabled={busy} onClick={() => run(false, "poll-consent")}>Check with consent manager</Button>}
         </>}

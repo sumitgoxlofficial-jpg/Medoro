@@ -11,7 +11,7 @@
 | Scan and Share | Signed profile intake, transactional sandbox queue and on-share adapter for pre-registered synthetic fixtures only. New registration, staff review, counter UI, durable redelivery and live PHR confirmation remain open. |
 | M1 government testing | Reconcile each product's private cases. Run approved synthetic identities through the sandbox and retain redacted evidence. No government runs recorded. |
 | M2 sharing | Token generation and synthetic care-context linking with signed callback checks implemented. Complete real record mapping, change notifications, signed FHIR validation, consent callbacks, authorized encrypted transfer and acknowledgement reconciliation. |
-| M3 retrieval | Synthetic HIU consent initiation, polling, notifications, acknowledgements, revocation and expiry checks implemented. Complete signed artefact validation, encrypted data request and receipt, decryption, clinician view and live revocation tests. |
+| M3 retrieval | Synthetic HIU consent initiation, polling, notifications, acknowledgements, revocation and expiry checks implemented. Sandbox fetch checks the returned scope. Complete signed artefact validation, encrypted data request and receipt, decryption, clinician view and live revocation tests. |
 | Internal security | 60 focused checks passed on isolated PostgreSQL including simulated ABDM, security and PharmaFlow tests. Added scheduled clearance of expired encrypted link tokens with tests for replay, idempotency and preservation of verified identity. Verify scheduling and retention in hosting. |
 | Independent audit | No verified certificate. Confirm precise product/platform scope and staging equivalence with an empanelled auditor. Obtain functional and security reports, functional certificate and valid Safe to Host coverage. |
 | Government demonstration | Rehearsal plan available. Integration team demonstration, agency tests, signed undertaking, exit submission and committee presentation outstanding. |
@@ -55,7 +55,7 @@ The callbacks are POST /api/v3/hiu/consent/request/on-init, /api/v3/hiu/consent/
 
 A new grant replaces the encrypted polling ID with an encrypted, sorted set of consent artefact IDs. Reordering is allowed. Empty, repeated or conflicting IDs fail. Revocation, denial, expiry cleanup and local unlink remove the ciphertext. A grant recorded before this change with no retained IDs needs reconciliation with the consent manager. Never infer permission from the displayed status.
 
-Next, implement [artefact fetch and the signed response](https://docs.abdm.gov.in/docs/hiecm/v3/api/m3/endpoints/m3-callbacks/04-m3-post-v3-hiu-consent-on-fetch). Confirm the trust anchor and signed representation, check the approved subject, requester, provider, contexts, purposes, record types and time limits, and recheck revocation before requesting or displaying any data. Encrypted transfer, clinical display and live evidence remain outstanding.
+Use the sandbox to rehearse [artefact fetch and the signed response](https://docs.abdm.gov.in/docs/hiecm/v3/api/m3/endpoints/m3-callbacks/04-m3-post-v3-hiu-consent-on-fetch). The callback checks scope and correlation. The consent signature remains unverified, so clinical access stays blocked. Confirm the trust anchor and signed representation, verify the signature and recheck revocation before requesting or displaying any data. Encrypted transfer, clinical display and live evidence remain outstanding.
 
 ## ABHA API access and M1 resend evidence
 

@@ -17,7 +17,8 @@ const fixture = z.strictObject({
 });
 const ttl = 300000;
 const terminal = ["REVOKED","DENIED","EXPIRED"];
-export const clearHiu = { hiuRequest: null, hiuLookup: null, hiuReceipt: null, hiuSecret: null,
+const clearFetch = { fetchIndex: 0, fetchRequest: null, fetchReceipt: null, fetchStatus: null, fetchUntil: null };
+export const clearHiu = { ...clearFetch, hiuRequest: null, hiuLookup: null, hiuReceipt: null, hiuSecret: null,
   hiuStatus: null, hiuUntil: null, hiuErase: null };
 
 function configured() {
@@ -41,7 +42,7 @@ export function canRequestHiu(scope: Scope, subject: string, actor: string) {
 
 // A single isolated test participant. No browser-supplied provider, requester, dates or references.
 export async function requestHiu(scope: Scope, subject: string, actor: string, session: string,
-  binding: string, kind: "init" | "status") {
+  binding: string, kind: "init" | "status" | "fetch") {
   const cfg = configured();
   if (!cfg || !canRequestHiu(scope, subject, actor)) throw Error("Disabled");
   const { f, config, where, tag } = cfg;
@@ -57,6 +58,27 @@ export async function requestHiu(scope: Scope, subject: string, actor: string, s
   const ref = (name: string) => fingerprint(key, name, f.hip, ...prefix, saved.number).slice(0,32);
   const now = Date.now();
   const erase = new Date(now + 86400000);
+  if (kind === "fetch") {
+    if (row.hiuStatus !== "GRANTED" || !row.hiuSecret || !row.hiuLookup || !row.hiuErase ||
+        row.hiuErase.getTime() <= now || (row.fetchUntil && row.fetchUntil.getTime() > now))
+      throw Error("Unavailable");
+    const aad = fingerprint(key, "hiu-grant-v1", tag, row.id, row.hiuLookup);
+    const refs = z.array(z.uuid()).min(1).max(20).parse(JSON.parse(open(key, aad, row.hiuSecret)));
+    const consentId = refs[row.fetchIndex];
+    if (!consentId) throw Error("No more references");
+    const access = await gatewaySession(config);
+    const request = randomUUID();
+    const claimed = await db.abdmSession.updateMany({ where: { ...target, hiuStatus: "GRANTED",
+      hiuSecret: row.hiuSecret, hiuErase: { gt: new Date() }, careReceipt: row.careReceipt,
+      fetchRequest: row.fetchRequest, fetchIndex: row.fetchIndex, fetchReceipt: row.fetchReceipt },
+      data: { fetchRequest: request, fetchStatus: "pending", fetchUntil: new Date(Date.now() + ttl),
+        fetchReceipt: fingerprint(key, tag, request, consentId) } });
+    if (!claimed.count) throw Error("State changed");
+    const result = await gatewayPost("consent/v3/fetch", { consentId },
+      { Authorization: "Bearer " + access, "X-HIU-ID": f.hiu }, request);
+    if (result.status !== 202) throw Error("Unconfirmed");
+    return { fetchPending: true };
+  }
   let body: object;
   if (kind === "init") {
     if (row.hiuStatus && row.hiuStatus !== "FAILED") throw Error("Already requested");
@@ -82,6 +104,26 @@ export async function requestHiu(scope: Scope, subject: string, actor: string, s
   return { hiuPending: true };
 }
 
+const instant = z.iso.datetime({ offset: true });
+const fetched = z.object({
+  response: z.object({ requestId: z.uuid() }),
+  error: z.object({ code: z.string().min(1) }).nullish(),
+  consent: z.object({
+    status: z.enum(["GRANTED","DENIED","EXPIRED","REVOKED"]),
+    signature: z.base64().min(1),
+    consentDetail: z.object({
+      consentId: z.uuid(), schemaVersion: z.literal("v3"), patient: z.object({ id: z.string().min(1) }),
+      hip: z.object({ id }), hiu: z.object({ id }), consentManager: z.object({ id }),
+      purpose: z.object({ code: z.literal("CAREMGT"), refUri: z.string() }),
+      requester: fixture.shape.requester, hiTypes: z.tuple([z.literal("Prescription")]),
+      careContexts: z.tuple([z.object({ patientReference: id, careContextReference: id })]),
+      permission: z.object({ accessMode: z.literal("VIEW"), dateRange: z.object({ from: instant, to: instant }) }),
+      createdAt: instant, lastUpdated: instant, dataEraseAt: instant,
+      frequency: z.object({ unit: z.literal("HOUR"), value: z.literal(1), repeats: z.literal(0) }),
+    }),
+  }).nullish(),
+}).refine(v => !!v.consent !== !!v.error);
+
 const response = z.object({ response: z.object({ requestId: z.uuid() }),
   consentRequest: z.object({ id: z.uuid(), status: z.enum(["REQUESTED","DENIED","REVOKED","EXPIRED"]).optional() }).nullish(),
   error: z.object({ code: z.string().min(1) }).nullish() });
@@ -89,7 +131,7 @@ const notification = z.object({ notification: z.object({ consentRequestId: z.uui
   status: z.enum(["GRANTED","DENIED","REVOKED","EXPIRED"]),
   consentArtefacts: z.array(z.object({ id: z.uuid() })).max(20).nullish() }) });
 
-export async function receiveHiu(req: Request, kind: "init" | "status" | "notify") {
+export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch" | "notify") {
   const reply = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
   try {
     const cfg = configured();
@@ -106,6 +148,52 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "notify
     const data = await readLimited(req).catch(() => null);
     const active = { ...where, hiuErase: { gt: new Date() } };
     const lookup = (value: string) => fingerprint(key, tag, "request", value);
+    if (kind === "fetch") {
+      // Structural rehearsal only. Gateway authentication is not a CM signature check.
+      const { consent, response: r } = fetched.parse(data);
+      const match = { ...active, hiuStatus: "GRANTED", fetchRequest: r.requestId };
+      const row = await db.abdmSession.findFirst({ where: match });
+      if (!row?.hiuLookup || !row.hiuSecret || !row.sealed || !row.hiuErase) return reply(400);
+      const receipt = fingerprint(key, tag, r.requestId, JSON.stringify(data));
+      if (row.fetchReceipt === receipt) return reply(200);
+      if (row.fetchStatus !== "pending" || !row.fetchUntil || row.fetchUntil <= new Date()) return reply(400);
+      const aad = fingerprint(key, "hiu-grant-v1", tag, row.id, row.hiuLookup);
+      const refs = z.array(z.uuid()).min(1).max(20).parse(JSON.parse(open(key, aad, row.hiuSecret)));
+      const expected = refs[row.fetchIndex];
+      if (!expected || fingerprint(key, tag, r.requestId, expected) !== row.fetchReceipt) return reply(400);
+      let state = "failed";
+      if (consent) {
+        const d = consent.consentDetail;
+        const prefix = [f.product, f.tenantId, f.facilityId, f.subjectId];
+        const saved = z.object({ address: z.string(), number: z.string() })
+          .parse(JSON.parse(open(key, JSON.stringify([...prefix, row.id]), row.sealed)));
+        const ref = (kind: string) => fingerprint(key, kind, f.hip, ...prefix, saved.number).slice(0,32);
+        const range = d.permission.dateRange;
+        const erase = row.hiuErase.getTime();
+        // This fixture requests exactly the day preceding initiation, with erasure one day later.
+        const requestedAt = erase - 86400000;
+        if (d.consentId.toLowerCase() !== expected || d.patient.id !== saved.address ||
+            d.hip.id !== f.hip || d.hiu.id !== f.hiu || d.purpose.refUri !== f.purposeUri ||
+            JSON.stringify(d.requester) !== JSON.stringify(f.requester) ||
+            d.careContexts[0].patientReference !== ref("test-patient") ||
+            d.careContexts[0].careContextReference !== ref("test-rx") ||
+            Date.parse(range.from) < requestedAt - 86400000 || Date.parse(range.to) > requestedAt ||
+            Date.parse(range.from) > Date.parse(range.to) || Date.parse(d.dataEraseAt) > erase ||
+            Date.parse(d.createdAt) > Date.parse(d.lastUpdated)) return reply(400);
+        if (consent.status !== "GRANTED" || Date.parse(d.dataEraseAt) <= Date.now()) {
+          const stopped = await db.abdmSession.updateMany({ where: { ...match, fetchReceipt: row.fetchReceipt },
+            data: { ...clearFetch, hiuStatus: consent.status === "GRANTED" ? "EXPIRED" : consent.status, hiuSecret: null } });
+          return reply(stopped.count ? 200 : 400);
+        }
+        state = row.fetchIndex + 1 < refs.length ? "more" : "unverified";
+      }
+      // Persist only a keyed receipt. Discard the document and never authorize data retrieval.
+      const updated = await db.abdmSession.updateMany({ where: { ...match, fetchReceipt: row.fetchReceipt,
+        fetchUntil: { gt: new Date() }, hiuErase: { gt: new Date() } },
+        data: { fetchStatus: state, fetchReceipt: receipt, fetchUntil: null,
+          ...(consent ? { fetchIndex: { increment: 1 } } : {}) } });
+      return reply(updated.count || await db.abdmSession.count({ where: { ...match, fetchReceipt: receipt } }) ? 200 : 400);
+    }
     if (kind === "notify") {
       const { notification: n } = notification.parse(data);
       const ids = n.consentArtefacts ?? [];
@@ -134,7 +222,7 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "notify
       } else {
         const changed = await db.abdmSession.updateMany({ where: { ...match,
           hiuStatus: { in: ["REQUESTED","GRANTED",n.status] } },
-          data: { hiuStatus: n.status, hiuSecret: null, hiuUntil: null } });
+          data: { ...clearFetch, hiuStatus: n.status, hiuSecret: null, hiuUntil: null } });
         if (!changed.count) return reply(400);
       }
       const access = await gatewaySession(config);
