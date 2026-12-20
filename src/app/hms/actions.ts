@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { returningPatient } from "@/server/abdm/revisit";
 import { runHms } from "@/domain/hms/next-context";
 import {
   bootstrapHospitalOrg,
@@ -122,6 +123,10 @@ export async function checkDuplicatePatientAction(raw: {
   aadhaarLast4?: string;
 }) {
   return runHms((ctx) => findDuplicatePatients(ctx, raw));
+}
+
+export async function returningPatientAction(raw: unknown) {
+  return runHms(ctx => returningPatient(ctx, raw), "Existing UHID matched. Review the patient chart before adding a visit.");
 }
 
 export async function registerPatientAction(raw: unknown) {

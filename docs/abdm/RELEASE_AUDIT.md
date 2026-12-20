@@ -19,7 +19,7 @@
 
 ## Evidence limits
 
-The repository records 37 mandatory M1 cases per product. Two mandatory resend cases now have simulated coverage for both products. HMS lists 18 unstarted, 15 in development and two with matching logic only. Pharmacy lists 20 unstarted and 15 in development. These are engineering baselines, subject to product applicability. They do not measure NHA acceptance.
+The repository records 37 mandatory M1 cases per product. Two mandatory resend cases now have simulated coverage for both products. HMS lists 17 unstarted, one simulated revisit lookup, 15 in development and two with matching logic only. Pharmacy lists 20 unstarted and 15 in development. These are engineering baselines, subject to product applicability. They do not measure NHA acceptance.
 
 See [HMS](HMS.csv), [Pharmacy](Pharmacy.csv), [rehearsal and submission sequence](NHA_SUBMISSION_CHECKLIST.md), [callback safeguards](LINK_CALLBACK.md), [NHA exit guide](https://docs.abdm.gov.in/docs/hiecm/v3/getting-started/going-live) and [support](https://sandboxsupport.abdm.gov.in/). Do not put secrets or identifiable patient data in the trackers.
 
@@ -68,3 +68,11 @@ The [M1 cases](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1) C
 [CRT_ABHA_112](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_112) covers suggested and custom addresses after new enrollment. Verify both products using an authorized synthetic account. Check at least three distinct available suggestions, custom validation, a taken address, continuing without changing the address and confirming a preferred choice. Suggestions come from ABDM. If fewer than three valid suggestions arrive, report that gap instead of manufacturing choices. The UI lists the sandbox suffix and validates the entire length. The claim sends only the local part. A new local link still requires separate verification.
 
 The simulated tests exercise the suggestion and claim calls, a duplicate response, invalid names, wrong-session and replay rejection, and the skip option. Confirm gateway transaction continuity, actual conflict responses and the preferred address in the sandbox profile before recording external success. Existing enrollments bypass the new-address step.
+
+### Returning patients and programme eligibility
+
+For [CRT_ABHA_116](https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_116) use the standard HMS registration dialog at an approved sandbox hospital. Verify a synthetic patient through the ABHA workflow first. Enter the same name, mobile, gender, exact date of birth and ABHA number. Supply the existing UHID when known. Choose **Open matching UHID** and confirm the same chart opens. Record the encounter separately against that chart. The lookup creates neither a registration nor an encounter. A QR scan or self-reported number alone cannot verify a link.
+
+Try another facility, a withdrawn link and one changed demographic at a time. Confirm that no chart opens and no new patient is created. Review possible duplicates before issuing a distinct UHID. The current scope excludes age-only records, automatic encounter creation and Pharmacy customers. Verify those cases and product applicability with NHA. Local tests do not establish official completion.
+
+NHA's [demographic authentication route](https://docs.abdm.gov.in/docs/hiecm/v3/api/m1/endpoints/m1-benefit-create-abha-via-demo-auth/01-m1-post-v3-enrollment-enrol-byaadhaar-demo-auth-benefit-c-d5c7c3) is for eligible government programme integrations. The official documentation catalogue entry hiecm.flow.m1-create-abha-demographic-auth specifies prior approval and an assigned Benefit-Name. No such approval was verified for either product. Confirm the applicability of CRT_ABHA_301 through CRT_ABHA_308 separately with NHA. Do not mark those cases exempt or passed without written confirmation. Do not collect real Aadhaar details for this sandbox.
