@@ -1,6 +1,7 @@
 import "server-only";
 import { constants, createPublicKey, publicEncrypt, randomUUID } from "node:crypto";
 import { z } from "zod";
+import { sandboxAddressName } from "@/lib/abha";
 import { abha, gateway, sandbox, type Scope } from "./config";
 
 const required = z.string().trim().min(1);
@@ -36,7 +37,14 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
       headers: { "REQUEST-ID": requestId, TIMESTAMP: new Date().toISOString(), "Content-Type": "application/json", ...headers },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (!response.ok) throw new Error("ABDM request failed");
+    if (!response.ok) {
+      if (url.endsWith("/enrollment/enrol/abha-address") && [400,409].includes(response.status)) {
+        const error = await response.json().catch(() => null);
+        if (/address (?:is )?already (?:exists|taken|in use)/i.test(String(error?.message ?? error?.abhaAddress ?? "")))
+          return { taken: true };
+      }
+      throw new Error("ABDM request failed");
+    }
     return response.json() as Promise<unknown>;
   }
   const session = z.object({ accessToken: required, expiresIn: z.number().positive() }).parse(
@@ -83,7 +91,26 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
         scope: ["abha-enrol", "mobile-verify"],
         authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, otp) } },
       });
-      z.object({ authResult: z.literal("success") }).parse(data);
+      return z.object({ authResult: z.literal("success"), txnId: required.optional() }).parse(data).txnId ?? txnId;
+    },
+    async suggestions(txnId: string) {
+      const data = await profile("enrollment/enrol/suggestion", undefined, { TRANSACTION_ID: txnId });
+      const result = z.object({ txnId: required, abhaAddressList: z.array(required).max(100) }).parse(data);
+      const choices = result.abhaAddressList.map(a => sandboxAddressName.safeParse(a.replace(/@sbx$/i, "")))
+        .flatMap(v => v.success ? [v.data] : []);
+      return { txnId: result.txnId, choices: [...new Set(choices)].slice(0, 10) };
+    },
+    async chooseAddress(txnId: string, choice: string, number: string) {
+      const local = sandboxAddressName.parse(choice);
+      const data = await profile("enrollment/enrol/abha-address", { txnId, abhaAddress: local, preferred: 1 });
+      if (z.object({ taken: z.literal(true) }).safeParse(data).success) return false;
+      const confirmed = z.object({ txnId: required, healthIdNumber: required.optional(),
+        preferredAbhaAddress: required.optional(), abhaAddress: required.optional(), preferred: z.literal(1).optional() }).parse(data);
+      if (confirmed.txnId !== txnId || (confirmed.healthIdNumber && confirmed.healthIdNumber.replaceAll("-", "") !== number)
+          || (!confirmed.preferredAbhaAddress && confirmed.preferred !== 1)
+          || (confirmed.preferredAbhaAddress ?? confirmed.abhaAddress)?.toLowerCase().replace(/@sbx$/, "") !== local)
+        throw Error("Address unconfirmed");
+      return true;
     },
     async send(identifier: string) {
       if (address) {

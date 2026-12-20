@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { abhaNumber } from "@/lib/abha";
+import { abhaNumber, addressRules } from "@/lib/abha";
 import { Button } from "./ui/button";
 import { Field, Input, Select } from "./ui/field";
 
 export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id: string }) {
-  const [stage, setStage] = useState<"start" | "send" | "verify" | "linked" | "changed">("start");
+  const [stage, setStage] = useState<"start" | "send" | "verify" | "linked" | "changed" | "address">("start");
   const [canEnrol, setCanEnrol] = useState(false);
   const [communication, setCommunication] = useState(false);
   const [method, setMethod] = useState("mobile");
   const [address, setAddress] = useState("");
+  const [choices, setChoices] = useState<string[]>([]);
+  const rules = addressRules(address);
   const [seconds, setSeconds] = useState(0);
   const [remaining, setRemaining] = useState(2);
   useEffect(() => {
@@ -53,7 +55,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent" | "resend") {
+  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent" | "resend" | "choose-address" | "skip-address") {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
@@ -64,6 +66,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       : task === "poll-consent" ? { action: task }
       : task === "init-consent" || task === "link-care" ? { action: task, consent }
       : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
+      : task === "choose-address" ? { action: task, local: address, consent, challenge }
+      : task === "skip-address" ? { action: task, challenge }
       : task === "resend" ? { action: task, challenge }
       : cancel ? { action: "cancel", challenge }
       : enrolling && stage === "send" ? { action: "enrol", consent }
@@ -72,7 +76,10 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       : stage === "send" ? { action: "send", number: value.trim(), consent, method, address: byAddress ? address : undefined }
       : stage === "verify" ? { action: "verify", challenge, otp: value.trim() } : { action: "status" };
     setBusy(true);
-    if (task !== "resend") {
+    if (stage === "address") {
+      setError("");
+      setConsent(false);
+    } else if (task !== "resend") {
       setCommunication(false);
       resetInputs();
     } else {
@@ -86,6 +93,17 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       if (!response.ok) {
         setStage("start");
         setError(request.action === "enrol-confirm" ? "Enrollment unconfirmed. Check whether an ABHA exists before retrying." : result.error || "Request failed. Start again.");
+        return;
+      }
+      if (result.taken) {
+        setError("ABHA address already exists. Choose another or continue with your existing address.");
+        return;
+      }
+      if (result.choices) {
+        setChoices(result.choices);
+        setChallenge(result.challenge);
+        setValue(result.number);
+        setStage("address");
         return;
       }
       if (result.stopped) {
@@ -105,11 +123,14 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setRemaining(result.remaining ?? 2);
       }
       if (result.enrolled) {
-        setMethod("mobile");
+        resetInputs();
+        setChoices([]);
+        setMethod(result.preferredAddress ? "abha-address" : "mobile");
+        setAddress(result.preferredAddress || "");
         setValue(result.enrolled.number);
         setStage("send");
         setCanEnrol(false);
-        setError((result.enrolled.isNew ? "Test ABHA created." : "Existing test ABHA found.") + " Verify separately to link it locally.");
+        setError(result.suggestionsUnavailable ? "Test ABHA created. Address suggestions unavailable. Verify the number separately." : (result.enrolled.isNew ? "Test ABHA created." : "Existing test ABHA found.") + " Verify separately to link it locally.");
         return;
       }
       if (request.action === "status" || result.cancelled) {
@@ -145,6 +166,22 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     <section className="grid gap-2 rounded-xl border border-line p-4 bg-white text-[13px]">
       <h3 className="font-semibold">ABHA · Sandbox only</h3>
       <p className="text-muted">Optional. Use synthetic test records only. The name must match the saved record. Mobile login uses the saved phone. No clinical records are shared.</p>
+      {stage === "address" && <>
+        <p>Test ABHA {value} created. Choose a preferred address or continue without changing it.</p>
+        <div className="flex flex-wrap gap-2">{choices.map(choice =>
+          <Button key={choice} type="button" variant="outline" disabled={busy} onClick={() => {
+            setAddress(choice); setError(""); setConsent(false);
+          }}>{choice}@sbx</Button>)}</div>
+        <Field label="Custom address before @sbx"><Input disabled={busy} autoComplete="off" value={address}
+          onChange={e => { setAddress(e.target.value); setConsent(false); setError(""); }} /></Field>
+        <ul>{rules.map(r => <li key={r.label} className={r.ok ? "text-green-700" : "text-red-700"}>
+          {r.ok ? "✓ " : "✗ "}{r.label}</li>)}</ul>
+        <label><input type="checkbox" disabled={busy} checked={consent} onChange={e => setConsent(e.target.checked)} /> Set {address.toLowerCase()}@sbx as the preferred sandbox address.</label>
+        <Button type="button" disabled={busy || !consent || rules.some(r => !r.ok)}
+          onClick={() => run(false, "choose-address")}>Save preferred address</Button>
+        <Button type="button" variant="outline" disabled={busy}
+          onClick={() => run(false, "skip-address")}>Continue with existing ABHA details</Button>
+      </>}
       {stage === "send" && <>
         <Field label="Verification method">
           <Select value={method} disabled={busy} onChange={e => { resetInputs(); setMethod(e.target.value); }}>
@@ -205,9 +242,9 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
             onClick={() => run(false, "generate-link")}>Request sandbox link token</Button>
         </>}
       </>}
-      <Button type="button" className="justify-self-start" disabled={busy || (stage === "send" && (!consent || (!enrolling && (invalidNumber || invalidAddress)))) || (stage === "verify" && invalidOtp)} onClick={() => run()}>
+      {stage !== "address" && <Button type="button" className="justify-self-start" disabled={busy || (stage === "send" && (!consent || (!enrolling && (invalidNumber || invalidAddress)))) || (stage === "verify" && invalidOtp)} onClick={() => run()}>
         {linked ? "Remove local link" : stage === "send" ? "Send " + otpLabel : stage === "verify" ? (enrolling ? (communication ? "Verify mobile" : "Confirm test enrollment") : "Verify and link") : "Check ABHA link"}
-      </Button>
+      </Button>}
       {stage === "verify" && <>
         <Button type="button" variant="outline" disabled={busy || !remaining || seconds > 0}
           onClick={() => run(false, "resend")}>{remaining && seconds ? "Resend OTP in " + seconds + "s" : "Resend OTP"}</Button>
