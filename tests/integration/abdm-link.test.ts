@@ -128,18 +128,26 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     const consentId = randomUUID();
     let correlation = "";
     let acks = 0;
+    let fetchRequest = "";
+    let fetchedId = "";
+    let requestScope: { careContexts: object[]; permission: { dateRange: object; dataEraseAt: string; frequency: object } };
     vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
       if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });
       const headers = new Headers(options.headers);
       expect(headers.get("x-hiu-id")).toBe("hiu");
       const payload = JSON.parse(String(options.body));
-      if (url.endsWith("/on-notify")) {
+      if (url.endsWith("/consent/v3/fetch")) {
+        fetchedId = payload.consentId;
+        fetchRequest = headers.get("request-id")!;
+        expect(await db.abdmSession.count({ where: { fetchRequest, fetchStatus: "pending" } })).toBe(1);
+      } else if (url.endsWith("/on-notify")) {
         expect(payload.acknowledgement[0].status).toBe("OK");
         acks++;
       } else {
         correlation = headers.get("request-id")!;
         expect(await db.abdmSession.count({ where: { hiuRequest: correlation } })).toBe(1);
         if (url.endsWith("/init")) {
+          requestScope = payload.consent;
           expect(payload.consent).toMatchObject({ patient: { id: abhaAddress }, hiTypes: ["Prescription"],
             hip: { id: "hip" }, hiu: { id: "hiu" }, permission: { accessMode: "VIEW" } });
           expect(String(options.body)).not.toContain(ctx.tenantId);
@@ -147,7 +155,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
       }
       return new Response(null, { status: 202 });
     });
-    const send = async (kind: "init" | "status" | "notify", payload: object, hiu = "hiu", auth = authorization) =>
+    const send = async (kind: "init" | "status" | "notify" | "fetch", payload: object, hiu = "hiu", auth = authorization) =>
       (await receiveHiu(new Request("https://example.org", { method: "POST", headers: {
         authorization: auth, "x-hiu-id": hiu, timestamp: new Date().toISOString(),
         "request-id": randomUUID(), "content-type": "application/json" },
@@ -188,7 +196,40 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("notify", withRefs([refs[0], { id: randomUUID() }]))).toBe(400);
     expect(await readReceipt()).toEqual(receipt);
     expect(await status()).toMatchObject({ hiuStatus: "GRANTED" });
+    const fetchConsent = { ...base, action: "fetch-consent" } as const;
+    expect(command.safeParse({ ...fetchConsent, consentId }).success).toBe(false);
+    const answer = (change = {}) => ({ response: { requestId: fetchRequest }, consent: {
+      status: "GRANTED", signature: "dGVzdA==", consentDetail: {
+        ...requestScope, consentId: fetchedId, schemaVersion: "v3", consentManager: { id: "sbx" },
+        createdAt: new Date().toISOString(), lastUpdated: new Date().toISOString(),
+        dataEraseAt: requestScope.permission.dataEraseAt, frequency: requestScope.permission.frequency, ...change,
+      },
+    } });
+    expect(await identity(ctx, fetchConsent)).toEqual({ fetchPending: true });
+    const first = fetchedId;
+    expect(refs.map(x => x.id)).toContain(first);
+    await expect(identity(ctx, fetchConsent)).rejects.toThrow();
+    expect(await send("fetch", answer(), "other")).toBe(400);
+    expect(await send("fetch", answer(), "hiu", "invalid")).toBe(401);
+    expect(await send("fetch", answer({ consentId: randomUUID() }))).toBe(400);
+    expect(await send("fetch", answer({ patient: { id: "other@sbx" } }))).toBe(400);
+    expect(await send("fetch", answer({ hiTypes: ["Prescription","DiagnosticReport"] }))).toBe(400);
+    expect(await send("fetch", answer({ careContexts: [] }))).toBe(400);
+    expect(await send("fetch", answer({ dataEraseAt: new Date(Date.now() + 172800000).toISOString() }))).toBe(400);
+    const valid = answer();
+    expect(await send("fetch", valid)).toBe(200);
+    expect(await send("fetch", valid)).toBe(200);
+    expect(await status()).toMatchObject({ fetchStatus: "more" });
+    await identity(ctx, fetchConsent);
+    expect(fetchedId).not.toBe(first);
+    expect(await send("fetch", valid)).toBe(400);
+    const last = answer();
+    expect(await send("fetch", last)).toBe(200);
+    expect(await status()).toMatchObject({ fetchStatus: "unverified" });
+    await expect(identity(ctx, fetchConsent)).rejects.toThrow();
     expect(await send("notify", { notification: { ...notice, status: "REVOKED" } })).toBe(200);
+    expect(await send("fetch", last)).toBe(400);
+    expect(await status()).toMatchObject({ fetchStatus: null });
     expect(acks).toBe(3);
     expect(await readReceipt()).toEqual({ hiuSecret: null });
     expect(await send("notify", grant)).toBe(400);
