@@ -32,3 +32,14 @@ it("binds drafts to a final release and reconciles paise totals", () => {
     { event: { kind: "WellnessRecord", measured: new Date(Date.now()+60000), breathsPerMinute: 12 } }])
     expect(() => draft(change)).toThrow();
 });
+
+it("identifies the pharmacy issuer and separates tax from the net amount", () => {
+  const input = exampleClinical(actor, "Invoice");
+  const draft = (cgst: number) => clinicalDraft(Buffer.alloc(32), actor, { ...input,
+    event: { kind: "Invoice", totalPaise: 46400, medicines: [{ name: "Test", totalPaise: 46400, cgst, sgst: 2486 }] } });
+  const { entry } = draft(2485).bundle;
+  expect(entry[2].resource).toMatchObject({ resourceType: "Organization", name: "Test pharmacy" });
+  expect(entry[3].resource).toMatchObject({ resourceType: "Invoice", totalNet: { value: 414.29 }, totalGross: { value: 464 },
+    lineItem: [{ priceComponent: [{ amount: { value: 414.29 } }, { amount: { value: 24.85 } }, { amount: { value: 24.86 } }] }] });
+  expect(() => draft(46400)).toThrow();
+});
