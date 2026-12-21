@@ -20,8 +20,15 @@ const composition = z.object({
   date: z.iso.datetime({ offset: true }), subject: reference,
   meta: z.object({ profile: z.array(text) }), author: z.array(reference).min(1),
 });
+const section = z.object({
+  entry: z.array(reference).max(1000).optional(),
+  section: z.array(z.unknown()).max(1000).optional(),
+});
+const concept = z.object({ text: text.optional(), coding: z.array(z.object({ display: text.optional() })).optional() });
 const details = z.object({
-  code: z.object({ text: text.optional(), coding: z.array(z.object({ display: text.optional() })).optional() }).optional(),
+  code: concept.optional(), vaccineCode: concept.optional(), type: concept.optional(),
+  conclusion: text.optional(), occurrenceDateTime: text.optional(),
+  totalGross: z.object({ value: z.number(), currency: text }).optional(),
   medicationCodeableConcept: z.object({ text: text.optional() }).optional(),
   dosageInstruction: z.array(z.object({ text: text.optional() })).optional(),
   valueQuantity: z.object({ value: z.number(), unit: text.optional() }).optional(),
@@ -40,14 +47,47 @@ export function readDocument(raw: unknown, expected: DocumentKind) {
       items.get(c.subject.reference)?.resourceType !== "Patient" ||
       c.author.some(a => !items.has(a.reference))) throw Error("Document identity mismatch");
   const lines: { kind: string; label: string; detail: string }[] = [];
+  // Only show section entries and their explicitly linked diagnostic results.
+  // A bundle may contain supporting resources outside the authored summary.
+  const selected = new Set<string>();
+  function include(id: string, result = false) {
+    const item = items.get(id);
+    if (!item || (result && item.resourceType !== "Observation")) throw Error("Invalid clinical reference");
+    if (selected.has(id)) return;
+    selected.add(id);
+    if (item.resourceType === "DiagnosticReport" && item.result !== undefined) {
+      for (const r of z.array(reference).max(1000).parse(item.result)) include(r.reference, true);
+    }
+  }
+  const pending = z.array(z.unknown()).max(1000).parse(parsed.entry[0].resource.section).reverse();
+  let count = 0;
+  while (pending.length) {
+    if (++count > 1000) throw Error("Too many sections");
+    const part = section.parse(pending.pop());
+    for (const ref of part.entry ?? []) include(ref.reference);
+    if (part.section) pending.push(...part.section.reverse());
+  }
   for (const { resource } of parsed.entry.slice(1)) {
-    if (resource.subject && reference.parse(resource.subject).reference !== c.subject.reference)
-      throw Error("Conflicting subject");
-    if (["Patient","Practitioner","Organization","Binary"].includes(resource.resourceType)) continue;
+    for (const ref of [resource.subject, resource.patient, resource.beneficiary]) {
+      if (ref !== undefined && reference.parse(ref).reference !== c.subject.reference)
+        throw Error("Conflicting subject");
+    }
+  }
+  for (const id of selected) {
+    const resource = items.get(id)!;
+    const kind = resource.resourceType;
+    if (["Patient","Practitioner","Organization","Binary","Composition"].includes(kind)) continue;
+    if ((["DiagnosticReport","Observation","MedicationRequest","Invoice"].includes(kind) && !resource.subject) ||
+        (["Immunization","ImmunizationRecommendation"].includes(kind) && !resource.patient))
+      throw Error("Missing patient reference");
     const d = details.safeParse(resource).data;
-    lines.push({ kind: resource.resourceType,
-      label: d?.medicationCodeableConcept?.text || d?.code?.text || d?.code?.coding?.[0]?.display || resource.resourceType,
-      detail: d?.dosageInstruction?.[0]?.text || (d?.valueQuantity ? [d.valueQuantity.value,d.valueQuantity.unit].join(" ") : d?.status || "") });
+    const label = kind === "Immunization" ? d?.vaccineCode : kind === "Invoice" ? d?.type : d?.code;
+    const gross = kind === "Invoice" && d?.totalGross;
+    const extra = gross ? [gross.value, gross.currency].join(" ") :
+      kind === "Immunization" ? d?.occurrenceDateTime : kind === "DiagnosticReport" ? d?.conclusion : undefined;
+    lines.push({ kind,
+      label: d?.medicationCodeableConcept?.text || label?.text || label?.coding?.[0]?.display || kind,
+      detail: extra || d?.dosageInstruction?.[0]?.text || (d?.valueQuantity ? [d.valueQuantity.value,d.valueQuantity.unit].join(" ") : d?.status || "") });
   }
   if (expected === "Prescription" && !lines.some(l => l.kind === "MedicationRequest")) throw Error("Empty prescription");
   return { title: c.title, date: c.date, kind: expected, subject: c.subject.reference, lines };
