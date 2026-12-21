@@ -1,3 +1,4 @@
+import { sessionToken } from "./session";
 import "server-only";
 import { constants, createPublicKey, publicEncrypt, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -53,19 +54,20 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
     }
     return response.json() as Promise<unknown>;
   }
-  const session = z.object({ accessToken: required, expiresIn: z.number().positive() }).parse(
+  const started = Date.now();
+  const session = sessionToken(
     await request(gateway + "/api/hiecm/gateway/v3/sessions", { "X-CM-ID": "sbx" },
-      { clientId: config.clientId, clientSecret: config.clientSecret, grantType: "client_credentials" }));
+      { clientId: config.clientId, clientSecret: config.clientSecret, grantType: "client_credentials" }), started);
   const aadhaar = method.endsWith("-aadhaar");
   const address = method.startsWith("abha-address");
   const authMethod = aadhaar ? "AADHAAR_OTP" : "MOBILE_OTP";
   const loginHint = address ? "abha-address" : method === "mobile" ? "mobile" : "abha-number";
   const scope = [address ? "abha-address-login" : "abha-login", aadhaar ? "aadhaar-verify" : "mobile-verify"];
   const loginPath = address ? "phr/web/login/abha/" : "profile/login/";
-  const expires = Date.now() + session.expiresIn * 1000;
+
   function profile(path: string, body?: unknown, extra = {}, id?: string) {
-    if (Date.now() >= expires) throw new Error("Expired gateway session");
-    return request(abha + "/abha/api/v3/" + path, { Authorization: "Bearer " + session.accessToken, ...extra }, body, id);
+
+    return request(abha + "/abha/api/v3/" + path, { Authorization: "Bearer " + session(), ...extra }, body, id);
   }
   const cert = z.object({ publicKey: required, encryptionAlgorithm: required }).parse(await profile("profile/public/certificate"));
   encryptionOptions(cert);

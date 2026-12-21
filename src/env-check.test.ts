@@ -49,3 +49,12 @@ it("derives a sandbox address only from the HTTPS Render hostname", () => {
   expect(env.APP_URL).toBe(env.RENDER_EXTERNAL_URL);
   expect(checkEnv({ ...render, RENDER_EXTERNAL_URL: "https://example.invalid" })).toContain("APP_URL is not set (public address used in links and webhooks).");
 });
+
+it("rejects mixed ABDM environments and browser-exposed client settings", () => {
+  const enabled = { ...base, APP_URL: "https://example.org", ABDM_ENABLED: "true",
+    ABDM_SANDBOX_SERVICE: "true", ABDM_ENVIRONMENT: "sandbox" };
+  expect(checkEnv(enabled)).toEqual([]);
+  for (const override of [{ ABDM_SANDBOX_SERVICE: "false" }, { ABDM_ENVIRONMENT: "production" },
+    { ABDM_GATEWAY_BASE_URL: "https://apis.abdm.gov.in" }, { NEXT_PUBLIC_ABDM_HMS_CLIENT_ID: "test" }])
+    expect(checkEnv({ ...enabled, ...override }).some(p => p.includes("ABDM"))).toBe(true);
+});

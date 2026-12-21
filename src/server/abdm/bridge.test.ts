@@ -17,7 +17,7 @@ function setup(url = "", probe = 401, shared = false, persist = true) {
       return new Response(null, { status: probe });
     }
     expect(target.startsWith("https://dev.abdm.gov.in/api/hiecm/gateway/v3/")).toBe(true);
-    if (target.endsWith("/sessions")) return Response.json({ accessToken: "token" });
+    if (target.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "token" });
     expect(headers.get("authorization")).toBe("Bearer token");
     if (target.endsWith("/bridge-services")) return Response.json({
       bridge: { id: "test", active: true, blocklisted: false, url },

@@ -7,7 +7,7 @@ export function AbdmConnection({ facilityId }: { facilityId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function check(action: "check" | "inspect" | "activate") {
-    if (action === "activate" && !window.confirm("Register this sandbox as the callback destination for this dedicated HIP bridge? All callbacks will go here. Only the M2 link-token callback is supported.")) return;
+    if (action === "activate" && !window.confirm("Register this sandbox as the callback destination for this dedicated HIP bridge? All callbacks will go here. Verify the enabled test workflows before continuing.")) return;
     setBusy(true);
     setMessage("");
     try {

@@ -8141,6 +8141,7 @@ model AbdmScan {
   token     Int?
   expiresAt DateTime
   delivered Boolean @default(false)
+  deliveryUntil DateTime?
 
   @@index([queueKey, expiresAt])
   @@index([expiresAt])

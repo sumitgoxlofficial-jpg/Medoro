@@ -20,3 +20,10 @@ Use abdm-m2 and abdm-m3 for an isolated synthetic HIP to HIU prescription exchan
 - Pending — complete authenticated sandbox runs and capture independent assessment and demonstration decisions.
 
 Additional exchange preparation 1/3 (33%). The remaining steps depend on NHA access.
+
+## Engineering follow-up for both private products
+
+1. Implemented sandbox counter QR generation and queue reconciliation. Test a real wallet scan and acknowledgement with NHA.
+2. Exercised eight FHIR document examples in local encrypted transfer. Complete product-specific document generation and official HIP and HIU interoperability testing.
+3. Restricted clinician preview to synthetic data with local authorization. Verify the government consent signature and recipient before enabling retrieval.
+4. Blocked on confirmed trust anchors, authenticated callbacks, official tests and production approval. See [engineering review](docs/abdm/ENGINEERING-REVIEW.md).

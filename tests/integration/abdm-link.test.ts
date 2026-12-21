@@ -41,7 +41,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
   await identity(ctx, { ...base, action: "verify", otp: String(randomInt(100000, 1000000)), challenge: sent.challenge });
   let requestId = "";
   vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
-    if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });
+    if (url.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "test" });
     expect(url).toBe("https://dev.abdm.gov.in/api/hiecm/v3/token/generate-token");
     requestId = new Headers(opts.headers).get("request-id")!;
     expect(await db.abdmSession.count({ where: { linkRequest: requestId, linkResult: "pending" } })).toBe(1);
@@ -86,7 +86,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await status()).toMatchObject({ canCare: true });
     let careId = "";
     vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
-      if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });
+      if (url.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "test" });
       expect(url).toBe("https://dev.abdm.gov.in/api/hiecm/hip/v3/link/carecontext");
       const headers = new Headers(opts.headers);
       careId = headers.get("request-id")!;
@@ -132,7 +132,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     let fetchedId = "";
     let requestScope: { careContexts: object[]; permission: { dateRange: object; dataEraseAt: string; frequency: object } };
     vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
-      if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });
+      if (url.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "test" });
       const headers = new Headers(options.headers);
       expect(headers.get("x-hiu-id")).toBe("hiu");
       const payload = JSON.parse(String(options.body));

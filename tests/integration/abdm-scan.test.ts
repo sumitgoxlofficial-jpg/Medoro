@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
 import { ctxFor, makePharmacy, resetDb } from "./helpers";
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
-import { receiveScan } from "@/server/abdm/share";
+import { counterBoard, receiveScan } from "@/server/abdm/share";
 it("isolates signed synthetic scans and acknowledges only after acceptance", async () => {
   await resetDb();
   await makePharmacy();
@@ -26,29 +26,44 @@ it("isolates signed synthetic scans and acknowledges only after acceptance", asy
   vi.stubEnv("ABDM_SCAN_EXPIRY_UNIT", "minutes");
   const jobs: (() => Promise<void>)[] = [];
   const requestId = randomUUID();
-  const scan = (id = requestId, context = "6", auth = authorization, phoneNumber = fixture.mobile) =>
+  const scan = (id: string = requestId, context = "6", auth = authorization, phoneNumber = fixture.mobile) =>
     receiveScan(new Request("https://example.org", { method: "POST", headers: { authorization: auth,
       "x-hip-id": "hip", timestamp: new Date().toISOString(), "request-id": id, "content-type": "application/json" },
-      body: JSON.stringify({ intent: "PROFILE_SHARE", metaData: { hipId: "hip", context },
-        profile: { patient: { name: fixture.name, gender: fixture.gender, abhaNumber: fixture.number,
+      body: JSON.stringify({ intent: "PROFILE_SHARE", metaData: { hipId: "hip", context, latitude: 20.5937, longitude: 78.9629 },
+        profile: { patient: { yearOfBirth: "1990", address: { line: "Synthetic" }, name: fixture.name, gender: fixture.gender, abhaNumber: fixture.number,
           abhaAddress: fixture.address, phoneNumber } } }) }), fn => jobs.push(fn)).then(r => r.status);
   vi.stubEnv("ABDM_SCAN_ENABLED", "false");
+  const site = { product: "pharmacy", tenantId: ctx.tenantId, facilityId: ctx.branchId } as const;
+  expect(await counterBoard(site)).toEqual([]);
   expect(await scan()).toBe(503);
   vi.stubEnv("ABDM_SCAN_ENABLED", "true");
+  const initial = await counterBoard(site);
+  expect(initial[0].url).toBe("https://phrsbx.abdm.gov.in/share-profile?hip-id=hip&counter-id=6");
+  expect(initial[0].qr).toMatch(/^data:image\/png;base64,/);
+  expect(await counterBoard({ ...site, facilityId: "other" })).toEqual([]);
   expect(await scan(requestId,"6","invalid")).toBe(401);
   expect(await scan(requestId,"6",authorization,"9876543211")).toBe(403);
   expect(await scan(requestId,"8")).toBe(403);
   const fetchMock = vi.fn(async (url: string, opts: RequestInit) =>
-    url.endsWith("/sessions") ? Response.json({ accessToken: "session" }) :
+    url.endsWith("/sessions") ? Response.json({ accessToken: "session", expiresIn: 60 }) :
       new Response(null, { status: opts.headers ? 202 : 400 }));
   vi.stubGlobal("fetch", fetchMock);
   expect(await Promise.all([scan(),scan(randomUUID())])).toEqual([200,200]);
   expect(await scan(requestId,"7")).toBe(409);
   expect(fetchMock).not.toHaveBeenCalled();
-  for (const job of jobs.splice(0)) await job();
+  const queued = jobs.splice(0);
+  await Promise.all([queued[0](), queued[0]()]);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  await queued[1]();
+  expect(fetchMock).toHaveBeenCalledTimes(4);
   const rows = await db.abdmScan.findMany();
+  expect(rows.every(r => !r.deliveryUntil)).toBe(true);
   expect(rows).toHaveLength(2);
   expect(rows.every(r => r.delivered && r.token === rows[0].token)).toBe(true);
+  const board = await counterBoard(site);
+  expect(board[0].tokens).toEqual([{ number: rows[0].token, delivered: true }]);
+  expect(board[1].tokens).toEqual([]);
+  expect(JSON.stringify(board)).not.toContain(fixture.address);
   expect(JSON.stringify(rows)).not.toContain(fixture.number);
   expect(fetchMock.mock.calls[1][0]).toBe("https://dev.abdm.gov.in/api/hiecm/patient-share/v3/on-share");
   expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toMatchObject({
@@ -57,4 +72,12 @@ it("isolates signed synthetic scans and acknowledges only after acceptance", asy
   expect(jobs).toHaveLength(0);
   expect(await scan(randomUUID(),"7")).toBe(200);
   expect(await db.abdmScan.count({ where: { token: rows[0].token } })).toBe(2);
+  const pending = await db.abdmScan.findFirstOrThrow({ where: { delivered: false } });
+  fetchMock.mockResolvedValueOnce(Response.json({ accessToken: "expired", expiresIn: 0 }));
+  await jobs.shift()!();
+  expect(await db.abdmScan.count({ where: { delivered: false, deliveryUntil: null } })).toBe(1);
+  expect(await scan(pending.requestId, "7")).toBe(200);
+  await jobs.shift()!();
+  expect(await db.abdmScan.count({ where: { delivered: false } })).toBe(0);
+  expect(new Headers(fetchMock.mock.calls.at(-1)![1].headers).get("REQUEST-ID")).toBe(pending.outboundId);
 });
