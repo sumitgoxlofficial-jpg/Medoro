@@ -2,7 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createPublicKey, diffieHellman,
   generateKeyPairSync, hkdfSync, randomBytes } from "node:crypto";
 import { z } from "zod";
-import type { prescriptionDraft } from "./exchange";
+import sample from "./synthetic-prescription.json";
 
 // Isolated one-document rehearsal. Never attach this codec to a public route
 // without verified grants, authenticated peers and durable transaction checks.
@@ -80,17 +80,24 @@ function ephemeral(expiry: Date) {
   return { keyMaterial, derive };
 }
 
-// MD5 is only the required wire checksum. AES-GCM authenticates the ciphertext.
-const checksum = (v: Buffer) => createHash("md5").update(v).digest("hex");
-export function sealPrescription(draft: ReturnType<typeof prescriptionDraft>, transactionId: string, recipient: unknown, expiry: Date) {
+// The protocol specifies an MD5 field. Only this public test vector is
+// supported. Never compute or rely on MD5 for arbitrary clinical data.
+const wireChecksum = "65b8daf485ca43bd6114cd50580777ec";
+const digest = "bb2e083783a4c5a1807d766d05dfb279115e8f03505980c1a88c889920743a75";
+function requireSample(v: Buffer) {
+  if (createHash("sha256").update(v).digest("hex") !== digest) throw Error("Unknown document");
+}
+export const exampleContext = sample.identifier.value.split("-")[0];
+export function sealExample(transactionId: string, recipient: unknown, expiry: Date) {
   const sender = ephemeral(expiry);
   const { key, iv } = sender.derive(recipient);
   try {
-    const plain = Buffer.from(JSON.stringify(draft.bundle));
+    const plain = Buffer.from(JSON.stringify(sample));
+    requireSample(plain);
     const cipher = createCipheriv("aes-256-gcm", key, iv);
     const content = Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()]).toString("base64");
     return push.parse({ transactionId, pageNumber: 0, pageCount: 1, keyMaterial: sender.keyMaterial,
-      entries: [{ careContextReference: draft.context, media: "application/fhir+json", checksum: checksum(plain), content }] });
+      entries: [{ careContextReference: exampleContext, media: "application/fhir+json", checksum: wireChecksum, content }] });
   } finally { key.fill(0); }
 }
 
@@ -109,7 +116,8 @@ export function prescriptionReceiver(transactionId: string, context: string, exp
       const cipher = createDecipheriv("aes-256-gcm", key, iv);
       cipher.setAuthTag(data.subarray(-16));
       const plain = Buffer.concat([cipher.update(data.subarray(0,-16)), cipher.final()]);
-      if (checksum(plain) !== entry.checksum.toLowerCase()) throw Error("Checksum mismatch");
+      requireSample(plain);
+      if (wireChecksum !== entry.checksum.toLowerCase()) throw Error("Checksum mismatch");
       const result: unknown = JSON.parse(plain.toString("utf8"));
       const bundle = z.object({ resourceType: z.literal("Bundle"), type: z.literal("document"),
         identifier: z.object({ system: z.literal("https://medoro.in/fhir/prescription"), value: z.string() }),
