@@ -8081,6 +8081,7 @@ model GcAuditLog {
 
 /// One voluntary sandbox login attempt. Product and facility are bound on creation.
 model AbdmSession {
+  notifications AbdmNotification[]
   fetchRequest String? @unique
   fetchReceipt String?
   fetchUntil DateTime?
@@ -8144,5 +8145,19 @@ model AbdmScan {
   deliveryUntil DateTime?
 
   @@index([queueKey, expiresAt])
+  @@index([expiresAt])
+}
+
+/// Short-lived, keyed consent notification receipts. No artefact IDs or bearer tokens.
+model AbdmNotification {
+  receipt String @id
+  digest String
+  sessionId String
+  session AbdmSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  outboundId String @default(uuid())
+  delivered Boolean @default(false)
+  lease DateTime?
+  expiresAt DateTime
+  @@index([sessionId])
   @@index([expiresAt])
 }

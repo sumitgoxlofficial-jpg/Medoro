@@ -35,3 +35,7 @@ Both private products reproduced a simultaneous cross-counter request ID collisi
 ## Clinical document intake
 
 Limit summaries to authored sections and linked diagnostic observations. Reject mismatched patient references and missing bindings for selected medications, observations, reports, immunizations and invoices. Verified eight example document types through local encrypted transfer and 67 targeted tests. External verification remains pending.
+
+## M3 notification receipts
+
+Key each sandbox receipt to the inbound request and bind its digest to the parsed notification. Commit state and delivery claim together. Retry a failed acknowledgement with its original outbound ID. Expire receipts with consent and suppress delivered replays even after revocation. Live Docs MCP accepted synthetic grant, revocation and acknowledgement bodies. Fresh database migration and 67 tests passed including receipt cleanup and row security. Government signature verification and access remain pending.
