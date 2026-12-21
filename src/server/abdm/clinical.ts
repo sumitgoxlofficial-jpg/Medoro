@@ -8,7 +8,9 @@ import { fingerprint } from "./vault";
 export type ClinicalKind = Exclude<DocumentKind, "Prescription" | "DiagnosticReport">;
 const label = z.string().trim().min(1).max(256);
 const snomed = z.object({ code: z.string().regex(/^\d{6,18}$/), display: label });
-const event = z.discriminatedUnion("kind", [
+const event = z.union([
+  z.object({ kind: z.enum(["OPConsultation","DischargeSummary"]), started: z.date(),
+    documentText: z.string().trim().min(1).max(50000) }).strict(),
   z.object({ kind: z.enum(["OPConsultation","DischargeSummary"]), started: z.date(), complaint: snomed, clinicalStatus: z.enum(["active","resolved","inactive"]), summary: label }),
   z.object({ kind: z.literal("Invoice"), medicines: z.array(z.object({
     name: label, cgst: z.number().int().nonnegative().default(0), sgst: z.number().int().nonnegative().default(0),
@@ -76,6 +78,13 @@ export function clinicalDraft(key: Buffer, scope: { tenantId: string; patientId:
       title = inpatient ? "Discharge summary" : "Clinical consultation report";
       encounter = add("Encounter", { status: "finished", subject, period: { start: when(e.started), end: date },
         class: { system: "http://terminology.hl7.org/CodeSystem/v3-ActCode", code: inpatient ? "IMP" : "AMB" } }, title);
+      if ("documentText" in e) {
+        sectionCode = types[e.kind];
+        item = add("DocumentReference", { subject, status: "current", docStatus: "final", type: { text: title },
+          date, author: [author], content: [{ attachment: { contentType: "text/plain",
+            data: Buffer.from(e.documentText, "utf8").toString("base64"), title } }] }, title);
+        break;
+      }
       sectionCode = concept("422843007","Chief complaint section");
       item = add("Condition", { subject, encounter, code: concept(e.complaint.code, e.complaint.display),
         clinicalStatus: concept(e.clinicalStatus, e.clinicalStatus[0].toUpperCase() + e.clinicalStatus.slice(1), "http://terminology.hl7.org/CodeSystem/condition-clinical"),
@@ -129,7 +138,7 @@ export function clinicalDraft(key: Buffer, scope: { tenantId: string; patientId:
   }
   const composition = { resourceType: "Composition", meta: meta(documentProfiles[e.kind]), status: "final",
     text: narrative(title), title, type: types[e.kind], date, subject, author: [author], encounter,
-    section: [{ title: sectionCode && e.kind !== "ImmunizationRecord" ? "Chief complaints" : title, code: sectionCode, entry: [item] }] };
+    section: [{ title: "complaint" in e ? "Chief complaints" : title, code: sectionCode, entry: [item] }] };
   return { context, bundle: { resourceType: "Bundle", type: "document", timestamp: date,
     meta: { ...meta("DocumentBundle"), versionId: String(r.version) },
     identifier: { system: "https://medoro.in/fhir/document", value: context + "-" + r.version },
