@@ -3,8 +3,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { gateway, sandbox, type Scope } from "./config";
-import { callbackHip } from "./link-token";
+import { callbackHip, mappedHip } from "./link-token";
 
+const facility = z.object({
+  serviceId: z.string().min(1), bridgeId: z.string().min(1), active: z.boolean(),
+  isHip: z.boolean(), isHiu: z.boolean(), isPhr: z.boolean(), isHealthLocker: z.boolean(),
+});
 const directory = z.object({
   bridge: z.object({ id: z.string().min(1), active: z.boolean(), blocklisted: z.boolean(), url: z.string().nullable() }),
   services: z.array(z.object({ id: z.string(), types: z.array(z.string()), active: z.boolean() })),
@@ -15,8 +19,9 @@ export async function bridge(scope: Scope, register: boolean) {
   const origin = process.env.RENDER_EXTERNAL_URL;
   if (!config || !origin || origin !== process.env.APP_URL ||
       !/^https:\/\/medoro-abdm-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(origin)) return "disabled";
-  const hip = callbackHip(scope);
-  if (!hip) return "unconfigured";
+  const hip = mappedHip(scope);
+  if (!hip || hip === "." || hip === ".." || (register && callbackHip(scope) !== hip)) return "unconfigured";
+  const servicePath = "bridge-service/serviceId/" + encodeURIComponent(hip);
   const call = (path: string, method: string, token?: string, body?: object) =>
     fetch(gateway + "/api/hiecm/gateway/v3/" + path, {
       method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
@@ -35,9 +40,15 @@ export async function bridge(scope: Scope, register: boolean) {
     if (result.status !== 200) return "failed";
     const { bridge: b, services } = directory.parse(await result.json());
     if (!b.active || b.blocklisted || !services.some(s => s.id === hip && s.active && s.types.includes("HIP"))) return "ineligible";
+    const detail = await call(servicePath, "GET", accessToken());
+    if (detail.status === 204) return "ineligible";
+    if (detail.status !== 200) return "failed";
+    const service = facility.parse(await detail.json());
+    if (!service.active || !service.isHip || service.serviceId !== hip || service.bridgeId !== b.id ||
+        services.filter(s => s.id === hip).length !== 1) return "ineligible";
     if (b.url === origin || b.url === origin + "/") return "registered";
     // The URL routes every service on this bridge. Never redirect another facility.
-    if (b.url || services.length !== 1 || services[0].types.some(t => t !== "HIP")) return "conflict";
+    if (service.isHiu || service.isPhr || service.isHealthLocker || b.url || services.length !== 1 || services[0].types.some(t => t !== "HIP")) return "conflict";
     return "empty";
   }
   const state = await inspect();
