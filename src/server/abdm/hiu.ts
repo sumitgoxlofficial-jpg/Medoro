@@ -127,7 +127,7 @@ const fetched = z.object({
 const response = z.object({ response: z.object({ requestId: z.uuid() }),
   consentRequest: z.object({ id: z.uuid(), status: z.enum(["REQUESTED","DENIED","REVOKED","EXPIRED"]).optional() }).nullish(),
   error: z.object({ code: z.string().min(1) }).nullish() });
-const notification = z.object({ notification: z.object({ consentRequestId: z.uuid(),
+const notification = z.object({ notification: z.object({ reason: z.string().nullable(), consentRequestId: z.uuid(),
   status: z.enum(["GRANTED","DENIED","REVOKED","EXPIRED"]),
   consentArtefacts: z.array(z.object({ id: z.uuid() })).max(20).nullish() }) });
 
@@ -200,38 +200,57 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
       const { notification: n } = notification.parse(data);
       const ids = n.consentArtefacts ?? [];
       const match = { ...active, hiuLookup: lookup(n.consentRequestId) };
-      // A receipt is not authority to view data. Bind its encrypted IDs to the exact
-      // facility, subject, session and consent request, separately from polling secrets.
-      if (n.status === "GRANTED") {
-        const refs = ids.map(a => a.id.toLowerCase()).sort();
-        if (!refs.length || new Set(refs).size !== refs.length) return reply(400);
-        const row = await db.abdmSession.findFirst({ where: match, select: { id: true } });
-        if (!row) return reply(400);
-        const aad = fingerprint(key, "hiu-grant-v1", tag, row.id, match.hiuLookup);
-        const payload = JSON.stringify(refs);
-        const claimed = await db.abdmSession.updateMany({
-          where: { ...match, id: row.id, hiuStatus: "REQUESTED" },
-          data: { hiuStatus: "GRANTED", hiuSecret: seal(key, aad, payload), hiuUntil: null },
-        });
-        if (!claimed.count) {
-          // Concurrent delivery or retry after a lost acknowledgement. Never replace
-          // a previous set of artefacts or reinstate withdrawn consent.
-          const prior = await db.abdmSession.findFirst({
-            where: { ...match, id: row.id, hiuStatus: "GRANTED" }, select: { hiuSecret: true },
+      const receipt = fingerprint(key, "hiu-notification", tag, request.toLowerCase());
+      const digest = fingerprint(key, receipt, JSON.stringify(n));
+      const lease = new Date(Date.now() + 30000);
+      // Commit the state transition and delivery claim together. Network calls
+      // happen after releasing the locks, including on gateway retries.
+      const claim = await db.$transaction(async tx => {
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(387, hashtext(${receipt}))`;
+        const prior = await tx.abdmNotification.findUnique({ where: { receipt } });
+        if (prior && prior.digest !== digest) return 409;
+        const row = await tx.abdmSession.findFirst({ where: match,
+          select: { id: true, hiuErase: true } });
+        if (!row?.hiuErase || (prior && prior.sessionId !== row.id)) return 400;
+        if (prior?.delivered) return 200;
+        if (prior?.lease && prior.lease > new Date()) return 503;
+        const scope = { ...match, id: row.id, hiuErase: { gt: new Date() } };
+        if (n.status === "GRANTED") {
+          const refs = ids.map(a => a.id.toLowerCase()).sort();
+          if (!refs.length || new Set(refs).size !== refs.length) return 400;
+          const aad = fingerprint(key, "hiu-grant-v1", tag, row.id, match.hiuLookup);
+          const payload = JSON.stringify(refs);
+          const changed = await tx.abdmSession.updateMany({
+            where: { ...scope, hiuStatus: "REQUESTED" },
+            data: { hiuStatus: "GRANTED", hiuSecret: seal(key, aad, payload), hiuUntil: null },
           });
-          if (!prior?.hiuSecret || open(key, aad, prior.hiuSecret) !== payload) return reply(400);
+          if (!changed.count) {
+            const existing = await tx.abdmSession.findFirst({
+              where: { ...scope, hiuStatus: "GRANTED" }, select: { hiuSecret: true },
+            });
+            if (!existing?.hiuSecret || open(key, aad, existing.hiuSecret) !== payload) return 400;
+          }
+        } else {
+          const changed = await tx.abdmSession.updateMany({ where: { ...scope,
+            hiuStatus: { in: ["REQUESTED","GRANTED",n.status] } },
+            data: { ...clearFetch, hiuStatus: n.status, hiuSecret: null, hiuUntil: null } });
+          if (!changed.count) return 400;
         }
-      } else {
-        const changed = await db.abdmSession.updateMany({ where: { ...match,
-          hiuStatus: { in: ["REQUESTED","GRANTED",n.status] } },
-          data: { ...clearFetch, hiuStatus: n.status, hiuSecret: null, hiuUntil: null } });
-        if (!changed.count) return reply(400);
+        return prior ? tx.abdmNotification.update({ where: { receipt }, data: { lease } }) :
+          tx.abdmNotification.create({ data: { receipt, digest, sessionId: row.id, lease, expiresAt: row.hiuErase } });
+      });
+      if (typeof claim === "number") return reply(claim);
+      let delivered = false;
+      try {
+        const access = await gatewaySession(config);
+        const ack = await gatewayPost("consent/v3/request/hiu/on-notify", {
+          acknowledgement: ids.map(a => ({ status: "OK", consentId: a.id })), response: { requestId: request },
+        }, { Authorization: "Bearer " + access(), "X-HIU-ID": f.hiu }, claim.outboundId);
+        delivered = ack.status === 202;
+        return reply(delivered ? 200 : 503);
+      } finally {
+        await db.abdmNotification.updateMany({ where: { receipt, lease }, data: { delivered, lease: null } });
       }
-      const access = await gatewaySession(config);
-      const ack = await gatewayPost("consent/v3/request/hiu/on-notify", {
-        acknowledgement: ids.map(a => ({ status: "OK", consentId: a.id })), response: { requestId: request },
-      }, { Authorization: "Bearer " + access(), "X-HIU-ID": f.hiu }, randomUUID());
-      return reply(ack.status === 202 ? 200 : 503);
     }
     const { response: r, consentRequest: c, error } = response.parse(data);
     if (!error && (!c || (kind === "status" ? !c.status : !!c.status))) return reply(400);

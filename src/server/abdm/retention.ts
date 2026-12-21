@@ -15,5 +15,6 @@ export function clearExpiredAbdmSecrets(now: Date) {
     }),
     db.abdmScan.deleteMany({ where: { expiresAt: { lte: new Date(now.getTime() - 300000) } } }),
     db.abdmSession.updateMany({ where: { hiuErase: { lte: now } }, data: clearHiu }),
+    db.abdmNotification.deleteMany({ where: { OR: [{ expiresAt: { lte: now } }, { session: { hiuErase: null } }] } }),
   ]);
 }
