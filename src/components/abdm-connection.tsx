@@ -17,9 +17,9 @@ export function AbdmConnection({ facilityId }: { facilityId: string }) {
       const data = await response.json();
       const messages = new Map([
         ["registered", "ABDM confirms this sandbox URL. A signed link-token callback is still required for end-to-end verification."],
-        ["empty", "No URL registered. Use Register callback for a dedicated test HIP."],
+        ["empty", "ABDM confirmed the active HIP and bridge. Configure callback authentication in Render before registering the URL."],
         ["conflict", "Existing URL or shared bridge detected. No changes made."],
-        ["ineligible", "Check the assigned HIP and bridge status with ABDM."],
+        ["ineligible", "Check that the facility is active and linked as a HIP to this bridge in the sandbox registry."],
         ["unconfigured", "Check the gateway signing settings, receiver and HIP mapping in Render."],
         ["unconfirmed", "Update accepted. Check bridge again before retrying."],
       ]);
@@ -36,7 +36,7 @@ export function AbdmConnection({ facilityId }: { facilityId: string }) {
   }
   return <div className="flex flex-wrap items-center gap-2">
     <Button size="sm" disabled={busy} type="button" onClick={() => check("check")}>{busy ? "Checking…" : "Test sandbox connection"}</Button>
-    <Button type="button" size="sm" disabled={busy} onClick={() => check("inspect")}>Check bridge</Button>
+    <Button type="button" size="sm" disabled={busy} onClick={() => check("inspect")}>Check facility and bridge</Button>
     <Button type="button" size="sm" disabled={busy} onClick={() => check("activate")}>Register callback</Button>
     <span role="status">{message}</span>
   </div>;

@@ -39,3 +39,13 @@ Limit summaries to authored sections and linked diagnostic observations. Reject 
 ## M3 notification receipts
 
 Key each sandbox receipt to the inbound request and bind its digest to the parsed notification. Commit state and delivery claim together. Retry a failed acknowledgement with its original outbound ID. Expire receipts with consent and suppress delivered replays even after revocation. Live Docs MCP accepted synthetic grant, revocation and acknowledgement bodies. Fresh database migration and 67 tests passed including receipt cleanup and row security. Government signature verification and access remain pending.
+
+## Sandbox facility verification
+
+The administrator's facility check now compares the bridge directory with the gateway service ID lookup. It requires an allowlisted scope and unique HIP mapping. A mismatch, inactive service or unrelated bridge prevents registration. Automatic registration remains restricted to dedicated HIP bridges with verified local callback configuration.
+
+1. In each approved product's sandbox credentials panel, collect the client ID and secret directly into the private Render sandbox service environment. Use ABDM_HMS_CLIENT_ID and ABDM_HMS_CLIENT_SECRET for HMS, ABDM_PHARMACY_CLIENT_ID and ABDM_PHARMACY_CLIENT_SECRET for Pharmacy. Do not enter these in chat or source control.
+2. Have the facility manager confirm the HFR facility ID and its HIP and applicable HIU role assignments in the sandbox registry. The gateway lookup verifies existing assignments only. Never use a product application number as the facility ID.
+3. Configure ABDM_SANDBOX_FACILITIES and ABDM_HIP_MAP for each approved scope, plus the HMS data flow approval where applicable. Enable sandbox checks on the isolated service only.
+4. Run Check facility and bridge. Resolve discrepancies before configuring authenticated callbacks. Use the portal for a shared bridge with an approved routing plan.
+5. Capture a signed sandbox exchange and M1 results for each product. This release has only synthetic verification. The live documentation validator accepted session and callback URL request examples. The facility lookup is a GET with no JSON body.

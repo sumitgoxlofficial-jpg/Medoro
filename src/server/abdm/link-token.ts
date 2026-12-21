@@ -145,6 +145,14 @@ export async function receiveLink(req: Request) {
 }
 
 // An activation may only target a facility whose receiver is configured.
+// A read-only registry lookup needs no callback signing material.
+export function mappedHip(scope: Scope) {
+  const hips = z.record(z.string(), z.string().trim().regex(/^[\w.-]{1,128}$/))
+    .parse(JSON.parse(process.env.ABDM_HIP_MAP || "{}"));
+  const selected = hipId(scope, hips);
+  return selected && Object.values(hips).filter(id => id === selected).length === 1 ? selected : null;
+}
+
 export function callbackHip(scope: Scope) {
   const cfg = settings();
   return cfg && hipId(scope, cfg.hips);
