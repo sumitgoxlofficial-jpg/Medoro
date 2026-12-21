@@ -1,3 +1,4 @@
+import { labPreview } from "@/server/abdm/laboratory";
 import { notFound } from "next/navigation";
 import { requireHmsCtx } from "@/domain/hms/next-context";
 import { getLabReportVersion } from "@/domain/hms/lis/service";
@@ -16,8 +17,13 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
     notFound();
   }
 
+  const preview = await labPreview(ctx, rv);
   return (
     <div className="max-w-3xl mx-auto bg-white p-8 border border-line rounded-xl print:border-0 print:p-0">
+      {preview && <div className="mb-4 rounded-lg border border-line p-3 text-sm print:hidden">
+        <strong>ABDM sandbox · {preview.title}</strong>
+        <p>{preview.observations} observations encrypted and decrypted locally. No data sent to ABDM.</p>
+      </div>}
       <div className="flex items-start justify-between border-b border-line pb-4 mb-4">
         <div>
           <h1 className="text-[20px] font-bold m-0">{rv.hospital.name}</h1>
