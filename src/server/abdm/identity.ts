@@ -31,6 +31,9 @@ export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("enrol-confirm"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
   base.extend({ action: z.literal("status") }),
   base.extend({ action: z.literal("unlink"), confirmed: z.literal(true) }),
+  base.extend({ action: z.literal("find-mobile"), consent: z.literal(true) }),
+  base.extend({ action: z.literal("pick-mobile"), challenge: z.uuid(), position: z.number().int().min(0).max(49) }),
+  base.extend({ action: z.literal("verify-mobile"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
   base.extend({ action: z.literal("send"), consent: z.literal(true),
     method: methodSchema.optional(), address: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{1,64}@sbx$/).optional(),
     number: abhaNumber }),
@@ -117,6 +120,67 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   }
   if (active) throw new Error("Unavailable");
   const context = (challenge: string) => JSON.stringify([...prefix, id, actorId, ctx.sessionId, binding, challenge]);
+  if (input.action === "find-mobile" || input.action === "pick-mobile" || input.action === "verify-mobile") {
+    if (!/^[6-9]\d{9}$/.test(mobile)) throw Error("Invalid saved mobile");
+    const expiresAt = new Date(Date.now() + 300000);
+    if (input.action === "find-mobile") {
+      for (const bucket of [userKey(ctx),fingerprint(key,"search-mobile",mobile)]) {
+        if (!(await hit({ name: "abdmFind", limit: 5, windowSec: 900, what: "ABHA searches" },bucket)).ok)
+          return { limited: true };
+      }
+      const challenge = randomUUID();
+      const found = await (await mobileLogin(scope, challenge)).findByMobile(mobile);
+      if (!found) return { profiles: [] };
+      const profiles = found.choices.map(c => ({ suffix: c.mask.slice(-2), initial: Array.from(c.name)[0] }));
+      const labels = profiles.map(p => p.initial.toLowerCase() + p.suffix);
+      if (new Set(labels).size !== labels.length) return { ambiguous: true };
+      await db.abdmSession.create({ data: { ...subject, id: challenge, actorId, binding, status: "pending",
+        expiresAt, sealed: seal(key, context(challenge), JSON.stringify({ kind: "search", ...found })) } });
+      return { challenge, profiles };
+    }
+    const challenge = input.challenge;
+    const where = { ...subject, actorId, binding, id: challenge, status: "pending", expiresAt: { gt: new Date() } };
+    const row = await db.abdmSession.findFirstOrThrow({ where });
+    const saved = JSON.parse(open(key, context(challenge), row.sealed!));
+    const pick = input.action === "pick-mobile";
+    if (saved.kind !== (pick ? "search" : "selected")) throw Error("Wrong step");
+    if (pick) {
+      if (await resendLocked(key, "login", mobile)) return { stopped: true };
+      for (const bucket of [userKey(ctx), fingerprint(key, "identifier", mobile)]) {
+        if (!(await hit({ name: "abdmOtp", limit: 5, windowSec: 900, what: "ABHA codes" },bucket)).ok)
+          return { limited: true };
+      }
+    }
+    const claimed = await db.abdmSession.updateMany({ where: { ...where, sealed: row.sealed },
+      data: { status: "verifying", sealed: null } });
+    if (!claimed.count) throw Error("Already used");
+    const owned = { ...where, status: "verifying" };
+    try {
+      if (input.action === "pick-mobile") {
+        const choice = saved.choices[input.position];
+        if (!choice) throw Error("Invalid selection");
+        const txnId = await (await mobileLogin(scope, randomUUID())).selectMobile(saved.txnId, choice.index);
+        const sealed = seal(key, context(challenge), JSON.stringify({ kind: "selected", txnId, mask: choice.mask }));
+        await db.abdmSession.update({ where: { ...owned, expiresAt: { gt: new Date() } },
+          data: { status: "pending", sealed, expiresAt } });
+        return { challenge };
+      }
+      const recovered = await (await mobileLogin(scope, randomUUID())).recoverMobile(saved.txnId, input.otp, saved.mask, name);
+      if (person.number && person.number.replaceAll("-", "") !== recovered.number) throw Error("Mismatch");
+      const lookup = fingerprint(key, "number", ...prefix, recovered.number);
+      if (await db.abdmSession.count({ where: { ...scope, lookup, status: "linked" } })) {
+        await db.abdmSession.update({ where: owned, data: { status: "withdrawn", binding: null } });
+        return { duplicate: true };
+      }
+      await db.abdmSession.update({ where: { ...owned, expiresAt: { gt: new Date() } },
+        data: { status: "linked", lookup, sealed: seal(key, JSON.stringify([...prefix, id, challenge]), JSON.stringify(recovered)) } });
+      return { linked: true };
+    } catch {
+      await db.abdmSession.updateMany({ where: { ...subject, id: challenge, status: "verifying" },
+        data: { status: "failed", binding: null } });
+      throw Error("Recovery failed");
+    }
+  }
   if (input.action === "resend") {
     return resendOtp(scope, key, mobile, { ...subject, actorId, binding, id: input.challenge,
       status: "pending", expiresAt: { gt: new Date() } }, context, test);
