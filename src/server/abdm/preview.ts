@@ -27,6 +27,12 @@ export function previewRecord(ctx: HmsCtx, kind: "Prescription" | "DiagnosticRep
     lines: [{ tenantId, prescriptionId: id, medicineName: "Demonstration item", dosage: "Example only",
       frequency: "No clinical use", durationDays: 1, instructions: null }],
   });
+  return rehearse(ctx, actor, kind, rx);
+}
+
+export function rehearse(ctx: HmsCtx, actor: Actor, kind: "Prescription" | "DiagnosticReport" | ClinicalKind,
+  rx: { bundle: unknown; context: string }) {
+  if (!previewAllowed(ctx) || actor.clinician !== ctx.userId || actor.tenantId !== ctx.tenantId) throw Error("Denied");
   const pair = generateKeyPairSync("ed25519");
   const bytes = localManifest(actor, kind, rx.bundle, rx.context);
   const channel = openRehearsal(bytes, sign(null, bytes, pair.privateKey), pair.publicKey, actor, () => previewAllowed(ctx));

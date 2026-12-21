@@ -35,7 +35,7 @@ const prescription = z.object({
   patient: z.object({ id, tenantId: id, fullName: id, uhid: id }),
   doctor: z.object({ tenantId: id, fullName: id, registrationNo: id }),
   lines: z.array(z.object({ tenantId: id, prescriptionId: id, medicineName: id, dosage: id,
-    frequency: id, durationDays: z.number().int().positive(), instructions: z.string().nullable() })).nonempty(),
+    frequency: id, route: id.optional(), durationDays: z.number().int().positive(), instructions: z.string().nullable() })).nonempty(),
 });
 
 const profile = "https://nrces.in/ndhm/fhir/r4/StructureDefinition/";
@@ -63,7 +63,7 @@ export function prescriptionDraft(key: Buffer, scope: { tenantId: string; facili
   const subject = { reference: urn() };
   const author = { reference: urn() };
   const date = rx.signedAt.toISOString();
-  const directions = rx.lines.map(line => [line.dosage, line.frequency, line.durationDays + " days", line.instructions]
+  const directions = rx.lines.map(line => [line.dosage, line.route, line.frequency, line.durationDays + " days", line.instructions]
     .filter(Boolean).join(" · "));
   const summaries = rx.lines.map((line, i) => line.medicineName + " — " + directions[i]);
   const orders = rx.lines.map((line, i) => ({

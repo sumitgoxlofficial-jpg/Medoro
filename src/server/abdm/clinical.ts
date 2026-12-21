@@ -14,7 +14,7 @@ const event = z.discriminatedUnion("kind", [
     name: label, totalPaise: z.number().int().positive().max(1e10),
   })).min(1).max(100), totalPaise: z.number().int().positive() }),
   z.object({ kind: z.literal("ImmunizationRecord"), vaccine: snomed, lot: label, administered: z.date() }),
-  z.object({ kind: z.literal("WellnessRecord"), breathsPerMinute: z.number().positive(), measured: z.date() }),
+  z.object({ kind: z.literal("WellnessRecord"), breathsPerMinute: z.number().positive().optional(), pulse: z.number().int().positive().optional(), measured: z.date() }),
   z.object({ kind: z.literal("HealthDocumentRecord"), title: label, plainText: z.string().trim().min(1).max(50000) }),
 ]);
 const release = z.object({
@@ -74,14 +74,18 @@ export function clinicalDraft(key: Buffer, scope: { tenantId: string; patientId:
         recordedDate: date, note: [{ text: e.summary }] }, e.complaint.display + " — " + e.summary);
       break;
     }
-    case "WellnessRecord":
+    case "WellnessRecord": {
+      if ((e.pulse === undefined) === (e.breathsPerMinute === undefined)) throw Error("Expected one measurement");
+      const value = e.pulse ?? e.breathsPerMinute;
+      const unit = e.pulse ? "beats/minute" : "breaths/minute";
       title = "Vital Signs";
       item = add("Observation", { subject, status: "final", performer: [author], effectiveDateTime: when(e.measured),
         category: [concept("vital-signs", "Vital Signs", "http://terminology.hl7.org/CodeSystem/observation-category")],
-        code: concept("9279-1","Respiratory rate","http://loinc.org"),
-        valueQuantity: { value: e.breathsPerMinute, unit: "breaths/minute", system: "http://unitsofmeasure.org", code: "/min" },
-      }, e.breathsPerMinute + " breaths/minute");
+        code: e.pulse ? concept("8867-4","Heart rate","http://loinc.org") : concept("9279-1","Respiratory rate","http://loinc.org"),
+        valueQuantity: { value, unit, system: "http://unitsofmeasure.org", code: "/min" },
+      }, value + " " + unit);
       break;
+    }
     case "ImmunizationRecord":
       title = "Immunization record";
       sectionCode = types.ImmunizationRecord;
