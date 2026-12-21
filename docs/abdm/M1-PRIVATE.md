@@ -26,3 +26,13 @@ The official MCP accepted example bodies for the mobile search, selected index O
 Both simulated product flows passed in tests/integration/abdm-enrol.test.ts. Coverage includes no results, malformed and ambiguous responses, encrypted mobile and index, OTP ciphertext, lost session, replay and wrong returned account. The focused suite passed 54 tests, with targeted lint and type checks clean.
 
 These checks cover portions of VRFY_ABHA_301 through 305. Registration prefill, retry after incorrect OTP and the existing-link review screen still need work for 306 through 308. The current implementation stops on duplicate and requires a new search after a failed verification. No official case status changed.
+
+## 2026-12-21 — mobile recovery review and retry
+
+This update supersedes the previous local limits for VRFY_ABHA_306 through 308. Both product registers remain unexecuted on NHA.
+
+- 306. On a verified active profile, review the read-only identity and check the editable contact fields. Confirm the encrypted local link or cancel it. Contact edits belong only to this link. The patient or customer master and NHA profile stay unchanged.
+- 307. Only an explicit invalid OTP field on the verification error permits retry. At most two additional attempts use fresh local challenges and the original expiry. An invalid transaction or uncertain response requires restarting.
+- 308. With separate authorized test records, recover the same ABHA again. Check the comparison against the masked existing record and verify one link remains. HMS requires chart view access and audits the comparison.
+
+The live documentation service returned the verification and account contracts and accepted the verification example body. The focused suite passed 54 tests in 11 files on isolated PostgreSQL. The two mobile recovery simulations cover stale challenge rejection, retry, confirmation, cross-session rejection, encrypted storage and a second record attempting the same link. Targeted TypeScript and ESLint passed. Screen evidence, actual NHA error variants and agency acceptance require a credentialed run.
