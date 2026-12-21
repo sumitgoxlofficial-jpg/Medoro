@@ -64,6 +64,49 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
   const cert = z.object({ publicKey: required, encryptionAlgorithm: required }).parse(await profile("profile/public/certificate"));
   encryptionOptions(cert);
   return {
+    async findByMobile(mobile: string) {
+      const raw = await profile("profile/account/abha/search", {
+        scope: ["search-abha"], mobile: encryptForAbha(cert, mobile),
+      }, {}, correlation);
+      const search = z.array(z.object({ txnId: required, ABHA: z.array(z.object({
+        index: z.number().int().nonnegative(), ABHANumber: required, name: required,
+        authMethods: z.array(z.string()).optional(),
+      })).max(50) })).max(1).parse(raw)[0];
+      if (!search || !search.ABHA.length) return null;
+      const choices = search.ABHA.filter(a => !a.authMethods || a.authMethods.includes("MOBILE_OTP")).map(a => {
+        const mask = a.ABHANumber.replaceAll("-", "").toLowerCase().replaceAll("*", "x");
+        if (!/^[x0-9]{12}\d{2}$/.test(mask)) throw Error("Invalid mask");
+        return { index: a.index, mask, name: a.name };
+      });
+      if (!choices.length || new Set(choices.map(c => c.index)).size !== choices.length) throw Error("Unavailable");
+      return { txnId: search.txnId, choices };
+    },
+    async selectMobile(txnId: string, index: number) {
+      const raw = await profile("profile/login/request/otp", {
+        loginHint: "index", loginId: encryptForAbha(cert, String(index)), otpSystem: "abdm",
+        scope: ["abha-login", "search-abha", "mobile-verify"], txnId,
+      }, {}, correlation);
+      return z.object({ txnId: required }).parse(raw).txnId;
+    },
+    async recoverMobile(txnId: string, code: string, mask: string, localName: string) {
+      const raw = await profile("profile/login/verify", {
+        scope: ["abha-login", "mobile-verify"],
+        authData: { authMethods: ["otp"], otp: { txnId, otpValue: encryptForAbha(cert, code) } },
+      }, {}, correlation);
+      const verified = token.extend({ authResult: required, accounts: z.array(account) }).parse(raw);
+      if (verified.authResult.toLowerCase() !== "success") throw Error("OTP rejected");
+      const record = z.object({ ABHANumber: required, name: required, status: active,
+        preferredAbhaAddress: z.string().nullish() }).parse(await profile("profile/account", undefined,
+          { "X-token": "Bearer " + verified.token }));
+      const number = record.ABHANumber.replaceAll("-", "");
+      const matches = (m: string) => /^[x0-9]{12}\d{2}$/.test(m) && [...m].every((c,i) => c === "x" || c === number[i]);
+      if (!/^\d{14}$/.test(number) || !matches(mask) || !sameName(record.name, localName) ||
+          verified.accounts.filter(a => a.status.toLowerCase() === "active" && sameName(a.name, localName) &&
+            matches(a.ABHANumber.replaceAll("-", "").toLowerCase().replaceAll("*","x"))).length !== 1)
+        throw Error("Profile mismatch");
+      const address = record.preferredAbhaAddress?.toLowerCase() ?? "";
+      return { number, address: /^[a-z0-9._-]{1,64}@sbx$/.test(address) ? address : "" };
+    },
     async enrolOtp(identifier: string, txnId?: string) {
       const result = await profile("enrollment/request/otp", {
         ...(txnId ? { txnId } : {}), scope: txnId ? ["abha-enrol", "mobile-verify"] : ["abha-enrol"],
