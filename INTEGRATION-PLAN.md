@@ -55,3 +55,9 @@ The administrator's facility check now compares the bridge directory with the ga
 Generate numeric lab drafts from verified, QC-passed, released versions. Check the existing LIS digest in original item order, verify tenant, patient, hospital and order, and require server-provided test and unit mappings. The release digest covers only the original LIS fields. A real adapter must verify current version, clinician registration, observation time and terminology independently. The sandbox doctor desk uses only a synthetic report and a local signed grant.
 
 76 targeted tests passed. The generated synthetic report passed ABDM validate_fhir and local HL7 R4 validation against ndhm.in 6.5.0 with zero errors and four terminology warnings (two unit checks and two value set checks). Live consent, terminology and government interoperability testing remain pending.
+
+## Six additional FHIR drafts
+
+The sandbox doctor desk now generates and locally encrypts all eight examples. The new normalized generators cover a consultation and discharge with a chief complaint and note, a simple medicine invoice without tax adjustments, one vaccine administration, respiratory rate and a plain-text document attachment. They do not authorize release. Real source adapters must establish ownership, latest final version, issuer, approved mappings and consent. No production patient records are read.
+
+83 targeted tests passed. The six examples passed ABDM validate_fhir. HL7 R4 with ndhm.in 6.5.0 reported zero errors using local currency and media-type code lists derived from hl7.fhir.r4.expansions 4.0.1 and the IANA media-types XML registry. Five terminology warnings remain for vaccine and respiratory-rate coding and units. No online terminology or government interoperability approval is implied.

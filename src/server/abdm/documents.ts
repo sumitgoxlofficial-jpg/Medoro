@@ -32,6 +32,7 @@ const details = z.object({
   medicationCodeableConcept: z.object({ text: text.optional() }).optional(),
   dosageInstruction: z.array(z.object({ text: text.optional() })).optional(),
   valueQuantity: z.object({ value: z.number(), unit: text.optional() }).optional(),
+  note: z.array(z.object({ text })).optional(),
   status: text.optional(),
 });
 
@@ -81,10 +82,11 @@ export function readDocument(raw: unknown, expected: DocumentKind) {
         (["Immunization","ImmunizationRecommendation"].includes(kind) && !resource.patient))
       throw Error("Missing patient reference");
     const d = details.safeParse(resource).data;
-    const label = kind === "Immunization" ? d?.vaccineCode : kind === "Invoice" ? d?.type : d?.code;
+    const label = kind === "Immunization" ? d?.vaccineCode : ["Invoice","DocumentReference"].includes(kind) ? d?.type : d?.code;
     const gross = kind === "Invoice" && d?.totalGross;
     const extra = gross ? [gross.value, gross.currency].join(" ") :
-      kind === "Immunization" ? d?.occurrenceDateTime : kind === "DiagnosticReport" ? d?.conclusion : undefined;
+      kind === "Immunization" ? d?.occurrenceDateTime : kind === "DiagnosticReport" ? d?.conclusion :
+      kind === "Condition" ? d?.note?.[0]?.text : undefined;
     lines.push({ kind,
       label: d?.medicationCodeableConcept?.text || label?.text || label?.coding?.[0]?.display || kind,
       detail: extra || d?.dosageInstruction?.[0]?.text || (d?.valueQuantity ? [d.valueQuantity.value,d.valueQuantity.unit].join(" ") : d?.status || "") });
