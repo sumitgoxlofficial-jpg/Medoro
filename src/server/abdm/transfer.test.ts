@@ -1,37 +1,29 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { it, expect } from "vitest";
-import { prescriptionDraft } from "./exchange";
-import { prescriptionReceiver, sealPrescription } from "./transfer";
+import sample from "./synthetic-prescription.json";
+import { prescriptionReceiver, sealExample, exampleContext } from "./transfer";
 
 function setup() {
-  const key = randomBytes(32);
-  const owner = { tenantId: "t", patientId: "p", facilityId: "h" };
-  const rx = { ...owner, hospitalId: "h", id: "rx", rxNo: "R1", version: 1, source: "hms", isSigned: true,
-    signedAt: new Date(), status: "signed", cancelledAt: null, supersededById: null,
-    patient: { tenantId: "t", id: "p", fullName: "Patient", uhid: "U1" },
-    doctor: { tenantId: "t", fullName: "Doctor", registrationNo: "R" },
-    lines: [{ tenantId: "t", prescriptionId: "rx", medicineName: "Test", dosage: "one", frequency: "daily", durationDays: 1, instructions: null }] };
-  const draft = prescriptionDraft(key, owner, rx);
   const id = randomUUID();
   const expiry = new Date(Date.now() + 60000);
-  const receiver = prescriptionReceiver(id, draft.context, expiry);
-  const packet = sealPrescription(draft, id, receiver.keyMaterial, expiry);
-  return { draft, id, expiry, receiver, packet };
+  const receiver = prescriptionReceiver(id, exampleContext, expiry);
+  const packet = sealExample(id, receiver.keyMaterial, expiry);
+  return { id, expiry, receiver, packet };
 }
 
 it("uses fresh HIP material and accepts exactly one matching prescription", () => {
-  const { draft, id, expiry, receiver, packet } = setup();
-  const again = sealPrescription(draft, id, receiver.keyMaterial, expiry);
+  const { id, expiry, receiver, packet } = setup();
+  const again = sealExample(id, receiver.keyMaterial, expiry);
   expect(again.keyMaterial.nonce).not.toBe(packet.keyMaterial.nonce);
   expect(again.keyMaterial.dhPublicKey.keyValue).not.toBe(packet.keyMaterial.dhPublicKey.keyValue);
   expect(JSON.stringify(packet)).not.toContain("MedicationRequest");
-  expect(receiver.receive(packet)).toEqual(draft.bundle);
+  expect(receiver.receive(packet)).toEqual(sample);
   expect(() => receiver.receive(packet)).toThrow();
   expect(() => receiver.receive(again)).toThrow();
 });
 
 it("rejects misrouted, altered, expired and malformed packets before accepting the original", () => {
-  const { packet, receiver, draft, expiry, id } = setup();
+  const { packet, receiver, expiry, id } = setup();
   const [entry] = packet.entries;
   const damaged = Buffer.from(entry.content, "base64");
   damaged[0] ^= 1;
@@ -45,17 +37,17 @@ it("rejects misrouted, altered, expired and malformed packets before accepting t
     { keyMaterial: expired }, { keyMaterial: { ...peer, nonce: receiver.keyMaterial.nonce } },
     { keyMaterial: { ...peer, dhPublicKey: { ...peer.dhPublicKey, keyValue: Buffer.alloc(93).toString("base64") } } },
   ]) expect(() => receiver.receive({ ...packet, ...change })).toThrow();
-  expect(() => sealPrescription(draft, id, expired, expiry)).toThrow();
-  expect(() => prescriptionReceiver(id, draft.context, new Date(0))).toThrow();
-  expect(() => prescriptionReceiver(id, draft.context, expiry).receive(packet)).toThrow();
-  expect(receiver.receive(packet)).toEqual(draft.bundle);
+  expect(() => sealExample(id, expired, expiry)).toThrow();
+  expect(() => prescriptionReceiver(id, exampleContext, new Date(0))).toThrow();
+  expect(() => prescriptionReceiver(id, exampleContext, expiry).receive(packet)).toThrow();
+  expect(receiver.receive(packet)).toEqual(sample);
 });
 
 it("checks the document context even when the outer routing fields match", () => {
-  const { packet, id, expiry, draft } = setup();
+  const { packet, id, expiry } = setup();
   const other = prescriptionReceiver(id, "other", expiry);
-  const altered = sealPrescription(draft, id, other.keyMaterial, expiry);
+  const altered = sealExample(id, other.keyMaterial, expiry);
   altered.entries[0].careContextReference = "other";
   expect(() => other.receive(altered)).toThrow("Unexpected document");
-  expect(packet.entries[0].careContextReference).toBe(draft.context);
+  expect(packet.entries[0].careContextReference).toBe(exampleContext);
 });

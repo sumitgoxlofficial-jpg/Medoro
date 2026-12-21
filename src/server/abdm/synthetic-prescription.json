@@ -1,0 +1,172 @@
+{
+  "resourceType": "Bundle",
+  "type": "document",
+  "timestamp": "2026-12-20T16:11:47.835Z",
+  "meta": {
+    "versionId": "1",
+    "profile": [
+      "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle"
+    ]
+  },
+  "identifier": {
+    "system": "https://medoro.in/fhir/prescription",
+    "value": "31194fd8989138dc0ac276f3f1f1009b13634d24d9134eb02698fe97896f350a-1"
+  },
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:c31f1022-7f5c-4e14-b5a6-8db49d5e3453",
+      "resource": {
+        "resourceType": "Composition",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/PrescriptionRecord"
+          ]
+        },
+        "status": "final",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Prescription R1</p><p>Patient</p><p>Doctor</p><p>2026-12-20T16:11:47.835Z</p><p>Test — one · daily · 1 days</p></div>"
+        },
+        "title": "Prescription R1",
+        "type": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "440545006",
+              "display": "Prescription record"
+            }
+          ]
+        },
+        "date": "2026-12-20T16:11:47.835Z",
+        "subject": {
+          "reference": "urn:uuid:a388936b-4ba7-4fc0-9aac-545abafde2e8"
+        },
+        "author": [
+          {
+            "reference": "urn:uuid:17b7f720-1785-478f-8f93-f953fb4294ba"
+          }
+        ],
+        "section": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "440545006",
+                  "display": "Prescription record"
+                }
+              ]
+            },
+            "entry": [
+              {
+                "reference": "urn:uuid:2b325b18-d9ee-466b-a1e4-bc67a4a72601",
+                "type": "MedicationRequest"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a388936b-4ba7-4fc0-9aac-545abafde2e8",
+      "resource": {
+        "resourceType": "Patient",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Patient"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Patient</p><p>U1</p></div>"
+        },
+        "name": [
+          {
+            "text": "Patient"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR",
+                  "display": "Medical record number"
+                }
+              ]
+            },
+            "system": "https://medoro.in/fhir/uhid",
+            "value": "U1"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:17b7f720-1785-478f-8f93-f953fb4294ba",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Practitioner"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Doctor</p><p>R</p></div>"
+        },
+        "name": [
+          {
+            "text": "Doctor"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MD",
+                  "display": "Medical License number"
+                }
+              ]
+            },
+            "value": "R"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:2b325b18-d9ee-466b-a1e4-bc67a4a72601",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/MedicationRequest"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Test — one · daily · 1 days</p></div>"
+        },
+        "status": "active",
+        "intent": "order",
+        "subject": {
+          "reference": "urn:uuid:a388936b-4ba7-4fc0-9aac-545abafde2e8"
+        },
+        "requester": {
+          "reference": "urn:uuid:17b7f720-1785-478f-8f93-f953fb4294ba"
+        },
+        "authoredOn": "2026-12-20T16:11:47.835Z",
+        "medicationCodeableConcept": {
+          "text": "Test"
+        },
+        "dosageInstruction": [
+          {
+            "text": "one · daily · 1 days"
+          }
+        ]
+      }
+    }
+  ]
+}
