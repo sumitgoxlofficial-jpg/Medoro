@@ -93,6 +93,9 @@ export async function receiveScan(req: Request, defer: (fn: () => Promise<void>)
     const queueKey = fingerprint(config.key, "scan", matches[0], hip, context, plan.patient, incoming.number);
     const digest = fingerprint(config.key, queueKey, JSON.stringify(incoming));
     const row = await db.$transaction(async tx => {
+      // Serialize reused IDs across counters before taking the queue lock.
+      // The two-int advisory namespace is disjoint from single-key queue locks.
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(383, hashtext(${requestId}))`;
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${queueKey}))`;
       const old = await tx.abdmScan.findUnique({ where: { requestId } });
       if (old) return old.digest === digest && old.expiresAt.getTime() > Date.now() ? old : null;

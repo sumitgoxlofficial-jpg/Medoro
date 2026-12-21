@@ -1,18 +1,30 @@
+import { toHmsCtx } from "@/domain/hms/context";
+import { bootstrapHospitalOrg } from "@/domain/hms/org/service";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
 import { ctxFor, makePharmacy, resetDb } from "./helpers";
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 import { counterBoard, receiveScan } from "@/server/abdm/share";
-it("isolates signed synthetic scans and acknowledges only after acceptance", async () => {
+it.each(["hospital", "pharmacy"] as const)("%s isolates signed scans and acknowledges only after acceptance", async product => {
   await resetDb();
   await makePharmacy();
   const ctx = await ctxFor();
-  const scope = "pharmacy:" + ctx.tenantId + ":" + ctx.branchId;
+  let facilityId = ctx.branchId;
+  if (product === "hospital") {
+    await db.tenant.update({ where: { id: ctx.tenantId }, data: { product } });
+    const { hospital } = await bootstrapHospitalOrg(toHmsCtx(ctx), { orgCode: "ABDM", orgName: "Test hospital",
+      firstHospital: { code: "T1", name: "First", bedCapacity: 2 } });
+    facilityId = hospital.id;
+    vi.stubEnv("HMIS_DATA_FLOWS", JSON.stringify({ "abdm.exchange": { destination: "https://abhasbx.abdm.gov.in",
+      purpose: "test", approvedAt: new Date().toISOString(), approvedBy: "test" } }));
+  }
+  const scope = [product, ctx.tenantId, facilityId].join(":");
+  const prefix = product === "hospital" ? "HMS" : "PHARMACY";
   const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
   for (const [k,v] of Object.entries({
     ABDM_ENABLED: "true", ABDM_SANDBOX_SERVICE: "true", ABDM_ENVIRONMENT: "sandbox",
-    ABDM_SANDBOX_KEY: "ab".repeat(32), ABDM_PHARMACY_CLIENT_ID: "test", ABDM_PHARMACY_CLIENT_SECRET: "secret",
+    ABDM_SANDBOX_KEY: "ab".repeat(32), [`ABDM_${prefix}_CLIENT_ID`]: "test", [`ABDM_${prefix}_CLIENT_SECRET`]: "secret",
     ABDM_SANDBOX_FACILITIES: scope, ABDM_LINK_CALLBACK_ENABLED: "true", ABDM_HIP_MAP: JSON.stringify({ [scope]: "hip" }),
     ABDM_CALLBACK_PUBLIC_KEY: keys.publicKey.export({ type: "spki", format: "pem" }).toString(),
     ABDM_CALLBACK_ISSUER: "issuer", ABDM_CALLBACK_SUBJECT: "gateway", ABDM_CALLBACK_AUDIENCE: "app",
@@ -33,7 +45,7 @@ it("isolates signed synthetic scans and acknowledges only after acceptance", asy
         profile: { patient: { yearOfBirth: "1990", address: { line: "Synthetic" }, name: fixture.name, gender: fixture.gender, abhaNumber: fixture.number,
           abhaAddress: fixture.address, phoneNumber } } }) }), fn => jobs.push(fn)).then(r => r.status);
   vi.stubEnv("ABDM_SCAN_ENABLED", "false");
-  const site = { product: "pharmacy", tenantId: ctx.tenantId, facilityId: ctx.branchId } as const;
+  const site = { product, tenantId: ctx.tenantId, facilityId } as const;
   expect(await counterBoard(site)).toEqual([]);
   expect(await scan()).toBe(503);
   vi.stubEnv("ABDM_SCAN_ENABLED", "true");
@@ -80,4 +92,9 @@ it("isolates signed synthetic scans and acknowledges only after acceptance", asy
   await jobs.shift()!();
   expect(await db.abdmScan.count({ where: { delivered: false } })).toBe(0);
   expect(new Headers(fetchMock.mock.calls.at(-1)![1].headers).get("REQUEST-ID")).toBe(pending.outboundId);
+  const collision = randomUUID();
+  const outcomes = await Promise.all([scan(collision, "6"), scan(collision, "7")]);
+  expect(outcomes.sort()).toEqual([200, 409]);
+  expect(jobs).toHaveLength(1);
+  expect(await db.abdmScan.count({ where: { requestId: collision } })).toBe(1);
 });
