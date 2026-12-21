@@ -27,3 +27,7 @@ Additional exchange preparation 1/3 (33%). The remaining steps depend on NHA acc
 2. Exercised eight FHIR document examples in local encrypted transfer. Complete product-specific document generation and official HIP and HIU interoperability testing.
 3. Restricted clinician preview to synthetic data with local authorization. Verify the government consent signature and recipient before enabling retrieval.
 4. Blocked on confirmed trust anchors, authenticated callbacks, official tests and production approval. See [engineering review](docs/abdm/ENGINEERING-REVIEW.md).
+
+## Scan replay regression
+
+Both private products reproduced a simultaneous cross-counter request ID collision (200 and 503). After serializing by request ID, each test returned 200 and 409 with one durable request and one delivery job. All 64 targeted tests passed against an isolated database. Government wallet verification remains pending.
