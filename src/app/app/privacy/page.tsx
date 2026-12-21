@@ -1,3 +1,4 @@
+import { pharmacyPreview } from "@/server/abdm/pharmacy";
 import { Lock } from "lucide-react";
 import { AbdmStatus } from "@/components/abdm-status";
 import { redirect } from "next/navigation";
@@ -32,6 +33,7 @@ export default async function Page() {
     supportStatus(ctx), remoteRequests(ctx.tenantId), getGrievance(ctx.tenantId), db.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId }, select: { phone: true, code: true, settings: true } }), retentionPreview(ctx.tenantId),
   ]);
   const [ai, plan] = await Promise.all([aiStatus(ctx), deletionPlan(ctx.tenantId)]);
+  const invoicePreview = await pharmacyPreview(ctx);
   const remoteHost = (() => { try { return process.env.REMOTE_AI_URL ? new URL(process.env.REMOTE_AI_URL).host : null; } catch { return null; } })();
   const on = (k: string) => integrations.some((i) => i.kind === k && i.connectedAt);
   const inDrive = dataInDrive(tenant.settings);
@@ -41,6 +43,11 @@ export default async function Page() {
       <PageHead icon={Lock} title={dictFor(ctx.lang).privacy} sub="Data ownership, external services, export and deletion" />
       <div className="flex flex-col gap-4">
       {!ctx.readOnly && <AbdmStatus product="pharmacy" tenantId={ctx.tenantId} facilityId={ctx.branchId} />}
+      {invoicePreview && <div className="rounded-xl border border-line bg-white p-4 text-sm">
+        <strong>ABDM sandbox · Pharmacy invoice</strong>
+        <p>{invoicePreview.lines} line items · {invoicePreview.gross} including GST</p>
+        <p>Encrypted and decrypted locally. No invoice was sent to ABDM.</p>
+      </div>}
         <div className="app-card bg-white border border-line rounded-xl shadow-[0_1px_2px_rgba(16,24,40,.04)] p-4 flex flex-col gap-1.5 max-w-[1200px]" data-testid="data-home">
           <div className="font-semibold text-[15px]">{t("Where your pharmacy’s records live")}</div>
           <div className="text-[13.5px] text-muted">{inDrive

@@ -11,7 +11,8 @@ const snomed = z.object({ code: z.string().regex(/^\d{6,18}$/), display: label }
 const event = z.discriminatedUnion("kind", [
   z.object({ kind: z.enum(["OPConsultation","DischargeSummary"]), started: z.date(), complaint: snomed, clinicalStatus: z.enum(["active","resolved","inactive"]), summary: label }),
   z.object({ kind: z.literal("Invoice"), medicines: z.array(z.object({
-    name: label, totalPaise: z.number().int().positive().max(1e10),
+    name: label, cgst: z.number().int().nonnegative().default(0), sgst: z.number().int().nonnegative().default(0),
+    totalPaise: z.number().int().positive().max(1e10),
   })).min(1).max(100), totalPaise: z.number().int().positive() }),
   z.object({ kind: z.literal("ImmunizationRecord"), vaccine: snomed, lot: label, administered: z.date() }),
   z.object({ kind: z.literal("WellnessRecord"), breathsPerMinute: z.number().positive().optional(), pulse: z.number().int().positive().optional(), measured: z.date() }),
@@ -52,9 +53,16 @@ export function clinicalDraft(key: Buffer, scope: { tenantId: string; patientId:
     } });
     return { ...target, type: resourceType };
   }
-  add("Patient", { name: [{ text: r.patientName }], identifier: [{ system: "https://medoro.in/fhir/uhid",
+  add("Patient", { name: [{ text: r.patientName }], identifier: [e.kind === "Invoice" ? {
+    system: "https://medoro.in/fhir/pharmacy-patient", value: r.uhid,
+    type: concept("PI","Patient internal identifier","http://terminology.hl7.org/CodeSystem/v2-0203"),
+  } : { system: "https://medoro.in/fhir/uhid",
     type: concept("MR","Medical record number","http://terminology.hl7.org/CodeSystem/v2-0203"), value: r.uhid }] }, r.patientName, subject);
-  add("Practitioner", { name: [{ text: r.author }], identifier: [{
+  if (e.kind === "Invoice") {
+    add("Organization", { name: r.author, identifier: [{
+      type: concept("PRN","Provider number","http://terminology.hl7.org/CodeSystem/v2-0203"),
+      system: "https://medoro.in/fhir/pharmacy-licence", value: r.registration }] }, r.author, author);
+  } else add("Practitioner", { name: [{ text: r.author }], identifier: [{
     type: concept("MD","Medical License number","http://terminology.hl7.org/CodeSystem/v2-0203"), value: r.registration }] }, r.author, author);
   function when(time: Date) {
     if (time > r.issued) throw Error("Event after release");
@@ -101,11 +109,21 @@ export function clinicalDraft(key: Buffer, scope: { tenantId: string; patientId:
       title = "Pharmacy Invoice Details";
       if (e.medicines.reduce((sum, x) => sum + x.totalPaise, 0) !== e.totalPaise) throw Error("Invoice mismatch");
       const money = (value: number) => ({ value: value / 100, currency: "INR" });
-      const lineItem = e.medicines.map((line, i) => ({ sequence: i + 1,
-        chargeItemCodeableConcept: { text: line.name }, priceComponent: [{ type: "base",
-          code: concept("01","Rate",base + "CodeSystem/ndhm-price-components"), amount: money(line.totalPaise) }] }));
+      const component = (type: string, code: string, display: string, paise: number) => ({
+        type, code: concept(code, display, base + "CodeSystem/ndhm-price-components"), amount: money(paise),
+      });
+      let net = 0;
+      const lineItem = e.medicines.map((line, i) => {
+        const baseAmount = line.totalPaise - line.cgst - line.sgst;
+        if (baseAmount <= 0) throw Error("Invalid tax split");
+        net += baseAmount;
+        return { sequence: i + 1, chargeItemCodeableConcept: { text: line.name },
+          priceComponent: [component("base","01","Rate",baseAmount),
+            ...(line.cgst ? [component("tax","03","CGST",line.cgst)] : []),
+            ...(line.sgst ? [component("tax","04","SGST",line.sgst)] : [])] };
+      });
       item = add("Invoice", { subject, status: "issued", date, identifier: [{ value: context }],
-        type: concept("01","Pharmacy",billing), lineItem, totalNet: money(e.totalPaise), totalGross: money(e.totalPaise) }, title);
+        type: concept("01","Pharmacy",billing), lineItem, totalNet: money(net), totalGross: money(e.totalPaise) }, title);
       break;
     }
   }
