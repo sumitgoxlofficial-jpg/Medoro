@@ -18,6 +18,8 @@ const event = z.union([
   })).min(1).max(100), totalPaise: z.number().int().positive() }),
   z.object({ kind: z.literal("ImmunizationRecord"), vaccine: snomed, lot: label, administered: z.date() }),
   z.object({ kind: z.literal("WellnessRecord"), breathsPerMinute: z.number().positive().optional(), pulse: z.number().int().positive().optional(), measured: z.date() }),
+  z.object({ kind: z.literal("HealthDocumentRecord"), title: label,
+    contentType: z.enum(["application/pdf","image/png","image/jpeg"]), data: z.string().max(2800000).pipe(z.base64()) }),
   z.object({ kind: z.literal("HealthDocumentRecord"), title: label, plainText: z.string().trim().min(1).max(50000) }),
 ]);
 const release = z.object({
@@ -112,7 +114,8 @@ export function clinicalDraft(key: Buffer, scope: { tenantId: string; patientId:
     case "HealthDocumentRecord":
       title = e.title;
       item = add("DocumentReference", { subject, status: "current", docStatus: "final", type: { text: title },
-        content: [{ attachment: { contentType: "text/plain", data: Buffer.from(e.plainText).toString("base64"), title } }] }, title);
+        content: [{ attachment: "data" in e ? { contentType: e.contentType, data: e.data, title } :
+          { contentType: "text/plain", data: Buffer.from(e.plainText).toString("base64"), title } }] }, title);
       break;
     case "Invoice": {
       title = "Pharmacy Invoice Details";
