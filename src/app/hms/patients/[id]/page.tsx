@@ -1,3 +1,5 @@
+import { Review } from "./review";
+import { reviewOptions } from "@/server/abdm/chart-review";
 import { AbdmLink } from "@/components/abdm-link";
 import { sandbox } from "@/server/abdm/config";
 import QRCode from "qrcode";
@@ -51,6 +53,8 @@ export default async function PatientChartPage({
   }
 
   if (!chart) notFound();
+  const hospitalId = sp.hospitalId ?? chart.patient.registeredHospitalId;
+  const options = reviewOptions(ctx, chart, hospitalId);
 
   return (
     <div className="flex flex-col gap-5">
@@ -61,6 +65,7 @@ export default async function PatientChartPage({
       />
       {!ctx.readOnly && ctx.hmsPerms.has("hms.patient.edit") && !!sandbox({ tenantId: ctx.tenantId, product: "hospital", facilityId: chart.patient.registeredHospitalId }) &&
         <AbdmLink key={id} product="hospital" id={id} />}
+      {options.map(option => <Review key={option.proof} option={option} hospitalId={hospitalId} patientId={id} />)}
       <PatientChartView
         patient={chart.patient}
         accessVia={chart.accessVia}
