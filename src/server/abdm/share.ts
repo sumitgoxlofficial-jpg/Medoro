@@ -1,17 +1,50 @@
+import { sessionToken } from "./session";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { gateway, sandbox } from "./config";
+import QRCode from "qrcode";
+import { gateway, sandbox, type Scope } from "./config";
 import { settings, authenticate, readLimited } from "./link-token";
 import { profile, planScan } from "./scan";
 import { fingerprint } from "./vault";
 
 const counter = z.string().regex(/^[\w.-]{1,64}$/);
-const fixture = profile.extend({ hip: counter, counter, patient: counter });
+const counterId = z.string().regex(/^[a-zA-Z0-9]{1,20}$/);
+const fixture = profile.extend({ hip: counter, counter: counterId, patient: counter });
+function fixtures() {
+  return z.array(fixture).max(100).parse(JSON.parse(process.env.ABDM_SCAN_FIXTURES || "[]"));
+}
+
+// Called only from the authorized, server-rendered facility administration panel.
+export async function counterBoard(scope: Scope) {
+  const cfg = settings(true);
+  const config = sandbox(scope);
+  const selector = [scope.product,scope.tenantId,scope.facilityId].join(":");
+  const hip = cfg?.hips[selector];
+  if (!cfg || !config || !hip || process.env.ABDM_SCAN_EXPIRY_UNIT !== "minutes" ||
+      Object.values(cfg.hips).filter(h => h === hip).length !== 1) return [];
+  const configured = fixtures().filter(f => f.hip === hip && f.counter !== hip && f.counter !== scope.facilityId);
+  const queues = configured.map(f => ({ counter: f.counter,
+    key: fingerprint(config.key, "scan", selector, hip, f.counter, f.patient, f.number) }));
+  const active = await db.abdmScan.findMany({ where: { tenantId: scope.tenantId, queueKey: { in: queues.map(q => q.key) },
+    expiresAt: { gt: new Date() }, token: { not: null } },
+    select: { queueKey: true, token: true, delivered: true }, orderBy: { token: "asc" } });
+  return Promise.all([...new Set(queues.map(q => q.counter))].sort().map(async id => {
+    const url = new URL("https://phrsbx.abdm.gov.in/share-profile");
+    url.searchParams.set("hip-id", hip);
+    url.searchParams.set("counter-id", id);
+    const keys = new Set(queues.filter(q => q.counter === id).map(q => q.key));
+    const tokens = new Map<number, boolean>();
+    for (const r of active) if (r.token && keys.has(r.queueKey))
+      tokens.set(r.token, r.delivered || !!tokens.get(r.token));
+    return { id, url: url.href, qr: await QRCode.toDataURL(url.href, { width: 300, margin: 4 }),
+      tokens: [...tokens].map(([number, delivered]) => ({ number, delivered })) };
+  }));
+}
 const share = z.object({
   intent: z.literal("PROFILE_SHARE"),
-  metaData: z.object({ hipId: counter, context: counter }),
+  metaData: z.object({ hipId: counter, context: counterId }),
   profile: z.object({ patient: z.object({
     name: z.string(), gender: z.string(), abhaNumber: z.string(),
     abhaAddress: z.string(), phoneNumber: z.string(),
@@ -52,7 +85,8 @@ export async function receiveScan(req: Request, defer: (fn: () => Promise<void>)
       number: p.abhaNumber, address: p.abhaAddress });
     const site = { tenant: tenantId, facility: facilityId };
     const context = metaData.context;
-    const candidates = z.array(fixture).max(100).parse(JSON.parse(process.env.ABDM_SCAN_FIXTURES || "[]"))
+    if (context === hip || context === facilityId) return reply(403);
+    const candidates = fixtures()
       .filter(f => f.hip === hip && f.counter === context).map(f => ({ ...f, ...site, verified: true }));
     const plan = planScan({ ...site, counter: context, incoming, candidates, entries: [] }, Date.now());
     if (plan.action !== "queue" || plan.updateAddress) return reply(403);
@@ -71,20 +105,34 @@ export async function receiveScan(req: Request, defer: (fn: () => Promise<void>)
     });
     if (!row) return reply(409);
     if (!row.delivered) defer(async () => {
-      // Keep the same outbound request ID on retry. Never log the profile or session.
+      // Claim delivery across workers without holding locks during network calls.
+      // The lease outlives both eight-second requests and recovers after a crash.
+      const deliveryUntil = new Date(Date.now() + 30000);
+      let claimed = false;
+      let delivered = false;
       try {
+        const resultClaim = await db.abdmScan.updateMany({ where: { requestId, digest, delivered: false,
+          expiresAt: { gt: new Date() }, OR: [{ deliveryUntil: null }, { deliveryUntil: { lte: new Date() } }] },
+          data: { deliveryUntil } });
+        claimed = resultClaim.count === 1;
+        if (!claimed) return;
+        const started = Date.now();
         const session = await post("gateway/v3/sessions", { clientId: config.clientId,
           clientSecret: config.clientSecret, grantType: "client_credentials" }, randomUUID());
         if (!session.ok) return;
-        const { accessToken } = z.object({ accessToken: z.string().min(1) }).parse(await session.json());
+        const accessToken = sessionToken(await session.json(), started);
         const expiry = Math.ceil((row.expiresAt.getTime() - Date.now()) / 60000);
         if (expiry < 1) return;
         const result = await post("patient-share/v3/on-share", {
           acknowledgement: { status: "SUCCESS", abhaAddress: incoming.address,
             profile: { context, tokenNumber: String(row.token), expiry } }, response: { requestId },
-        }, row.outboundId, accessToken);
-        if (result.status === 202) await db.abdmScan.updateMany({ where: { requestId, digest }, data: { delivered: true } });
-      } catch { /* Remain undelivered until replay. */ }
+        }, row.outboundId, accessToken());
+        delivered = result.status === 202;
+      } catch { /* Retry with the original outbound ID on replay. */ }
+      finally {
+        if (claimed) await db.abdmScan.updateMany({ where: { requestId, digest, deliveryUntil },
+          data: { delivered, deliveryUntil: null } }).catch(() => undefined);
+      }
     });
     return reply(200);
   } catch (error) { return reply(error instanceof z.ZodError ? 400 : 503); }

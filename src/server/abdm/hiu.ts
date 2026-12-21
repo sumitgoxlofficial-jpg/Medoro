@@ -75,7 +75,7 @@ export async function requestHiu(scope: Scope, subject: string, actor: string, s
         fetchReceipt: fingerprint(key, tag, request, consentId) } });
     if (!claimed.count) throw Error("State changed");
     const result = await gatewayPost("consent/v3/fetch", { consentId },
-      { Authorization: "Bearer " + access, "X-HIU-ID": f.hiu }, request);
+      { Authorization: "Bearer " + access(), "X-HIU-ID": f.hiu }, request);
     if (result.status !== 202) throw Error("Unconfirmed");
     return { fetchPending: true };
   }
@@ -99,7 +99,7 @@ export async function requestHiu(scope: Scope, subject: string, actor: string, s
       hiuUntil: new Date(Date.now() + ttl), ...(kind === "init" ? { hiuStatus: "PENDING", hiuErase: erase } : {}) } });
   if (!updated.count) throw Error("State changed");
   const res = await gatewayPost("consent/v3/request/" + kind, body,
-    { Authorization: "Bearer " + token, "X-HIU-ID": f.hiu }, request);
+    { Authorization: "Bearer " + token(), "X-HIU-ID": f.hiu }, request);
   if (res.status !== 202) throw Error("Unconfirmed");
   return { hiuPending: true };
 }
@@ -230,7 +230,7 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
       const access = await gatewaySession(config);
       const ack = await gatewayPost("consent/v3/request/hiu/on-notify", {
         acknowledgement: ids.map(a => ({ status: "OK", consentId: a.id })), response: { requestId: request },
-      }, { Authorization: "Bearer " + access, "X-HIU-ID": f.hiu }, randomUUID());
+      }, { Authorization: "Bearer " + access(), "X-HIU-ID": f.hiu }, randomUUID());
       return reply(ack.status === 202 ? 200 : 503);
     }
     const { response: r, consentRequest: c, error } = response.parse(data);

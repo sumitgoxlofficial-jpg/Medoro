@@ -1,3 +1,4 @@
+import { sessionToken } from "./session";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -23,12 +24,13 @@ export async function bridge(scope: Scope, register: boolean) {
         "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
       body: body && JSON.stringify(body),
     });
+  const started = Date.now();
   const session = await call("sessions", "POST", undefined, { clientId: config.clientId,
     clientSecret: config.clientSecret, grantType: "client_credentials" });
   if (!session.ok) return "failed";
-  const { accessToken } = z.object({ accessToken: z.string().min(1) }).parse(await session.json());
+  const accessToken = sessionToken(await session.json(), started);
   async function inspect() {
-    const result = await call("bridge-services", "GET", accessToken);
+    const result = await call("bridge-services", "GET", accessToken());
     if (result.status === 204) return "ineligible";
     if (result.status !== 200) return "failed";
     const { bridge: b, services } = directory.parse(await result.json());
@@ -48,7 +50,7 @@ export async function bridge(scope: Scope, register: boolean) {
   if (probe.status !== 401) return "unconfigured";
   const current = await inspect();
   if (current !== "empty") return current;
-  const update = await call("bridge/url", "PATCH", accessToken, { url: origin });
+  const update = await call("bridge/url", "PATCH", accessToken(), { url: origin });
   if (update.status !== 202) return "failed";
   return await inspect() === "registered" ? "registered" : "unconfirmed";
 }

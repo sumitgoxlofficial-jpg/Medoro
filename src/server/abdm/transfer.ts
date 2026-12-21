@@ -56,7 +56,7 @@ function peerKey(encoded: string) {
   return createPublicKey({ format: "jwk", key: { kty: "OKP", crv: "X25519", x: bytes(u).reverse().toString("base64url") } });
 }
 
-function ephemeral(expiry: Date) {
+export function ephemeral(expiry: Date) {
   if (!(expiry.getTime() > Date.now())) throw Error("Expired transfer");
   const pair = generateKeyPairSync("x25519");
   const u = integer(Buffer.from(pair.publicKey.export({ format: "jwk" }).x!, "base64url").reverse());
