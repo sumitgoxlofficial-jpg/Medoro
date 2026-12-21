@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fingerprint } from "./vault";
 
@@ -130,4 +130,66 @@ export function consentRequestDraft(source: unknown, now = Date.now()) {
       },
     } },
   };
+}
+
+const label = z.string().min(1).max(256);
+const loinc = z.object({ code: z.string().regex(/^\d{1,7}-\d$/), display: label });
+const lab = z.object({
+  id, tenantId: id, hospitalId: id, patientId: id, labOrderId: id, version: z.number().int().positive(),
+  status: z.literal("verified"), qcPassed: z.literal(true), verifiedAt: z.date(), releasedAt: z.date(),
+  observedAt: z.date(), verifierRegistration: label, verifiedByName: label, reportHash: z.string().length(64),
+  patient: z.object({ id, tenantId: id, fullName: label, uhid: label }),
+  labOrder: z.object({ id, tenantId: id, hospitalId: id, patientId: id, orderNo: label }),
+  items: z.array(z.object({ tenantId: id, resultVersionId: id, parameterCode: label,
+    valueText: label, valueNumeric: z.number(), unit: label, flag: label })).min(1).max(100),
+});
+
+// Server-supplied terminology mappings only. Never infer LOINC codes from test names.
+export function labDraft(key: Buffer, scope: { tenantId: string; facilityId: string; patientId: string },
+  source: unknown, mapping: { panel: z.input<typeof loinc>; tests: ReadonlyMap<string, z.input<typeof loinc> & { unit: string }> }) {
+  const r = lab.parse(source);
+  const order = r.labOrder;
+  if (r.tenantId !== scope.tenantId || r.hospitalId !== scope.facilityId || r.patientId !== scope.patientId ||
+      r.patient.tenantId !== r.tenantId || r.patient.id !== r.patientId || order.id !== r.labOrderId ||
+      order.tenantId !== r.tenantId || order.hospitalId !== r.hospitalId || order.patientId !== r.patientId ||
+      r.observedAt > r.verifiedAt || r.releasedAt < r.verifiedAt || r.releasedAt.getTime() > Date.now() ||
+      new Set(r.items.map(i => i.parameterCode)).size !== r.items.length) throw Error("Invalid lab release");
+  const date = r.releasedAt.toISOString();
+  const digest = createHash("sha256").update(JSON.stringify({ orderNo: order.orderNo, patientId: r.patientId,
+    version: r.version, items: r.items.map(i => [i.parameterCode, i.valueText, i.flag]),
+    verifiedAt: r.verifiedAt.toISOString() })).digest("hex");
+  if (digest !== r.reportHash) throw Error("Lab release mismatch");
+  const context = fingerprint(key, "hospital", r.tenantId, r.hospitalId, r.patientId, "DiagnosticReport", order.id);
+  const subject = { reference: urn() }, author = { reference: urn() }, report = urn();
+  const panel = loinc.parse(mapping.panel);
+  const concept = (value: z.input<typeof loinc>) => ({ coding: [{ system: "http://loinc.org", ...loinc.parse(value) }] });
+  const observations = r.items.map(item => {
+    const test = mapping.tests.get(item.parameterCode);
+    if (item.tenantId !== r.tenantId || item.resultVersionId !== r.id || !test || test.unit !== item.unit ||
+        !/^-?\d+(\.\d+)?$/.test(item.valueText) || Number(item.valueText) !== item.valueNumeric)
+      throw Error("Unsupported lab result");
+    return { fullUrl: urn(), resource: { resourceType: "Observation", meta: { profile: [profile + "Observation"] },
+      status: "final", subject, code: concept(test), issued: date, performer: [author], effectiveDateTime: r.observedAt.toISOString(),
+      text: narrative(test.display, item.valueText, item.unit, item.flag),
+      valueQuantity: { value: item.valueNumeric, unit: item.unit, system: "http://unitsofmeasure.org", code: item.unit } } };
+  });
+  const type = { coding: [{ system: "http://snomed.info/sct", code: "721981007", display: "Diagnostic studies report" }] };
+  const conclusion = r.items.map(i => i.parameterCode + " " + i.flag).join(", ");
+  return { context, bundle: { resourceType: "Bundle", type: "document", timestamp: date,
+    meta: { versionId: String(r.version), profile: [profile + "DocumentBundle"] },
+    identifier: { system: "https://medoro.in/fhir/lab", value: context + "-" + r.version },
+    entry: [
+      { fullUrl: urn(), resource: { resourceType: "Composition", meta: { profile: [profile + "DiagnosticReportRecord"] },
+        status: "final", type, date, subject, author: [author], title: panel.display, text: narrative(panel.display, conclusion),
+        section: [{ entry: [{ reference: report, type: "DiagnosticReport" }] }] } },
+      { fullUrl: subject.reference, resource: { resourceType: "Patient", meta: { profile: [profile + "Patient"] },
+        name: [{ text: r.patient.fullName }], text: narrative(r.patient.fullName),
+        identifier: [{ type: identifierType("MR","Medical record number"), system: "https://medoro.in/fhir/uhid", value: r.patient.uhid }] } },
+      { fullUrl: author.reference, resource: { resourceType: "Practitioner", meta: { profile: [profile + "Practitioner"] },
+        identifier: [{ type: identifierType("MD", "Medical License number"), value: r.verifierRegistration }], name: [{ text: r.verifiedByName }], text: narrative(r.verifiedByName) } },
+      { fullUrl: report, resource: { resourceType: "DiagnosticReport", meta: { profile: [profile + "DiagnosticReportLab"] },
+        status: "final", subject, issued: date, code: concept(panel), resultsInterpreter: [author], conclusion,
+        text: narrative(panel.display, conclusion), result: observations.map(o => ({ reference: o.fullUrl })) } },
+      ...observations,
+    ] } };
 }

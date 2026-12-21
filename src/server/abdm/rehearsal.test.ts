@@ -2,7 +2,8 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { readDocument } from "./documents";
 import { sessionToken } from "./session";
-import { previewPrescription } from "./preview";
+import { labDraft } from "./exchange";
+import { exampleLab, previewRecord } from "./preview";
 import { localManifest, openRehearsal } from "./rehearsal";
 import type { HmsCtx } from "@/domain/hms/context";
 import sample from "./synthetic-prescription.json";
@@ -62,11 +63,13 @@ it("restricts dynamic previews to authorized sandbox clinicians", () => {
   const ctx: HmsCtx = { tenantId: "t", tenantName: "test", userId: "u", userName: "Test",
     role: "Doctor", realRole: "Doctor", hmsPerms: new Set(["hms.patient.view","hms.ehr.sign"]) };
   vi.stubEnv("ABDM_ENVIRONMENT","sandbox").stubEnv("ABDM_SANDBOX_SERVICE","true");
-  expect(previewPrescription(ctx).title).not.toEqual(previewPrescription(ctx).title);
-  expect(() => previewPrescription({ ...ctx, hmsPerms: new Set() })).toThrow();
-  expect(() => previewPrescription({ ...ctx, readOnly: true })).toThrow();
+  const lab = previewRecord(ctx, "DiagnosticReport");
+  expect(lab.lines.filter(x => x.kind === "Observation").map(x => x.detail)).toEqual(["156 mg/dL", "105 mg/dL"]);
+  expect(previewRecord(ctx).title).not.toEqual(previewRecord(ctx).title);
+  expect(() => previewRecord({ ...ctx, hmsPerms: new Set() })).toThrow();
+  expect(() => previewRecord({ ...ctx, readOnly: true })).toThrow();
   vi.stubEnv("ABDM_ENVIRONMENT","production");
-  expect(() => previewPrescription(ctx)).toThrow();
+  expect(() => previewRecord(ctx)).toThrow();
 });
 
 it("limits summaries to authored entries and checks patient references", () => {
@@ -100,4 +103,20 @@ it("rejects a medication with no patient binding", () => {
   const unbound = { ...medication, resource: { ...medication.resource, subject: undefined } };
   expect(() => readDocument({ ...sample, entry: [first, patient, author, unbound] }, "Prescription"))
     .toThrow("Missing patient reference");
+});
+
+it("checks release integrity, scope, QC and coding before generating a diagnostic report", () => {
+  const { source, mapping } = exampleLab(actor);
+  const draft = (change: object) => labDraft(Buffer.alloc(32), actor, { ...source, ...change }, mapping);
+  const report = draft({});
+  expect(report.context).toBe(draft({}).context);
+  expect(report.bundle.meta.versionId).toBe("1");
+  for (const change of [{ status: "draft" }, { qcPassed: false }, { patientId: "wrong" }, { hospitalId: "wrong" },
+    { tenantId: "wrong" }, { version: 2 }, { verifierRegistration: "" }, { observedAt: new Date(Date.now() + 60000) }, { releasedAt: null }, { reportHash: "a".repeat(64) },
+    { labOrder: { ...source.labOrder, patientId: "wrong" } }]) expect(() => draft(change)).toThrow();
+  for (const change of [{ valueNumeric: 0 }, { valueText: "99" }, { unit: "mmol/L" }, { flag: "high" },
+    { resultVersionId: "other" }, { tenantId: "wrong" }])
+    expect(() => draft({ items: [{ ...source.items[0], ...change }, source.items[1]] })).toThrow();
+  mapping.tests.clear();
+  expect(() => draft({})).toThrow();
 });

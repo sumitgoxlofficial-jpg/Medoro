@@ -49,3 +49,9 @@ The administrator's facility check now compares the bridge directory with the ga
 3. Configure ABDM_SANDBOX_FACILITIES and ABDM_HIP_MAP for each approved scope, plus the HMS data flow approval where applicable. Enable sandbox checks on the isolated service only.
 4. Run Check facility and bridge. Resolve discrepancies before configuring authenticated callbacks. Use the portal for a shared bridge with an approved routing plan.
 5. Capture a signed sandbox exchange and M1 results for each product. This release has only synthetic verification. The live documentation validator accepted session and callback URL request examples. The facility lookup is a GET with no JSON body.
+
+## Diagnostic report generation and preview
+
+Generate numeric lab drafts from verified, QC-passed, released versions. Check the existing LIS digest in original item order, verify tenant, patient, hospital and order, and require server-provided test and unit mappings. The release digest covers only the original LIS fields. A real adapter must verify current version, clinician registration, observation time and terminology independently. The sandbox doctor desk uses only a synthetic report and a local signed grant.
+
+76 targeted tests passed. The generated synthetic report passed ABDM validate_fhir and local HL7 R4 validation against ndhm.in 6.5.0 with zero errors and four terminology warnings (two unit checks and two value set checks). Live consent, terminology and government interoperability testing remain pending.
