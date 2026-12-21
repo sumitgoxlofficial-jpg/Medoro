@@ -11,3 +11,12 @@ HMS APP-2026-17569 and Pharmacy APP-2026-17570 are private integrators per the o
 5. pending — Repeat independently for Pharmacy.
 
 Progress 4/7 (57% of preparation steps, not a certification score). [Run log](docs/abdm/M1-PRIVATE.md)
+
+## Additional scope requested for M2 and M3
+
+Use abdm-m2 and abdm-m3 for an isolated synthetic HIP to HIU prescription exchange. The M1 release gates above still apply.
+- Done (2026-12-21, [local evidence](docs/abdm/TRANSFER-REHEARSAL.md)) — check the transfer envelope against the live contract and exchange an encrypted synthetic prescription with an independent implementation.
+- Blocked — confirm NHA trust material, both roles, HFR mappings, bridge registration and consent signature verification before any gateway data transfer.
+- Pending — complete authenticated sandbox runs and capture independent assessment and demonstration decisions.
+
+Additional exchange preparation 1/3 (33%). The remaining steps depend on NHA access.
