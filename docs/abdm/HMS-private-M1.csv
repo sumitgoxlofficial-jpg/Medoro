@@ -1,0 +1,33 @@
+Application,Case,Requirement,Portal applicability,Sandbox result,Build,UTC,Redacted evidence,NHA decision,Official case
+APP-2026-17569,CRT_ABHA_101,Create ABHA Option,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_101
+APP-2026-17569,CRT_ABHA_104,Aadhaar Collection and Error Handling,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_104
+APP-2026-17569,CRT_ABHA_102,Consent collection,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_102
+APP-2026-17569,CRT_ABHA_105,Aadhaar OTP Collection,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_105
+APP-2026-17569,CRT_ABHA_106,Resend OTP,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_106
+APP-2026-17569,CRT_ABHA_107,OTP based Aadhaar Authentication,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_107
+APP-2026-17569,CRT_ABHA_108,Communication Mobile Number Verification – I,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_108
+APP-2026-17569,CRT_ABHA_109,Communication Mobile Number verification-II,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_109
+APP-2026-17569,CRT_ABHA_112,Suggested ABHA Address,Conditional,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_112
+APP-2026-17569,CRT_ABHA_113,Display of ABHA Number,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_113
+APP-2026-17569,CRT_ABHA_114,View and Download ABHA details. (If integrators is generating ABHA card),Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_114
+APP-2026-17569,CRT_ABHA_116,Returning patient,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#crt_abha_116
+APP-2026-17569,VRFY_ABHA_101,ABHA Number Verification using Aadhaar OTP,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_101
+APP-2026-17569,VRFY_ABHA_201,ABHA Number Verification using Mobile OTP (ABHA Linked Mobile Number),Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_201
+APP-2026-17569,VRFY_ABHA_102,ABHA Address Verification using Aadhaar OTP,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_102
+APP-2026-17569,VRFY_ABHA_202,ABHA address Verification using Mobile OTP (ABHA Linked Mobile Number),Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_202
+APP-2026-17569,VRFY_ABHA_301,Validate Communication Mobile Number Input,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_301
+APP-2026-17569,VRFY_ABHA_302,Fetch Associated ABHA Profiles Using Communication Mobile Number,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_302
+APP-2026-17569,VRFY_ABHA_303,No ABHA Profile Linked with Communication Mobile Number,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_303
+APP-2026-17569,VRFY_ABHA_304,Select Required ABHA Profile and Trigger OTP,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_304
+APP-2026-17569,VRFY_ABHA_305,Verify OTP and Open Selected ABHA Profile,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_305
+APP-2026-17569,VRFY_ABHA_306,Auto-populate ABHA Profile Details in HMIS Registration Form,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_306
+APP-2026-17569,VRFY_ABHA_307,Incorrect OTP Handling,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_307
+APP-2026-17569,VRFY_ABHA_308,Selected ABHA Profile Already Linked in HMIS,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_308
+APP-2026-17569,VRFY_ABHA_401,Fetch ABHA Details Using Aadhaar Number,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_401
+APP-2026-17569,VRFY_ABHA_402,Incorrect OTP,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_402
+APP-2026-17569,VRFY_ABHA_403,ABHA Details Not Found for Aadhaar Number,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_403
+APP-2026-17569,VRFY_ABHA_404,ABHA Details Exist for Aadhaar Number,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_404
+APP-2026-17569,VRFY_ABHA_405,Resend OTP Functionality,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#vrfy_abha_405
+APP-2026-17569,TAGGING_UNIQUEPATIENTID_UNIQUEABHANUMBER,Verify one ABHA Number is linked to the unique patient ID in HMIS,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#tagging_uniquepatientid_uniqueabhanumber
+APP-2026-17569,SHARE_PATIENT_PROFILE_701,Share Patient Profile,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#share_patient_profile_701
+APP-2026-17569,SHARE_PATIENT_PROFILE_702,Returing patient,Confirm in portal,Not run,,,,,https://docs.abdm.gov.in/docs/hiecm/v3/resources/test-cases/m1#share_patient_profile_702

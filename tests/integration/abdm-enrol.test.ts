@@ -2,7 +2,7 @@ import { toHmsCtx } from "@/domain/hms/context";
 import { bootstrapHospitalOrg } from "@/domain/hms/org/service";
 import { registerPatient } from "@/domain/hms/patient/service";
 import { getHmsCtx } from "@/domain/hms/next-context";
-import { generateKeyPairSync } from "node:crypto";
+import { randomInt, generateKeyPairSync } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
 import { command, identity } from "@/server/abdm/identity";
@@ -35,7 +35,8 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
   const base = { product, id };
   const start = { ...base, action: "enrol", consent: true } as const;
   const facility = product + ":" + ctx.tenantId + ":" + site;
-  const aadhaar = "000000000000";
+  const aadhaar = "0" + String(randomInt(10000000000, 100000000000));
+  const transientCode = String(randomInt(100000, 1000000));
   const number = "12345678901234";
   const publicKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).publicKey.export({ format: "der", type: "spki" }).toString("base64");
   const operations: string[] = [];
@@ -66,7 +67,7 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
       expect(data.otpSystem).toBe("aadhaar");
       return Response.json({ txnId: "first" });
     }
-    expect(data.authData.otp.otpValue).not.toBe("123456");
+    expect(data.authData.otp.otpValue).not.toBe(transientCode);
     if (url.endsWith("/byAbdm")) {
       expect(data.authData.otp.txnId).toBe("second");
       return Response.json({ authResult: "success", txnId: "verified" });
@@ -88,7 +89,7 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
   expect(await identity(ctx, { ...base, action: "status" })).toMatchObject({ canEnrol: true });
   const sent = await identity(ctx,command.parse(start));
   if (!("challenge" in sent) || !sent.challenge) throw Error("No challenge");
-  const confirm = { ...base, action: "enrol-confirm", challenge: sent.challenge, otp: "123456" } as const;
+  const confirm = { ...base, action: "enrol-confirm", challenge: sent.challenge, otp: transientCode } as const;
   await expect(identity({ ...ctx, sessionId: "wrong" }, confirm)).rejects.toThrow();
   const resend = async (challenge: string) => {
     const request = { ...base, action: "resend", challenge } as const;
