@@ -31,3 +31,7 @@ Additional exchange preparation 1/3 (33%). The remaining steps depend on NHA acc
 ## Scan replay regression
 
 Both private products reproduced a simultaneous cross-counter request ID collision (200 and 503). After serializing by request ID, each test returned 200 and 409 with one durable request and one delivery job. All 64 targeted tests passed against an isolated database. Government wallet verification remains pending.
+
+## Clinical document intake
+
+Limit summaries to authored sections and linked diagnostic observations. Reject mismatched patient references and missing bindings for selected medications, observations, reports, immunizations and invoices. Verified eight example document types through local encrypted transfer and 67 targeted tests. External verification remains pending.

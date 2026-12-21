@@ -68,3 +68,36 @@ it("restricts dynamic previews to authorized sandbox clinicians", () => {
   vi.stubEnv("ABDM_ENVIRONMENT","production");
   expect(() => previewPrescription(ctx)).toThrow();
 });
+
+it("limits summaries to authored entries and checks patient references", () => {
+  const extra = { fullUrl: "urn:uuid:extra", resource: { resourceType: "Observation", code: { text: "Unlisted" } } };
+  const bundle = { ...sample, entry: [...sample.entry, extra] };
+  expect(readDocument(bundle, "Prescription").lines).toEqual(readDocument(sample, "Prescription").lines);
+  for (const field of ["patient", "subject", "beneficiary"]) {
+    const other = { ...extra, resource: { ...extra.resource, [field]: { reference: "other" } } };
+    expect(() => readDocument({ ...sample, entry: [...sample.entry, other] }, "Prescription")).toThrow("Conflicting subject");
+  }
+});
+
+it("follows nested diagnostic results once and rejects missing or wrong target types", () => {
+  const [first, patient, author, medication] = sample.entry;
+  const subject = { reference: patient.fullUrl };
+  const result = { fullUrl: "urn:uuid:result", resource: { resourceType: "Observation", subject,
+    code: { text: "Example" }, valueQuantity: { value: 4, unit: "mmol/L" } } };
+  function document(reference: string) {
+    const report = { fullUrl: "urn:uuid:report", resource: { resourceType: "DiagnosticReport", subject, result: [{ reference }] } };
+    const section = [{ section: [{ entry: [medication, report, result].map(r => ({ reference: r.fullUrl })) }] }];
+    return { ...sample, entry: [{ ...first, resource: { ...first.resource, section } }, patient, author, medication, report, result] };
+  }
+  const lines = readDocument(document(result.fullUrl), "Prescription").lines;
+  expect(lines.filter(l => l.kind === "Observation")).toEqual([{ kind: "Observation", label: "Example", detail: "4 mmol/L" }]);
+  for (const ref of ["missing", patient.fullUrl, medication.fullUrl])
+    expect(() => readDocument(document(ref), "Prescription")).toThrow("Invalid clinical reference");
+});
+
+it("rejects a medication with no patient binding", () => {
+  const [first, patient, author, medication] = sample.entry;
+  const unbound = { ...medication, resource: { ...medication.resource, subject: undefined } };
+  expect(() => readDocument({ ...sample, entry: [first, patient, author, unbound] }, "Prescription"))
+    .toThrow("Missing patient reference");
+});
