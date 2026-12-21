@@ -75,3 +75,13 @@ The pharmacy privacy page can show the gross total and item count after an encry
 Only final domestic consumer sales with reconcilable CGST and SGST are eligible. Discounts, rounding adjustments, IGST, voids, returns, provisional bills, missing licences and anonymous sales are excluded. Product labels come from the current test catalogue. Production release needs verified recipient identity and immutable billing snapshots. This flow never sends an invoice externally.
 
 86 tests passed. A synthetic INR 464 invoice with 414.29 net and 24.85 and 24.86 in CGST and SGST passed ABDM structural validation and HL7 R4 with NRCES 6.5.0 and local terminology snapshots, zero errors and zero warnings.
+
+## Outpatient notes, discharge and laboratory sources
+
+All three previews require designated synthetic patients in ABDM_CARE_FIXTURES, isolated sandbox configuration, approved HMS data flow and appropriate staff permissions. No real chart access or external transmission is enabled by these changes.
+
+- Doctor Desk builds a document reference from the latest signed SOAP note of a signed outpatient visit for its signing clinician. The presence of the HMS signature hash is only a workflow check.
+- The inpatient page accepts one server-configured ABDM_DISCHARGE_FIXTURE admission ID. The discharge audit event must identify the attending clinician as approver. The display contains only title and date. Access is logged.
+- Laboratory report preview requires a completed sample, verified numeric release, no pending newer version, and the verifying clinician. ABDM_LAB_MAPPING is a server-side JSON object with tenantId, hospitalId, testCatalogId, testCode, panel (LOINC code and display) and tests keyed by parameter code (LOINC code, display and unit). Only one designated mapping is supported. Sample collection is the observation time. The test suite contains a synthetic mapping example.
+
+The two narrative examples passed ABDM structural and local HL7 R4 checks with NRCES 6.5.0 and cached terminology lists. 86 targeted tests passed on isolated PostgreSQL. Test fixture configuration, production source validation, government signatures and interoperability remain separate. Immunization history lacks structured administration information. Uploaded documents lack verified release metadata.

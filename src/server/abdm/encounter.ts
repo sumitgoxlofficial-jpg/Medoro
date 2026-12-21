@@ -41,12 +41,25 @@ export function encounterPreview(ctx: HmsCtx, enc: Encounter) {
     // getEncounterDetail sorts newest first. Do not fall back to a signed
     // predecessor while an amendment is awaiting review.
     const note = enc.notes[0];
-    if (note && eligible(note) && note.authoredBy === ctx.userId && note.vitalsPulse &&
+    if (note && eligible(note) && note.authoredBy === ctx.userId &&
         enc.notes.slice(1).every(n => n.version < note.version) && note.signedAt && note.createdAt <= note.signedAt) {
-      const draft = clinicalDraft(key, actor, { ...actor, id: enc.id, version: note.version, status: "final",
+      const source = { ...actor, id: enc.id, version: note.version, status: "final",
         issued: note.signedAt, patientName: patient.fullName, uhid: patient.uhid, author: doctor.fullName,
-        registration: doctor.registrationNo, event: { kind: "WellnessRecord", measured: note.createdAt, pulse: note.vitalsPulse } });
-      docs.push(rehearse(ctx, actor, "WellnessRecord", draft));
+        registration: doctor.registrationNo };
+      if (note.vitalsPulse) {
+        const draft = clinicalDraft(key, actor, { ...source,
+          event: { kind: "WellnessRecord", measured: note.createdAt, pulse: note.vitalsPulse } });
+        docs.push(rehearse(ctx, actor, "WellnessRecord", draft));
+      }
+      const text = [["Subjective",note.subjective],["Objective",note.objective],["Assessment",note.assessment],["Plan",note.plan]]
+        .filter(([, value]) => value?.trim()).map(([heading,value]) => heading + "\n" + value).join("\n\n");
+      if (text && enc.status === "signed" && enc.signedBy === ctx.userId && enc.signedAt &&
+          enc.signedAt >= note.signedAt && enc.signedAt <= new Date() && enc.encounterType === "opd" &&
+          enc.signatureHash && /^[a-f0-9]{64}$/.test(enc.signatureHash)) {
+        const draft = clinicalDraft(key, actor, { ...source, issued: enc.signedAt,
+          event: { kind: "OPConsultation", started: enc.startedAt, documentText: text } });
+        docs.push(rehearse(ctx, actor, "OPConsultation", draft));
+      }
     }
     return docs;
   } catch {
