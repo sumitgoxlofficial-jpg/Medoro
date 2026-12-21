@@ -47,7 +47,7 @@ const identifierType = (code: string, display: string) => ({
 });
 
 // FHIR narratives are XHTML. All clinical strings must be rendered as text nodes.
-function narrative(...lines: string[]) {
+export function narrative(...lines: string[]) {
   const html = lines.map(line => "<p>" + line.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;") + "</p>").join("");
   return { status: "generated", div: '<div xmlns="http://www.w3.org/1999/xhtml">' + html + "</div>" };

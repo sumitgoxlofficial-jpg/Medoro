@@ -1,4 +1,5 @@
 import "server-only";
+import { type ClinicalKind, clinicalDraft } from "./clinical";
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import type { HmsCtx } from "@/domain/hms/context";
 import { labDraft, prescriptionDraft } from "./exchange";
@@ -10,13 +11,14 @@ export function previewAllowed(ctx: HmsCtx) {
 }
 
 // This route has no record selector. No patient, NHA or stored grant is accessed.
-export function previewRecord(ctx: HmsCtx, kind: "Prescription" | "DiagnosticReport" = "Prescription") {
+export function previewRecord(ctx: HmsCtx, kind: "Prescription" | "DiagnosticReport" | ClinicalKind = "Prescription") {
   if (!previewAllowed(ctx)) throw Error("Denied");
   const actor = { tenantId: ctx.tenantId, facilityId: "simulation", clinician: ctx.userId,
     patientId: "synthetic", hiu: "test-viewer" };
   const id = randomUUID();
   const { tenantId, patientId } = actor;
-  const rx = kind === "DiagnosticReport" ? previewLab(actor) : prescriptionDraft(randomBytes(32), actor, {
+  const rx = kind === "DiagnosticReport" ? previewLab(actor) : kind !== "Prescription"
+    ? clinicalDraft(randomBytes(32), actor, exampleClinical(actor, kind)) : prescriptionDraft(randomBytes(32), actor, {
     id, tenantId, patientId, hospitalId: actor.facilityId, rxNo: "DEMO-" + id.slice(0,8),
     signedAt: new Date(), source: "hms", version: 1, isSigned: true, status: "signed",
     cancelledAt: null, supersededById: null,
@@ -55,4 +57,18 @@ export function exampleLab(actor: Actor) {
 function previewLab(actor: Actor) {
   const { source, mapping } = exampleLab(actor);
   return labDraft(randomBytes(32), actor, source, mapping);
+}
+
+export function exampleClinical(actor: Actor, kind: ClinicalKind) {
+  const issued = new Date();
+  const event = {
+    OPConsultation: { clinicalStatus: "active", started: issued, complaint: { code: "297142003", display: "Foot swelling" }, summary: "Test outpatient assessment" },
+    DischargeSummary: { clinicalStatus: "resolved", started: new Date(+issued - 86400000), complaint: { code: "297142003", display: "Foot swelling" }, summary: "Test discharge note" },
+    WellnessRecord: { measured: issued, breathsPerMinute: 16 },
+    ImmunizationRecord: { administered: issued, lot: "DEMO", vaccine: { code: "1119305005", display: "COVID-19 antigen vaccine" } },
+    HealthDocumentRecord: { title: "Test document", plainText: "Synthetic document for testing only." },
+    Invoice: { medicines: [{ name: "Test item", totalPaise: 12550 }], totalPaise: 12550 },
+  };
+  return { ...actor, issued, id: randomUUID(), status: "final", version: 1, patientName: "Test participant",
+    uhid: "DEMO", author: "Test clinician", registration: "TEST", event: { kind, ...event[kind] } };
 }
