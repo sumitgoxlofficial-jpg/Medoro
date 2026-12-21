@@ -36,7 +36,7 @@ async function participant(product: "hospital" | "pharmacy") {
   for (const [k,v] of Object.entries({ ABDM_ENABLED: "true", ABDM_SANDBOX_SERVICE: "true", ABDM_ENVIRONMENT: "sandbox",
     ABDM_SANDBOX_KEY: "ab".repeat(32), ABDM_PHARMACY_CLIENT_ID: "test", ABDM_PHARMACY_CLIENT_SECRET: "secret",
     ABDM_HMS_CLIENT_ID: "test", ABDM_HMS_CLIENT_SECRET: "secret", ABDM_SANDBOX_FACILITIES: facility })) vi.stubEnv(k,v);
-  return { ctx, base, id, mobile, facility };
+  return { ctx, base, id, mobile, facility, site };
 }
 
 it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",false]] as const)(
@@ -138,7 +138,7 @@ it.each([["pharmacy",true],["pharmacy",false],["hospital",true],["hospital",fals
 });
 
 it.each(["hospital","pharmacy"] as const)("recovers only the selected mobile account in %s", async product => {
-  const { ctx, base, mobile } = await participant(product);
+  const { ctx, base, mobile, site } = await participant(product);
   const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const publicKey = pair.publicKey.export({ format: "der", type: "spki" }).toString("base64");
   const decrypt = (v: string) => privateDecrypt(pair.privateKey, Buffer.from(v, "base64")).toString();
@@ -150,7 +150,7 @@ it.each(["hospital","pharmacy"] as const)("recovers only the selected mobile acc
     if (url.endsWith("/sessions")) return Response.json({ accessToken: "gateway", expiresIn: 60 });
     if (url.endsWith("/certificate")) return Response.json({ publicKey, encryptionAlgorithm: "RSA/ECB/OAEPWithSHA-1AndMGF1Padding" });
     if (url.endsWith("/abha/search")) {
-      expect(decrypt(data.mobile)).toBe(mobile);
+      expect(decrypt(data.mobile)).toBe(searches === 5 ? "9876543211" : mobile);
       if (++searches === 1) return Response.json([]);
       if (searches === 2) return Response.json({ txnId: "unexpected" });
       if (searches === 3) return Response.json([{ txnId: "ambiguous", ABHA: [
@@ -172,11 +172,12 @@ it.each(["hospital","pharmacy"] as const)("recovers only the selected mobile acc
       expect(data.authData.otp.txnId).toBe("chosen");
       expect(decrypt(data.authData.otp.otpValue).length).toBe(6);
       checks++;
+      if (checks === 2) return Response.json({ otpValue: "Invalid OTP" }, { status: 400 });
       return Response.json({ authResult: "success", accounts: [account], token: "selected", expiresIn: 60 });
     }
     if (url.endsWith("/profile/account")) {
       expect(new Headers(init.headers).get("X-token")).toBe("Bearer selected");
-      return Response.json(checks === 1 ? { ...account, ABHANumber: "12-3456-7890-1299" } : account);
+      return Response.json(checks === 1 ? { ...account, ABHANumber: "12-3456-7890-1299" } : { ...account, gender: "F", mobile, yearOfBirth: "1995", districtName: "Test district", preferredAbhaAddress: "test@sbx" });
     }
     throw Error("Unexpected URL");
   });
@@ -197,9 +198,45 @@ it.each(["hospital","pharmacy"] as const)("recovers only the selected mobile acc
     expect(sends).toBe(attempt);
     const verify = { ...base, action: "verify-mobile", challenge, otp: String(randomInt(100000, 1000000)) } as const;
     if (attempt === 1) await expect(identity(ctx, verify)).rejects.toThrow();
-    else expect(await identity(ctx, verify)).toEqual({ linked: true });
+    else {
+      const retry = await identity(ctx, verify);
+      if (!("retryCode" in retry) || !retry.retryCode) throw Error("Missing retry");
+      expect(retry.challenge).not.toBe(challenge);
+      await expect(identity(ctx, verify)).rejects.toThrow();
+      const corrected = { ...verify, challenge: retry.challenge, otp: String(randomInt(100000,1000000)) };
+      const result = await identity(ctx, corrected);
+      if (!("review" in result) || !result.review) throw Error("Missing review");
+      expect(result.review).toMatchObject({ birth: "1995", gender: "F", contact: { mobile, district: "Test district" } });
+      expect(await identity(ctx, { ...base, action: "status" })).toMatchObject({ linked: false });
+      await expect(identity(ctx, corrected)).rejects.toThrow();
+      const confirm = { ...base, action: "confirm-mobile", challenge: retry.challenge, consent: true,
+        contact: { ...result.review.contact, city: "Synthetic City" } } as const;
+      expect(command.safeParse({ ...confirm, number: "other" }).success).toBe(false);
+      expect(command.safeParse({ ...confirm, consent: false }).success).toBe(false);
+      await expect(identity({ ...ctx, sessionId: "another" }, confirm)).rejects.toThrow();
+      expect(await identity(ctx, command.parse(confirm))).toEqual({ linked: true });
+      await expect(identity(ctx, confirm)).rejects.toThrow();
+      const row = await db.abdmSession.findUniqueOrThrow({ where: { id: retry.challenge } });
+      expect(row.sealed).not.toContain("Synthetic City");
+      expect(row.status).toBe("linked");
+    }
     await expect(identity(ctx, verify)).rejects.toThrow();
-    expect(checks).toBe(attempt);
+    expect(checks).toBe(attempt === 1 ? 1 : 3);
     expect(await identity(ctx, { ...base, action: "status" })).toMatchObject({ linked: attempt === 2 });
   }
+  // A different local record must never acquire a second link to this verified ABHA.
+  await db.rateLimit.deleteMany();
+  const other = product === "hospital"
+    ? await registerPatient(toHmsCtx(ctx), { hospitalId: site, firstName: "Test", lastName: "Patient",
+        phone: "9876543211", gender: "female" })
+    : await db.customer.create({ data: { tenantId: ctx.tenantId, phone: "9876543211", name: "Test Patient" } });
+  const found = await identity(ctx, { ...find, id: other.id });
+  if (!("challenge" in found) || !found.challenge) throw Error("Expected search");
+  const target = { product, id: other.id, challenge: found.challenge };
+  await identity(ctx, { ...target, action: "pick-mobile", position: 1 });
+  const duplicate = await identity(ctx, { ...target, action: "verify-mobile", otp: String(randomInt(100000,1000000)) });
+  expect(duplicate).toEqual({ duplicate: true, comparison: {
+    verifiedName: "Test Patient", suffix: "1234", localInitial: "T", phoneSuffix: "10" } });
+  expect(await db.abdmSession.count({ where: { status: "linked" } })).toBe(1);
+  expect(await identity(ctx, { product, id: other.id, action: "status" })).toMatchObject({ linked: false });
 });
