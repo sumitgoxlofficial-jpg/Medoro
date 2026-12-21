@@ -1,3 +1,4 @@
+import { sessionToken } from "./session";
 import "server-only";
 import { createPublicKey, randomUUID, verify } from "node:crypto";
 import { z } from "zod";
@@ -53,10 +54,11 @@ export async function gatewayPost(path: string, body: object, headers: Record<st
   }
 
 export async function gatewaySession(config: { clientId: string; clientSecret: string }) {
+  const started = Date.now();
   const session = await gatewayPost("gateway/v3/sessions", { clientId: config.clientId,
     clientSecret: config.clientSecret, grantType: "client_credentials" }, {}, randomUUID());
   if (!session.ok) throw new Error("Session failed");
-  const { accessToken } = z.object({ accessToken: z.string().min(1) }).parse(await session.json());
+  const accessToken = sessionToken(await session.json(), started);
   return accessToken;
 }
 
@@ -79,7 +81,7 @@ export async function generateLink(scope: Scope, sessionId: string, binding: str
   });
   if (!claim.count) throw new Error("Already requested");
   const result = await gatewayPost("v3/token/generate-token", data,
-    { Authorization: "Bearer " + accessToken, "X-HIP-ID": hip }, requestId);
+    { Authorization: "Bearer " + accessToken(), "X-HIP-ID": hip }, requestId);
   if (result.status !== 202) throw new Error("Request not accepted");
   return { requested: true };
 }

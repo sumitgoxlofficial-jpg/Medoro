@@ -1,7 +1,24 @@
+import Image from "next/image";
+import { counterBoard } from "@/server/abdm/share";
 import { readiness } from "@/server/abdm/readiness";
 import { AbdmConnection } from "./abdm-connection";
 import { configuration, sandbox, products, type Product } from "@/server/abdm/config";
 import { db } from "@/server/db";
+
+async function Counters({ scope }: { scope: { product: Product; tenantId: string; facilityId: string } }) {
+  const board = await counterBoard(scope).catch(() => null);
+  if (!board?.length) return <p className="text-muted">Scan and Share unavailable. Check the sandbox signing settings, facility mapping and assigned test counters.</p>;
+  return <section className="mt-3">
+    <h3 className="font-semibold">Scan and Share · Test counters</h3>
+    <p>Use the sandbox app and assigned test profiles only. Refresh this page for current tokens.</p>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{board.map(c => <article key={c.id} className="rounded-lg border border-line p-3">
+      <h4 className="font-semibold">Counter {c.id}</h4>
+      <Image unoptimized width={200} height={200} src={c.qr} alt={"Sandbox registration QR for counter " + c.id} />
+      {!c.tokens.length && <p>No active tokens</p>}
+      <ul>{c.tokens.map(t => <li key={t.number}>Token {t.number} · {t.delivered ? "Acknowledged" : "Awaiting acknowledgement"}</li>)}</ul>
+    </article>)}</div>
+  </section>;
+}
 
 export async function AbdmStatus({ product, tenantId, facilityId }: { product: Product; tenantId: string; facilityId?: string }) {
   const config = configuration(product);
@@ -32,7 +49,7 @@ export async function AbdmStatus({ product, tenantId, facilityId }: { product: P
         <p className="break-words">Identity setup · {missing.identity.join(", ") || "Configured locally"}</p>
         <p className="break-words">M2 callback setup · {missing.callback.join(", ") || (missing.identity.length ? "Check after identity setup" : "Configured locally")}</p>
         {sandbox({ product, tenantId, facilityId: f.id })
-          ? <AbdmConnection facilityId={f.id} />
+          ? <><AbdmConnection facilityId={f.id} /><Counters scope={{ product, tenantId, facilityId: f.id }} /></>
           : null}
       </div>; })}
     </section>

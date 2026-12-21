@@ -1,3 +1,4 @@
+import { previewAllowed } from "@/server/abdm/preview";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
@@ -22,6 +23,7 @@ export default async function DoctorDeskListPage() {
         title="Doctor Consultation Desk"
         sub="Open clinical encounters, SOAP notes, diagnoses, e-prescriptions, lab/radiology orders, and digital signatures."
       />
+      {previewAllowed(ctx) && <Link className="text-sm underline" prefetch={false} href="/hms/doctor-desk/abdm-preview">Preview an encrypted test prescription</Link>}
       <Card className="overflow-auto">
         <CardHead title={`Encounters (${encounters.length})`} sub="Start a consultation from OPD & Queue → Consult." />
         {encounters.length > 0 ? (

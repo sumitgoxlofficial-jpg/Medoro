@@ -52,7 +52,7 @@ export async function requestCare(scope: Scope, id: string, sessionId: string, b
     patient: [{ referenceNumber: ref("test-patient"), display: "Synthetic patient",
       careContexts: [{ referenceNumber: ref("test-rx"), display: "Synthetic prescription" }],
       hiType: "Prescription", count: 1 }],
-  }, { Authorization: "Bearer " + access, "X-HIP-ID": hip, "X-LINK-TOKEN": token }, requestId);
+  }, { Authorization: "Bearer " + access(), "X-HIP-ID": hip, "X-LINK-TOKEN": token }, requestId);
   if (response.status !== 202) throw Error("Unconfirmed");
   return { careStatus: "pending", linked: true, linkStatus: "ready" };
 }

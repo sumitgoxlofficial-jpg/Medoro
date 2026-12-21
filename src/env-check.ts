@@ -12,6 +12,16 @@ export function previewDefaults(env: NodeJS.ProcessEnv = process.env) {
 // Fails fast in production when required settings are missing or weak. Names only, never values.
 export function checkEnv(env: NodeJS.ProcessEnv = process.env): string[] {
   const problems: string[] = [];
+  if (env.ABDM_ENABLED === "true") {
+    if (env.ABDM_ENVIRONMENT !== "sandbox" || env.ABDM_SANDBOX_SERVICE !== "true")
+      problems.push("ABDM activation requires the isolated sandbox. Production exchange is unavailable.");
+    if (env.ABDM_GATEWAY_BASE_URL && env.ABDM_GATEWAY_BASE_URL !== "https://dev.abdm.gov.in")
+      problems.push("ABDM_GATEWAY_BASE_URL must use the sandbox gateway.");
+    if (env.ABDM_ABHA_BASE_URL && env.ABDM_ABHA_BASE_URL !== "https://abhasbx.abdm.gov.in")
+      problems.push("ABDM_ABHA_BASE_URL must use the sandbox ABHA service.");
+  }
+  if (Object.keys(env).some(k => /^NEXT_PUBLIC_ABDM_/.test(k)))
+    problems.push("Keep ABDM configuration server-side.");
   const need = (k: string, why: string) => { if (!env[k]) problems.push(`${k} is not set (${why}).`); };
   need("DATABASE_URL", "PostgreSQL connection");
   if ((env.SESSION_SECRET ?? "").length < 32) problems.push("SESSION_SECRET must be at least 32 characters.");
