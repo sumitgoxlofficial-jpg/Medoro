@@ -127,7 +127,8 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await status()).toMatchObject({ canHiu: true });
     const consentId = randomUUID();
     let correlation = "";
-    let acks = 0;
+    const ackIds: string[] = [];
+    let failAck = false;
     let fetchRequest = "";
     let fetchedId = "";
     let requestScope: { careContexts: object[]; permission: { dateRange: object; dataEraseAt: string; frequency: object } };
@@ -142,7 +143,8 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
         expect(await db.abdmSession.count({ where: { fetchRequest, fetchStatus: "pending" } })).toBe(1);
       } else if (url.endsWith("/on-notify")) {
         expect(payload.acknowledgement[0].status).toBe("OK");
-        acks++;
+        ackIds.push(headers.get("request-id")!);
+        if (failAck) return new Response(null, { status: 503 });
       } else {
         correlation = headers.get("request-id")!;
         expect(await db.abdmSession.count({ where: { hiuRequest: correlation } })).toBe(1);
@@ -155,11 +157,11 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
       }
       return new Response(null, { status: 202 });
     });
-    const send = async (kind: "init" | "status" | "notify" | "fetch", payload: object, hiu = "hiu", auth = authorization) =>
+    const send = async (kind: "init" | "status" | "notify" | "fetch", payload: object, hiu = "hiu", auth = authorization, inbound: string = randomUUID()) =>
       (await receiveHiu(new Request("https://example.org", { method: "POST", headers: {
         authorization: auth, "x-hiu-id": hiu, timestamp: new Date().toISOString(),
-        "request-id": randomUUID(), "content-type": "application/json" },
-        body: JSON.stringify({ response: { requestId: correlation }, ...payload }) }), kind)).status;
+        "request-id": inbound, "content-type": "application/json" },
+        body: JSON.stringify(kind === "notify" ? payload : { response: { requestId: correlation }, ...payload }) }), kind)).status;
     await identity(ctx, init);
     expect(await status()).toMatchObject({ hiuStatus: "PENDING" });
     const accepted = { consentRequest: { id: consentId } };
@@ -174,7 +176,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("status", { consentRequest: { id: randomUUID(), status: "REQUESTED" } })).toBe(400);
     const requested = { consentRequest: { id: consentId, status: "REQUESTED" } };
     expect(await send("status", requested)).toBe(200);
-    const notice = { consentRequestId: consentId, consentArtefacts: [{ id: randomUUID() }] };
+    const notice = { reason: null, consentRequestId: consentId, consentArtefacts: [{ id: randomUUID() }] };
     notice.consentArtefacts.push({ id: randomUUID() });
     const grant = { notification: { ...notice, status: "GRANTED" } };
     const refs = notice.consentArtefacts;
@@ -185,6 +187,19 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("notify", withRefs([refs[0], refs[0]]))).toBe(400);
     expect(await Promise.all([send("notify", grant), send("notify", withRefs([...refs].reverse()))]))
       .toEqual([200, 200]);
+    const inbound = randomUUID();
+    const replay = (body: object = grant) => send("notify", body, "hiu", authorization, inbound);
+    failAck = true;
+    expect(await replay()).toBe(503);
+    failAck = false;
+    expect(await replay()).toBe(200);
+    expect(await replay()).toBe(200);
+    expect(ackIds).toHaveLength(4);
+    expect(ackIds[3]).toBe(ackIds[2]);
+    expect(await replay(withRefs([refs[0]]))).toBe(409);
+    const notices = await db.abdmNotification.findMany({ where: { sessionId: record.id } });
+    expect(notices).toHaveLength(3);
+    expect(JSON.stringify(notices)).not.toContain(refs[0].id);
     const readReceipt = () => db.abdmSession.findUniqueOrThrow({ where: { id: record.id }, select: { hiuSecret: true } });
     const receipt = await readReceipt();
     expect(receipt.hiuSecret).toBeTruthy();
@@ -233,9 +248,11 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("notify", { notification: { ...notice, status: "REVOKED" } })).toBe(200);
     expect(await send("fetch", last)).toBe(400);
     expect(await status()).toMatchObject({ fetchStatus: null });
-    expect(acks).toBe(3);
+    expect(ackIds).toHaveLength(5);
     expect(await readReceipt()).toEqual({ hiuSecret: null });
     expect(await send("notify", grant)).toBe(400);
+    expect(await replay()).toBe(200);
+    expect(ackIds).toHaveLength(5);
     expect(await send("status", requested)).toBe(200);
     expect(await status()).toMatchObject({ hiuStatus: "REVOKED" });
     await expect(identity(ctx, poll)).rejects.toThrow();
