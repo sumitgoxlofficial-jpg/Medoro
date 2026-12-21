@@ -1,3 +1,4 @@
+import { encounterPreview } from "@/server/abdm/encounter";
 import { notFound } from "next/navigation";
 import { Stethoscope } from "lucide-react";
 import { requireHmsCtx } from "@/domain/hms/next-context";
@@ -37,6 +38,7 @@ export default async function EncounterWorkbenchPage({ params }: { params: Promi
     notFound();
   }
 
+  const drafts = encounterPreview(ctx, encounter);
   return (
     <div className="flex flex-col gap-5">
       <PageHead
@@ -44,6 +46,15 @@ export default async function EncounterWorkbenchPage({ params }: { params: Promi
         title={`${encounter.encounterNo} · ${encounter.patient.fullName} (${encounter.patient.uhid})`}
         sub={`Dr ${encounter.doctor.fullName} · ${encounter.department.name} · ${encounter.hospital.name}`}
       />
+      {drafts.length > 0 && <details className="rounded-lg border border-line p-4">
+        <summary className="cursor-pointer font-medium">ABDM sandbox · {drafts.length} local document previews</summary>
+        <p className="my-2 text-sm text-muted">Test chart only. These summaries were encrypted and decrypted locally. No records were sent to ABDM.</p>
+        {drafts.map((doc, index) => <section className="mt-3" key={index}>
+          <h2 className="font-semibold">{doc.title}</h2>
+          <p className="text-sm text-muted">{doc.date}</p>
+          {doc.lines.map((line, i) => <p key={i}>{line.label} — {line.detail}</p>)}
+        </section>)}
+      </details>}
       <DoctorDeskWorkbench
         encounter={encounter}
         medicines={medicines}
