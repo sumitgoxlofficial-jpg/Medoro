@@ -1,6 +1,6 @@
 import { receiveHiu } from "@/server/abdm/hiu";
 import { POST as receiveCare } from "@/app/api/v3/link/on_carecontext/route";
-import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { randomInt, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { clearExpiredAbdmSecrets } from "@/server/abdm/retention";
 import { db } from "@/server/db";
@@ -38,7 +38,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
   const sent = await identity(ctx, { ...base, action: "send", method: "abha-address", number: "12345678901234",
     address: abhaAddress, consent: true });
   if (!("challenge" in sent) || !sent.challenge) throw Error("Missing challenge");
-  await identity(ctx, { ...base, action: "verify", otp: "123456", challenge: sent.challenge });
+  await identity(ctx, { ...base, action: "verify", otp: String(randomInt(100000, 1000000)), challenge: sent.challenge });
   let requestId = "";
   vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
     if (url.endsWith("/sessions")) return Response.json({ accessToken: "test" });

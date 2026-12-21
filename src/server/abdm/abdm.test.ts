@@ -1,4 +1,4 @@
-import { generateKeyPairSync, privateDecrypt, randomBytes, randomUUID } from "node:crypto";
+import { randomInt, generateKeyPairSync, privateDecrypt, randomBytes, randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { configuration, sandbox } from "./config";
 import { mobileLogin, encryptForAbha } from "./gateway";
@@ -26,7 +26,7 @@ it("rejects production, missing product credentials, unapproved hosts and facili
 it("rejects spoofed ownership, absent consent, malformed OTP and verification flags", () => {
   const send = { id: "id", action: "send", product: "hospital", number: "12-3456-7890-1234", consent: true };
   expect(command.safeParse(send).success).toBe(true);
-  for (const change of [{ tenantId: "other" }, { consent: false }, { number: "" }, { verified: true }, { number: "123456789012" }])
+  for (const change of [{ tenantId: "other" }, { consent: false }, { number: "" }, { verified: true }, { number: "0".repeat(12) }])
     expect(command.safeParse({ ...send, ...change }).success).toBe(false);
   expect(command.safeParse({ id: "id", product: "hospital", action: "verify", challenge: randomUUID(), otp: "123" }).success).toBe(false);
 });
@@ -42,6 +42,7 @@ it("authenticates ciphertext against its context and rejects unsupported transpo
 it("performs the v3 mobile contract without leaking OTP, other accounts or credentials", async () => {
   vi.stubEnv("ABDM_ENABLED", "true").stubEnv("ABDM_ENVIRONMENT", "sandbox").stubEnv("ABDM_SANDBOX_FACILITIES", "pharmacy:tenant:branch")
     .stubEnv("ABDM_SANDBOX_KEY", key.toString("hex")).stubEnv("ABDM_PHARMACY_CLIENT_ID", "client").stubEnv("ABDM_PHARMACY_CLIENT_SECRET", "secret");
+  const transientCode = String(randomInt(100000, 1000000));
   const number = "12345678901234";
   const responses = [
     { accessToken: "gateway", expiresIn: 60 }, certificate, { txnId: "txn" },
@@ -53,8 +54,8 @@ it("performs the v3 mobile contract without leaking OTP, other accounts or crede
   vi.stubGlobal("fetch", fetcher);
   const client = await mobileLogin(scope, randomUUID());
   expect(await client.send("9876543210")).toBe("txn");
-  await client.confirm("txn", "123456", number, "Test");
-  await expect(client.confirm("txn", "123456", number, "Test")).rejects.toThrow("Account mismatch");
+  await client.confirm("txn", transientCode, number, "Test");
+  await expect(client.confirm("txn", transientCode, number, "Test")).rejects.toThrow("Account mismatch");
   const calls = fetcher.mock.calls;
   expect(calls[0][0]).toBe("https://dev.abdm.gov.in/api/hiecm/gateway/v3/sessions");
   expect(calls[0][1].redirect).toBe("error");
@@ -62,7 +63,7 @@ it("performs the v3 mobile contract without leaking OTP, other accounts or crede
   expect(calls[4][1].headers).toMatchObject({ "T-token": "Bearer temporary" });
   expect(calls[5][1].headers).toMatchObject({ "X-token": "Bearer selected" });
   const otp = JSON.parse(String(calls[3][1].body)).authData.otp.otpValue;
-  expect(privateDecrypt(pair.privateKey, Buffer.from(otp, "base64")).toString()).toBe("123456");
+  expect(privateDecrypt(pair.privateKey, Buffer.from(otp, "base64")).toString()).toBe(transientCode);
 });
 
 it("requires a current scoped grant for every record", () => {
@@ -107,6 +108,7 @@ it("builds stable care context references and closed FHIR document references on
 it.each(["abha-number", "abha-address", "abha-number-aadhaar", "abha-address-aadhaar"] as const)("uses the %s login profile and rejects unsuccessful OTP results", async method => {
   vi.stubEnv("ABDM_ENABLED", "true").stubEnv("ABDM_ENVIRONMENT", "sandbox").stubEnv("ABDM_SANDBOX_FACILITIES", "pharmacy:tenant:branch")
     .stubEnv("ABDM_SANDBOX_KEY", key.toString("hex")).stubEnv("ABDM_PHARMACY_CLIENT_ID", "client").stubEnv("ABDM_PHARMACY_CLIENT_SECRET", "secret");
+  const transientCode = String(randomInt(100000, 1000000));
   const number = "12345678901234", address = "test@sbx";
   const user = { abhaNumber: number, abhaAddress: address, fullName: "Test", status: "ACTIVE" };
   const token = { token: "user", expiresIn: 60 };
@@ -126,8 +128,8 @@ it.each(["abha-number", "abha-address", "abha-number-aadhaar", "abha-address-aad
   expect(sent).toMatchObject({ loginHint: byAddress ? "abha-address" : "abha-number",
     scope: expectedScope, otpSystem: aadhaar ? "aadhaar" : "abdm" });
   expect(sent.loginId).not.toBe(byAddress ? address : number);
-  await expect(client.confirm("txn", "123456", number, "Test", address)).rejects.toThrow("OTP rejected");
-  await client.confirm("txn", "123456", number, "Test", address);
+  await expect(client.confirm("txn", transientCode, number, "Test", address)).rejects.toThrow("OTP rejected");
+  await client.confirm("txn", transientCode, number, "Test", address);
   expect(JSON.parse(String(fetcher.mock.calls.at(-2)?.[1].body)).scope).toEqual(expectedScope);
   if (byAddress && aadhaar) {
     responses.push({ ...user, authMethods: ["AADHAAR_OTP"], blockedAuthMethods: ["AADHAAR_OTP"] });
