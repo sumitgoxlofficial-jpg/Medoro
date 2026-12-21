@@ -67,3 +67,11 @@ The sandbox doctor desk now generates and locally encrypts all eight examples. T
 For an explicitly synthetic hospital fixture in ABDM_CARE_FIXTURES, the audited encounter page can preview signed HMS prescriptions and the newest signed pulse note. It requires sandbox mode, an approved HMS data flow, a valid local key, signing and viewing permissions, and the assigned clinician's own account. No sandbox allowlist was modified. The medication route is included when supplied. Pulse uses note creation time as a proxy for observation time for this simulation only. A production adapter needs a verified observation timestamp. Preview is limited to the ten newest orders and does not release records externally.
 
 84 targeted tests passed against isolated PostgreSQL. Verified unsigned note suppression, release, scope, pending amendment, cancellation and production denial. The synthetic pulse document passed ABDM structural validation and HL7 R4 validation with four terminology warnings. Other clinical adapters and trust verification remain open.
+
+## Pharmacy invoice source
+
+The pharmacy privacy page can show the gross total and item count after an encrypted local round trip. Set ABDM_INVOICE_FIXTURE only to a synthetic sale ID on the isolated sandbox and include its pharmacy, tenant, branch and synthetic customer in ABDM_CARE_FIXTURES. No fixture was configured on Render. The actor needs user administration and sale permissions in the active branch.
+
+Only final domestic consumer sales with reconcilable CGST and SGST are eligible. Discounts, rounding adjustments, IGST, voids, returns, provisional bills, missing licences and anonymous sales are excluded. Product labels come from the current test catalogue. Production release needs verified recipient identity and immutable billing snapshots. This flow never sends an invoice externally.
+
+86 tests passed. A synthetic INR 464 invoice with 414.29 net and 24.85 and 24.86 in CGST and SGST passed ABDM structural validation and HL7 R4 with NRCES 6.5.0 and local terminology snapshots, zero errors and zero warnings.

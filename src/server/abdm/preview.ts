@@ -76,5 +76,5 @@ export function exampleClinical(actor: Actor, kind: ClinicalKind) {
     Invoice: { medicines: [{ name: "Test item", totalPaise: 12550 }], totalPaise: 12550 },
   };
   return { ...actor, issued, id: randomUUID(), status: "final", version: 1, patientName: "Test participant",
-    uhid: "DEMO", author: "Test clinician", registration: "TEST", event: { kind, ...event[kind] } };
+    uhid: "DEMO", author: kind === "Invoice" ? "Test pharmacy" : "Test clinician", registration: "TEST", event: { kind, ...event[kind] } };
 }

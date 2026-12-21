@@ -16,12 +16,12 @@ const manifest = z.object({
     occurredAt: z.iso.datetime({ offset: true }) }),
   grant: z.object({ artefactId: id, expiresAt: z.iso.datetime({ offset: true }), eraseAt: z.iso.datetime({ offset: true }) }).passthrough(),
 });
-export type Actor = { tenantId: string; facilityId: string; clinician: string; patientId: string; hiu: string };
+export type Actor = { product?: "hospital" | "pharmacy"; tenantId: string; facilityId: string; clinician: string; patientId: string; hiu: string };
 const hash = (v: Buffer) => createHash("sha256").update(v).digest("hex");
 export function localManifest(actor: Actor, kind: keyof typeof documentProfiles, document: unknown, context: string) {
   const summary = readDocument(document, kind);
   const now = Date.now();
-  const record = { product: "hospital", tenantId: actor.tenantId, facilityId: actor.facilityId,
+  const record = { product: actor.product ?? "hospital", tenantId: actor.tenantId, facilityId: actor.facilityId,
     patientId: actor.patientId, hip: "synthetic-provider", hiu: actor.hiu, purpose: "CAREMGT",
     careContext: context, hiType: kind, occurredAt: summary.date };
   const expiry = new Date(now + 60000).toISOString();
@@ -41,7 +41,7 @@ export function openRehearsal(bytes: Buffer, signature: Buffer, trustedKey: KeyO
   const m = manifest.parse(JSON.parse(bytes.toString("utf8")));
   function check(who: Actor) {
     const r = m.record;
-    if (who.clinician !== m.clinician || who.tenantId !== r.tenantId || who.patientId !== r.patientId ||
+    if ((who.product ?? "hospital") !== r.product || who.clinician !== m.clinician || who.tenantId !== r.tenantId || who.patientId !== r.patientId ||
         who.facilityId !== r.facilityId || who.hiu !== r.hiu || !current(m.grant.artefactId) ||
         !permitsView(m.grant, r)) throw Error("Access denied");
   }
