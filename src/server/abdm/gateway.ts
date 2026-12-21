@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sandboxAddressName } from "@/lib/abha";
 import { abha, gateway, sandbox, type Scope } from "./config";
 
+export class IncorrectRecoveryCode extends Error {}
 const required = z.string().trim().min(1);
 const token = z.object({ token: required, expiresIn: z.number().positive() });
 const account = z.object({ ABHANumber: required, name: required, status: required });
@@ -42,6 +43,11 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
         const error = await response.json().catch(() => null);
         if (/address (?:is )?already (?:exists|taken|in use)/i.test(String(error?.message ?? error?.abhaAddress ?? "")))
           return { taken: true };
+      }
+      if (response.status === 400 && url.endsWith("/profile/login/verify")) {
+        const error = await response.json().catch(() => null);
+        if (typeof error?.otpValue === "string" && /^(invalid otp|otp is invalid|incorrect otp)[.!]?$/i.test(error.otpValue.trim()))
+          throw new IncorrectRecoveryCode();
       }
       throw new Error("ABDM request failed");
     }
@@ -96,6 +102,11 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
       const verified = token.extend({ authResult: required, accounts: z.array(account) }).parse(raw);
       if (verified.authResult.toLowerCase() !== "success") throw Error("OTP rejected");
       const record = z.object({ ABHANumber: required, name: required, status: active,
+        dayOfBirth: z.coerce.string().nullish(), monthOfBirth: z.coerce.string().nullish(),
+        yearOfBirth: z.coerce.string().nullish(), gender: z.string().nullish(),
+        mobile: z.string().nullish(), address: z.string().nullish(), email: z.string().nullish(),
+        stateName: z.string().nullish(), districtName: z.string().nullish(), subdistrictName: z.string().nullish(),
+        profilePhoto: z.string().nullish(), kycPhoto: z.string().nullish(),
         preferredAbhaAddress: z.string().nullish() }).parse(await profile("profile/account", undefined,
           { "X-token": "Bearer " + verified.token }));
       const number = record.ABHANumber.replaceAll("-", "");
@@ -105,7 +116,15 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
             matches(a.ABHANumber.replaceAll("-", "").toLowerCase().replaceAll("*","x"))).length !== 1)
         throw Error("Profile mismatch");
       const address = record.preferredAbhaAddress?.toLowerCase() ?? "";
-      return { number, address: /^[a-z0-9._-]{1,64}@sbx$/.test(address) ? address : "" };
+      const photo = record.profilePhoto || record.kycPhoto || "";
+      const image = photo.length <= 400000 && /^(?:\/9j\/|iVBORw0KGgo)[a-zA-Z0-9+/]*={0,2}$/.test(photo)
+        ? "data:image/" + (photo.startsWith("/") ? "jpeg" : "png") + ";base64," + photo : "";
+      return { number, address: /^[a-z0-9._-]{1,64}@sbx$/.test(address) ? address : "",
+        name: record.name, gender: record.gender ?? "", image,
+        birth: [record.yearOfBirth,record.monthOfBirth,record.dayOfBirth].filter(Boolean).join("-"),
+        contact: { mobile: record.mobile ?? "", email: record.email ?? "", address: record.address ?? "",
+          state: record.stateName ?? "", district: record.districtName ?? "", city: "" } };
+
     },
     async enrolOtp(identifier: string, txnId?: string) {
       const result = await profile("enrollment/request/otp", {

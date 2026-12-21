@@ -4,14 +4,14 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { authorize, type Ctx } from "@/server/context";
 import { hit, userKey } from "@/server/ratelimit";
-import { authorizeHospitalScope } from "@/domain/hms/context";
+import { authorizeHospitalScope, logPatientAccess } from "@/domain/hms/context";
 import { getHmsCtx } from "@/domain/hms/next-context";
 import { abhaNumber, sandboxAddressName } from "@/lib/abha";
 import { zId } from "@/lib/id";
 import { sandbox } from "./config";
 import { resendLocked, resendOtp } from "./resend";
 import { enrolFixture } from "./enrol";
-import { mobileLogin, methodSchema } from "./gateway";
+import { IncorrectRecoveryCode, mobileLogin, methodSchema } from "./gateway";
 import { canRequestHiu, clearHiu, requestHiu } from "./hiu";
 import { careEnabled, requestCare } from "./care";
 import { callbackHip, generateLink } from "./link-token";
@@ -31,6 +31,10 @@ export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("enrol-confirm"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
   base.extend({ action: z.literal("status") }),
   base.extend({ action: z.literal("unlink"), confirmed: z.literal(true) }),
+  base.extend({ action: z.literal("confirm-mobile"), challenge: z.uuid(), consent: z.literal(true),
+    contact: z.strictObject({ mobile: z.string().trim().max(32), email: z.string().trim().max(254).pipe(z.union([z.literal(""),z.email()])),
+      address: z.string().trim().max(500), state: z.string().trim().max(100),
+      district: z.string().trim().max(100), city: z.string().trim().max(100) }) }),
   base.extend({ action: z.literal("find-mobile"), consent: z.literal(true) }),
   base.extend({ action: z.literal("pick-mobile"), challenge: z.uuid(), position: z.number().int().min(0).max(49) }),
   base.extend({ action: z.literal("verify-mobile"), challenge: z.uuid(), otp: z.string().regex(/^\d{6}$/) }),
@@ -120,6 +124,18 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   }
   if (active) throw new Error("Unavailable");
   const context = (challenge: string) => JSON.stringify([...prefix, id, actorId, ctx.sessionId, binding, challenge]);
+  if (input.action === "confirm-mobile") {
+    const where = { ...subject, actorId, binding, id: input.challenge, status: "pending", expiresAt: { gt: new Date() } };
+    const row = await db.abdmSession.findFirstOrThrow({ where });
+    const reviewed = z.object({ kind: z.literal("review"), number: abhaNumber, address: z.string() })
+      .parse(JSON.parse(open(key, context(row.id), row.sealed!)));
+    const lookup = fingerprint(key, "number", ...prefix, reviewed.number);
+    const sealed = seal(key, JSON.stringify([...prefix, id, row.id]), JSON.stringify({
+      number: reviewed.number, address: reviewed.address, contact: input.contact }));
+    await db.abdmSession.update({ where: { ...where, sealed: row.sealed, expiresAt: { gt: new Date() } },
+      data: { status: "linked", lookup, sealed } });
+    return { linked: true };
+  }
   if (input.action === "find-mobile" || input.action === "pick-mobile" || input.action === "verify-mobile") {
     if (!/^[6-9]\d{9}$/.test(mobile)) throw Error("Invalid saved mobile");
     const expiresAt = new Date(Date.now() + 300000);
@@ -168,14 +184,44 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
       const recovered = await (await mobileLogin(scope, randomUUID())).recoverMobile(saved.txnId, input.otp, saved.mask, name);
       if (person.number && person.number.replaceAll("-", "") !== recovered.number) throw Error("Mismatch");
       const lookup = fingerprint(key, "number", ...prefix, recovered.number);
-      if (await db.abdmSession.count({ where: { ...scope, lookup, status: "linked" } })) {
-        await db.abdmSession.update({ where: owned, data: { status: "withdrawn", binding: null } });
-        return { duplicate: true };
+      const prior = await db.abdmSession.findFirst({ where: { ...scope, lookup, status: "linked" },
+        select: { patientId: true, customerId: true } });
+      if (prior) {
+        if (product === "hospital" && prior.patientId) {
+          const hms = await getHmsCtx();
+          if (!hms || hms.tenantId !== tenantId || hms.userId !== actorId) throw Error("Denied");
+          const access = await authorizeHospitalScope(db, hms, { perm: "hms.patient.view",
+            hospitalId: facilityId, patientId: prior.patientId });
+          await logPatientAccess(db, { tenantId, hospitalId: facilityId, patientId: prior.patientId,
+            userId: actorId, userName: hms.userName, accessType: access.via === "break_glass" ? "break_glass" : "search",
+            breakGlassId: access.breakGlassId ?? null, resource: "patient_chart", resourceId: prior.patientId,
+            reason: "Verified sandbox duplicate link check", ip: hms.ip ?? null });
+        }
+        const local = product === "hospital" && prior.patientId
+          ? await db.patient.findFirst({ where: { tenantId, registeredHospitalId: facilityId, id: prior.patientId, status: "active" },
+              select: { fullName: true, phone: true } })
+          : product === "pharmacy" && prior.customerId
+          ? await db.customer.findFirst({ where: { tenantId, id: prior.customerId, erasedAt: null },
+              select: { name: true, phone: true } }) : null;
+        await db.abdmSession.update({ where: { ...owned, expiresAt: { gt: new Date() } }, data: { status: "withdrawn", binding: null } });
+        const label = local ? ("fullName" in local ? local.fullName : local.name) : "";
+        return { duplicate: true, comparison: { verifiedName: recovered.name, suffix: recovered.number.slice(-4),
+          localInitial: label?.trim().slice(0,1), phoneSuffix: local?.phone?.slice(-2) } };
       }
+      const sealed = seal(key, context(challenge), JSON.stringify({ kind: "review", number: recovered.number, address: recovered.address }));
       await db.abdmSession.update({ where: { ...owned, expiresAt: { gt: new Date() } },
-        data: { status: "linked", lookup, sealed: seal(key, JSON.stringify([...prefix, id, challenge]), JSON.stringify(recovered)) } });
-      return { linked: true };
-    } catch {
+        data: { status: "pending", sealed } });
+      return { challenge, review: recovered };
+    } catch (error) {
+      if (error instanceof IncorrectRecoveryCode && !pick && (saved.failures ?? 0) < 2) {
+        const next = randomUUID();
+        const sealed = seal(key, context(next), JSON.stringify({ ...saved, failures: (saved.failures ?? 0) + 1 }));
+        await db.$transaction([
+          db.abdmSession.update({ where: { ...owned, expiresAt: { gt: new Date() } }, data: { status: "failed", binding: null } }),
+          db.abdmSession.create({ data: { ...subject, actorId, binding, id: next, sealed, status: "pending", expiresAt: row.expiresAt } }),
+        ]);
+        return { challenge: next, retryCode: true };
+      }
       await db.abdmSession.updateMany({ where: { ...subject, id: challenge, status: "verifying" },
         data: { status: "failed", binding: null } });
       throw Error("Recovery failed");

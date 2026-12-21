@@ -1,12 +1,22 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { abhaNumber, addressRules } from "@/lib/abha";
 import { Button } from "./ui/button";
 import { Field, Input, Select } from "./ui/field";
 
+const contactFields = ["mobile", "email", "address", "state", "district", "city"] as const;
+type Profile = {
+  name: string; number: string; address: string; gender: string; birth: string; image: string;
+  contact: Record<typeof contactFields[number], string>;
+};
+type Comparison = { verifiedName: string; suffix: string; localInitial?: string; phoneSuffix?: string };
+
 export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id: string }) {
   const [stage, setStage] = useState<"start" | "send" | "verify" | "linked" | "changed" | "address" | "pick">("start");
+  const [review, setReview] = useState<Profile | null>(null);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
   const [canEnrol, setCanEnrol] = useState(false);
   const [communication, setCommunication] = useState(false);
   const [method, setMethod] = useState("mobile");
@@ -47,6 +57,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const invalidOtp = !/^\d{6}$/.test(value);
 
   function resetInputs() {
+    setReview(null);
+    setComparison(null);
     setProfiles([]);
     setYear("");
     setGender("");
@@ -74,6 +86,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       : task === "skip-address" ? { action: task, challenge }
       : task === "resend" ? { action: task, challenge }
       : cancel ? { action: "cancel", challenge }
+      : review ? { action: "confirm-mobile", challenge, consent, contact: review.contact }
       : finding && stage === "send" ? { action: "find-mobile", consent }
       : stage === "pick" ? { action: "pick-mobile", challenge, position }
       : finding && stage === "verify" ? { action: "verify-mobile", challenge, otp: value.trim() }
@@ -108,7 +121,15 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setError("These masked accounts look alike. Verify with the test ABHA number or address instead.");
         return;
       }
+      if (result.retryCode || result.review) {
+        setChallenge(result.challenge);
+        setStage("verify");
+        if (result.retryCode) setError("Invalid OTP. Enter the correct code for the selected account.");
+        else setReview(result.review);
+        return;
+      }
       if (result.duplicate) {
+        setComparison(result.comparison);
         setStage("start");
         setError("This ABHA already has a local link at this facility. Check the existing record.");
         return;
@@ -196,6 +217,31 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     <section className="grid gap-2 rounded-xl border border-line p-4 bg-white text-[13px]">
       <h3 className="font-semibold">ABHA · Sandbox only</h3>
       <p className="text-muted">Optional. Use synthetic test records only. The name must match the saved record. Mobile login uses the saved phone. No clinical records are shared.</p>
+      {comparison && <div className="grid grid-cols-2 gap-3 rounded-lg border border-line p-3">
+        <div><strong>Verified ABHA</strong><p>{comparison.verifiedName}</p><p>Ending {comparison.suffix}</p></div>
+        <div><strong>Existing facility link</strong>
+          <p>{comparison.localInitial ? comparison.localInitial + "…" : "Record restricted"}</p>
+          {comparison.phoneSuffix && <p>Mobile ending {comparison.phoneSuffix}</p>}
+        </div>
+      </div>}
+      {review && <>
+        <h4 className="font-semibold">Review the verified test profile</h4>
+        {review.image && <Image src={review.image} unoptimized alt="Test profile" width={72} height={72} />}
+        <dl className="grid grid-cols-2 gap-2">
+          <dt>Name</dt><dd>{review.name}</dd>
+          <dt>Birth date or year</dt><dd>{review.birth || "Unavailable"}</dd>
+          <dt>Gender</dt><dd>{review.gender || "Unavailable"}</dd>
+          <dt>ABHA number</dt><dd>{review.number}</dd>
+          <dt>ABHA address</dt><dd className="break-all">{review.address || "Unavailable"}</dd>
+        </dl>
+        <p>Contact edits are saved only with the encrypted sandbox link. The original record and ABHA profile stay unchanged.</p>
+        {contactFields.map(field => <Field key={field} label={field[0].toUpperCase() + field.slice(1)}>
+          <Input disabled={busy} autoComplete="off" maxLength={field === "address" ? 500 : field === "email" ? 254 : field === "mobile" ? 32 : 100}
+            value={review.contact[field]} onChange={e => setReview({ ...review, contact: { ...review.contact, [field]: e.target.value } })} />
+        </Field>)}
+        <label><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I checked that this is the correct test participant and have permission to save this link.</label>
+        <Button type="button" disabled={busy || !consent} onClick={() => run()}>Confirm and save link</Button>
+      </>}
       {stage === "address" && <>
         <p>Test ABHA {value} created. Choose a preferred address or continue without changing it.</p>
         <div className="flex flex-wrap gap-2">{choices.map(choice =>
@@ -225,7 +271,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
           </Select>
         </Field>
         {aadhaar && <p>Use only an assigned test ABHA and its sandbox OTP. Do not enter an Aadhaar number.</p>}
-        {finding ? <label><input type="checkbox" disabled={busy} checked={consent} onChange={e => setConsent(e.target.checked)} /> The test participant agrees to search using the saved mobile, select a masked account, verify by OTP and save a removable local link.</label> : enrolling ? <label><input disabled={busy} type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I have permission to use this assigned synthetic identity and test mobile for ABDM sandbox enrollment under consent version 1.4. No real Aadhaar or patient details may be used.</label> : <>
+        {finding ? <label><input type="checkbox" disabled={busy} checked={consent} onChange={e => setConsent(e.target.checked)} /> The test participant agrees to search using the saved mobile, select a masked account, verify by OTP and review before saving a removable local link.</label> : enrolling ? <label><input disabled={busy} type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I have permission to use this assigned synthetic identity and test mobile for ABDM sandbox enrollment under consent version 1.4. No real Aadhaar or patient details may be used.</label> : <>
         {byAddress && <Field label="Sandbox ABHA address"><Input disabled={busy} autoComplete="off" placeholder="address@sbx" value={address} onChange={e => setAddress(e.target.value)} /></Field>}
         <Field label="Test ABHA number"><Input disabled={busy} autoComplete="off" value={value} onChange={e => setValue(e.target.value)} maxLength={17} /></Field>
         <label><input disabled={busy} type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> The participant agrees to {otpLabel} verification and saving a local sandbox link. They can remove the link later.</label>
@@ -240,7 +286,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
           onClick={() => run(false, undefined, i)}>Send OTP · {item.initial}… · ABHA ending {item.suffix}</Button>)}
       </>}
       {communication && <p>Test ABHA created. Verify the communication mobile. Cancelling will not delete the account.</p>}
-      {stage === "verify" && <Field label={"Six-digit " + otpLabel}><Input disabled={busy} type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value} onChange={e => setValue(e.target.value.replace(/\D/g, ""))} /></Field>}
+      {!review && stage === "verify" && <Field label={"Six-digit " + otpLabel}><Input disabled={busy} type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value} onChange={e => setValue(e.target.value.replace(/\D/g, ""))} /></Field>}
       <div role="status">{busy ? "Checking…" : stage === "changed" ? "Saved details changed. Remove the old link before verifying again." : linked ? "Verified in sandbox · Local link active" : error}</div>
       {stage === "linked" && <>
         <Button type="button" variant="outline" disabled={busy} onClick={() => run(false, "status")}>Refresh link and consent status</Button>
@@ -287,8 +333,8 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
             onClick={() => run(false, "generate-link")}>Request sandbox link token</Button>
         </>}
       </>}
-      {stage !== "address" && stage !== "pick" && <Button type="button" className="justify-self-start" disabled={busy || (stage === "send" && (!consent || (!enrolling && !finding && (invalidNumber || invalidAddress)))) || (stage === "verify" && invalidOtp)} onClick={() => run()}>
-        {linked ? "Remove local link" : stage === "send" ? (finding ? "Find test accounts" : "Send " + otpLabel) : stage === "verify" ? (enrolling ? (communication ? "Verify mobile" : "Confirm test enrollment") : "Verify and link") : "Check ABHA link"}
+      {!review && stage !== "address" && stage !== "pick" && <Button type="button" className="justify-self-start" disabled={busy || (stage === "send" && (!consent || (!enrolling && !finding && (invalidNumber || invalidAddress)))) || (stage === "verify" && invalidOtp)} onClick={() => run()}>
+        {linked ? "Remove local link" : stage === "send" ? (finding ? "Find test accounts" : "Send " + otpLabel) : stage === "verify" ? (enrolling ? (communication ? "Verify mobile" : "Confirm test enrollment") : finding ? "Verify and review" : "Verify and link") : "Check ABHA link"}
       </Button>}
       {stage === "verify" && !finding && <>
         <Button type="button" variant="outline" disabled={busy || !remaining || seconds > 0}
