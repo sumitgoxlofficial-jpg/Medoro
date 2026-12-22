@@ -8097,6 +8097,10 @@ model AbdmSession {
   careRequest String? @unique
   careReceipt String?
   careStatus String?
+  contextRequest String? @unique
+  contextReceipt String?
+  contextUntil DateTime?
+  contextStatus String?
   careUntil DateTime?
   linkRequest String? @unique
   linkExpires DateTime?

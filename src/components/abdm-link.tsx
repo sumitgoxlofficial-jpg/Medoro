@@ -41,6 +41,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
   const [hiu, setHiu] = useState("");
   const [canHiu, setCanHiu] = useState(false);
   const [care, setCare] = useState("");
+  const [contextStatus, setContextStatus] = useState("");
   const [canCare, setCanCare] = useState(false);
   const [linkStatus, setLinkStatus] = useState("");
   const [canRequest, setCanRequest] = useState(false);
@@ -71,15 +72,17 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
     setChallenge("");
   }
 
-  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "init-consent" | "poll-consent" | "fetch-consent" | "resend" | "choose-address" | "skip-address", position?: number) {
+  async function run(cancel = false, task?: "status" | "generate-link" | "link-care" | "notify-context" | "init-consent" | "poll-consent" | "fetch-consent" | "resend" | "choose-address" | "skip-address", position?: number) {
     if (cancel && stage === "send") {
       resetInputs();
       setStage("start");
       return;
     }
+    if (task === "notify-context" && !window.confirm("Notify the sandbox consent manager of a simulated prescription update? Only the linked references and record type will be sent with the test ABHA address.")) return;
     if (!task && linked && !window.confirm("Remove this local sandbox link? This leaves the ABHA account and any manually entered details unchanged.")) return;
     const request = task === "status" ? { action: "status" }
       : task === "poll-consent" || task === "fetch-consent" ? { action: task }
+      : task === "notify-context" ? { action: task, consent: true }
       : task === "init-consent" || task === "link-care" ? { action: task, consent }
       : task === "generate-link" ? { action: task, yearOfBirth: Number(year), gender, consent }
       : task === "choose-address" ? { action: task, local: address, consent, challenge }
@@ -189,6 +192,10 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         setStage("linked");
         return;
       }
+      if (result.contextPending) {
+        setContextStatus("pending");
+        return;
+      }
       if (result.fetchPending) {
         setFetchStatus("pending");
         return;
@@ -201,6 +208,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
       }
       setCanHiu(result.canHiu === true);
       setHiu(result.hiuStatus || "");
+      setContextStatus(result.canNotify ? result.contextStatus || "ready" : "");
       setCare(result.careStatus || "");
       setCanCare(result.canCare === true);
       setLinkStatus(result.linkStatus || "");
@@ -297,6 +305,15 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
         {care && <p role="status">{care === "linked" ? "Sandbox confirmed the synthetic prescription link."
           : care === "pending" ? "Waiting for care context confirmation. Refresh to check."
           : care === "failed" ? "Sandbox declined the care context." : "Care context unconfirmed. Check the gateway before retrying."}</p>}
+        {contextStatus && care === "linked" && <>
+          <p role="status">{contextStatus === "confirmed" ? "Consent manager acknowledged the test update."
+            : contextStatus === "pending" ? "Waiting for the update callback. Refresh to check."
+            : contextStatus === "failed" ? "Update declined. Check the provider mapping."
+            : contextStatus === "unconfirmed" ? "No confirmation received. Check the gateway before retrying."
+            : "Simulate a change to the linked test prescription. No record content will be sent."}</p>
+          {["ready", "failed", "unconfirmed"].includes(contextStatus) && <Button type="button" disabled={busy}
+            onClick={() => run(false, "notify-context")}>Notify sandbox of update</Button>}
+        </>}
         {canHiu && <>
           <p role="status">M3 sandbox consent · {hiu || "No request"}. No records retrieved.
             {hiu === "PENDING" && " Waiting for a gateway callback. Refresh to check."}
