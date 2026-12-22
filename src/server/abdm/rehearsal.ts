@@ -1,7 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomUUID, verify, type KeyObject } from "node:crypto";
 import { z } from "zod";
-import { ephemeral } from "./transfer";
+import { ephemeral, push } from "./transfer";
 import { documentProfiles, readDocument } from "./documents";
 import { permitsView } from "./exchange";
 
@@ -48,37 +48,47 @@ export function openRehearsal(bytes: Buffer, signature: Buffer, trustedKey: KeyO
   check(actor);
   const expiry = new Date(Math.min(Date.parse(m.grant.expiresAt), Date.parse(m.grant.eraseAt)));
   const recipient = ephemeral(expiry);
-  const aad = Buffer.from(hash(bytes));
-  let sent = false, consumed = false;
+  // M2 specifies the plaintext MD5 field for interoperability only. Never use
+  // it to authorize or authenticate a document. The signed digest is SHA-256.
+  const checksum = (raw: Buffer) => createHash("md5").update(raw).digest("hex");
+  const packetHash = (packet: unknown) => hash(Buffer.from(JSON.stringify(packet)));
+  let dispatched: string | undefined;
+  let consumed = false;
   return {
     send(document: unknown) {
       check(actor);
       const raw = Buffer.from(JSON.stringify(document));
-      if (sent || raw.length > 3_000_000 || hash(raw) !== m.digest) throw Error("Unexpected document");
+      if (dispatched || raw.length > 3_000_000 || hash(raw) !== m.digest) throw Error("Unexpected document");
       const summary = readDocument(document, m.record.hiType);
       if (summary.subject !== m.subject || summary.date !== m.record.occurredAt) throw Error("Wrong subject or time");
       const sender = ephemeral(expiry);
       const { key, iv } = sender.derive(recipient.keyMaterial);
       try {
         const cipher = createCipheriv("aes-256-gcm", key, iv);
-        cipher.setAAD(aad);
         const content = Buffer.concat([cipher.update(raw), cipher.final(), cipher.getAuthTag()]);
-        sent = true;
-        return { transactionId: m.transactionId, keyMaterial: sender.keyMaterial, content };
+        const packet = push.parse({ transactionId: m.transactionId, pageNumber: 0, pageCount: 1,
+          keyMaterial: sender.keyMaterial, entries: [{ careContextReference: m.record.careContext,
+            media: "application/fhir+json", checksum: checksum(raw), content: content.toString("base64") }] });
+        dispatched = packetHash(packet);
+        return packet;
       } finally { key.fill(0); raw.fill(0); }
     },
-    view(who: Actor, packet: { transactionId: string; keyMaterial: unknown; content: Buffer }) {
+    view(who: Actor, input: unknown) {
       check(who);
-      if (!sent || consumed || packet.transactionId !== m.transactionId || packet.content.length <= 16 ||
-          packet.content.length > 3_000_016) throw Error("Unexpected transfer");
+      if (!dispatched || consumed) throw Error("Unexpected transfer");
+      const packet = push.parse(input);
+      const [entry] = packet.entries;
+      if (packet.transactionId !== m.transactionId || entry.careContextReference !== m.record.careContext ||
+          packetHash(packet) !== dispatched) throw Error("Unexpected transfer");
+      const content = Buffer.from(entry.content, "base64");
+      if (content.length <= 16 || content.length > 3_000_016) throw Error("Unexpected size");
       const { key, iv } = recipient.derive(packet.keyMaterial);
       try {
         const cipher = createDecipheriv("aes-256-gcm", key, iv);
-        cipher.setAAD(aad);
-        cipher.setAuthTag(packet.content.subarray(-16));
-        const raw = Buffer.concat([cipher.update(packet.content.subarray(0,-16)), cipher.final()]);
+        cipher.setAuthTag(content.subarray(-16));
+        const raw = Buffer.concat([cipher.update(content.subarray(0,-16)), cipher.final()]);
         try {
-          if (hash(raw) !== m.digest) throw Error("Document mismatch");
+          if (hash(raw) !== m.digest || checksum(raw) !== entry.checksum) throw Error("Document mismatch");
           const summary = readDocument(JSON.parse(raw.toString("utf8")), m.record.hiType);
           check(who);
           consumed = true;

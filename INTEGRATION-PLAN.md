@@ -101,3 +101,9 @@ For either private product, verify sandbox login and inspect linked roles before
 Render operator procedure — set ABDM_SETUP_CHECK to hospital or pharmacy followed by a colon and the current 13-digit Unix time in milliseconds. Deploy the isolated sandbox within 30 minutes. The startup check claims that request once in PostgreSQL. Review "ABDM setup check" in Render logs. Session status indicates no authenticated directory read. A directory status indicates session creation succeeded but the directory was unavailable. Active counts cannot establish which facility belongs to a tenant. A matching URL cannot establish delivery. Clear the setting after verification. An expired request is inert. No callback, patient flow or production access is enabled.
 
 Local checks — 61 ABDM unit tests passed, including 12 setup tests. The live gateway session schema accepted the synthetic request. No live clinical record or patient identifier was used.
+
+## Dynamic single-document sandbox transfers
+
+Exercise the documented M2 transfer envelope across the existing local viewer workflows. Keep these in process with synthetic inputs, local signatures, one delivery, no network destination and no grant of real consent. Bind the exact packet to the locally approved transaction. Require AES-GCM authentication and signed SHA-256 content digest independently of the legacy interoperability checksum. Test scope, tampering, revocation, dynamic examples and replay.
+
+81 scoped unit and database tests passed on isolated PostgreSQL. The live M2 validate_request tool accepted the generated encrypted synthetic DiagnosticReport with zero schema errors. A schema pass does not verify interoperability, CM signature verification, or external delivery.
