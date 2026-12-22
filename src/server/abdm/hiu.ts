@@ -17,11 +17,11 @@ const fixture = z.strictObject({
 });
 const ttl = 300000;
 const terminal = ["REVOKED","DENIED","EXPIRED"];
-const clearFetch = { fetchIndex: 0, fetchRequest: null, fetchReceipt: null, fetchStatus: null, fetchUntil: null };
+export const clearFetch = { fetchIndex: 0, fetchRequest: null, fetchReceipt: null, fetchStatus: null, fetchUntil: null };
 export const clearHiu = { ...clearFetch, hiuRequest: null, hiuLookup: null, hiuReceipt: null, hiuSecret: null,
   hiuStatus: null, hiuUntil: null, hiuErase: null };
 
-function configured() {
+export function pairedFixture() {
   try {
     const f = fixture.parse(JSON.parse(process.env.ABDM_HIU_FIXTURE || "null"));
     const scope = { product: f.product, tenantId: f.tenantId, facilityId: f.facilityId };
@@ -35,7 +35,7 @@ function configured() {
 }
 
 export function canRequestHiu(scope: Scope, subject: string, actor: string) {
-  const f = configured()?.f;
+  const f = pairedFixture()?.f;
   return !!f && f.actorId === actor && f.subjectId === subject && f.product === scope.product &&
     f.tenantId === scope.tenantId && f.facilityId === scope.facilityId;
 }
@@ -43,7 +43,7 @@ export function canRequestHiu(scope: Scope, subject: string, actor: string) {
 // A single isolated test participant. No browser-supplied provider, requester, dates or references.
 export async function requestHiu(scope: Scope, subject: string, actor: string, session: string,
   binding: string, kind: "init" | "status" | "fetch") {
-  const cfg = configured();
+  const cfg = pairedFixture();
   if (!cfg || !canRequestHiu(scope, subject, actor)) throw Error("Disabled");
   const { f, config, where, tag } = cfg;
   const { key } = config;
@@ -105,6 +105,7 @@ export async function requestHiu(scope: Scope, subject: string, actor: string, s
 }
 
 const instant = z.iso.datetime({ offset: true });
+const once = z.object({ unit: z.literal("HOUR"), value: z.literal(1), repeats: z.literal(0) });
 const fetched = z.object({
   response: z.object({ requestId: z.uuid() }),
   error: z.object({ code: z.string().min(1) }).nullish(),
@@ -117,9 +118,10 @@ const fetched = z.object({
       purpose: z.object({ code: z.literal("CAREMGT"), refUri: z.string() }),
       requester: fixture.shape.requester, hiTypes: z.tuple([z.literal("Prescription")]),
       careContexts: z.tuple([z.object({ patientReference: id, careContextReference: id })]),
-      permission: z.object({ accessMode: z.literal("VIEW"), dateRange: z.object({ from: instant, to: instant }) }),
+      permission: z.object({ accessMode: z.literal("VIEW"), dateRange: z.object({ from: instant, to: instant }),
+        dataEraseAt: instant.optional(), frequency: once.optional() }),
       createdAt: instant, lastUpdated: instant, dataEraseAt: instant,
-      frequency: z.object({ unit: z.literal("HOUR"), value: z.literal(1), repeats: z.literal(0) }),
+      frequency: once,
     }),
   }).nullish(),
 }).refine(v => !!v.consent !== !!v.error);
@@ -134,7 +136,7 @@ const notification = z.object({ notification: z.object({ reason: z.string().null
 export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch" | "notify") {
   const reply = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
   try {
-    const cfg = configured();
+    const cfg = pairedFixture();
     const auth = settings();
     if (!cfg || !auth) return reply(503);
     const { f, config, where, tag } = cfg;
@@ -172,6 +174,7 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
         const erase = row.hiuErase.getTime();
         // This fixture requests exactly the day preceding initiation, with erasure one day later.
         const requestedAt = erase - 86400000;
+        if (d.permission.dataEraseAt && Date.parse(d.permission.dataEraseAt) !== Date.parse(d.dataEraseAt)) return reply(400);
         if (d.consentManager.id !== (f.consentManagerId ?? "sbx") ||
             Date.parse(d.createdAt) < requestedAt - ttl || Date.parse(d.lastUpdated) > Date.now() + ttl ||
             d.consentId.toLowerCase() !== expected || d.patient.id !== saved.address ||
