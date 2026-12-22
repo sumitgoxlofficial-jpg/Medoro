@@ -8111,6 +8111,7 @@ model AbdmSession {
   hiuStatus String?
   hiuUntil DateTime?
   hiuErase DateTime?
+  hiuRequestedErase DateTime?
   careRequest String? @unique
   careReceipt String?
   careStatus String?

@@ -270,9 +270,9 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
     expect(await status()).toMatchObject({ hiuStatus: "GRANTED" });
     const fetchConsent = { ...base, action: "fetch-consent" } as const;
     expect(command.safeParse({ ...fetchConsent, consentId }).success).toBe(false);
-    const answer = (change = {}) => ({ response: { requestId: fetchRequest }, consent: {
+    const answer = (change = {}) => ({ error: null, response: { requestId: fetchRequest }, consent: {
       status: "GRANTED", signature: "dGVzdA==", consentDetail: {
-        ...requestScope, consentId: fetchedId, schemaVersion: "v3", consentManager: { id: "sbx" },
+        ...requestScope, hip: { id: "hip", name: "Test HIP" }, hiu: { id: "hiu", name: "Test HIU" }, consentId: fetchedId, schemaVersion: "v3", consentManager: { id: "sbx" },
         createdAt: new Date().toISOString(), lastUpdated: new Date().toISOString(),
         dataEraseAt: requestScope.permission.dataEraseAt, frequency: requestScope.permission.frequency, ...change,
       },
@@ -293,7 +293,9 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
     expect(await send("fetch", answer({ lastUpdated: new Date(Date.now() + 3600000).toISOString() }))).toBe(400);
     for (const mismatch of [{ dataEraseAt: new Date(0).toISOString() }, { frequency: { unit: "HOUR", value: 1, repeats: 2 } }])
       expect(await send("fetch", answer({ permission: { ...requestScope!.permission, ...mismatch } }))).toBe(400);
-    const valid = answer();
+    const early = new Date(Date.now() + 3600000);
+    const valid = answer({ dataEraseAt: early.toISOString(),
+      permission: { ...requestScope!.permission, dataEraseAt: early.toISOString() } });
     expect(await send("fetch", valid)).toBe(200);
     expect(await send("fetch", valid)).toBe(200);
     expect(await status()).toMatchObject({ fetchStatus: "more" });
@@ -302,6 +304,8 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
     expect(await send("fetch", valid)).toBe(400);
     const last = answer();
     expect(await send("fetch", last)).toBe(200);
+    expect(await db.abdmSession.findUnique({ where: { id: record.id } })).toMatchObject({
+      hiuErase: early, hiuRequestedErase: new Date(requestScope!.permission.dataEraseAt) });
     expect(await status()).toMatchObject({ fetchStatus: "unverified" });
     await expect(identity(ctx, fetchConsent)).rejects.toThrow();
     const hipRequest = randomUUID();

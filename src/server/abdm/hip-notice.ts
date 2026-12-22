@@ -49,7 +49,7 @@ export async function receiveHipNotice(req: Request) {
       const now = Date.now();
       const lease = new Date(now + 30000);
       if (prior) {
-        if (prior.expiresAt.getTime() <= now) return 400;
+        if (prior.expiresAt.getTime() <= now || !await tx.abdmSession.count({ where: { id: prior.sessionId, hiuErase: { gt: new Date(now) } } })) return 400;
         if (prior.delivered) return 200;
         if (prior.lease && prior.lease.getTime() > now) return 503;
         return tx.abdmNotification.update({ where: { receipt }, data: { lease } });
@@ -72,7 +72,7 @@ export async function receiveHipNotice(req: Request) {
         if (!d || !n.signature || typeof n.grantAcknowledgement !== "boolean") return 400;
         const ref = (name: string) => fingerprint(key, name, f.hip, ...prefix, saved.number).slice(0,32);
         const range = d.permission.dateRange;
-        const requested = row.hiuErase.getTime() - 86400000;
+        const requested = (row.hiuRequestedErase ?? row.hiuErase).getTime() - 86400000;
         expiresAt = new Date(d.permission.dataEraseAt);
         if (d.consentId !== n.consentId || d.hip.id !== f.hip || d.hiu.id !== f.hiu || d.patient.id !== saved.address ||
             d.consentManager.id !== (f.consentManagerId ?? "sbx") || d.purpose.refUri !== f.purposeUri ||
@@ -81,7 +81,8 @@ export async function receiveHipNotice(req: Request) {
             d.careContexts[0].careContextReference !== ref("test-rx") ||
             Date.parse(d.createdAt) < requested - 300000 || Date.parse(d.createdAt) > now + 300000 ||
             Date.parse(range.from) < requested - 86400000 || Date.parse(range.to) > requested ||
-            Date.parse(range.from) > Date.parse(range.to) || expiresAt.getTime() <= now || expiresAt > row.hiuErase) return 400;
+            Date.parse(range.from) > Date.parse(range.to) || expiresAt.getTime() <= now || expiresAt > (row.hiuRequestedErase ?? row.hiuErase)) return 400;
+        if (expiresAt > row.hiuErase) expiresAt = row.hiuErase;
       } else {
         // An authenticated stop takes precedence over all outstanding work for this paired request.
         const stopped = await tx.abdmSession.updateMany({ where: { ...active, id: row.id, hiuSecret: row.hiuSecret },
@@ -95,6 +96,7 @@ export async function receiveHipNotice(req: Request) {
     try {
       const token = await gatewaySession(config);
       if (claim.expiresAt.getTime() <= Date.now()) return reply(400);
+      if (!await db.abdmSession.count({ where: { id: claim.sessionId, hiuErase: { gt: new Date() } } })) return reply(400);
       const ack = await gatewayPost("consent/v3/request/hip/on-notify", {
         acknowledgement: { status: "OK", consentId: n.consentId }, response: { requestId },
       }, { Authorization: "Bearer " + token() }, claim.outboundId);
