@@ -14,14 +14,7 @@ const directory = z.object({
   services: z.array(z.object({ id: z.string(), types: z.array(z.string()), active: z.boolean() })),
 });
 
-export async function bridge(scope: Scope, register: boolean) {
-  const config = sandbox(scope);
-  const origin = process.env.RENDER_EXTERNAL_URL;
-  if (!config || !origin || origin !== process.env.APP_URL ||
-      !/^https:\/\/medoro-abdm-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(origin)) return "disabled";
-  const hip = mappedHip(scope);
-  if (!hip || hip === "." || hip === ".." || (register && callbackHip(scope) !== hip)) return "unconfigured";
-  const servicePath = "bridge-service/serviceId/" + encodeURIComponent(hip);
+async function openDirectory(config: { clientId: string; clientSecret: string }) {
   const call = (path: string, method: string, token?: string, body?: object) =>
     fetch(gateway + "/api/hiecm/gateway/v3/" + path, {
       method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
@@ -32,8 +25,22 @@ export async function bridge(scope: Scope, register: boolean) {
   const started = Date.now();
   const session = await call("sessions", "POST", undefined, { clientId: config.clientId,
     clientSecret: config.clientSecret, grantType: "client_credentials" });
-  if (!session.ok) return "failed";
+  if (!session.ok) return { status: session.status };
   const accessToken = sessionToken(await session.json(), started);
+  return { call, accessToken };
+}
+
+export async function bridge(scope: Scope, register: boolean) {
+  const config = sandbox(scope);
+  const origin = process.env.RENDER_EXTERNAL_URL;
+  if (!config || !origin || origin !== process.env.APP_URL ||
+      !/^https:\/\/medoro-abdm-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(origin)) return "disabled";
+  const hip = mappedHip(scope);
+  if (!hip || hip === "." || hip === ".." || (register && callbackHip(scope) !== hip)) return "unconfigured";
+  const servicePath = "bridge-service/serviceId/" + encodeURIComponent(hip);
+  const login = await openDirectory(config);
+  if (!("accessToken" in login) || !login.accessToken) return "failed";
+  const { accessToken, call } = login;
   async function inspect() {
     const result = await call("bridge-services", "GET", accessToken());
     if (result.status === 204) return "ineligible";
@@ -64,4 +71,25 @@ export async function bridge(scope: Scope, register: boolean) {
   const update = await call("bridge/url", "PATCH", accessToken(), { url: origin });
   if (update.status !== 202) return "failed";
   return await inspect() === "registered" ? "registered" : "unconfirmed";
+}
+
+// Operator-only diagnostics. No patient scope, callback mutation or facility auto-selection.
+export async function directorySummary(config: { clientId: string; clientSecret: string }, origin: string) {
+  let stage = "session";
+  try {
+    const login = await openDirectory(config);
+    if (!login.accessToken) return { stage, status: login.status };
+    stage = "directory";
+    const response = await login.call("bridge-services", "GET", login.accessToken());
+    if (response.status !== 200) return { stage, status: response.status };
+    const { bridge, services } = directory.parse(await response.json());
+    if (!bridge.active || bridge.blocklisted) return { stage, result: "inactive" };
+    if (new Set(services.map(s => s.id)).size !== services.length || services.some(s => !s.id.trim()))
+      return { stage, result: "ambiguous" };
+    const count = (role: string) => services.filter(s => s.active && s.types.includes(role)).length;
+    return { stage, result: "active", hipCount: count("HIP"), hiuCount: count("HIU"),
+      callback: !bridge.url ? "unreported" : [origin, origin + "/"].includes(bridge.url) ? "matches" : "different" };
+  } catch {
+    return { stage, result: "unconfirmed" };
+  }
 }
