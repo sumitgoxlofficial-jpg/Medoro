@@ -92,7 +92,7 @@ const payload = z.object({
   error: z.object({ code: z.string().min(1), message: z.string() }).nullish(),
 }).refine(v => !!v.linkToken !== !!v.error);
 
-export async function readLimited(req: Request) {
+export async function readLimited(req: Request | Response) {
   const reader = req.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = [];

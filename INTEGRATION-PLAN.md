@@ -107,3 +107,7 @@ Local checks — 61 ABDM unit tests passed, including 12 setup tests. The live g
 Exercise the documented M2 transfer envelope across the existing local viewer workflows. Keep these in process with synthetic inputs, local signatures, one delivery, no network destination and no grant of real consent. Bind the exact packet to the locally approved transaction. Require AES-GCM authentication and signed SHA-256 content digest independently of the legacy interoperability checksum. Test scope, tampering, revocation, dynamic examples and replay.
 
 81 scoped unit and database tests passed on isolated PostgreSQL. The live M2 validate_request tool accepted the generated encrypted synthetic DiagnosticReport with zero schema errors. A schema pass does not verify interoperability, CM signature verification, or external delivery.
+
+Security review revision — the accepted synthetic network example above was validated before the CodeQL review. The final local viewer uses a deliberately separate SHA-256 envelope and authenticated manifest metadata. Only the fixed public interoperability test vector uses the precomputed legacy field. No dynamic network dispatch is implemented. The local format is not evidence of live ABDM interoperability.
+
+HMS deployment test — session request returned HTTP 403. No facility list was read. The revised diagnostic reports a locally generated request ID, response format and recognized ABDM error code when present. It never logs raw responses. Resolve the access issue before a fresh check.
