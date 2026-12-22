@@ -30,7 +30,7 @@ import {
 import { Automation3DJourney } from "@/components/site/three/product-tours-3d";
 import { AUTOMATION_FEATURES_SHOWCASE } from "@/components/site/automation-demo-data";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
+import { ORG_ID, WEBSITE_ID, absoluteUrl, breadcrumbSchema, faqSchema } from "@/lib/seo";
 
 const TITLE = "Hospital & Clinic WhatsApp Automation | Medoro";
 const DESC =
@@ -139,7 +139,7 @@ export default function HospitalAutomationPage() {
   return (
     <div className="site-root min-h-screen overflow-x-clip bg-white text-[var(--s-ink)]">
       <SiteMotion />
-      <JsonLd data={[softwareSchema, faqSchema(AUTOMATION_FAQ)]} />
+      <JsonLd data={[softwareSchema, breadcrumbSchema([["Medoro HMS", "/hospital"], ["Hospital WhatsApp Automation", "/hospital/automation"]]), faqSchema(AUTOMATION_FAQ)]} />
       <SiteHeader />
 
       <main>

@@ -8,7 +8,7 @@ import { SiteFooter, SiteHeader, SiteMotion, WhatsAppFab, WA_DEMO } from "@/comp
 import { DistHeroShot, Pricing } from "@/components/site/interactive";
 import { DIST_PLANS } from "@/domain/distribution/plans";
 import { JsonLd } from "@/components/seo/json-ld";
-import { WEBSITE_ID, ORG_ID, absoluteUrl, faqSchema } from "@/lib/seo";
+import { WEBSITE_ID, ORG_ID, absoluteUrl, breadcrumbSchema, faqSchema, softwareApplicationSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 import { Aurora, FloatingShapes, WhiteDecor } from "@/components/site/decor";
@@ -105,6 +105,19 @@ const pageLd = {
   isPartOf: { "@id": WEBSITE_ID },
   about: { "@id": ORG_ID },
 };
+const distAppLd = softwareApplicationSchema({
+  name: "Medoro Distribution ERP",
+  description: DESC,
+  path: "/distribution",
+  featureList: [
+    "Credit-controlled chemist orders",
+    "Wholesale GST invoicing & GSTR-1/3B",
+    "Multi-godown batch stock & transfers",
+    "Quantity schemes (10+2) & expiry claims",
+    "Mobile godown picking, dispatch & chemist portal",
+  ],
+});
+const breadcrumbLd = breadcrumbSchema([["Medoro Distribution", "/distribution"]]);
 const faqLd = faqSchema(FAQ);
 
 export default async function DistributionHome() {
@@ -117,7 +130,7 @@ export default async function DistributionHome() {
       <SiteHeader />
       <SiteMotion />
       <div aria-hidden className="site-progress" />
-      <JsonLd data={[pageLd, faqLd]} />
+      <JsonLd data={[pageLd, distAppLd, breadcrumbLd, faqLd]} />
 
       <main id="main">
         {/* Hero */}

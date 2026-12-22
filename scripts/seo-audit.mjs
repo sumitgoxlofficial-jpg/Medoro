@@ -103,6 +103,10 @@ async function fetchPsi(path) {
   const rbTxt = await rbRes.text();
   if (rbRes.status !== 200 || !rbTxt.includes("Sitemap:")) errors.push("robots.txt invalid");
 
+  const llmsRes = await fetch(`${BASE}/llms.txt`);
+  const llmsTxt = await llmsRes.text();
+  if (llmsRes.status !== 200 || !llmsTxt.includes("https://medoro.in/")) errors.push(`llms.txt invalid (${llmsRes.status})`);
+
   const psiSummary = [];
   if (process.env.RUN_PSI === "1") {
     for (const p of ["/", "/hospital", "/pharmacy", "/globalcare"]) {

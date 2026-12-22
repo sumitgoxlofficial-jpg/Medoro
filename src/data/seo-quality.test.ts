@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { GET as getLlmsTxt } from "@/app/llms.txt/route";
+import { GET as getLlmsFullTxt } from "@/app/llms-full.txt/route";
 import { COMPARISONS } from "./comparisons";
 import { FEATURES } from "./features";
 import { LOCATIONS, locationPath } from "./locations";
@@ -88,5 +90,20 @@ describe("SEO & indexing quality gates", () => {
     expect(active.find((x) => x.id === "gsc-verify")?.configured).toBe(true);
     expect(active.find((x) => x.id === "ga4")?.configured).toBe(true);
     expect(active.find((x) => x.id === "indexnow")?.configured).toBe(true);
+  });
+
+  it("publishes machine-readable llms.txt and llms-full.txt for AI search engines", async () => {
+    const res1 = getLlmsTxt();
+    expect(res1.status).toBe(200);
+    const txt1 = await res1.text();
+    expect(txt1).toContain("https://medoro.in/hospital");
+    expect(txt1).toContain("https://medoro.in/pharmacy");
+    expect(txt1).toContain("INR 999");
+
+    const res2 = getLlmsFullTxt();
+    expect(res2.status).toBe(200);
+    const txt2 = await res2.text();
+    expect(txt2).toContain("eVitalRx");
+    expect(txt2).toContain("Medora");
   });
 });
