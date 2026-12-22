@@ -10,7 +10,7 @@ import { GoogleMark } from "../signup/google-mark";
 import { HospitalSignup } from "./form";
 
 export async function generateMetadata() {
-  return { title: (await getT())("Create your hospital HMS account") };
+  return { title: (await getT())("Create your hospital HMS account"), robots: { index: false, follow: false } };
 }
 export const dynamic = "force-dynamic";
 

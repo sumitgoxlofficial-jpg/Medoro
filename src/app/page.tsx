@@ -30,7 +30,7 @@ import { ProductTours } from "@/components/site/product-tours";
  * preserving the existing visual identity, hero composition and motion language.
  */
 const TITLE = "Medoro | Healthcare Technology & Medical Software Solutions";
-const DESC = "Medoro develops intelligent healthcare software solutions including Hospital Management Systems, Hospital Automation, PharmaFlow, Pharmacy Management and Pharmaceutical Distribution Software.";
+const DESC = "Explore Medoro healthcare software for hospitals (HMS), pharmacies, WhatsApp patient automation, distribution ERP and GlobalCare AI. Book a demo.";
 const KEYWORDS = [
   "Medoro",
   "Medoro healthcare technology",

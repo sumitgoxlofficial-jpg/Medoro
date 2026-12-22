@@ -9,7 +9,7 @@ import { Unlock } from "./unlock";
 import { getT } from "@/server/lang";
 import { DEPLOYMENTS, databaseKind, type Deployment } from "@/domain/identity/deployment";
 
-export async function generateMetadata() { return { title: (await getT())("Set up your pharmacy") }; }
+export async function generateMetadata() { return { title: (await getT())("Set up your pharmacy"), robots: { index: false, follow: false } }; }
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ restore?: string }> }) {

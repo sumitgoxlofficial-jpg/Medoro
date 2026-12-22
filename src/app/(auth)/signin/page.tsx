@@ -9,7 +9,7 @@ import { signupOpen } from "@/server/setup-gate";
 import { getT } from "@/server/lang";
 import { SignIn } from "./sign-in";
 
-export async function generateMetadata() { return { title: (await getT())("Sign in") }; }
+export async function generateMetadata() { return { title: (await getT())("Sign in"), robots: { index: false, follow: false } }; }
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ view?: string; restored?: string; google?: string; next?: string }> }) {

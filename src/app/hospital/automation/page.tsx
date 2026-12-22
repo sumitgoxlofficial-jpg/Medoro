@@ -32,9 +32,9 @@ import { AUTOMATION_FEATURES_SHOWCASE } from "@/components/site/automation-demo-
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 
-const TITLE = "Medoro HMS Automation — WhatsApp Hospital Booking, Queue Tokens & Lab Report Delivery";
+const TITLE = "Hospital & Clinic WhatsApp Automation | Medoro";
 const DESC =
-  "Automate doctor appointments, diagnostic test bookings (CBC, MRI, X-Ray, CT, Ultrasound), live OPD queues, automated reminders and encrypted lab report delivery directly on WhatsApp — connected to Medoro HMS.";
+  "Automate doctor appointments, diagnostic bookings, live OPD queue tokens and encrypted lab report links on WhatsApp — integrated with Medoro HMS.";
 
 const KEYWORDS = [
   "Hospital WhatsApp Automation",
@@ -50,10 +50,11 @@ const KEYWORDS = [
 ];
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: KEYWORDS,
   alternates: { canonical: "/hospital/automation" },
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   openGraph: {
     type: "website",
     title: TITLE,

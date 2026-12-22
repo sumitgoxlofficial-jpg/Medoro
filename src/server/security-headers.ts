@@ -43,6 +43,19 @@ export function liveVoiceOrigin(): string {
 
 export const hrmsVoicePath = (path: string) => path.startsWith("/staff/hrms") || path.startsWith("/staff/employee");
 
+const PRIVATE_ANALYTICS_PREFIX = /^\/(app|staff|hms|dist|portal|operating-partner|certificate|api|print|device|support|offline|offer|signin|signup|hospital-signup|distributor-signup|pay|setup|globalcare\/portal|pharmacy\/(dashboard|admin|counters|kiosk|orders|reports|book|display|track))(\/|$)/;
+
+function seoAnalyticsCsp(path: string): { script: string; img: string; connect: string } {
+  if (PRIVATE_ANALYTICS_PREFIX.test(path)) return { script: "", img: "", connect: "" };
+  const hasGa = /^G-[A-Z0-9]{6,20}$/.test(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "");
+  const hasGtm = /^GTM-[A-Z0-9]{5,15}$/.test(process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "");
+  const hasClarity = /^[a-z0-9]{6,20}$/.test(process.env.NEXT_PUBLIC_CLARITY_ID?.trim() ?? "");
+  const script = `${hasGa || hasGtm ? " https://www.googletagmanager.com" : ""}${hasClarity ? " https://www.clarity.ms https://*.clarity.ms" : ""}`;
+  const img = `${hasGa || hasGtm ? " https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com" : ""}${hasClarity ? " https://c.clarity.ms https://*.clarity.ms" : ""}`;
+  const connect = `${hasGa || hasGtm ? " https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com" : ""}${hasClarity ? " https://*.clarity.ms https://c.clarity.ms" : ""}`;
+  return { script, img, connect };
+}
+
 export function contentSecurityPolicy({ nonce, https, path, dev }: HeaderOpts): string {
   if (DRIVEDB.test(path)) {
     return ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "connect-src 'self' https://www.googleapis.com", "worker-src 'self'", "base-uri 'none'", "frame-ancestors 'none'"].join("; ");
@@ -55,6 +68,7 @@ export function contentSecurityPolicy({ nonce, https, path, dev }: HeaderOpts): 
     ].join("; ");
   }
   const frameable = FRAMEABLE.test(path), checkout = CHECKOUT.test(path);
+  const seoCsp = seoAnalyticsCsp(path);
   // HRMS training videos play from signed links to a private storage bucket (lib/hrms-video-origin.ts).
   const hrv = path.startsWith("/staff/hrms") && hrmsVideoOrigin() ? ` ${hrmsVideoOrigin()}` : "";
   // The HRMS's AI HR Assistant runs speech recognition in the browser (Whisper through transformers.js): the model
@@ -64,13 +78,13 @@ export function contentSecurityPolicy({ nonce, https, path, dev }: HeaderOpts): 
   const aiSpeech = hrms ? ` https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net${liveVoiceOrigin() ? " " + liveVoiceOrigin() : ""}` : "";
   const d: [string, string][] = [
     ["default-src", "'self'"],
-    ["script-src", `'self' 'nonce-${nonce}' 'strict-dynamic'${hrms ? " 'wasm-unsafe-eval' https://cdn.jsdelivr.net" : ""}${dev ? " 'unsafe-eval'" : ""}`],
+    ["script-src", `'self' 'nonce-${nonce}' 'strict-dynamic'${hrms ? " 'wasm-unsafe-eval' https://cdn.jsdelivr.net" : ""}${seoCsp.script}${dev ? " 'unsafe-eval'" : ""}`],
     ["style-src", "'self' 'unsafe-inline'"],
-    ["img-src", `'self' data: blob:${checkout ? " https://*.razorpay.com" : ""}${hrv}`],
+    ["img-src", `'self' data: blob:${checkout ? " https://*.razorpay.com" : ""}${hrv}${seoCsp.img}`],
     ["font-src", "'self' data:"],
     // Product videos (/videos) may be served from a storage bucket or CDN set in NEXT_PUBLIC_VIDEO_BASE_URL.
     ["media-src", `'self' blob:${videoOrigin() ? ` ${videoOrigin()}` : ""}${hrv}`],
-    ["connect-src", `${dev ? "'self' ws: wss:" : "'self'"}${checkout ? " https://*.razorpay.com" : ""}${aiSpeech}`],
+    ["connect-src", `${dev ? "'self' ws: wss:" : "'self'"}${checkout ? " https://*.razorpay.com" : ""}${aiSpeech}${seoCsp.connect}`],
     ["worker-src", `'self'${hrms ? " blob:" : ""}`],
     ["manifest-src", "'self'"],
     ["frame-src", `'self'${checkout ? ` ${RZP}` : ""} ${YOUTUBE}`],

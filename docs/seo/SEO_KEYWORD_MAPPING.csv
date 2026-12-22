@@ -1,0 +1,31 @@
+keyword_cluster,primary_keyword,search_intent,target_url,page_type,priority,status,cannibalization_check
+HMS Core,hospital management software in india,Commercial,/hospital,Product Pillar,Critical,Optimized,Primary HMS canonical
+HMS Core,hospital management system india,Commercial,/hospital,Product Pillar,Critical,Optimized,Distinct from /solutions/hospitals
+HMS Features,opd ipd management software,Commercial,/features/opd-ipd-management,Feature Page,High,Published,Linked to /hospital
+HMS Billing,hospital billing and tpa insurance software,Commercial,/features/hospital-billing-tpa,Feature Page,High,Published,Distinct from pharmacy GST billing
+Hospital Automation,hospital whatsapp automation,Commercial,/hospital/automation,Product Pillar,Critical,Optimized,Primary WhatsApp automation canonical
+Automation Booking,whatsapp doctor appointment booking,Commercial,/features/whatsapp-appointment-automation,Feature Page,High,Published,Deep technical workflow spec
+Clinic Software,clinic management software india,Commercial,/solutions/clinics,Solution Page,High,Published,308 redirect from /clinic-management-software
+Diagnostic Labs,diagnostic lab and radiology booking software,Commercial,/solutions/diagnostic-centres,Solution Page,High,Published,Distinct LIS/RIS focus
+Hospital Pharmacy,hospital pharmacy queue management,Commercial,/pharmaflow,Product Pillar,Critical,Optimized,Primary PharmaFlow canonical
+Hospital Pharmacy Feature,e-prescription pharmacy integration,Commercial,/features/pharmaflow-queue-management,Feature Page,High,Published,Technical outbox/FEFO details
+ABDM,abdm hospital management software,Informational/Commercial,/features/abdm-abha-integration,Feature Page,High,Published,Sandbox-verified status clearly stated
+Pharmacy Core,pharmacy billing software india,Commercial,/pharmacy-billing-software,Search Landing,Critical,Active,Distinct from /pharmacy overview
+Pharmacy Core,medical billing saas,Commercial,/medical-billing-saas,Search Landing,Critical,Active,Primary Medical Billing SaaS canonical
+Pharmacy Core,pharmacy management software india,Commercial,/pharmacy,Product Pillar,Critical,Optimized,Flagship pharmacy suite
+Pharmacy Inventory,medical store stock management software,Commercial,/medical-store-stock-management-software,Search Landing,High,Active,Distinct from /features/inventory-management
+Pharmacy Expiry,pharmacy expiry management software,Commercial,/features/expiry-management,Feature Page,High,Active,Dedicated 90-day expiry page
+Pharmacy GST,gst billing software for pharmacy,Commercial,/gst-billing-software-for-pharmacy,Search Landing,High,Active,MRP-inclusive GST focus
+Pharmacy Accounting,pharmacy accounting software,Commercial,/pharmacy-accounting-software,Search Landing,High,Active,Tally/day-book focus
+Schedule H1,schedule h1 register software,Commercial,/features/schedule-h1-compliance,Feature Page,High,Active,Drugs and Cosmetics Rules register
+Bill Import,pharmacy purchase bill import,Commercial,/features/ai-invoice-scanner,Feature Page,High,Active,CSV/Excel/PDF import
+Distribution,pharma distribution software india,Commercial,/distribution,Product Pillar,Critical,Optimized,Wholesale ERP canonical
+GlobalCare AI,medical tourism cost estimator india,Transactional/Commercial,/globalcare,Product Pillar,Critical,Optimized,Guest multi-currency estimator
+Competitors,marg erp alternative for pharmacy,Comparison,/compare/marg-erp-alternative,Compare Page,High,Active,Honest verified comparison
+Local SEO,pharmacy software in bokaro,Local Commercial,/pharmacy-software-in-bokaro,Location Page,High,Active,HQ local context
+Local SEO,pharmacy software in ranchi,Local Commercial,/pharmacy-software-in-ranchi,Location Page,High,Active,Jharkhand capital context
+Local SEO,pharmacy software in bhubaneswar,Local Commercial,/pharmacy-software-in-bhubaneswar,Location Page,Medium,Published,Odisha capital GST 21 context
+AEO Guide,how to choose hospital management software india,Informational,/blog/choose-hospital-management-software-india,Blog Guide,High,Published,Buyer checklist + FAQ schema
+AEO Guide,hospital management software pricing india,Informational,/blog/hospital-management-software-pricing-india,Blog Guide,High,Published,Cost breakdown + FAQ schema
+AEO Guide,how hospitals automate whatsapp appointments,Informational,/blog/hospital-whatsapp-appointment-automation,Blog Guide,High,Published,Cloud API + OTP report flow
+AEO Guide,abdm integration guide for hospitals india,Informational,/blog/abdm-abha-integration-guide-hospitals,Blog Guide,Medium,Published,M1/M2/M3 factual guide

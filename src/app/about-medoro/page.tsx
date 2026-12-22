@@ -13,8 +13,8 @@ import { PRODUCTS } from "@/staff/constants";
  * site-wide Organization data (src/lib/seo.ts brandGraph) and /legal. English only, like the other search pages.
  */
 const PATH = "/about-medoro";
-const TITLE = "About Medoro (medoro.in): Medical & Pharmacy Billing SaaS";
-const DESC = "Medoro (medoro.in) is a medical and pharmacy billing SaaS made in India: counter billing, batch stock, expiry, GST and accounts. Mission, product suite, security and company details.";
+const TITLE = "About Medoro (medoro.in): Medical & Pharmacy Software";
+const DESC = "Medoro (medoro.in) builds medical store, pharmacy, distribution and hospital HMS software in India. Product suite, security and company details.";
 
 export const metadata = pageMetadata({
   title: `${TITLE} | Medoro`,

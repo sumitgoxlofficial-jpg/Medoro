@@ -13,8 +13,13 @@ import { TOOLS } from "./tools";
 export type SearchHit = { name: string; path: string; description: string; kind: string };
 
 const STATIC: SearchHit[] = [
-  { kind: "Product", name: "Medoro Distribution — Pharma Wholesale ERP", path: "/distribution", description: "Orders with credit control, batch stock across godowns, schemes, dispatch, expiry claims, collections and chemist portal." },
   { kind: "Product", name: "Medoro HMS — Hospital Management System", path: "/hospital", description: "UHID & EHR, OPD queues, Doctor Desk, LIS lab, Hospital Pharmacy, IPD/ICU wards, RIS/OT/Blood Bank, Billing & TPA insurance, ABAC and on-premise sync." },
+  { kind: "Product", name: "Medoro Hospital Automation — WhatsApp & Queues", path: "/hospital/automation", description: "WhatsApp appointment booking, live OPD token tracking, diagnostic test scheduling and OTP-protected medical report delivery integrated with Medoro HMS." },
+  { kind: "Product", name: "Medoro PharmaFlow — Hospital Pharmacy Flow", path: "/pharmaflow", description: "Automatic e-prescription transfer from Doctor Desk to pharmacy verification, FEFO batch reservation, collection slots, waiting hall TV boards and billing." },
+  { kind: "Product", name: "Medoro Pharmacy — Retail & Chain Billing SaaS", path: "/pharmacy", description: "Keyboard-first chemist POS, FEFO batch & expiry tracking, GSTR-1/3B summaries, Schedule H1 register, AI purchase bill import and offline sync." },
+  { kind: "Product", name: "Medoro Distribution — Pharma Wholesale ERP", path: "/distribution", description: "Orders with credit control, batch stock across godowns, schemes, dispatch, expiry claims, collections and chemist portal." },
+  { kind: "Product", name: "Medoro GlobalCare AI — Medical Tourism OS", path: "/globalcare", description: "Verified Indian hospital discovery, multi-currency medical and travel budget estimator, AI document structuring and international patient coordination." },
+  { kind: "Videos", name: "Medoro Product Video Library", path: "/videos", description: "45-minute product tour and step-by-step video walkthroughs in Hindi-English." },
   { kind: "Company", name: "About Medoro", path: "/about-medoro", description: "What Medoro (medoro.in) is, its mission, product suite, security and company details." },
   { kind: "Pricing", name: "Medoro pricing and plans", path: "/pharmacy#pricing", description: "Starter, Professional and Multi-branch plans in rupees, with a 7-day free trial." },
   { kind: "Company", name: "Become a reference partner", path: "/partners", description: "Refer pharmacies to Medoro and earn on every plan they buy." },

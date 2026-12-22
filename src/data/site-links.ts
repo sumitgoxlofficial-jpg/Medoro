@@ -20,6 +20,11 @@ export const FEATURE_LINKS: SiteLink[] = [
   ["Inventory & reorder management", "/features/inventory-management"],
   ["Schedule H & H1 drug register", "/features/schedule-h1-compliance"],
   ["AI purchase bill import", "/features/ai-invoice-scanner"],
+  ["OPD, IPD & ward management", "/features/opd-ipd-management"],
+  ["Hospital billing & TPA claims", "/features/hospital-billing-tpa"],
+  ["WhatsApp appointment automation", "/features/whatsapp-appointment-automation"],
+  ["ABDM & ABHA health records", "/features/abdm-abha-integration"],
+  ["Hospital pharmacy queue flow", "/features/pharmaflow-queue-management"],
 ];
 
 export const COMPARE_LINKS: SiteLink[] = [
@@ -39,6 +44,11 @@ export const SOLUTION_LINKS: SiteLink[] = [
   ["Retail pharmacy & chemist shop", "/solutions/retail-pharmacy"],
   ["Pharmacy chains & multi-branch", "/solutions/pharmacy-chains"],
   ["Hospital & clinic pharmacy", "/solutions/hospital-pharmacy"],
+  ["Hospitals & nursing homes", "/solutions/hospitals"],
+  ["Clinics & doctor chambers", "/solutions/clinics"],
+  ["Diagnostic labs & radiology", "/solutions/diagnostic-centres"],
+  ["Pharma distributors & stockists", "/solutions/pharma-distributors"],
+  ["International patient & MVT", "/solutions/medical-tourism-facilitators"],
   ["Ayurvedic & AYUSH stores", "/solutions/ayurvedic-stores"],
 ];
 

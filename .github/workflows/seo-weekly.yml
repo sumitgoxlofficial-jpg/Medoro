@@ -1,0 +1,49 @@
+name: Weekly SEO & Indexing Audit
+on:
+  schedule:
+    # Runs every Monday at 03:30 UTC (09:00 AM IST)
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-weekly
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run live technical SEO & PageSpeed audit
+        env:
+          SEO_BASE_URL: https://medoro.in
+          SEO_REPORT_OUT: seo-weekly-audit.md
+          RUN_PSI: "1"
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+        run: node scripts/seo-audit.mjs
+      - name: Notify IndexNow (when INDEXNOW_KEY and CRON_SECRET are set)
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET not configured; skipping IndexNow webhook"
+            exit 0
+          fi
+          curl -fsS -X POST "https://medoro.in/api/seo/indexnow" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{}' || echo "IndexNow skipped (check INDEXNOW_KEY env)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: seo-weekly-audit
+          path: seo-weekly-audit.md
+          retention-days: 90

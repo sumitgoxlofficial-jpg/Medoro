@@ -29,6 +29,7 @@ export const STATES = {
   GJ: { name: "Gujarat", gstCode: "24", regulator: "Food and Drugs Control Administration (FDCA), Gujarat", hindiBelt: false },
   UP: { name: "Uttar Pradesh", gstCode: "09", regulator: "Food Safety and Drug Administration (FSDA), Uttar Pradesh", hindiBelt: true },
   RJ: { name: "Rajasthan", gstCode: "08", regulator: "Drugs Control Organisation, Rajasthan", hindiBelt: true },
+  OD: { name: "Odisha", gstCode: "21", regulator: "Directorate of Drugs Control, Odisha", hindiBelt: false },
 } satisfies Record<string, StateInfo>;
 export type StateKey = keyof typeof STATES;
 
@@ -137,6 +138,12 @@ export const LOCATIONS: Location[] = [
     context: ["Batch-wise stock and expiry for busy counters", "Hindi interface for counter staff", "Jharkhand GSTINs start with 20"],
     nearby: ["bokaro", "ranchi", "jharkhand"],
   },
+  {
+    slug: "bhubaneswar", name: "Bhubaneswar", kind: "city", state: "OD",
+    local: "Bhubaneswar is a fast-growing medical hub for eastern India, with retail chemists around major multi-specialty hospitals and busy neighbourhood counters.",
+    context: ["Schedule H and H1 tracking for prescription-heavy counters near hospitals", "Purchases from Cuttack and Kolkata distributors imported cleanly with IGST/CGST rules", "Odisha GSTINs start with 21"],
+    nearby: ["odisha", "kolkata", "ranchi"],
+  },
   // States
   {
     slug: "maharashtra", name: "Maharashtra", kind: "state", state: "MH",
@@ -173,6 +180,18 @@ export const LOCATIONS: Location[] = [
     local: "From Bengaluru to Mysuru, Hubballi and Mangaluru, Karnataka's pharmacies combine counter sales with a growing share of home delivery.",
     context: ["Orders and home delivery with prescription photos", "Owner's view on the phone", "Karnataka GSTINs start with 29"],
     nearby: ["bangalore", "chennai", "hyderabad"],
+  },
+  {
+    slug: "west-bengal", name: "West Bengal", kind: "state", state: "WB",
+    local: "West Bengal pharmacies supply densely populated urban hubs across Kolkata, Siliguri, Durgapur and Asansol, sourcing from Kolkata's Bagri Market wholesale belt.",
+    context: ["Regulated by the Directorate of Drugs Control, West Bengal", "West Bengal GSTINs start with 19; inter-state supply to Jharkhand, Bihar and Odisha uses IGST", "High distributor bill volumes imported directly via CSV/Excel"],
+    nearby: ["kolkata", "jharkhand", "odisha"],
+  },
+  {
+    slug: "odisha", name: "Odisha", kind: "state", state: "OD",
+    local: "Across Bhubaneswar, Cuttack, Rourkela and Sambalpur, Odisha pharmacies serve hospital corridors and growing towns that need reliable expiry and GST control.",
+    context: ["Licensed by the Directorate of Drugs Control, Odisha", "Odisha GSTINs start with 21; out-of-state purchases from Kolkata record IGST automatically", "Offline-capable desktop billing for reliable counter speed"],
+    nearby: ["bhubaneswar", "west-bengal", "jharkhand"],
   },
 ];
 

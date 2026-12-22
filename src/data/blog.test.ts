@@ -10,7 +10,8 @@ import { TOOLS } from "./tools";
 
 /** Every public path an article may link to. */
 const PAGES = new Set<string>([
-  "/", "/trial", "/partners", "/legal", "/careers",
+  "/", "/trial", "/start", "/partners", "/legal", "/careers",
+  "/hospital", "/hospital/automation", "/pharmaflow", "/pharmacy", "/distribution", "/globalcare", "/about-medoro",
   ...LANDING_LINKS.map(([, path]) => path),
   ...Object.values(HUBS),
   ...FEATURES.map((f) => `/features/${f.slug}`),

@@ -7,8 +7,8 @@ import { absoluteUrl, itemListSchema, pageMetadata, type Crumb } from "@/lib/seo
 
 export const metadata = {
   ...pageMetadata({
-    title: "Pharmacy Blog: Guides for Indian Chemists & Medical Stores | Medoro",
-    description: "Practical guides for Indian pharmacy owners: PTR and PTS, GST on medicines, the Schedule H1 register, expiry loss, starting a medical store and choosing software.",
+    title: "Healthcare & Pharmacy Software Guides for India | Medoro",
+    description: "Practical guides on hospital management software (HMS), WhatsApp patient automation, ABDM, GST billing, expiry loss and pharmacy operations in India.",
     path: HUBS.blog,
   }),
   alternates: { canonical: absoluteUrl(HUBS.blog), types: { "application/rss+xml": absoluteUrl(`${HUBS.blog}/rss.xml`) } },

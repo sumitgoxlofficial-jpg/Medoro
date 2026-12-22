@@ -9,10 +9,14 @@ import { getT } from "@/server/lang";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
+  const title = t("Reference partner programme · Medoro");
+  const description = t("Medical representatives, distributors and pharmacy consultants: recommend Medoro to pharmacies you visit and earn commission on every plan they buy.");
   return {
-    title: t("Reference partner programme · Medoro"),
-    description: t("Medical representatives, distributors and pharmacy consultants: recommend Medoro to pharmacies you visit and earn commission on every plan they buy."),
+    title: { absolute: title },
+    description,
     alternates: { canonical: "/partners" },
+    robots: { index: true, follow: true },
+    openGraph: { type: "website", url: "/partners", title, description },
   };
 }
 export const dynamic = "force-dynamic";

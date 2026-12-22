@@ -9,7 +9,7 @@ import { absoluteUrl, pageMetadata, type Crumb } from "@/lib/seo";
 const PATH = "/videos";
 export const metadata = pageMetadata({
   title: "Medoro Pharmacy Video Tutorials (Hindi-English) | Medoro",
-  description: "Watch Medoro Pharmacy in action: a 45-minute product tour, topic guides and 26 step-by-step videos on billing, inventory, GST, accounts, AI and more, in Hindi-English.",
+  description: "Watch Medoro Pharmacy in action: a 45-minute tour and 26 step-by-step videos on billing, inventory, GST, accounts and AI in Hindi-English.",
   path: PATH,
   keywords: ["Medoro video", "pharmacy software tutorial Hindi", "medical store billing software demo", "Medoro Pharmacy tutorial"],
 });

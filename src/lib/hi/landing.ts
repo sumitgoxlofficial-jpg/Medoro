@@ -114,6 +114,9 @@ export const hi: Record<string, string> = {
   "I run a distribution business": "मेरा डिस्ट्रीब्यूशन बिज़नेस है",
 
   // Medoro Pharmacy (/pharmacy)
+  "Pharmacy Billing & Stock Management Software | Medoro": "फ़ार्मेसी बिलिंग और स्टॉक मैनेजमेंट सॉफ़्टवेयर | Medoro",
+  "Cloud & desktop pharmacy billing software for Indian medical stores: FEFO batches, expiry alerts, GST returns, Schedule H1 & AI bill import.":
+    "भारतीय मेडिकल स्टोर के लिए क्लाउड और डेस्कटॉप फ़ार्मेसी बिलिंग सॉफ़्टवेयर: FEFO बैच, एक्सपायरी अलर्ट, GST रिटर्न, शेड्यूल H1 और AI बिल इम्पोर्ट।",
   "Medoro Pharmacy — Medical Billing SaaS & Pharmacy Stock Management Software for Indian Medical Stores": "Medoro Pharmacy — भारतीय मेडिकल स्टोर के लिए मेडिकल बिलिंग SaaS और फ़ार्मेसी स्टॉक मैनेजमेंट सॉफ़्टवेयर",
   "Do you supply medical stores?": "क्या आप मेडिकल स्टोर को माल देते हैं?",
   "Medoro Distribution is the wholesale ERP for distributors, stockists and C&F agents.": "Medoro Distribution डिस्ट्रीब्यूटर, स्टॉकिस्ट और C&F एजेंट के लिए होलसेल ERP है।",
@@ -123,6 +126,9 @@ export const hi: Record<string, string> = {
   "Pharmacy@site": "फ़ार्मेसी",
 
   // Medoro Distribution (/distribution)
+  "Pharma Distribution & Wholesale ERP Software | Medoro": "फ़ार्मा डिस्ट्रीब्यूशन और होलसेल ERP सॉफ़्टवेयर | Medoro",
+  "Wholesale pharma ERP for Indian distributors and stockists: credit-controlled orders, multi-godown batch stock, schemes, GST, dispatch & portal.":
+    "भारतीय डिस्ट्रीब्यूटर और स्टॉकिस्ट के लिए होलसेल फ़ार्मा ERP: क्रेडिट-नियंत्रित ऑर्डर, मल्टी-गोदाम बैच स्टॉक, स्कीम, GST, डिस्पैच और पोर्टल।",
   "Medoro Distribution — Pharma Distribution & Wholesale ERP Software for Indian Distributors": "Medoro Distribution — भारतीय डिस्ट्रीब्यूटर के लिए फ़ार्मा डिस्ट्रीब्यूशन और होलसेल ERP सॉफ़्टवेयर",
   "Medoro Distribution is pharma distribution software for Indian distributors, wholesalers, stockists, super stockists and C&F agents: orders with credit control, batch-wise stock across godowns, schemes, wholesale GST invoices, picking and dispatch, expiry claims, collections and a chemist ordering portal. 7-day free trial.":
     "Medoro Distribution भारतीय डिस्ट्रीब्यूटर, होलसेलर, स्टॉकिस्ट, सुपर स्टॉकिस्ट और C&F एजेंट के लिए फ़ार्मा डिस्ट्रीब्यूशन सॉफ़्टवेयर है: क्रेडिट कंट्रोल के साथ ऑर्डर, गोदामों में बैच के हिसाब से स्टॉक, स्कीम, होलसेल GST इनवॉइस, पिकिंग और डिस्पैच, एक्सपायरी क्लेम, वसूली और केमिस्ट ऑर्डर पोर्टल। 7 दिन का मुफ़्त ट्रायल।",

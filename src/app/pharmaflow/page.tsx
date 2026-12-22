@@ -11,15 +11,16 @@ import { PharmaFlowWhatsAppDemo } from "@/components/site/pharmaflow-whatsapp-de
 import { JsonLd } from "@/components/seo/json-ld";
 import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 
-const TITLE = "MEDORO PharmaFlow — Smart Hospital Pharmacy & Patient Flow Management";
+const TITLE = "MEDORO PharmaFlow — Hospital Pharmacy Queue Software";
 const DESC =
-  "One prescription, one connected journey: the doctor signs, the pharmacy receives it automatically, the patient books NOW, later today or tomorrow, pharmacists verify and prepare with FEFO stock reservation, billing and payment stay separate from dispensing, and the patient tracks everything live. Built into Medoro HMS, or standalone with HL7/FHIR connectors.";
+  "Connect doctor e-prescriptions to hospital pharmacy verification, FEFO batch reservation, pickup scheduling, live queue tokens and billing.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["Hospital Pharmacy Software", "Pharmacy Queue Management", "E-Prescription Pharmacy Integration", "Medicine Collection Booking", "Hospital Pharmacy Token System", "Pharmacy Automation India", "Medoro PharmaFlow", "HMIS Pharmacy Module"],
   alternates: { canonical: "/pharmaflow" },
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   openGraph: { type: "website", title: TITLE, description: DESC, url: "/pharmaflow" },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC },
 };
