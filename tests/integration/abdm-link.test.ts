@@ -336,6 +336,15 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
     expect(providerAcks[0].body).toEqual({ acknowledgement: { status: "OK", consentId: fetchedId },
       response: { requestId: hipRequest } });
     expect(await status()).toMatchObject({ fetchStatus: "unverified" });
+    const pendingGrant = randomUUID();
+    const shorter = new Date(Date.now() + 1800000);
+    const limited = { ...hipGrant, consentDetail: { ...hipGrant.consentDetail,
+      permission: { ...requestScope!.permission, dataEraseAt: shorter.toISOString() } } };
+    failAck = true;
+    expect(await provider(limited, pendingGrant)).toBe(503);
+    failAck = false;
+    expect(await db.abdmSession.findUnique({ where: { id: record.id } })).toMatchObject({
+      hiuErase: shorter, hiuRequestedErase: new Date(requestScope!.permission.dataEraseAt) });
     const terminal = stop === "EXPIRED" ? "EXPIRED" : "REVOKED";
     if (stop !== "HIU") {
       const stopped = { status: terminal, consentId: fetchedId };
@@ -351,6 +360,10 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
       expect(await provider(hipGrant, randomUUID())).toBe(400);
     }
     expect(await send("notify", { notification: { ...notice, status: terminal } })).toBe(200);
+    const beforeReplay = providerAcks.length;
+    expect(await provider(limited, pendingGrant)).toBe(400);
+    expect(await provider(hipGrant)).toBe(200);
+    expect(providerAcks).toHaveLength(beforeReplay);
     expect(await send("fetch", last)).toBe(400);
     expect(await status()).toMatchObject({ fetchStatus: null });
     expect(ackIds).toHaveLength(5);

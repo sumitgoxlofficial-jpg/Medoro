@@ -248,7 +248,8 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
       let delivered = false;
       try {
         const access = await gatewaySession(config);
-        if (!await db.abdmSession.count({ where: { id: claim.sessionId, hiuErase: { gt: new Date() } } })) return reply(400);
+        if (!await db.abdmSession.count({ where: { id: claim.sessionId, hiuErase: { gt: new Date() },
+          ...(n.status === "GRANTED" ? { hiuStatus: "GRANTED" } : {}) } })) return reply(400);
         const ack = await gatewayPost("consent/v3/request/hiu/on-notify", {
           acknowledgement: ids.map(a => ({ status: "OK", consentId: a.id })), response: { requestId: request },
         }, { Authorization: "Bearer " + access(), "X-HIU-ID": f.hiu }, claim.outboundId);
