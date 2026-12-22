@@ -10,7 +10,7 @@ import { EmailStep } from "../signup/email-step";
 import { GoogleMark } from "../signup/google-mark";
 import { DistributorSignup } from "./form";
 
-export async function generateMetadata() { return { title: (await getT())("Create your distributor account") }; }
+export async function generateMetadata() { return { title: (await getT())("Create your distributor account"), robots: { index: false, follow: false } }; }
 export const dynamic = "force-dynamic";
 
 /** MEDORO Distribution sign-up: the same steps as pharmacy sign-up (Google or a confirmed email, then the details). */

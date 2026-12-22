@@ -4,12 +4,19 @@ import { OperatingPartnerSection } from "@/components/site/operating-partner";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 
-const TITLE = "Operating partners · Run a Medoro sales team and earn on its sales";
-const DESC = "Operating partners hire, train and manage a Medoro sales team under a services agreement and earn an incentive on the net sales revenue it brings in. See the benefits, how it works and apply online.";
+const TITLE = "Operating Partners — Lead a Medoro Sales Team";
+const DESC = "Operating partners hire, train and manage a Medoro sales team under a services agreement and earn incentives on net sales revenue. View benefits and apply.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = tFor(await getLang());
-  return { title: t(TITLE), description: t(DESC), alternates: { canonical: "/partner-with-medoro" }, robots: { index: true, follow: true } };
+  const title = t(TITLE);
+  const description = t(DESC);
+  return {
+    title: { absolute: `${title} | Medoro` },
+    description,
+    alternates: { canonical: "/partner-with-medoro" },
+    robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  };
 }
 export const dynamic = "force-dynamic";
 

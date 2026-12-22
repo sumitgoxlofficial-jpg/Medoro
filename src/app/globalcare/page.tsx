@@ -4,15 +4,25 @@ import { SiteFooter, WhatsAppFab } from "@/components/site/chrome";
 import { GlobalCarePatientLanding } from "@/components/globalcare/patient-landing";
 import { INDICATIVE_COUNTRIES, INDICATIVE_CURRENCIES } from "@/domain/globalcare/estimator";
 import { getStore } from "@/domain/globalcare/store";
-import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
+import { pageMetadata, softwareApplicationSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+const DESC =
+  "Compare verified Indian hospitals, estimate treatment and travel costs across currencies, organize medical reports with AI and track recovery.";
 
 export const metadata: Metadata = pageMetadata({
   path: "/globalcare",
   title: "MEDORO GlobalCare AI | Medical Tourism & Patient OS",
-  description:
-    "Explore accredited Indian hospitals, calculate indicative treatment and travel budgets across currencies, submit medical reports with AI structuring, and coordinate recovery end-to-end.",
+  description: DESC,
+  keywords: [
+    "medical tourism India cost estimator",
+    "international patient hospital portal India",
+    "medical value travel software",
+    "NABH JCI verified hospitals India",
+    "MEDORO GlobalCare AI",
+  ],
 });
 
 export default function GlobalCarePublicPage() {
@@ -24,6 +34,19 @@ export default function GlobalCarePublicPage() {
 
   return (
     <div className="site-root min-h-screen flex flex-col bg-[#FFFFFF]">
+      <JsonLd
+        data={softwareApplicationSchema({
+          name: "MEDORO GlobalCare AI",
+          description: DESC,
+          path: "/globalcare",
+          featureList: [
+            "Multi-currency medical & travel budget estimator",
+            "Verified NABH/JCI hospital discovery",
+            "Consent-gated AI medical record structuring",
+            "End-to-end 21-stage international patient coordination",
+          ],
+        })}
+      />
       <GlobalCareSubNav />
       <main id="main" className="flex-1 scroll-mt-20">
         <GlobalCarePatientLanding

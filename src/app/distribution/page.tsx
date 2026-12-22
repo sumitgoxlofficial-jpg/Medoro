@@ -19,8 +19,8 @@ import { VideoShowcase } from "@/components/site/video-showcase";
  * Landing page for MEDORO Distribution, the wholesale ERP (/dist for the distributor's team, /portal for chemists).
  * Claims match docs/distribution/MODULES.md: keep them to what the product does today.
  */
-const TITLE = "Medoro Distribution — Pharma Distribution & Wholesale ERP Software for Indian Distributors";
-const DESC = "Medoro Distribution is pharma distribution software for Indian distributors, wholesalers, stockists, super stockists and C&F agents: orders with credit control, batch-wise stock across godowns, schemes, wholesale GST invoices, picking and dispatch, expiry claims, collections and a chemist ordering portal. 7-day free trial.";
+const TITLE = "Pharma Distribution & Wholesale ERP Software | Medoro";
+const DESC = "Wholesale pharma ERP for Indian distributors and stockists: credit-controlled orders, multi-godown batch stock, schemes, GST, dispatch & portal.";
 const KEYWORDS = ["Medoro Distribution", "pharma distribution software", "pharma distributor software india", "medicine wholesale software", "pharma ERP", "stockist software", "C&F agent software", "chemist ordering portal"];
 
 export async function generateMetadata(): Promise<Metadata> {

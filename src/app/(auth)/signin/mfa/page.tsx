@@ -8,7 +8,7 @@ import { ensureMfaSecret } from "../../actions";
 import { getT } from "@/server/lang";
 import { MfaForm } from "./mfa-form";
 
-export async function generateMetadata() { return { title: (await getT())("Two-step verification") }; }
+export async function generateMetadata() { return { title: (await getT())("Two-step verification"), robots: { index: false, follow: false } }; }
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {

@@ -22,8 +22,8 @@ export type FeaturePage = {
   eyebrow: string;
   h1: string;
   intro: string;
-  /** Lowest plan that includes the whole feature. */
-  plan: "Starter" | "Professional" | "Multi-branch";
+  /** Lowest plan or product suite that includes the feature. */
+  plan: "Starter" | "Professional" | "Multi-branch" | "Medoro HMS" | "Medoro PharmaFlow";
   /** The day-to-day problem and how Medoro handles it. */
   problems: { pain: string; fix: string }[];
   /** A screen-like preview of the feature, drawn with real-looking data. */
@@ -319,6 +319,252 @@ export const FEATURES: FeaturePage[] = [
     ],
     tools: ["pharma-margin-calculator", "medicine-hsn-code-finder"],
     related: ["inventory-management", "expiry-management", "gst-billing"],
+  },
+  {
+    slug: "opd-ipd-management",
+    name: "OPD, IPD & ward management",
+    title: "OPD, IPD & Hospital Bed Management Software",
+    description: "Manage UHID patient registration, OPD consultation queues, Doctor Desk notes, IPD ward beds, ICU occupancy, nursing stations and discharge in Medoro HMS.",
+    keywords: ["opd ipd management software", "hospital bed management system", "doctor desk ehr software", "uhid hospital software", "ward nursing management"],
+    eyebrow: "Medoro HMS · Outpatient & Inpatient Care",
+    h1: "One clinical flow from OPD token to IPD discharge.",
+    intro: "Medoro HMS connects front-desk UHID registration, real-time OPD queues, structured Doctor Desk clinical notes, ward and ICU bed allocation, nursing medication charting, and discharge summaries in one multi-hospital workspace.",
+    plan: "Medoro HMS",
+    problems: [
+      { pain: "Reception calls nursing stations manually to check bed vacancies.", fix: "Live ward and ICU bed map shows occupied, cleaning and vacant beds across units in real time." },
+      { pain: "OPD clinical notes, vitals and admissions live in disconnected paper files.", fix: "UHID anchors every OPD encounter, triage vital, prescription, lab order and IPD admission in one longitudinal chart." },
+      { pain: "Department queues bottle-neck when multiple consultants run concurrent clinics.", fix: "Doctor-wise OPD appointment slots and atomic queue tokens keep waiting areas coordinated." },
+    ],
+    mockup: {
+      window: "Medoro HMS · OPD & IPD Bed Control",
+      views: [
+        {
+          tab: "Ward & ICU Beds",
+          caption: "Real-time bed availability and clinical status across hospital units.",
+          columns: ["Unit", "Bed", "UHID", "Patient", "Attending Doctor", "Status"],
+          rows: [
+            { cells: ["ICU-1", "ICU-04", "UHID-26018", "M. Verma", "Dr. K. Nair", "Monitored"], tone: "warn" },
+            { cells: ["Ward 3A", "3A-12", "UHID-26044", "S. Devi", "Dr. R. Sen", "Discharge Ready"], tone: "info" },
+            { cells: ["Ward 3A", "3A-14", "—", "—", "—", "Vacant · Cleaned"], tone: "ok" },
+          ],
+          footer: [["Total Beds", "120"], ["Available", "24"]],
+        },
+        {
+          tab: "OPD Queue",
+          caption: "Doctor Desk consultation sequence synced with patient reception.",
+          columns: ["Token", "UHID", "Patient", "Department", "Status"],
+          rows: [
+            { cells: ["OPD-019", "UHID-25911", "A. Roy", "Cardiology", "In Consultation"], tone: "ok" },
+            { cells: ["OPD-020", "UHID-26102", "N. Khan", "Orthopaedics", "Vitals Recorded"], tone: "info" },
+          ],
+        },
+      ],
+    },
+    highlights: [
+      { h: "UHID & Longitudinal EHR", p: "Single patient master across OPDs, IPD wards, labs, radiology and pharmacy.", points: ["Quick UHID creation & lookup", "Vitals, SOAP notes & allergies", "Digital discharge summary"] },
+      { h: "Ward, ICU & OT Coordination", p: "Track admissions, bed transfers, nursing orders and operating theatre schedules.", points: ["Live bed status board", "ER triage & medico-legal tags", "Nursing medication administration"] },
+      { h: "Hospital-Scoped Security", p: "Granular RBAC + hospital-scoped ABAC access controls across multi-unit groups.", points: ["49 scoped permissions", "Tenant & unit isolation", "Immutable audit trail"] },
+    ],
+    faq: [
+      ["Can Medoro HMS manage multiple hospital branches from one group?", "Yes. Medoro HMS supports multi-hospital group architectures with strict per-hospital tenant and unit boundaries."],
+      ["Does OPD link directly to the hospital pharmacy and laboratory?", "Yes. Doctor Desk orders flow electronically to LIS sample collection, radiology worklists and PharmaFlow pharmacy queues."],
+      ["Can Medoro HMS run on our local hospital server?", "Yes. Hospitals can run hosted cloud or deploy on-premise via Docker Compose over their hospital LAN."],
+    ],
+    tools: ["free-pharmacy-invoice-generator", "medicine-hsn-code-finder"],
+    related: ["hospital-billing-tpa", "pharmaflow-queue-management", "whatsapp-appointment-automation"],
+  },
+  {
+    slug: "hospital-billing-tpa",
+    name: "Hospital billing & TPA claims",
+    title: "Hospital Billing & TPA Insurance Software India",
+    description: "Capture OPD consultations, lab tests, IPD bed charges, OT consumables and TPA insurance billing with GST and itemized patient settlement in Medoro HMS.",
+    keywords: ["hospital billing software india", "tpa insurance billing software", "ipd opd billing software", "hospital revenue cycle software", "clinical consumables billing"],
+    eyebrow: "Medoro HMS · Billing & TPA Insurance",
+    h1: "No unbilled ward consumables, no messy discharge desks.",
+    intro: "Medoro HMS links every consultation, diagnostic test, ward bed day, blood crossmatch, OT procedure and pharmacy issue directly to the patient's running OPD or IPD ledger — simplifying TPA pre-authorization, split settlement and GST accounting.",
+    plan: "Medoro HMS",
+    problems: [
+      { pain: "Ward consumables and late lab charges miss the final IPD discharge bill.", fix: "Nursing stations, LIS and OT post charges straight into the patient's active encounter bill." },
+      { pain: "TPA cashless claims stall over missing itemized breakups and supporting documents.", fix: "Structured TPA charge sheets separate room rent, surgeon fees, diagnostics, consumables and deductibles cleanly." },
+      { pain: "Cashier shift reconciliations fail when advances, refunds and credit notes mix.", fix: "Advance deposits, split tenders and manager-approved refunds stay locked behind role permissions and audit logs." },
+    ],
+    mockup: {
+      window: "Medoro HMS · IPD Running Bill & TPA Desk",
+      views: [
+        {
+          tab: "Running Bill",
+          caption: "Consolidated IPD charges accrued across departments before discharge.",
+          columns: ["Head", "Source", "Units", "Taxable", "GST", "Amount"],
+          rows: [
+            { cells: ["ICU Bed Charges", "Ward IPD", "2 days", "₹14,000", "Exempt", "₹14,000"], tone: "info" },
+            { cells: ["Pathology & MRI", "LIS / RIS", "4 orders", "₹8,500", "Exempt", "₹8,500"], tone: "ok" },
+            { cells: ["IPD Pharmacy & Consumables", "PharmaFlow", "18 items", "₹6,100", "₹305", "₹6,405"], tone: "warn" },
+          ],
+          footer: [["Total Billed", "₹28,905"], ["Advance Paid", "₹15,000"]],
+        },
+        {
+          tab: "TPA Settlement",
+          caption: "Split patient co-pay and approved TPA payer balances.",
+          columns: ["Payer", "Reference", "Approved", "Balance"],
+          rows: [
+            { cells: ["Health TPA Cashless", "PA-2026-991", "₹22,000", "Claim Submitted"], tone: "ok" },
+            { cells: ["Patient Co-Pay (UPI)", "INV-IPD-442", "₹6,905", "Settled"], tone: "ok" },
+          ],
+        },
+      ],
+    },
+    highlights: [
+      { h: "Department-Linked Charges", p: "OPD, IPD, LIS, RIS, Blood Bank, OT and pharmacy charges accrue cleanly.", points: ["Automatic bed-day accrual", "Package & tarifff management", "Advance deposits & partial settlements"] },
+      { h: "TPA & Credit Billing", p: "Separate corporate, panel and cashless TPA receivables from walk-in cash.", points: ["TPA pre-auth tracking", "Itemized department breakup", "Credit ageing & statements"] },
+      { h: "Audited Financial Control", p: "Role-gated discounts, voids and refunds with immutable audit logs.", points: ["Daily cashier closeout", "Split cash/UPI/card tenders", "GST invoice & tally export"] },
+    ],
+    faq: [
+      ["Does hospital billing integrate with pharmacy and lab charges automatically?", "Yes. Lab orders, radiology scans, ward bed tariffs and pharmacy dispenses post straight to the active OPD or IPD bill."],
+      ["Can cashiers give unlimited discounts on IPD bills?", "No. Discount caps and refunds are enforced on the server by role permissions and written to the append-only audit log."],
+      ["Can Medoro HMS handle GST-exempt clinical services alongside GST-taxable pharmacy items?", "Yes. Clinical services follow exempt/configured tax rules while pharmacy and taxable consumables carry line-level HSN and GST."],
+    ],
+    tools: ["free-pharmacy-invoice-generator", "medicine-hsn-code-finder"],
+    related: ["opd-ipd-management", "pharmaflow-queue-management", "gst-billing"],
+  },
+  {
+    slug: "whatsapp-appointment-automation",
+    name: "WhatsApp appointment automation",
+    title: "Hospital & Clinic WhatsApp Appointment Automation",
+    description: "Automate doctor appointment booking, live OPD token updates, diagnostic test scheduling and OTP-protected medical report links on official WhatsApp Cloud API.",
+    keywords: ["hospital whatsapp automation", "whatsapp doctor appointment booking", "clinic whatsapp chatbot", "whatsapp lab report delivery", "patient reminder automation"],
+    eyebrow: "Medoro Hospital Automation · Official WhatsApp Cloud API",
+    h1: "Appointments, queue tokens and report alerts on WhatsApp.",
+    intro: "Turn WhatsApp into a structured hospital front desk without making patients install an app. Built over the official WhatsApp Business Cloud API with Meta webhook signature verification, transactional slot locking and OTP-gated report links.",
+    plan: "Medoro HMS",
+    problems: [
+      { pain: "Reception phone lines stay jammed with repetitive slot and queue-wait enquiries.", fix: "Patients browse specialists, view live availability and reserve an appointment slot directly inside WhatsApp." },
+      { pain: "Patients miss appointments because no timely reminders go out.", fix: "Automated pre-visit reminders and live OPD queue notifications cut avoidable no-shows." },
+      { pain: "Posting raw lab PDFs inside chat messages creates patient privacy risk.", fix: "WhatsApp sends only an expiring, OTP-verified portal link bound to the patient's UHID — never raw PDFs or diagnoses." },
+    ],
+    mockup: {
+      window: "Medoro Automation · Official WhatsApp Cloud Flow",
+      views: [
+        {
+          tab: "Appointment Flow",
+          caption: "Transactional slot reservation backed by Medoro HMS DoctorSchedule.",
+          columns: ["Step", "Patient Action", "Medoro Server Action", "State"],
+          rows: [
+            { cells: ["1. Specialist", "Select Cardiology", "Query DoctorSchedule slots", "Verified"], tone: "ok" },
+            { cells: ["2. Slot Lock", "Confirm 11:30 AM", "Atomic OpdAppointment + Token #14", "Booked"], tone: "ok" },
+            { cells: ["3. Queue Alert", "Ask Wait Status", "Live OPD queue ETA: ~12 mins", "Active"], tone: "info" },
+          ],
+          footer: [["Double Bookings", "0 (Locked)"], ["Consent", "DPDP Opt-In Logged"]],
+        },
+        {
+          tab: "Report Delivery",
+          caption: "Privacy-first diagnostic report link delivery.",
+          columns: ["Event", "Channel", "Protection"],
+          rows: [
+            { cells: ["CBC + Lipid Verified", "WhatsApp Template", "Link Only (No PHI in chat)"], tone: "ok" },
+            { cells: ["Patient Opens Link", "Portal Browser", "OTP + UHID Verification"], tone: "ok" },
+          ],
+        },
+      ],
+    },
+    highlights: [
+      { h: "Doctor & Diagnostic Booking", p: "Schedule OPD specialists as well as pathology, X-Ray, CT and MRI slots.", points: ["Real-time schedule lookup", "Atomic double-booking prevention", "Instant token confirmation"] },
+      { h: "Live OPD Queue Visibility", p: "Reduce crowded reception lobbies by giving patients live token wait updates.", points: ["Live token status alerts", "Automated slot reminders", "Configurable opt-out (STOP)"] },
+      { h: "DPDP & Security Controls", p: "Built with explicit consent logging, HMAC-SHA256 webhooks and zero PHI in chat bubbles.", points: ["Official Meta Cloud API", "OTP-protected report links", "Tenant-isolated audit trail"] },
+    ],
+    faq: [
+      ["Do patients need to download a mobile app to book or view reports?", "No. Everything runs inside WhatsApp and an OTP-verified mobile web link."],
+      ["Does this prevent double booking the same doctor time slot?", "Yes. Slot reservations execute transactionally against DoctorSchedule inside Medoro HMS."],
+      ["Are medical reports or test values sent directly in WhatsApp messages?", "No. Only a secure, expiring link is shared; clinical data loads only after OTP and UHID verification."],
+    ],
+    tools: ["free-pharmacy-invoice-generator", "medicine-hsn-code-finder"],
+    related: ["opd-ipd-management", "pharmaflow-queue-management", "abdm-abha-integration"],
+  },
+  {
+    slug: "abdm-abha-integration",
+    name: "ABDM & ABHA health records",
+    title: "ABDM & ABHA Hospital Software Integration (FHIR R4)",
+    description: "Explore Medoro HMS and Pharmacy ABDM integration architecture: ABHA verification, Scan & Share OPD tokens, HIP FHIR R4 health record linking and HIU consent flows.",
+    keywords: ["abdm hospital management software", "abha integration software", "abdm compliant hms india", "scan and share opd token", "fhir r4 healthcare software india"],
+    eyebrow: "Medoro Interoperability · ABDM Sandbox Architecture",
+    h1: "ABDM, ABHA and FHIR R4 interoperability, built cleanly into HMS.",
+    intro: "Medoro implements ABDM M1 (ABHA verification & Scan & Share OPD token pre-registration), M2 (HIP FHIR R4 clinical document linking across prescriptions, diagnostic reports and discharge summaries) and M3 (HIU consent-based health record viewing) with strict tenant encryption and callback validation.",
+    plan: "Medoro HMS",
+    problems: [
+      { pain: "Long morning queues at registration counters for repeat ABHA-linked visits.", fix: "Scan & Share QR flow issues serialized OPD registration tokens and links verified patient demographics cleanly." },
+      { pain: "Disjointed PDFs cannot exchange structured clinical information across health lockers.", fix: "FHIR R4 document builders serialize OPD prescriptions, LIS lab results, immunization and discharge summaries." },
+      { pain: "Consent callbacks and gateway tokens risk mixing records between hospital tenants.", fix: "Signed gateway verification, dedicated sandbox encryption keys and per-hospital facility scoping isolate every exchange." },
+    ],
+    mockup: {
+      window: "Medoro HMS · ABDM Interoperability Console",
+      views: [
+        {
+          tab: "M1–M3 Milestones",
+          caption: "Implemented ABDM gateway milestone workflows in Medoro HMS & Pharmacy.",
+          columns: ["Milestone", "Workflow", "Standards", "Status"],
+          rows: [
+            { cells: ["M1 · Identity", "ABHA Lookup & Scan & Share Token", "ABDM v3 Gateway", "Sandbox Verified"], tone: "ok" },
+            { cells: ["M2 · HIP Share", "Care Context Link & FHIR R4 Push", "FHIR R4 Bundles", "Sandbox Verified"], tone: "ok" },
+            { cells: ["M3 · HIU Fetch", "Patient Consent Request & Encrypted View", "Encrypted ECDH/AES", "Sandbox Verified"], tone: "info" },
+          ],
+          footer: [["Environment", "ABDM Sandbox Architecture"], ["Production Go-Live", "Requires NHA Facility Onboarding"]],
+        },
+      ],
+    },
+    highlights: [
+      { h: "Scan & Share & ABHA Linking", p: "Speed up OPD counter registration with serialized request tokens.", points: ["ABHA demographic lookup", "Serialized token counters", "Facility-scoped mapping"] },
+      { h: "Structured FHIR R4 Bundles", p: "Generate FHIR R4 clinical documents across prescriptions, lab reports, discharge summaries and invoices.", points: ["OPD consultation & Rx", "LIS diagnostic lab results", "Encrypted payload previews"] },
+      { h: "Transparent Production Boundaries", p: "Implemented and tested against ABDM sandbox specifications; live NHA production onboarding depends on each facility's approved NHA credentials.", points: ["Explicit sandbox vs live status", "Facility HFR/HPR binding", "Immutable consent audit logs"] },
+    ],
+    faq: [
+      ["Does Medoro support ABDM M1, M2 and M3 workflows?", "Yes. M1 (ABHA & Scan & Share), M2 (HIP care-context linking & FHIR R4 document push) and M3 (HIU consent request & encrypted clinical viewing) are implemented and tested in Medoro's ABDM sandbox architecture."],
+      ["Does every hospital automatically go live on NHA production without approval?", "No. Live NHA ABDM exchange requires the hospital or pharmacy to hold valid NHA HFR/HPR registration and approved production client credentials."],
+      ["Can Medoro PharmaFlow also expose FHIR R4 prescription connectors?", "Yes. PharmaFlow accepts external HMIS prescriptions over FHIR R4 Bundles (Patient, Practitioner, MedicationRequest), HL7 v2 and REST JSON."],
+    ],
+    tools: ["medicine-hsn-code-finder", "free-pharmacy-invoice-generator"],
+    related: ["opd-ipd-management", "whatsapp-appointment-automation", "pharmaflow-queue-management"],
+  },
+  {
+    slug: "pharmaflow-queue-management",
+    name: "Hospital pharmacy queue flow",
+    title: "Hospital Pharmacy E-Prescription & Queue Flow | Medoro",
+    description: "Send signed doctor e-prescriptions straight to the hospital pharmacy, let patients book pickup slots, reserve FEFO batches and display live counter tokens.",
+    keywords: ["hospital pharmacy queue software", "pharmaflow medoro", "e-prescription pharmacy integration", "hospital dispensary token system", "fefo hospital pharmacy"],
+    eyebrow: "Medoro PharmaFlow · Hospital Pharmacy Flow",
+    h1: "Doctor prescribes once. Pharmacy prepares before the crowd arrives.",
+    intro: "Eliminate lost paper slips and packed dispensary counters. PharmaFlow connects Doctor Desk (or external FHIR/HL7 HMIS) e-prescriptions straight to pharmacist verification, locked FEFO batch reservation, patient pickup slot selection, billing separation and waiting-hall TV displays.",
+    plan: "Medoro PharmaFlow",
+    problems: [
+      { pain: "Patients stand in crowded pharmacy lines while staff assemble prescriptions from scratch.", fix: "Signed prescriptions arrive via transactional outbox; pharmacists prepare orders ahead of scheduled pickup slots." },
+      { pain: "Two counter staff accidentally reserve or dispense the last strip of the same batch.", fix: "Row-locked FEFO reservation binds batches during preparation and deducts stock strictly once at dispensing." },
+      { pain: "Payments and medicine handovers blur at one counter, causing reconciliation gaps.", fix: "Billing/payment settlement and counter dispensing stay separate server-checked states." },
+    ],
+    mockup: {
+      window: "Medoro PharmaFlow · Pharmacist Command Centre",
+      views: [
+        {
+          tab: "Collection Queue",
+          caption: "Scheduled and immediate orders sorted by promised pickup slot.",
+          columns: ["Token", "Slot", "Order", "Safety Check", "Payment", "Stage"],
+          rows: [
+            { cells: ["PF-104", "Now", "OPD-26-881 (4 items)", "Allergies Clear", "Paid (UPI)", "Ready · Counter 2"], tone: "ok" },
+            { cells: ["PF-105", "Today 4:00 PM", "OPD-26-884 (6 items)", "Duplicate Salt Alert", "Pending", "Verification"], tone: "warn" },
+          ],
+          footer: [["FEFO Lock", "Active"], ["Display Board", "Tokens Only (No PHI)"]],
+        },
+      ],
+    },
+    highlights: [
+      { h: "Inside HMS or Standalone HMIS", p: "Works natively with Medoro HMS or connects to existing hospital systems.", points: ["FHIR R4, HL7 v2 & REST JSON", "Versioned Rx supersede checks", "Outbox guarantee with sweep recovery"] },
+      { h: "Clinical Safety & FEFO Control", p: "Surface allergies, interactions and duplicate ingredients before verification.", points: ["Row-locked FEFO batch pick", "Partial supply policy controls", "Witnessed controlled-drug logs"] },
+      { h: "Zero-App Patient Tracking", p: "Patients get a private WhatsApp/SMS link and waiting-hall TV tokens.", points: ["Collect now / today / tomorrow", "Online Razorpay or counter pay", "TV displays hide patient names"] },
+    ],
+    faq: [
+      ["Can PharmaFlow run next to our existing hospital software (HMIS)?", "Yes. PharmaFlow accepts signed e-prescriptions from third-party systems over REST JSON, FHIR R4 Bundles or HL7 v2."],
+      ["Does the waiting hall TV display show patient names or medicine names?", "No. To protect patient privacy, waiting-area displays show token numbers and counter allocations only."],
+      ["What happens if a doctor amends a prescription after sending it?", "Amendments create a new version; PharmaFlow automatically flags and supersedes any un-dispensed order from the old version."],
+    ],
+    tools: ["free-pharmacy-invoice-generator", "pharma-margin-calculator"],
+    related: ["opd-ipd-management", "hospital-billing-tpa", "schedule-h1-compliance"],
   },
 ];
 

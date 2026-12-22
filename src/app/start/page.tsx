@@ -11,7 +11,14 @@ import { getT } from "@/server/lang";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("Start your free trial · Medoro"), description: t("Tell us about your pharmacy and start a 7-day free trial of Medoro.") };
+  const title = t("Start your free trial · Medoro");
+  const description = t("Tell us about your pharmacy and start a 7-day free trial of Medoro.");
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: "/start" },
+    robots: { index: true, follow: true },
+  };
 }
 export const dynamic = "force-dynamic";
 

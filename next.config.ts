@@ -34,6 +34,17 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/hrms", destination: "/staff/employee", permanent: false },
+      // Clean canonical aliases so standard SaaS and search paths land on canonical product pages without duplicate content.
+      { source: "/about", destination: "/about-medoro", permanent: true },
+      { source: "/pricing", destination: "/pharmacy", permanent: true },
+      { source: "/demo", destination: "/start", permanent: true },
+      { source: "/resources", destination: "/blog", permanent: true },
+      { source: "/guides", destination: "/blog", permanent: true },
+      { source: "/automation", destination: "/hospital/automation", permanent: true },
+      { source: "/hospital-management-software", destination: "/hospital", permanent: true },
+      { source: "/hospital-erp-software", destination: "/hospital", permanent: true },
+      { source: "/clinic-management-software", destination: "/solutions/clinics", permanent: true },
+      { source: "/medical-store-billing-software", destination: "/pharmacy-billing-software", permanent: true },
       // Local SEO pages live at /pharmacy-software-in-<place> (rewritten below); the route's own address points there.
       { source: "/pharmacy-software-in/:location", destination: "/pharmacy-software-in-:location", permanent: true },
     ];

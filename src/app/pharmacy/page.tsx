@@ -18,8 +18,8 @@ import { Pharmacy3DExperience } from "@/components/site/three/product-tours-3d";
 import { MotivationArt } from "@/components/site/motivation-art";
 
 // The brand name first, then the category phrases people search for.
-const TITLE = "Medoro Pharmacy — Medical Billing SaaS & Pharmacy Stock Management Software for Indian Medical Stores";
-const DESC = "Medoro (medoro.in) is an AI-powered Medical Billing SaaS, Pharmacy Inventory, Batch & Expiry Tracking, and GST Billing Software for Indian medical stores, clinics, and pharmacy chains. Start your free trial.";
+const TITLE = "Pharmacy Billing & Stock Management Software | Medoro";
+const DESC = "Cloud & desktop pharmacy billing software for Indian medical stores: FEFO batches, expiry alerts, GST returns, Schedule H1 & AI bill import.";
 const KEYWORDS = ["Medoro", "Medoro billing", "Medoro pharmacy", "Medoro SaaS", "medical billing saas", "pharmacy billing software india", "medical store stock management saas", "chemist billing software", "pharmacy stock management software", "GST billing software for medical store"];
 
 export async function generateMetadata(): Promise<Metadata> {

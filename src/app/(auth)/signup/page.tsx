@@ -10,7 +10,7 @@ import { cookies } from "next/headers";
 import { Wizard } from "../setup/wizard";
 import { getT } from "@/server/lang";
 
-export async function generateMetadata() { return { title: (await getT())("Create your pharmacy account") }; }
+export async function generateMetadata() { return { title: (await getT())("Create your pharmacy account"), robots: { index: false, follow: false } }; }
 export const dynamic = "force-dynamic";
 
 /** Self-service sign-up on a hosted multi-pharmacy server. Only when PUBLIC_SIGNUP=1. */

@@ -34,9 +34,9 @@ import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 
-const TITLE = "Medoro HMS — Multi-Hospital Management System, OPD/IPD, LIS, RIS & Hospital Pharmacy";
+const TITLE = "Hospital Management Software in India (HMS) | Medoro";
 const DESC =
-  "Medoro HMS is an end-to-end Hospital Management System for Indian hospitals and multi-specialty clinics: UHID & EHR, OPD queues, Doctor Desk, LIS lab barcoding, RIS/PACS, OT & Blood Bank, Hospital Pharmacy, IPD/ICU & ER triage, Billing & TPA insurance, ABAC audit and hybrid on-premise Docker sync.";
+  "Medoro HMS for Indian hospitals & clinics: UHID, OPD queues, IPD/ICU, LIS lab, RIS/PACS, pharmacy, TPA billing, ABAC & on-premise sync.";
 const KEYWORDS = [
   "Medoro HMS",
   "hospital management software india",

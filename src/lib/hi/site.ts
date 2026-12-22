@@ -690,8 +690,15 @@ export const hi: Record<string, string> = {
 
   // Corporate Homepage Transformation & Navigation
   "Medoro | Healthcare Technology & Medical Software Solutions": "Medoro | हेल्थकेयर टेक्नोलॉजी और मेडिकल सॉफ़्टवेयर समाधान",
-  "Medoro develops intelligent healthcare software solutions including Hospital Management Systems, Hospital Automation, PharmaFlow, Pharmacy Management and Pharmaceutical Distribution Software.":
-    "Medoro हॉस्पिटल मैनेजमेंट सिस्टम, हॉस्पिटल ऑटोमेशन, फार्माफ़्लो, फ़ार्मेसी मैनेजमेंट और फ़ार्मास्युटिकल डिस्ट्रीब्यूशन सॉफ़्टवेयर सहित स्मार्ट हेल्थकेयर सॉफ़्टवेयर समाधान विकसित करता है।",
+  "Explore Medoro healthcare software for hospitals (HMS), pharmacies, WhatsApp patient automation, distribution ERP and GlobalCare AI. Book a demo.":
+    "अस्पतालों (HMS), फ़ार्मेसी, WhatsApp मरीज़ ऑटोमेशन, डिस्ट्रीब्यूशन ERP और GlobalCare AI के लिए Medoro हेल्थकेयर सॉफ़्टवेयर देखें। डेमो बुक करें।",
+  "Hospital Management Software in India (HMS) | Medoro": "भारत में हॉस्पिटल मैनेजमेंट सॉफ़्टवेयर (HMS) | Medoro",
+  "Medoro HMS for Indian hospitals & clinics: UHID, OPD queues, IPD/ICU, LIS lab, RIS/PACS, pharmacy, TPA billing, ABAC & on-premise sync.":
+    "भारतीय अस्पतालों और क्लिनिक के लिए Medoro HMS: UHID, OPD कतारें, IPD/ICU, LIS लैब, RIS/PACS, फ़ार्मेसी, TPA बिलिंग, ABAC और ऑन-प्रिमाइस सिंक।",
+  "Operating Partners — Lead a Medoro Sales Team": "ऑपरेटिंग पार्टनर — Medoro सेल्स टीम का नेतृत्व करें",
+  "Operating partners hire, train and manage a Medoro sales team under a services agreement and earn incentives on net sales revenue. View benefits and apply.":
+    "ऑपरेटिंग पार्टनर सेवा समझौते के तहत Medoro सेल्स टीम बनाते और चलाते हैं तथा शुद्ध बिक्री पर प्रोत्साहन कमाते हैं। लाभ देखें और आवेदन करें।",
+  "Start Your 7-Day Free Trial | Medoro": "अपना 7 दिन का मुफ़्त ट्रायल शुरू करें | Medoro",
   "Home": "होम",
   "Home@site": "होम",
   "Solutions@site": "समाधान",

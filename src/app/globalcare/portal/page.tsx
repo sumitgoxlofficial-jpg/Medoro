@@ -9,6 +9,7 @@ export const metadata: Metadata = pageMetadata({
   title: "MEDORO GlobalCare AI | Enterprise Operating Portal",
   description:
     "Multi-tenant medical tourism operating portal for operators, verified partner hospitals, international referral agents, patients, and MEDORO Super Admin governance.",
+  noindex: true,
 });
 
 type ViewKind = "patient" | "operator" | "hospital" | "agent" | "admin";
