@@ -51,6 +51,9 @@ export async function receiveHipNotice(req: Request) {
       if (prior) {
         if (prior.expiresAt.getTime() <= now || !await tx.abdmSession.count({ where: { id: prior.sessionId, hiuErase: { gt: new Date(now) } } })) return 400;
         if (prior.delivered) return 200;
+        if (n.status === "GRANTED" && !await tx.abdmSession.count({
+          where: { id: prior.sessionId, hiuStatus: "GRANTED" },
+        })) return 400;
         if (prior.lease && prior.lease.getTime() > now) return 503;
         return tx.abdmNotification.update({ where: { receipt }, data: { lease } });
       }
@@ -82,7 +85,13 @@ export async function receiveHipNotice(req: Request) {
             Date.parse(d.createdAt) < requested - 300000 || Date.parse(d.createdAt) > now + 300000 ||
             Date.parse(range.from) < requested - 86400000 || Date.parse(range.to) > requested ||
             Date.parse(range.from) > Date.parse(range.to) || expiresAt.getTime() <= now || expiresAt > (row.hiuRequestedErase ?? row.hiuErase)) return 400;
-        if (expiresAt > row.hiuErase) expiresAt = row.hiuErase;
+        if (expiresAt < row.hiuErase) {
+          const shortened = await tx.abdmSession.updateMany({
+            where: { ...active, id: row.id, hiuErase: row.hiuErase, hiuSecret: row.hiuSecret },
+            data: { hiuRequestedErase: row.hiuRequestedErase ?? row.hiuErase, hiuErase: expiresAt },
+          });
+          if (!shortened.count) return 503;
+        } else expiresAt = row.hiuErase;
       } else {
         // An authenticated stop takes precedence over all outstanding work for this paired request.
         const stopped = await tx.abdmSession.updateMany({ where: { ...active, id: row.id, hiuSecret: row.hiuSecret },
@@ -96,7 +105,8 @@ export async function receiveHipNotice(req: Request) {
     try {
       const token = await gatewaySession(config);
       if (claim.expiresAt.getTime() <= Date.now()) return reply(400);
-      if (!await db.abdmSession.count({ where: { id: claim.sessionId, hiuErase: { gt: new Date() } } })) return reply(400);
+      if (!await db.abdmSession.count({ where: { id: claim.sessionId, hiuErase: { gt: new Date() },
+          ...(n.status === "GRANTED" ? { hiuStatus: "GRANTED" } : {}) } })) return reply(400);
       const ack = await gatewayPost("consent/v3/request/hip/on-notify", {
         acknowledgement: { status: "OK", consentId: n.consentId }, response: { requestId },
       }, { Authorization: "Bearer " + token() }, claim.outboundId);
