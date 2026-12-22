@@ -17,6 +17,7 @@ async function Counters({ scope }: { scope: { product: Product; tenantId: string
       {!c.tokens.length && <p>No active tokens</p>}
       <ul>{c.tokens.map(t => <li key={t.number}>Token {t.number} · {t.delivered ? "Acknowledged" : "Awaiting acknowledgement"}</li>)}</ul>
     </article>)}</div>
+    {board.some(c => c.tokens.some(t => !t.delivered)) && <AbdmConnection facilityId={scope.facilityId} retryOnly />}
   </section>;
 }
 

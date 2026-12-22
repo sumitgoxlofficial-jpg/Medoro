@@ -37,7 +37,7 @@ export async function counterBoard(scope: Scope) {
     const keys = new Set(queues.filter(q => q.counter === id).map(q => q.key));
     const tokens = new Map<number, boolean>();
     for (const r of active) if (r.token && keys.has(r.queueKey))
-      tokens.set(r.token, r.delivered || !!tokens.get(r.token));
+      tokens.set(r.token, r.delivered && tokens.get(r.token) !== false);
     return { id, url: url.href, qr: await QRCode.toDataURL(url.href, { width: 300, margin: 4 }),
       tokens: [...tokens].map(([number, delivered]) => ({ number, delivered })) };
   }));
@@ -107,36 +107,65 @@ export async function receiveScan(req: Request, defer: (fn: () => Promise<void>)
       return tx.abdmScan.update({ where: { id: created.id }, data: { token: active?.token ?? created.id } });
     });
     if (!row) return reply(409);
-    if (!row.delivered) defer(async () => {
-      // Claim delivery across workers without holding locks during network calls.
-      // The lease outlives both eight-second requests and recovers after a crash.
-      const deliveryUntil = new Date(Date.now() + 30000);
-      let claimed = false;
-      let delivered = false;
-      try {
-        const resultClaim = await db.abdmScan.updateMany({ where: { requestId, digest, delivered: false,
-          expiresAt: { gt: new Date() }, OR: [{ deliveryUntil: null }, { deliveryUntil: { lte: new Date() } }] },
-          data: { deliveryUntil } });
-        claimed = resultClaim.count === 1;
-        if (!claimed) return;
-        const started = Date.now();
-        const session = await post("gateway/v3/sessions", { clientId: config.clientId,
-          clientSecret: config.clientSecret, grantType: "client_credentials" }, randomUUID());
-        if (!session.ok) return;
-        const accessToken = sessionToken(await session.json(), started);
-        const expiry = Math.ceil((row.expiresAt.getTime() - Date.now()) / 60000);
-        if (expiry < 1) return;
-        const result = await post("patient-share/v3/on-share", {
-          acknowledgement: { status: "SUCCESS", abhaAddress: incoming.address,
-            profile: { context, tokenNumber: String(row.token), expiry } }, response: { requestId },
-        }, row.outboundId, accessToken());
-        delivered = result.status === 202;
-      } catch { /* Retry with the original outbound ID on replay. */ }
-      finally {
-        if (claimed) await db.abdmScan.updateMany({ where: { requestId, digest, deliveryUntil },
-          data: { delivered, deliveryUntil: null } }).catch(() => undefined);
-      }
-    });
+    if (!row.delivered) defer(async () => { await deliver(row, config, context, incoming.address); });
+
     return reply(200);
   } catch (error) { return reply(error instanceof z.ZodError ? 400 : 503); }
+}
+
+async function deliver(row: { requestId: string; digest: string; outboundId: string; token: number | null; expiresAt: Date },
+  config: { clientId: string; clientSecret: string }, context: string, address: string) {
+  const { requestId, digest } = row;
+  if (!row.token) return false;
+  // Claim delivery across workers without holding locks during network calls.
+  // The lease outlives both eight-second requests and recovers after a crash.
+  const deliveryUntil = new Date(Date.now() + 30000);
+  let claimed = false;
+  let delivered = false;
+  try {
+    const resultClaim = await db.abdmScan.updateMany({ where: { requestId, digest, delivered: false,
+      expiresAt: { gt: new Date() }, OR: [{ deliveryUntil: null }, { deliveryUntil: { lte: new Date() } }] },
+      data: { deliveryUntil } });
+    claimed = resultClaim.count === 1;
+    if (!claimed) return false;
+    const started = Date.now();
+    const session = await post("gateway/v3/sessions", { clientId: config.clientId,
+      clientSecret: config.clientSecret, grantType: "client_credentials" }, randomUUID());
+    if (!session.ok) return false;
+    const accessToken = sessionToken(await session.json(), started);
+    const expiry = Math.ceil((row.expiresAt.getTime() - Date.now()) / 60000);
+    if (expiry < 1) return false;
+    const result = await post("patient-share/v3/on-share", {
+      acknowledgement: { status: "SUCCESS", abhaAddress: address,
+        profile: { context, tokenNumber: String(row.token), expiry } }, response: { requestId },
+    }, row.outboundId, accessToken());
+    delivered = result.status === 202;
+  } catch { /* Retry with the original outbound ID on replay. */ }
+  finally {
+    if (claimed) await db.abdmScan.updateMany({ where: { requestId, digest, deliveryUntil },
+      data: { delivered, deliveryUntil: null } }).catch(() => undefined);
+  }
+  return delivered;
+}
+
+// Reconstruct only the original synthetic reply. Never accept a patient or a token from the caller.
+export async function retryScan(scope: Scope) {
+  const cfg = settings(true);
+  const config = sandbox(scope);
+  const selector = [scope.product, scope.tenantId, scope.facilityId].join(":");
+  const hip = cfg?.hips[selector];
+  if (!cfg || !config || !hip || process.env.ABDM_SCAN_EXPIRY_UNIT !== "minutes" ||
+      Object.values(cfg.hips).filter(h => h === hip).length !== 1) return "unconfigured";
+  const queues = fixtures().filter(f => f.hip === hip && f.counter !== hip && f.counter !== scope.facilityId)
+    .map(f => ({ f, key: fingerprint(config.key, "scan", selector, hip, f.counter, f.patient, f.number) }));
+  const now = new Date();
+  const row = await db.abdmScan.findFirst({ where: { tenantId: scope.tenantId, delivered: false, token: { not: null },
+    queueKey: { in: queues.map(q => q.key) }, expiresAt: { gt: now },
+    OR: [{ deliveryUntil: null }, { deliveryUntil: { lte: now } }] }, orderBy: { id: "asc" } });
+  if (!row) return "idle";
+  const matches = queues.filter(q => q.key === row.queueKey);
+  if (matches.length !== 1) return "mismatch";
+  const { f } = matches[0];
+  if (fingerprint(config.key, row.queueKey, JSON.stringify(profile.parse(f))) !== row.digest) return "mismatch";
+  return await deliver(row, config, f.counter, f.address) ? "delivered" : "failed";
 }

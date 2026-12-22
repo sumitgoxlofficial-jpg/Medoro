@@ -1,3 +1,4 @@
+import { POST as hipNotice } from "@/app/api/v3/consent/request/hip/notify/route";
 import { receiveHiu } from "@/server/abdm/hiu";
 import { POST as receiveCare } from "@/app/api/v3/link/on_carecontext/route";
 import { randomInt, generateKeyPairSync, randomUUID, sign } from "node:crypto";
@@ -19,7 +20,8 @@ it("rejects callbacks by default", async () => {
   expect((await POST(new Request("https://example.org"))).status).toBe(503);
 });
 
-it.each([true, false])("binds signed callbacks, success=%s, to a pending verified link", async success => {
+it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] as const)(
+  "binds signed callbacks, success=%s, stop=%s, to a pending verified link", async (success, stop) => {
   await resetDb();
   await makePharmacy();
   const ctx = await ctxFor();
@@ -128,6 +130,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     const consentId = randomUUID();
     let correlation = "";
     const ackIds: string[] = [];
+    const providerAcks: { id: string; body: unknown }[] = [];
     let failAck = false;
     let fetchRequest = "";
     let fetchedId = "";
@@ -135,6 +138,11 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
       if (url.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "test" });
       const headers = new Headers(options.headers);
+      if (url.endsWith("/consent/v3/request/hip/on-notify")) {
+        expect(headers.get("authorization")).toBe("Bearer test");
+        providerAcks.push({ id: headers.get("request-id")!, body: JSON.parse(String(options.body)) });
+        return new Response(null, { status: failAck ? 503 : 202 });
+      }
       expect(headers.get("x-hiu-id")).toBe("hiu");
       const payload = JSON.parse(String(options.body));
       if (url.endsWith("/consent/v3/fetch")) {
@@ -234,6 +242,8 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("fetch", answer({ consentManager: { id: "other" } }))).toBe(400);
     expect(await send("fetch", answer({ createdAt: new Date(0).toISOString() }))).toBe(400);
     expect(await send("fetch", answer({ lastUpdated: new Date(Date.now() + 3600000).toISOString() }))).toBe(400);
+    for (const mismatch of [{ dataEraseAt: new Date(0).toISOString() }, { frequency: { unit: "HOUR", value: 1, repeats: 2 } }])
+      expect(await send("fetch", answer({ permission: { ...requestScope!.permission, ...mismatch } }))).toBe(400);
     const valid = answer();
     expect(await send("fetch", valid)).toBe(200);
     expect(await send("fetch", valid)).toBe(200);
@@ -245,7 +255,49 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await send("fetch", last)).toBe(200);
     expect(await status()).toMatchObject({ fetchStatus: "unverified" });
     await expect(identity(ctx, fetchConsent)).rejects.toThrow();
-    expect(await send("notify", { notification: { ...notice, status: "REVOKED" } })).toBe(200);
+    const hipRequest = randomUUID();
+    const provider = (n: object, inbound: string = hipRequest, hip = "hip", auth = authorization) =>
+      hipNotice(new Request("https://example.org", { method: "POST", headers: { authorization: auth,
+        "request-id": inbound, "x-hip-id": hip, "content-type": "application/json", timestamp: new Date().toISOString() },
+        body: JSON.stringify({ notification: n }) })).then(res => res.status);
+    const hipGrant = { status: "GRANTED", consentId: fetchedId, signature: "dGVzdA==", grantAcknowledgement: false,
+      consentDetail: { ...requestScope!, consentId: fetchedId, schemaVersion: "v3", consentManager: { id: "sbx" },
+        createdAt: new Date().toISOString(), hip: { id: "hip", name: "Test HIP" }, hiu: { id: "hiu", name: "Test HIU" } } };
+    expect(await provider(hipGrant)).toBe(503);
+    vi.stubEnv("ABDM_HIP_NOTICE_ENABLED", "true");
+    expect(await provider(hipGrant, hipRequest, "hip", "invalid")).toBe(401);
+    expect(await provider(hipGrant, hipRequest, "other")).toBe(400);
+    expect(await provider({ ...hipGrant, consentId: randomUUID() })).toBe(400);
+    expect(await provider({ ...hipGrant, signature: null })).toBe(400);
+    for (const change of [{ patient: { id: "wrong@sbx" } }, { careContexts: [] }, { hiTypes: ["DiagnosticReport"] },
+      { permission: { ...requestScope!.permission, dataEraseAt: new Date(0).toISOString() } }])
+      expect(await provider({ ...hipGrant, consentDetail: { ...hipGrant.consentDetail, ...change } })).toBe(400);
+    expect(providerAcks).toHaveLength(0);
+    failAck = true;
+    expect(await provider(hipGrant)).toBe(503);
+    failAck = false;
+    expect(await provider(hipGrant)).toBe(200);
+    expect(await provider(hipGrant)).toBe(200);
+    expect(providerAcks).toHaveLength(2);
+    expect(providerAcks[0]).toEqual(providerAcks[1]);
+    expect(providerAcks[0].body).toEqual({ acknowledgement: { status: "OK", consentId: fetchedId },
+      response: { requestId: hipRequest } });
+    expect(await status()).toMatchObject({ fetchStatus: "unverified" });
+    const terminal = stop === "EXPIRED" ? "EXPIRED" : "REVOKED";
+    if (stop !== "HIU") {
+      const stopped = { status: terminal, consentId: fetchedId };
+      expect(await provider(stopped)).toBe(400);
+      expect(await provider({ ...stopped, consentId: randomUUID() }, randomUUID())).toBe(400);
+      const stopId = randomUUID();
+      failAck = true;
+      expect(await provider(stopped, stopId)).toBe(503);
+      expect(await status()).toMatchObject({ hiuStatus: terminal, fetchStatus: null });
+      expect(await readReceipt()).toEqual({ hiuSecret: null });
+      failAck = false;
+      expect(await provider(stopped, stopId)).toBe(200);
+      expect(await provider(hipGrant, randomUUID())).toBe(400);
+    }
+    expect(await send("notify", { notification: { ...notice, status: terminal } })).toBe(200);
     expect(await send("fetch", last)).toBe(400);
     expect(await status()).toMatchObject({ fetchStatus: null });
     expect(ackIds).toHaveLength(5);
@@ -254,7 +306,7 @@ it.each([true, false])("binds signed callbacks, success=%s, to a pending verifie
     expect(await replay()).toBe(200);
     expect(ackIds).toHaveLength(5);
     expect(await send("status", requested)).toBe(200);
-    expect(await status()).toMatchObject({ hiuStatus: "REVOKED" });
+    expect(await status()).toMatchObject({ hiuStatus: terminal });
     await expect(identity(ctx, poll)).rejects.toThrow();
     await db.abdmSession.update({ where: { id: record.id }, data: { hiuErase: new Date(0) } });
     expect((await clearExpiredAbdmSecrets(new Date()))[3].count).toBe(1);
