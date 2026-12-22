@@ -30,7 +30,7 @@ import { Aurora, WhiteDecor } from "@/components/site/decor";
 import { HeroVideo } from "@/components/site/hero-video";
 import { Hms3DWalkthrough } from "@/components/site/three/product-tours-3d";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
+import { ORG_ID, WEBSITE_ID, absoluteUrl, breadcrumbSchema, faqSchema, softwareApplicationSchema } from "@/lib/seo";
 import { getLang } from "@/server/lang";
 import { tFor } from "@/lib/tr";
 
@@ -250,6 +250,19 @@ const pageLd = {
   isPartOf: { "@id": WEBSITE_ID },
   about: { "@id": ORG_ID },
 };
+const hmsAppLd = softwareApplicationSchema({
+  name: "Medoro HMS",
+  description: DESC,
+  path: "/hospital",
+  featureList: [
+    "Patient UHID & Core EHR",
+    "OPD queue tokens & Doctor Desk e-Rx",
+    "Barcoded LIS laboratory & RIS/PACS radiology",
+    "IPD wards, ICU & nursing MAR",
+    "Integrated FEFO hospital pharmacy & TPA billing",
+  ],
+});
+const breadcrumbLd = breadcrumbSchema([["Medoro HMS", "/hospital"]]);
 const faqLd = faqSchema(FAQ);
 
 const DEMO_NOTICE: Record<string, string> = {
@@ -275,7 +288,7 @@ export default async function HospitalHome({ searchParams }: { searchParams: Pro
       <SiteHeader />
       <SiteMotion />
       <div aria-hidden className="site-progress" />
-      <JsonLd data={[pageLd, faqLd]} />
+      <JsonLd data={[pageLd, hmsAppLd, breadcrumbLd, faqLd]} />
 
       <main id="main">
         {/* Hero */}

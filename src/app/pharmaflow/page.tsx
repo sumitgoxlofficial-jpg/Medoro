@@ -9,7 +9,7 @@ import { PharmaFlowJourney } from "@/components/site/pharmaflow-journey";
 import { PharmaFlow3DExperience } from "@/components/site/three/product-tours-3d";
 import { PharmaFlowWhatsAppDemo } from "@/components/site/pharmaflow-whatsapp-demo";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ORG_ID, WEBSITE_ID, absoluteUrl, faqSchema } from "@/lib/seo";
+import { ORG_ID, WEBSITE_ID, absoluteUrl, breadcrumbSchema, faqSchema } from "@/lib/seo";
 
 const TITLE = "MEDORO PharmaFlow — Hospital Pharmacy Queue Software";
 const DESC =
@@ -95,7 +95,7 @@ export default function PharmaFlowPage() {
   return (
     <div className="site-root min-h-screen overflow-x-clip bg-white text-[var(--s-ink)]">
       <SiteMotion />
-      <JsonLd data={[softwareSchema, faqSchema(FAQ)]} />
+      <JsonLd data={[softwareSchema, breadcrumbSchema([["Medoro HMS", "/hospital"], ["Medoro PharmaFlow", "/pharmaflow"]]), faqSchema(FAQ)]} />
       <SiteHeader />
       <main>
         <section aria-labelledby="pf-hero-title" className="relative overflow-hidden bg-[var(--s-dark)] text-white">

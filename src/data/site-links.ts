@@ -32,6 +32,9 @@ export const COMPARE_LINKS: SiteLink[] = [
   ["Medoro vs Vyapar", "/compare/vyapar-alternative-for-pharmacy"],
   ["Medoro vs RedBook", "/compare/redbook-alternative"],
   ["Medoro vs Logic ERP", "/compare/logic-erp-alternative"],
+  ["Medoro vs eVitalRx", "/compare/evitalrx-alternative"],
+  ["Medoro vs LocalWell", "/compare/localwell-alternative"],
+  ["Medoro vs Gofrugal", "/compare/gofrugal-pharmacy-alternative"],
 ];
 
 export const TOOL_LINKS: SiteLink[] = [

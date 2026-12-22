@@ -23,6 +23,7 @@ const PRIMARY_COLS: FootCol[] = [
       ["Medoro PharmaFlow", "/pharmaflow"],
       ["Medoro Pharmacy", "/pharmacy"],
       ["Medoro Distribution", "/distribution"],
+      ["Medoro GlobalCare AI", "/globalcare"],
       ["Video tours", "/#videos"],
       ["Medoro Pricing", "/pharmacy#pricing"],
     ],
