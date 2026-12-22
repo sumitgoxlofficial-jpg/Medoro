@@ -1,3 +1,4 @@
+import { POST as updateCallback } from "@/app/api/v3/links/context/on-notify/route";
 import { POST as hipNotice } from "@/app/api/v3/consent/request/hip/notify/route";
 import { receiveHiu } from "@/server/abdm/hiu";
 import { POST as receiveCare } from "@/app/api/v3/link/on_carecontext/route";
@@ -87,11 +88,14 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
     vi.stubEnv("ABDM_CARE_FIXTURES", scope + ":" + id);
     expect(await status()).toMatchObject({ canCare: true });
     let careId = "";
+    let linkedRefs: { patientReference: string; careContextReference: string };
     vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
       if (url.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "test" });
       expect(url).toBe("https://dev.abdm.gov.in/api/hiecm/hip/v3/link/carecontext");
       const headers = new Headers(opts.headers);
       careId = headers.get("request-id")!;
+      const patient = JSON.parse(String(opts.body)).patient[0];
+      linkedRefs = { patientReference: patient.referenceNumber, careContextReference: patient.careContexts[0].referenceNumber };
       expect(headers.get("x-link-token")).toBe("sensitive");
       expect(headers.get("x-hip-id")).toBe("hip");
       expect(String(opts.body)).not.toContain(id);
@@ -116,6 +120,51 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
     expect(await Promise.all([callback(), callback()])).toEqual([200, 200]);
     expect(await status()).toMatchObject({ careStatus: "linked" });
     expect(await callback(false)).toBe(400);
+    const update = { ...base, action: "notify-context", consent: true } as const;
+    expect(command.safeParse({ ...update, consent: false }).success).toBe(false);
+    expect(command.safeParse({ ...update, patientReference: "other" }).success).toBe(false);
+    await expect(identity(ctx, update)).rejects.toThrow();
+    vi.stubEnv("ABDM_CONTEXT_UPDATE_ENABLED", "true");
+    expect(await status()).toMatchObject({ canNotify: true });
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, opts: RequestInit) => {
+      if (url.endsWith("/sessions")) return Response.json({ expiresIn: 60, accessToken: "test" });
+      const h = new Headers(opts.headers);
+      expect(url).toBe("https://dev.abdm.gov.in/api/hiecm/hip/v3/link/context/notify");
+      expect(h.get("x-hip-id")).toBe("hip");
+      expect(h.get("authorization")).toBe("Bearer test");
+      expect(h.has("x-link-token")).toBe(false);
+      const notification = JSON.parse(String(opts.body)).notification;
+      expect(notification).toEqual({ patient: { id: abhaAddress }, hip: { id: "hip" }, hiTypes: ["Prescription"],
+        date: expect.any(String), careContext: linkedRefs });
+      sent.push(h.get("request-id")!);
+      return new Response(null, { status: 202 });
+    });
+    const complete = async (requestId: string, ok = true, hip = "hip", auth = authorization) =>
+      (await updateCallback(new Request("https://example.org", { method: "POST",
+        headers: { authorization: auth, "request-id": randomUUID(), timestamp: new Date().toISOString(),
+          "content-type": "application/json", "x-hip-id": hip },
+        body: JSON.stringify({ response: { requestId }, acknowledgement: { status: ok ? "SUCCESS" : "ERRORED" },
+          ...(!ok && { error: { code: "ABDM-1006", message: "No links" } }) }) }))).status;
+    const attempts = await Promise.allSettled([identity(ctx, update), identity(ctx, update)]);
+    expect(attempts.filter(r => r.status === "fulfilled")).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+    expect(await status()).toMatchObject({ contextStatus: "pending" });
+    expect(await complete(sent[0], true, "hip", "invalid")).toBe(401);
+    expect(await complete(sent[0], true, "wrong")).toBe(400);
+    expect(await complete(randomUUID())).toBe(400);
+    expect(await complete(sent[0], false)).toBe(200);
+    expect(await complete(sent[0])).toBe(400);
+    expect(await status()).toMatchObject({ contextStatus: "failed" });
+    await identity(ctx, update);
+    await db.abdmSession.update({ where: { id: record.id }, data: { contextUntil: new Date(0) } });
+    expect(await complete(sent[1])).toBe(400);
+    expect(await status()).toMatchObject({ contextStatus: "unconfirmed" });
+    await identity(ctx, update);
+    expect(await complete(sent[1])).toBe(400);
+    expect(await Promise.all([complete(sent[2]), complete(sent[2])])).toEqual([200, 200]);
+    expect(await complete(sent[2], false)).toBe(400);
+    expect(await status()).toMatchObject({ contextStatus: "confirmed" });
     const init = { ...base, action: "init-consent", consent: true } as const;
     const poll = { ...base, action: "poll-consent" } as const;
     expect(command.safeParse({ ...init, consent: false }).success).toBe(false);
@@ -322,5 +371,5 @@ it.each([[true, "REVOKED"], [true, "EXPIRED"], [true, "HIU"], [false, "NONE"]] a
   }
   await identity(ctx, { ...base, action: "unlink", confirmed: true });
   expect(await post()).toBe(400);
-  expect(await db.abdmSession.findUniqueOrThrow({ where: { id: record.id } })).toMatchObject({ linkSecret: null, linkRequest: null });
+  expect(await db.abdmSession.findUniqueOrThrow({ where: { id: record.id } })).toMatchObject({ linkSecret: null, linkRequest: null, contextRequest: null, contextReceipt: null });
 });
