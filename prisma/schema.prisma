@@ -8080,7 +8080,24 @@ model GcAuditLog {
 }
 
 /// One voluntary sandbox login attempt. Product and facility are bound on creation.
+model AbdmWallet {
+  sessionId String @id
+  session AbdmSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  transaction String @unique
+  discovery String @unique
+  init String? @unique
+  confirmation String? @unique
+  reference String @unique @default(uuid())
+  outbound String @default(uuid())
+  stage String
+  expiresAt DateTime
+  lease DateTime?
+  attempts Int @default(0)
+  @@index([expiresAt])
+}
+
 model AbdmSession {
+  wallet AbdmWallet?
   notifications AbdmNotification[]
   fetchRequest String? @unique
   fetchReceipt String?

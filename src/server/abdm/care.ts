@@ -42,7 +42,7 @@ export async function requestCare(scope: Scope, id: string, sessionId: string, b
   const now = new Date();
   const claim = await db.abdmSession.updateMany({ where: { ...where, linkRequest: row.linkRequest,
     linkExpires: { gt: now }, OR: [{ careStatus: null }, { careStatus: "failed" },
-      { careStatus: "pending", careUntil: { lte: now } }] },
+      { careStatus: { in: ["pending","wallet"] }, careUntil: { lte: now } }] },
     data: { careRequest: requestId, careReceipt: fingerprint(key, "care", requestId, hip, saved.address),
       careStatus: "pending", careUntil: new Date(now.getTime() + ttl) } });
   if (!claim.count) throw Error("Already requested");
