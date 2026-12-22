@@ -93,3 +93,21 @@ This is a one-time, local sandbox check. The patient chart requires an approved 
 - ImmunizationRecord uses a signed, current immunization history entry. Configure ABDM_TEST_VACCINES on the sandbox server as an array of vetted SNOMED CT code and display pairs. The history title must exactly match a unique display. The signer must verify the lot and administration time in India against the test source. A stored onset date must agree. Do not infer a completed vaccination from a history label alone.
 - HealthDocumentRecord supports a reviewed PDF, JPEG or PNG up to 2,000,000 bytes in medical reports, external records and referral letters. The check binds the clinician, patient, facility and source metadata, then verifies stored byte count, file signature and SHA-256 storage key. It does not provide malware scanning. Identity and consent documents are excluded.
 - The form returns only completion status. Successful checks log source access. Local FHIR validation on synthetic vaccination and PNG examples reported zero structural errors, with one offline vaccine terminology warning. No Render test fixtures were provisioned.
+
+## Read-only gateway setup check
+
+For either private product, verify sandbox login and inspect linked roles before facility selection. Never submit patient data, change bridge settings or grant exchange permissions. Require a time-limited operator request on the isolated Render service, consume once across restarts and expose only safe summaries. Validate with synthetic sessions, missing or mismatched URLs, disabled bridges, denied login, replay and environment isolation tests.
+
+Render operator procedure — set ABDM_SETUP_CHECK to hospital or pharmacy followed by a colon and the current 13-digit Unix time in milliseconds. Deploy the isolated sandbox within 30 minutes. The startup check claims that request once in PostgreSQL. Review "ABDM setup check" in Render logs. Session status indicates no authenticated directory read. A directory status indicates session creation succeeded but the directory was unavailable. Active counts cannot establish which facility belongs to a tenant. A matching URL cannot establish delivery. Clear the setting after verification. An expired request is inert. No callback, patient flow or production access is enabled.
+
+Local checks — 61 ABDM unit tests passed, including 12 setup tests. The live gateway session schema accepted the synthetic request. No live clinical record or patient identifier was used.
+
+## Dynamic single-document sandbox transfers
+
+Exercise the documented M2 transfer envelope across the existing local viewer workflows. Keep these in process with synthetic inputs, local signatures, one delivery, no network destination and no grant of real consent. Bind the exact packet to the locally approved transaction. Require AES-GCM authentication and signed SHA-256 content digest independently of the legacy interoperability checksum. Test scope, tampering, revocation, dynamic examples and replay.
+
+81 scoped unit and database tests passed on isolated PostgreSQL. The live M2 validate_request tool accepted the generated encrypted synthetic DiagnosticReport with zero schema errors. A schema pass does not verify interoperability, CM signature verification, or external delivery.
+
+Security review revision — the accepted synthetic network example above was validated before the CodeQL review. The final local viewer uses a deliberately separate SHA-256 envelope and authenticated manifest metadata. Only the fixed public interoperability test vector uses the precomputed legacy field. No dynamic network dispatch is implemented. The local format is not evidence of live ABDM interoperability.
+
+HMS deployment test — session request returned HTTP 403. No facility list was read. The revised diagnostic reports a locally generated request ID, response format and recognized ABDM error code when present. It never logs raw responses. Resolve the access issue before a fresh check.

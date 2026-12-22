@@ -36,11 +36,15 @@ it("binds each document to a signed actor and prevents replay", () => {
   const packet = channel.send(sample);
   expect(() => channel.send(sample)).toThrow();
   for (const k of Object.keys(actor)) expect(() => channel.view({ ...actor, [k]: "other" }, packet)).toThrow();
-  const corrupt = Buffer.from(packet.content);
+  const [entry] = packet.entries;
+  expect(entry.checksum).toBe("bb2e083783a4c5a1807d766d05dfb279115e8f03505980c1a88c889920743a75");
+  const corrupt = Buffer.from(entry.content, "base64");
   corrupt[0] ^= 1;
-  expect(() => channel.view(actor, { ...packet, content: corrupt })).toThrow();
+  for (const patch of [{ content: corrupt.toString("base64") }, { checksum: "0".repeat(64) }, { checksum: "0".repeat(32) }, { careContextReference: "other" }])
+    expect(() => channel.view(actor, { ...packet, entries: [{ ...entry, ...patch }] })).toThrow();
+  expect(() => channel.view(actor, { ...packet, pageCount: 2 })).toThrow();
   expect(() => channel.view(actor, { ...packet, transactionId: "other" })).toThrow();
-  expect(channel.view(actor, packet).kind).toBe("Prescription");
+  expect(channel.view(actor, JSON.parse(JSON.stringify(packet))).kind).toBe("Prescription");
   expect(() => channel.view(actor,packet)).toThrow();
 });
 
@@ -119,4 +123,21 @@ it("checks release integrity, scope, QC and coding before generating a diagnosti
     expect(() => draft({ items: [{ ...source.items[0], ...change }, source.items[1]] })).toThrow();
   mapping.tests.clear();
   expect(() => draft({})).toThrow();
+});
+
+it("round-trips a fresh diagnostic report through the single-page envelope", () => {
+  vi.stubEnv("ABDM_ENVIRONMENT", "sandbox").stubEnv("ABDM_SANDBOX_SERVICE", "true");
+  const { source, mapping } = exampleLab(actor);
+  const { bundle, context } = labDraft(Buffer.alloc(32), actor, source, mapping);
+  const bytes = localManifest(actor, "DiagnosticReport", bundle, context);
+  const openChannel = () => openRehearsal(bytes, sign(null, bytes, pair.privateKey), pair.publicKey, actor, () => true);
+  const channel = openChannel();
+  const packet = channel.send(bundle);
+  expect(packet.entries[0].careContextReference).toBe(context);
+  expect(JSON.stringify(packet)).not.toContain("DiagnosticReport");
+  const other = openChannel();
+  const different = other.send(bundle);
+  expect(different.entries[0].content).not.toBe(packet.entries[0].content);
+  expect(() => channel.view(actor, different)).toThrow();
+  expect(channel.view(actor, JSON.parse(JSON.stringify(packet))).kind).toBe("DiagnosticReport");
 });
