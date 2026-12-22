@@ -19,7 +19,7 @@ const ttl = 300000;
 const terminal = ["REVOKED","DENIED","EXPIRED"];
 export const clearFetch = { fetchIndex: 0, fetchRequest: null, fetchReceipt: null, fetchStatus: null, fetchUntil: null };
 export const clearHiu = { ...clearFetch, hiuRequest: null, hiuLookup: null, hiuReceipt: null, hiuSecret: null,
-  hiuStatus: null, hiuUntil: null, hiuErase: null };
+  hiuStatus: null, hiuUntil: null, hiuErase: null, hiuRequestedErase: null };
 
 export function pairedFixture() {
   try {
@@ -96,7 +96,7 @@ export async function requestHiu(scope: Scope, subject: string, actor: string, s
   const updated = await db.abdmSession.updateMany({ where: { ...target, careReceipt: row.careReceipt,
     hiuRequest: row.hiuRequest, hiuStatus: row.hiuStatus, hiuReceipt: row.hiuReceipt },
     data: { hiuRequest: request, hiuReceipt: fingerprint(key, tag, request, kind),
-      hiuUntil: new Date(Date.now() + ttl), ...(kind === "init" ? { hiuStatus: "PENDING", hiuErase: erase } : {}) } });
+      hiuUntil: new Date(Date.now() + ttl), ...(kind === "init" ? { hiuStatus: "PENDING", hiuErase: erase, hiuRequestedErase: erase } : {}) } });
   if (!updated.count) throw Error("State changed");
   const res = await gatewayPost("consent/v3/request/" + kind, body,
     { Authorization: "Bearer " + token(), "X-HIU-ID": f.hiu }, request);
@@ -164,6 +164,7 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
       const expected = refs[row.fetchIndex];
       if (!expected || fingerprint(key, tag, r.requestId, expected) !== row.fetchReceipt) return reply(400);
       let state = "failed";
+      let deadline = row.hiuErase;
       if (consent) {
         const d = consent.consentDetail;
         const prefix = [f.product, f.tenantId, f.facilityId, f.subjectId];
@@ -171,7 +172,7 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
           .parse(JSON.parse(open(key, JSON.stringify([...prefix, row.id]), row.sealed)));
         const ref = (kind: string) => fingerprint(key, kind, f.hip, ...prefix, saved.number).slice(0,32);
         const range = d.permission.dateRange;
-        const erase = row.hiuErase.getTime();
+        const erase = (row.hiuRequestedErase ?? row.hiuErase).getTime();
         // This fixture requests exactly the day preceding initiation, with erasure one day later.
         const requestedAt = erase - 86400000;
         if (d.permission.dataEraseAt && Date.parse(d.permission.dataEraseAt) !== Date.parse(d.dataEraseAt)) return reply(400);
@@ -190,12 +191,13 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
             data: { ...clearFetch, hiuStatus: consent.status === "GRANTED" ? "EXPIRED" : consent.status, hiuSecret: null } });
           return reply(stopped.count ? 200 : 400);
         }
+        deadline = new Date(Math.min(deadline.getTime(), Date.parse(d.dataEraseAt)));
         state = row.fetchIndex + 1 < refs.length ? "more" : "unverified";
       }
       // Persist only a keyed receipt. Discard the document and never authorize data retrieval.
       const updated = await db.abdmSession.updateMany({ where: { ...match, fetchReceipt: row.fetchReceipt,
         fetchUntil: { gt: new Date() }, hiuErase: { gt: new Date() } },
-        data: { fetchStatus: state, fetchReceipt: receipt, fetchUntil: null,
+        data: { hiuRequestedErase: row.hiuRequestedErase ?? row.hiuErase, hiuErase: deadline, fetchStatus: state, fetchReceipt: receipt, fetchUntil: null,
           ...(consent ? { fetchIndex: { increment: 1 } } : {}) } });
       return reply(updated.count || await db.abdmSession.count({ where: { ...match, fetchReceipt: receipt } }) ? 200 : 400);
     }
@@ -246,6 +248,7 @@ export async function receiveHiu(req: Request, kind: "init" | "status" | "fetch"
       let delivered = false;
       try {
         const access = await gatewaySession(config);
+        if (!await db.abdmSession.count({ where: { id: claim.sessionId, hiuErase: { gt: new Date() } } })) return reply(400);
         const ack = await gatewayPost("consent/v3/request/hiu/on-notify", {
           acknowledgement: ids.map(a => ({ status: "OK", consentId: a.id })), response: { requestId: request },
         }, { Authorization: "Bearer " + access(), "X-HIU-ID": f.hiu }, claim.outboundId);

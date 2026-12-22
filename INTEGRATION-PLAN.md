@@ -140,3 +140,7 @@ For a single pre-approved synthetic identity per deployment, handle wallet disco
 Keep ABDM_WALLET_ENABLED off until a single-instance sandbox has an approved SMS provider and test handset. Configure ABDM_WALLET_FIXTURE as one server-side JSON object with product (hospital or pharmacy), tenantId, facilityId, subjectId, hip, hiu, mobile (10 digits), gender and yearOfBirth. Match the scoped care fixture and callback HIP mapping. Use synthetic identities only. Enabling this feature can send SMS. A restart loses the in-memory verifier. Wait for the five-minute discovery window to expire before restarting discovery. A failed SMS attempt holds the delivery lease for up to one minute.
 
 The ABDM Docs validator accepted the six synthetic request bodies for discovery, initiation, confirmation and their replies. Test actual delivery, wallet verification and callbacks separately with NHA.
+
+## M3 consent retention
+Keep the original request window for scope checks. Shorten the local session lifetime to the earliest fetched grant deadline, including when another grant allows longer retention. Verify cleanup of the session secrets and associated receipts. Keep retrieval disabled for unverified signatures.
+The migration applied on disposable PostgreSQL. Both grant replies preserved the earlier deadline. All 90 scoped tests passed. ABDM Docs validated the synthetic fetch callback. No live records exchanged.
