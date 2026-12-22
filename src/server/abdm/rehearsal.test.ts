@@ -37,10 +37,10 @@ it("binds each document to a signed actor and prevents replay", () => {
   expect(() => channel.send(sample)).toThrow();
   for (const k of Object.keys(actor)) expect(() => channel.view({ ...actor, [k]: "other" }, packet)).toThrow();
   const [entry] = packet.entries;
-  expect(entry.checksum).toBe("65b8daf485ca43bd6114cd50580777ec");
+  expect(entry.checksum).toBe("bb2e083783a4c5a1807d766d05dfb279115e8f03505980c1a88c889920743a75");
   const corrupt = Buffer.from(entry.content, "base64");
   corrupt[0] ^= 1;
-  for (const patch of [{ content: corrupt.toString("base64") }, { checksum: "0".repeat(32) }, { careContextReference: "other" }])
+  for (const patch of [{ content: corrupt.toString("base64") }, { checksum: "0".repeat(64) }, { checksum: "0".repeat(32) }, { careContextReference: "other" }])
     expect(() => channel.view(actor, { ...packet, entries: [{ ...entry, ...patch }] })).toThrow();
   expect(() => channel.view(actor, { ...packet, pageCount: 2 })).toThrow();
   expect(() => channel.view(actor, { ...packet, transactionId: "other" })).toThrow();

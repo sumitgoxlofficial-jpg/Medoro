@@ -13,12 +13,17 @@ const material = z.object({
     keyValue: z.string().max(2048).pipe(z.base64()) }),
   nonce: z.string().length(44).pipe(z.base64()),
 });
-export const push = z.object({
+const envelope = (checksum: z.ZodString) => z.object({
   transactionId: z.string().min(1), pageNumber: z.literal(0), pageCount: z.literal(1), keyMaterial: material,
   entries: z.tuple([z.object({ content: z.string().max(4_000_024).pipe(z.base64()),
-    media: z.literal("application/fhir+json"), checksum: z.string().regex(/^[a-f0-9]{32}$/i),
+    media: z.literal("application/fhir+json"), checksum,
     careContextReference: z.string().min(1) })]),
 });
+
+const push = envelope(z.string().regex(/^[a-f0-9]{32}$/i));
+// Intentionally incompatible with the legacy network checksum. Never forward
+// a local viewer packet to a data push URL.
+export const localEnvelope = envelope(z.string().regex(/^[a-f0-9]{64}$/));
 
 // Encoding rules from shared.concept.fidelius-ecdh-interop. All scalar
 // multiplication is native X25519. Point expansion uses only public data.

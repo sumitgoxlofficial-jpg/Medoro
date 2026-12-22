@@ -41,7 +41,8 @@ it("reports active roles once, without returning identifiers, tokens or names", 
 });
 it("does not retry or report a denied response body", async () => {
   request.mockResolvedValueOnce(new Response("private", { status: 401 }));
-  expect(await setupCheck()).toEqual({ product: "hospital", stage: "session", status: 401 });
+  expect(await setupCheck()).toEqual({ product: "hospital", stage: "session", status: 401, format: "text",
+    requestId: request.mock.calls[0][1].headers["REQUEST-ID"] });
   expect(request).toHaveBeenCalledTimes(1);
 });
 it("distinguishes inactive, ambiguous, unreported and different bridges", async () => {
@@ -57,4 +58,15 @@ it("distinguishes inactive, ambiguous, unreported and different bridges", async 
 it("hides exceptions", async () => {
   request.mockRejectedValueOnce(new Error("private"));
   expect(await setupCheck()).toEqual({ product: "hospital", stage: "session", result: "unconfirmed" });
+});
+
+it("retains only a recognized provider error and the outbound correlation ID", async () => {
+  request.mockResolvedValueOnce(Response.json({ accessToken: "private", expiresIn: 60 }))
+    .mockResolvedValueOnce(Response.json({ error: { code: "ABDM-9999: ", message: "private" },
+      requestId: "untrusted" }, { status: 500 }));
+  const result = await setupCheck();
+  const ids = request.mock.calls.map(([, init]) => init.headers["REQUEST-ID"]);
+  expect(ids[0]).not.toBe(ids[1]);
+  expect(result).toEqual({ product: "hospital", stage: "directory", status: 500, format: "json",
+    requestId: ids[1], abdmError: "ABDM-9999" });
 });

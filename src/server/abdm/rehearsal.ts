@@ -1,7 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomUUID, verify, type KeyObject } from "node:crypto";
 import { z } from "zod";
-import { ephemeral, push } from "./transfer";
+import { ephemeral, localEnvelope } from "./transfer";
 import { documentProfiles, readDocument } from "./documents";
 import { permitsView } from "./exchange";
 
@@ -48,9 +48,7 @@ export function openRehearsal(bytes: Buffer, signature: Buffer, trustedKey: KeyO
   check(actor);
   const expiry = new Date(Math.min(Date.parse(m.grant.expiresAt), Date.parse(m.grant.eraseAt)));
   const recipient = ephemeral(expiry);
-  // M2 specifies the plaintext MD5 field for interoperability only. Never use
-  // it to authorize or authenticate a document. The signed digest is SHA-256.
-  const checksum = (raw: Buffer) => createHash("md5").update(raw).digest("hex");
+  const aad = Buffer.from(hash(bytes));
   const packetHash = (packet: unknown) => hash(Buffer.from(JSON.stringify(packet)));
   let dispatched: string | undefined;
   let consumed = false;
@@ -65,10 +63,11 @@ export function openRehearsal(bytes: Buffer, signature: Buffer, trustedKey: KeyO
       const { key, iv } = sender.derive(recipient.keyMaterial);
       try {
         const cipher = createCipheriv("aes-256-gcm", key, iv);
+        cipher.setAAD(aad);
         const content = Buffer.concat([cipher.update(raw), cipher.final(), cipher.getAuthTag()]);
-        const packet = push.parse({ transactionId: m.transactionId, pageNumber: 0, pageCount: 1,
+        const packet = localEnvelope.parse({ transactionId: m.transactionId, pageNumber: 0, pageCount: 1,
           keyMaterial: sender.keyMaterial, entries: [{ careContextReference: m.record.careContext,
-            media: "application/fhir+json", checksum: checksum(raw), content: content.toString("base64") }] });
+            media: "application/fhir+json", checksum: m.digest, content: content.toString("base64") }] });
         dispatched = packetHash(packet);
         return packet;
       } finally { key.fill(0); raw.fill(0); }
@@ -76,7 +75,7 @@ export function openRehearsal(bytes: Buffer, signature: Buffer, trustedKey: KeyO
     view(who: Actor, input: unknown) {
       check(who);
       if (!dispatched || consumed) throw Error("Unexpected transfer");
-      const packet = push.parse(input);
+      const packet = localEnvelope.parse(input);
       const [entry] = packet.entries;
       if (packet.transactionId !== m.transactionId || entry.careContextReference !== m.record.careContext ||
           packetHash(packet) !== dispatched) throw Error("Unexpected transfer");
@@ -85,10 +84,11 @@ export function openRehearsal(bytes: Buffer, signature: Buffer, trustedKey: KeyO
       const { key, iv } = recipient.derive(packet.keyMaterial);
       try {
         const cipher = createDecipheriv("aes-256-gcm", key, iv);
+        cipher.setAAD(aad);
         cipher.setAuthTag(content.subarray(-16));
         const raw = Buffer.concat([cipher.update(content.subarray(0,-16)), cipher.final()]);
         try {
-          if (hash(raw) !== m.digest || checksum(raw) !== entry.checksum) throw Error("Document mismatch");
+          if (hash(raw) !== m.digest || m.digest !== entry.checksum) throw Error("Document mismatch");
           const summary = readDocument(JSON.parse(raw.toString("utf8")), m.record.hiType);
           check(who);
           consumed = true;

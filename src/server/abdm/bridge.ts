@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { gateway, sandbox, type Scope } from "./config";
-import { callbackHip, mappedHip } from "./link-token";
+import { callbackHip, mappedHip, readLimited } from "./link-token";
 
 const facility = z.object({
   serviceId: z.string().min(1), bridgeId: z.string().min(1), active: z.boolean(),
@@ -14,18 +14,30 @@ const directory = z.object({
   services: z.array(z.object({ id: z.string(), types: z.array(z.string()), active: z.boolean() })),
 });
 
+async function refusal(response: Response, requestId: string) {
+  const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  const format = mime === "application/json" ? "json" : mime === "text/html" ? "html" : mime === "text/plain" ? "text" : "other";
+  const result = { status: response.status, requestId, format };
+  if (format !== "json") return result;
+  const body = await readLimited(response).catch(() => null);
+  const match = (value: unknown) => typeof value === "string" && /^(ABDM-[0-9]{4})(?:: *)?$/.exec(value);
+  const code = match(body?.error?.code) || match(body?.code);
+  return code ? { ...result, abdmError: code[1] } : result;
+}
+
 async function openDirectory(config: { clientId: string; clientSecret: string }) {
-  const call = (path: string, method: string, token?: string, body?: object) =>
+  const call = (path: string, method: string, token?: string, body?: object, requestId = randomUUID()) =>
     fetch(gateway + "/api/hiecm/gateway/v3/" + path, {
       method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
-      headers: { "REQUEST-ID": randomUUID(), TIMESTAMP: new Date().toISOString(), "X-CM-ID": "sbx",
+      headers: { "REQUEST-ID": requestId, TIMESTAMP: new Date().toISOString(), "X-CM-ID": "sbx",
         "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
       body: body && JSON.stringify(body),
     });
+  const requestId = randomUUID();
   const started = Date.now();
   const session = await call("sessions", "POST", undefined, { clientId: config.clientId,
-    clientSecret: config.clientSecret, grantType: "client_credentials" });
-  if (!session.ok) return { status: session.status };
+    clientSecret: config.clientSecret, grantType: "client_credentials" }, requestId);
+  if (!session.ok) return { refusal: await refusal(session, requestId) };
   const accessToken = sessionToken(await session.json(), started);
   return { call, accessToken };
 }
@@ -78,10 +90,11 @@ export async function directorySummary(config: { clientId: string; clientSecret:
   let stage = "session";
   try {
     const login = await openDirectory(config);
-    if (!login.accessToken) return { stage, status: login.status };
+    if (!login.accessToken) return { stage, ...login.refusal };
     stage = "directory";
-    const response = await login.call("bridge-services", "GET", login.accessToken());
-    if (response.status !== 200) return { stage, status: response.status };
+    const requestId = randomUUID();
+    const response = await login.call("bridge-services", "GET", login.accessToken(), undefined, requestId);
+    if (response.status !== 200) return { stage, ...await refusal(response, requestId) };
     const { bridge, services } = directory.parse(await response.json());
     if (!bridge.active || bridge.blocklisted) return { stage, result: "inactive" };
     if (new Set(services.map(s => s.id)).size !== services.length || services.some(s => !s.id.trim()))
