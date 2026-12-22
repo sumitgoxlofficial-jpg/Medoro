@@ -98,7 +98,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
       contextStatus: active?.contextStatus === "pending" && active.contextUntil && active.contextUntil <= new Date()
         ? "unconfirmed" : active?.contextStatus,
       canCare: canRequest && careEnabled(scope, id),
-      careStatus: active?.careStatus === "pending" && active.careUntil && active.careUntil <= new Date() ? "unconfirmed" : active?.careStatus,
+      careStatus: (active?.careStatus === "pending" || active?.careStatus === "wallet") && active.careUntil && active.careUntil <= new Date() ? "unconfirmed" : active?.careStatus,
       canEnrol: !!test, canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
       linked: !!active, changed: !!active && active.binding !== binding };
   }
@@ -128,6 +128,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     await db.$transaction(async tx => {
       await tx.abdmSession.updateMany({ where: { ...subject, status: { in: ["linked", "pending", "sending", "verifying"] } },
         data: { status: "withdrawn", ...clearHiu, ...resetContext, careRequest: null, careReceipt: null, careStatus: null, careUntil: null, linkReceipt: null, linkSecret: null, linkRequest: null, linkExpires: null, linkResult: null, lookup: null, sealed: null, binding: null } });
+      await tx.abdmWallet.deleteMany({ where: { session: { ...subject, status: "withdrawn" } } });
       await tx.abdmSession.create({ data: { ...subject, actorId, status: "unlink", expiresAt: new Date() } });
     });
     return { linked: false };

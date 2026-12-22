@@ -303,6 +303,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
           : linkStatus === "failed" ? "Gateway declined the request. Check the test details."
           : linkStatus === "expired" ? "Request or token expired." : ""}</p>
         {care && <p role="status">{care === "linked" ? "Sandbox confirmed the synthetic prescription link."
+          : care === "wallet" ? "Wallet linking is in progress. Finish in the sandbox wallet, then refresh."
           : care === "pending" ? "Waiting for care context confirmation. Refresh to check."
           : care === "failed" ? "Sandbox declined the care context." : "Care context unconfirmed. Check the gateway before retrying."}</p>}
         {contextStatus && care === "linked" && <>
@@ -334,7 +335,7 @@ export function AbdmLink({ product, id }: { product: "hospital" | "pharmacy"; id
           </>}
           {hiu === "REQUESTED" && <Button type="button" disabled={busy} onClick={() => run(false, "poll-consent")}>Check with consent manager</Button>}
         </>}
-        {canCare && linkStatus === "ready" && !["pending", "linked"].includes(care) && <>
+        {canCare && linkStatus === "ready" && !["pending", "wallet", "linked"].includes(care) && <>
           <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> I agree to link a synthetic prescription reference to the test ABHA in the ABDM sandbox. Removing the local link will not undo this.</label>
           <Button type="button" disabled={busy || !consent} onClick={() => run(false, "link-care")}>Link test prescription</Button>
         </>}
