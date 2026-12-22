@@ -13,9 +13,9 @@ const material = z.object({
     keyValue: z.string().max(2048).pipe(z.base64()) }),
   nonce: z.string().length(44).pipe(z.base64()),
 });
-const push = z.object({
+export const push = z.object({
   transactionId: z.string().min(1), pageNumber: z.literal(0), pageCount: z.literal(1), keyMaterial: material,
-  entries: z.tuple([z.object({ content: z.string().max(4_000_000).pipe(z.base64()),
+  entries: z.tuple([z.object({ content: z.string().max(4_000_024).pipe(z.base64()),
     media: z.literal("application/fhir+json"), checksum: z.string().regex(/^[a-f0-9]{32}$/i),
     careContextReference: z.string().min(1) })]),
 });
@@ -80,8 +80,7 @@ export function ephemeral(expiry: Date) {
   return { keyMaterial, derive };
 }
 
-// The protocol specifies an MD5 field. Only this public test vector is
-// supported. Never compute or rely on MD5 for arbitrary clinical data.
+// Fixed public interoperability vector, independent of the dynamic sandbox viewer.
 const wireChecksum = "65b8daf485ca43bd6114cd50580777ec";
 const digest = "bb2e083783a4c5a1807d766d05dfb279115e8f03505980c1a88c889920743a75";
 function requireSample(v: Buffer) {
