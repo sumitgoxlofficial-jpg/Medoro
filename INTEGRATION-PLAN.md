@@ -144,3 +144,7 @@ The ABDM Docs validator accepted the six synthetic request bodies for discovery,
 ## M3 consent retention
 Keep the original request window for scope checks. Shorten the local session lifetime to the earliest fetched grant deadline, including when another grant allows longer retention. Verify cleanup of the session secrets and associated receipts. Keep retrieval disabled for unverified signatures.
 The migration applied on disposable PostgreSQL. Both grant replies preserved the earlier deadline. All 90 scoped tests passed. ABDM Docs validated the synthetic fetch callback. No live records exchanged.
+
+## Paired HIP and HIU grant lifetime
+Apply a shorter HIP grant deadline to the paired synthetic session. Reject undelivered grant retries after revocation or expiry while preserving idempotent receipts for delivered notifications. Verify both stop sources and cleanup with mocked network calls.
+All 90 scoped tests passed on isolated PostgreSQL. The official validator accepted the synthetic HIP grant. No live gateway exchange.
