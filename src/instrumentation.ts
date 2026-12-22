@@ -11,6 +11,11 @@ export async function register() {
       }
       const { assertMigrationsApplied } = await import("./server/startup-check");
       await assertMigrationsApplied();
+      if (process.env.ABDM_SETUP_CHECK) {
+        void import("./server/abdm/setup-check").then(m => m.setupCheck()).then(summary => {
+          if (summary) log.info("ABDM setup check", summary);
+        }).catch(() => log.warn("ABDM setup check unavailable"));
+      }
     } catch (e) {
       // Next.js keeps serving 500s after a failed instrumentation hook, so stop the process instead.
       log.error("Medoro will not start.", { reason: e instanceof Error ? e.message : String(e) });
