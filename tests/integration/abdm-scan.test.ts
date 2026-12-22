@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
 import { ctxFor, makePharmacy, resetDb } from "./helpers";
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
-import { counterBoard, receiveScan } from "@/server/abdm/share";
+import { checkConnection } from "@/server/abdm/connection";
+import { counterBoard, receiveScan, retryScan } from "@/server/abdm/share";
 it.each(["hospital", "pharmacy"] as const)("%s isolates signed scans and acknowledges only after acceptance", async product => {
   await resetDb();
   await makePharmacy();
@@ -89,7 +90,21 @@ it.each(["hospital", "pharmacy"] as const)("%s isolates signed scans and acknowl
   await jobs.shift()!();
   expect(await db.abdmScan.count({ where: { delivered: false, deliveryUntil: null } })).toBe(1);
   expect(await scan(pending.requestId, "7")).toBe(200);
+  expect(await retryScan({ ...site, facilityId: "wrong" })).toBe("unconfigured");
+  vi.stubEnv("ABDM_SCAN_FIXTURES", JSON.stringify([{ ...fixture, counter: "7", address: "other@sbx" }]));
+  expect(await retryScan(site)).toBe("mismatch");
+  vi.stubEnv("ABDM_SCAN_FIXTURES", JSON.stringify([fixture, { ...fixture, counter: "7" }]));
+  const beforeRetry = fetchMock.mock.calls.length;
+  await expect(checkConnection({ ...ctx, readOnly: true }, facilityId, "retry-scan")).rejects.toThrow();
+  if (product === "pharmacy") {
+    expect(await checkConnection(ctx, facilityId, "retry-scan")).toBe("delivered");
+    expect(await db.auditEvent.count({ where: { tenantId: ctx.tenantId, action: "ABDM scan retry delivered" } })).toBe(1);
+  } else expect(await retryScan(site)).toBe("delivered");
   await jobs.shift()!();
+  expect(await retryScan(site)).toBe("idle");
+  expect(fetchMock.mock.calls.length).toBe(beforeRetry + 2);
+  expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1].body))).toMatchObject({
+    acknowledgement: { profile: { tokenNumber: String(pending.token) } }, response: { requestId: pending.requestId } });
   expect(await db.abdmScan.count({ where: { delivered: false } })).toBe(0);
   expect(new Headers(fetchMock.mock.calls.at(-1)![1].headers).get("REQUEST-ID")).toBe(pending.outboundId);
   const collision = randomUUID();
@@ -97,4 +112,9 @@ it.each(["hospital", "pharmacy"] as const)("%s isolates signed scans and acknowl
   expect(outcomes.sort()).toEqual([200, 409]);
   expect(jobs).toHaveLength(1);
   expect(await db.abdmScan.count({ where: { requestId: collision } })).toBe(1);
+  const end = fetchMock.mock.calls.length;
+  await db.abdmScan.update({ where: { requestId: collision }, data: { expiresAt: new Date(0) } });
+  expect(await retryScan(site)).toBe("idle");
+  await jobs.shift()!();
+  expect(fetchMock.mock.calls.length).toBe(end);
 });

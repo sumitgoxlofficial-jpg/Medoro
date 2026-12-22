@@ -111,3 +111,18 @@ Exercise the documented M2 transfer envelope across the existing local viewer wo
 Security review revision — the accepted synthetic network example above was validated before the CodeQL review. The final local viewer uses a deliberately separate SHA-256 envelope and authenticated manifest metadata. Only the fixed public interoperability test vector uses the precomputed legacy field. No dynamic network dispatch is implemented. The local format is not evidence of live ABDM interoperability.
 
 HMS deployment test — session request returned HTTP 403. No facility list was read. The revised diagnostic reports a locally generated request ID, response format and recognized ABDM error code when present. It never logs raw responses. Resolve the access issue before a fresh check.
+
+## Paired HIP notification test
+
+Scope the M2 consent notification handler to the existing single synthetic M3 fixture, linked prescription, active grant references and authenticated facility. Acknowledge receipt only. Never release records or treat receipt as CM signature verification. Stop the paired fetch on revocation or expiry. Store keyed receipts, no plaintext consent. Test mismatched scopes, unsolicited notifications, failed delivery, replay, revocation and duplicate handling against isolated PostgreSQL.
+
+## Sandbox counter acknowledgement recovery
+
+Allow an authorized facility manager to retry one pending Scan and Share reply. Rebuild the recipient from the exact server-side synthetic fixture, never a browser-supplied identity. Reuse the same delivery lease, outbound ID and queue token. Confirm expiry, counter isolation and concurrent replay in PostgreSQL.
+
+## Verification and deployment notes
+
+- Paired HIP receipt requires ABDM_HIP_NOTICE_ENABLED=true alongside the existing isolated HIU fixture, linked care context, active grant references and pinned gateway authentication. Only an already-known grant can be matched. An out-of-order notification requires redelivery. This interface never authorizes clinical transfer. The CM signing profile remains unverified.
+- On the test counter board, Retry pending scan is visible only for pending tokens. It retries the oldest unexpired, unclaimed reply for the selected facility and checks the configured profile against its keyed digest. No raw scan profile is saved. The server checks administrator privileges and applies the existing probe rate limit.
+- Official schema validation passed for the HIP notification, outgoing acknowledgement and session request. The Scan and Register success schema requires an error object despite the description explicitly making it optional. The validator rejects omission and null. Leave the sandbox scan switch off pending clarification and wallet testing.
+- Local PostgreSQL testing covered failed acknowledgements, replay with changed data, revocation, expiry, unauthorized retry and changes to scan profiles. No production data or live patient calls. Render blocked the diagnostic build due to exhausted pipeline minutes. The operator check was switched back off.
