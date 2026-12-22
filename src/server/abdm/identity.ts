@@ -1,3 +1,4 @@
+import { notifyContext, resetContext, updateEnabled } from "./context-update";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -22,6 +23,7 @@ export const command = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("init-consent"), consent: z.literal(true) }),
   base.extend({ action: z.literal("poll-consent") }),
   base.extend({ action: z.literal("fetch-consent") }),
+  base.extend({ action: z.literal("notify-context"), consent: z.literal(true) }),
   base.extend({ action: z.literal("link-care"), consent: z.literal(true) }),
   base.extend({ action: z.literal("generate-link"), consent: z.literal(true),
     gender: z.enum(["M", "F", "O", "D", "T", "U"]), yearOfBirth: z.number().int().min(1900).max(new Date().getUTCFullYear()) }),
@@ -92,6 +94,9 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
       active.hiuStatus === "PENDING" ? "UNCONFIRMED" : active.hiuStatus) : null,
       fetchStatus: canHiu && !expired && active.hiuStatus === "GRANTED" ?
         (active.fetchUntil && active.fetchUntil <= new Date() ? "timeout" : active.fetchStatus) : null,
+      canNotify: canRequest && active?.careStatus === "linked" && updateEnabled(scope, id),
+      contextStatus: active?.contextStatus === "pending" && active.contextUntil && active.contextUntil <= new Date()
+        ? "unconfirmed" : active?.contextStatus,
       canCare: canRequest && careEnabled(scope, id),
       careStatus: active?.careStatus === "pending" && active.careUntil && active.careUntil <= new Date() ? "unconfirmed" : active?.careStatus,
       canEnrol: !!test, canRequest, linkStatus: active?.linkExpires && active.linkExpires <= new Date() ? "expired" : active?.linkResult,
@@ -101,6 +106,11 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
     if (!active || active.binding !== binding) throw Error("Verify again");
     if (!(await hit({ name: "abdmHiu", limit: 10, windowSec: 900, what: "consent requests" }, userKey(ctx))).ok) return { limited: true };
     return requestHiu(scope, id, actorId, active.id, binding, input.action === "init-consent" ? "init" : input.action === "fetch-consent" ? "fetch" : "status");
+  }
+  if (input.action === "notify-context") {
+    if (!active || active.binding !== binding) throw Error("Verify again");
+    if (!(await hit({ name: "abdmContext", limit: 5, windowSec: 900, what: "context updates" }, userKey(ctx))).ok) return { limited: true };
+    return notifyContext(scope, id, active.id, binding);
   }
   if (input.action === "link-care") {
     if (!active || active.binding !== binding) throw Error("Verify again");
@@ -117,7 +127,7 @@ export async function identity(ctx: Ctx, input: z.infer<typeof command>) {
   if (input.action === "unlink") {
     await db.$transaction(async tx => {
       await tx.abdmSession.updateMany({ where: { ...subject, status: { in: ["linked", "pending", "sending", "verifying"] } },
-        data: { status: "withdrawn", ...clearHiu, careRequest: null, careReceipt: null, careStatus: null, careUntil: null, linkReceipt: null, linkSecret: null, linkRequest: null, linkExpires: null, linkResult: null, lookup: null, sealed: null, binding: null } });
+        data: { status: "withdrawn", ...clearHiu, ...resetContext, careRequest: null, careReceipt: null, careStatus: null, careUntil: null, linkReceipt: null, linkSecret: null, linkRequest: null, linkExpires: null, linkResult: null, lookup: null, sealed: null, binding: null } });
       await tx.abdmSession.create({ data: { ...subject, actorId, status: "unlink", expiresAt: new Date() } });
     });
     return { linked: false };
