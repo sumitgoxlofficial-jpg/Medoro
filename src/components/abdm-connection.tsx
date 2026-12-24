@@ -26,6 +26,7 @@ export function AbdmConnection({ facilityId, retryOnly = false }: { facilityId: 
         ["ineligible", "Check that the facility is active and linked as a HIP to this bridge in the sandbox registry."],
         ["unconfigured", "Check the gateway signing settings, receiver and HIP mapping in Render."],
         ["unconfirmed", "Update accepted. Check bridge again before retrying."],
+        ["blocked", "ABDM's firewall refused this server before checking the credentials. Check that the server is hosted in India."],
       ]);
       if (retryOnly && data.result === "unconfigured") setMessage("Check the scan profile, counter and facility mapping.");
       else if (retryOnly && data.result === "failed") setMessage("Delivery unconfirmed. Refresh the counter list before retrying.");

@@ -6,6 +6,8 @@ import { sandboxAddressName } from "@/lib/abha";
 import { abha, gateway, sandbox, type Scope } from "./config";
 
 export class IncorrectRecoveryCode extends Error {}
+// ABDM's edge firewall answers 403 with an HTML page before the application reads any credential.
+export class FirewallBlocked extends Error {}
 const required = z.string().trim().min(1);
 const token = z.object({ token: required, expiresIn: z.number().positive() });
 const account = z.object({ ABHANumber: required, name: required, status: required });
@@ -40,6 +42,7 @@ export async function mobileLogin(owner: Scope, correlation: string, method: Met
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok) {
+      if (response.status === 403 && response.headers.get("content-type")?.toLowerCase().startsWith("text/html")) throw new FirewallBlocked();
       if (url.endsWith("/enrollment/enrol/abha-address") && [400,409].includes(response.status)) {
         const error = await response.json().catch(() => null);
         if (/address (?:is )?already (?:exists|taken|in use)/i.test(String(error?.message ?? error?.abhaAddress ?? "")))

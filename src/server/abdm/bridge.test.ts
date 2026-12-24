@@ -79,3 +79,11 @@ it("permits inspection before signing setup without allowing registration", asyn
   expect(await bridge(scope, true)).toBe("unconfigured");
   expect(patches).toHaveLength(0);
 });
+
+it("names a firewall refusal at login and changes nothing", async () => {
+  vi.stubEnv("APP_URL", origin).stubEnv("RENDER_EXTERNAL_URL", origin);
+  const request = vi.fn(async () => new Response("<h1>403 ERROR</h1>", { status: 403, headers: { "Content-Type": "text/html" } }));
+  vi.stubGlobal("fetch", request);
+  expect(await bridge(scope, true)).toBe("blocked");
+  expect(request).toHaveBeenCalledTimes(1);
+});

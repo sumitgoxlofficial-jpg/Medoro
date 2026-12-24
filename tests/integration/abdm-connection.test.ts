@@ -44,3 +44,20 @@ it("runs an audited credential and certificate check without reading patients or
   expect(JSON.stringify(events, (_, v) => typeof v === "bigint" ? v.toString() : v)).not.toContain(secret);
   expect(await db.abdmSession.count()).toBe(0);
 });
+
+it("reports ABDM's firewall block separately from a credential failure", async () => {
+  await resetDb();
+  await makePharmacy();
+  const ctx = await ctxFor();
+  vi.stubEnv("ABDM_ENABLED", "true").stubEnv("ABDM_ENVIRONMENT", "sandbox")
+    .stubEnv("ABDM_PHARMACY_CLIENT_ID", "test").stubEnv("ABDM_PHARMACY_CLIENT_SECRET", "synthetic")
+    .stubEnv("ABDM_SANDBOX_KEY", randomBytes(32).toString("hex"))
+    .stubEnv("ABDM_SANDBOX_FACILITIES", "pharmacy:" + ctx.tenantId + ":" + ctx.branchId);
+  vi.stubGlobal("fetch", async () => new Response("<h1>403 ERROR</h1>", { status: 403, headers: { "Content-Type": "text/html" } }));
+  expect(await checkConnection(ctx, ctx.branchId)).toBe("blocked");
+  // A 403 from the ABDM application itself is JSON and stays an ordinary failure.
+  vi.stubGlobal("fetch", async () => Response.json({ error: { code: "ABDM-1000" } }, { status: 403 }));
+  expect(await checkConnection(ctx, ctx.branchId)).toBe("failed");
+  const events = await db.auditEvent.findMany({ where: { tenantId: ctx.tenantId, entity: "abdm_connection" } });
+  expect(events.map(e => e.action)).toEqual(expect.arrayContaining(["ABDM sandbox connection blocked", "ABDM sandbox connection failed"]));
+});

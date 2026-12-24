@@ -4,7 +4,7 @@
 
 | Item | Evidence and outstanding work |
 |---|---|
-| Government API credentials | Render sandbox has the environment, seed and service flags only. The authorized representative must retrieve credentials for APP-2026-17569 and APP-2026-17570 through the NHA portal. Provision them privately and verify the gateway session. |
+| Government API credentials | As of 2026-12-24 the Render sandbox has a client ID and secret set for HMS (APP-2026-17569) and none for Pharmacy (APP-2026-17570). No gateway session from it has succeeded. The 2026-12-22 login returned 403, consistent with ABDM's firewall refusing the Singapore host, so the HMS credentials remain unverified. Move to a host ABDM accepts (see the [onboarding guide](PRODUCTION_ONBOARDING_GUIDE.md#isolated-sandbox)), then verify the session. |
 | Callback | The dedicated HIP bridge registration and M2 link-token receiver have simulated coverage. Confirm NHA signing profile and trust anchor before activation. The current administrator action only registers an empty dedicated single-HIP bridge. If no facility exists yet, complete the initial bridge setup through NHA before using it. Never overwrite a shared URL. |
 | Healthcare facility | No verified HFR registration, facility role or mapping in the deployment. The authorized facility manager must establish the facility and roles. Map IDs to local test facilities and verify via bridge-services. |
 | ABHA creation | Opt-in, synthetic OTP enrollment, existing account, optional communication mobile verification and separate local linking tested. No live test identity or NHA confirmation. Complete remaining applicable M1 cases including live OTP resend checks, demographic flows and profile management. |
