@@ -51,7 +51,8 @@ export async function bridge(scope: Scope, register: boolean) {
   if (!hip || hip === "." || hip === ".." || (register && callbackHip(scope) !== hip)) return "unconfigured";
   const servicePath = "bridge-service/serviceId/" + encodeURIComponent(hip);
   const login = await openDirectory(config);
-  if (!("accessToken" in login) || !login.accessToken) return "failed";
+  if (!("accessToken" in login) || !login.accessToken)
+    return login.refusal?.status === 403 && login.refusal.format === "html" ? "blocked" : "failed";
   const { accessToken, call } = login;
   async function inspect() {
     const result = await call("bridge-services", "GET", accessToken());

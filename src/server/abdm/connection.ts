@@ -8,7 +8,7 @@ import { db } from "@/server/db";
 import { hit } from "@/server/ratelimit";
 import { sandbox } from "./config";
 import { bridge } from "./bridge";
-import { mobileLogin } from "./gateway";
+import { FirewallBlocked, mobileLogin } from "./gateway";
 
 // Derive the product and permitted facilities from the authenticated account.
 // The probe stops after gateway authentication and certificate validation.
@@ -44,13 +44,13 @@ export async function checkConnection(ctx: Ctx, facilityId: string, action: "che
     return result;
   }
   await writeAudit(db, { ...audit, action: "ABDM sandbox connection check started" });
-  let connected = false;
+  let result: "connected" | "blocked" | "failed" = "connected";
   try {
     await mobileLogin(scope, randomUUID());
-    connected = true;
-  } catch {
+  } catch (error) {
     // Never return a provider response, auth header or parser error to the browser.
+    result = error instanceof FirewallBlocked ? "blocked" : "failed";
   }
-  await writeAudit(db, { ...audit, action: connected ? "ABDM sandbox connection verified" : "ABDM sandbox connection failed" });
-  return connected ? "connected" : "failed";
+  await writeAudit(db, { ...audit, action: "ABDM sandbox connection " + (result === "connected" ? "verified" : result) });
+  return result;
 }

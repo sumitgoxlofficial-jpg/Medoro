@@ -8,7 +8,7 @@ const input = z.union([
   z.strictObject({ facilityId: zId(), action: z.enum(["check", "inspect"]).optional() }),
   z.strictObject({ facilityId: zId(), action: z.enum(["activate", "retry-scan"]), confirmed: z.literal(true) }),
 ]);
-const statuses = { delivered: 200, idle: 200, mismatch: 409, registered: 200, empty: 200, unconfirmed: 202, conflict: 409, ineligible: 409, unconfigured: 409, connected: 200, disabled: 409, failed: 502, limited: 429 };
+const statuses = { delivered: 200, idle: 200, mismatch: 409, registered: 200, empty: 200, unconfirmed: 202, conflict: 409, ineligible: 409, unconfigured: 409, connected: 200, disabled: 409, failed: 502, blocked: 502, limited: 429 };
 
 function reply(result: string, status: number) {
   return Response.json({ result }, { status, headers: { "Cache-Control": "no-store" } });

@@ -4,6 +4,14 @@ Production exchange is unavailable in this revision. Even setting ABDM_ENVIRONME
 
 ## Isolated sandbox
 
+**Check the host's network before anything else.** ABDM's sandbox firewall refuses some networks with an HTML 403, before it reads any credential. On 2026-12-24 a direct request from a US address was refused, and the same request sent through a proxy set to India reached the API. The Render Singapore sandbox also received a 403 at login on 2026-12-22. Render has no India region, so plan on a host in India. NHA has not confirmed the rule to us. From the candidate host run:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://dev.abdm.gov.in/gateway/.well-known/openid-configuration
+```
+
+404 means the request reached ABDM. 403 means the firewall refused the host. The steps below describe the Render setup. The facility check, callback registration and boot-time check are limited to that host in `bridge.ts` and `setup-check.ts`, so moving the sandbox needs a code change there.
+
 1. In a separate Render Blueprint select the abdm-render-sandbox branch and `render.abdm.yaml` at the repository root. Review plan availability and costs before applying. The file provisions medoro-abdm-sandbox and an isolated PostgreSQL 16 database with public database access disabled. Automatic deployment is off. The service derives APP_URL from its Render HTTPS address. On Render, sandbox calls require ABDM_SANDBOX_SERVICE=true, a matching APP_URL and RENDER_EXTERNAL_URL and the medoro-abdm-sandbox service hostname. Use a separate PostgreSQL database, storage, application URL, allowed origin, session secret, host key and cron secret. Disable public demo access. For first setup use a private SETUP_TOKEN and leave SETUP_OPEN unset. No production clone or real patient records. Check hosting region and subprocessors with the privacy lead before any external test.
 2. Review the migrations and take a backup. At startup the Render entrypoint runs Prisma migrate deploy. Use a direct connection for migrations. Verify /api/health and /api/ready and check the database role can access AbdmSession. Its RLS denies ordinary non-owner roles by default. Never grant browser roles access or grant BYPASSRLS as a workaround.
 3. In Render Environment, configure the relevant ABDM_HMS_CLIENT_ID and ABDM_HMS_CLIENT_SECRET or ABDM_PHARMACY_CLIENT_ID and ABDM_PHARMACY_CLIENT_SECRET. Verify credential scope for each application in the portal. Keep the values out of source control and support tickets. Treat application IDs as labels only.
